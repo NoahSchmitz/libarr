@@ -86,6 +86,7 @@ h2 {
 h3 {
     font-size: 1rem;
     color: light-dark(black, white);
+    margin: 0;
 }
 
 .login {
@@ -264,7 +265,13 @@ menu a:hover {
 }
 
 .rounded-rectangle {
-    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+
+    white-space: wrap;
+    padding: .5rem;
 
     min-width: 10rem;
     max-width: 10rem;
@@ -291,4 +298,37 @@ menu a:hover {
     overflow-y: hidden;
     white-space: nowrap;
 
+  }
+
+  .rounded-rectangle img {
+    min-width: 5rem;
+    min-height: 10rem;
+
+    max-width: 8rem;
+    max-height: 12rem;
+
+    position: absolute;
+    top: 8rem;
+    
+  }
+
+  p {
+    display: flex;
+    font-size: .75rem;
+    color: light-dark(black, white);
+    margin: 0;
+  }
+
+  .last-read-and-formats {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+
+    border: 0;
+    border-top: black;
+    border-top-width: 1px;
+    border-style: solid;
+    border-style: solid;
+
+    width: 100%;
   }
