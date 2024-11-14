@@ -50,7 +50,7 @@ header nav a:last-of-type {
 }
 
 nav a:hover {
-    text-decoration: underline solid light-dark(black, white);;
+    text-decoration: underline solid light-dark(black, white);
 }
 
 /*Site Title*/
@@ -65,6 +65,8 @@ h1 {
 /*Page Title*/
 h2 {
     margin: 0rem;
+    margin-bottom: 1rem;
+    margin-top: 1rem;
     font-size: 1.5rem;
     border-bottom: 1px solid light-dark(black, white);
     color: light-dark(black, white);
@@ -164,7 +166,7 @@ body {
 
 main {
     width: 100%;
-    max-width: 50rem;
+    max-width: 70rem;
     display: flex;
     flex-direction: column;
 }
@@ -172,7 +174,7 @@ main {
 .sidebar {
     height: 100vh;
     width:auto;
-    min-width: 6rem;
+    /* min-width: 5.5rem; */
     color: light-dark(black, white);
     background-color: light-dark(white, black);
     display: flex;
@@ -196,24 +198,27 @@ menu {
     border-width: 1px 0px 1px 0px;
 }
 
-menu a {
+menu li a {
     font-size: 1.25rem;
     color: light-dark(black, white);
     text-decoration: none;
     display: flex;
 }
 
-menu a:hover {
-    text-decoration: underline solid light-dark(black, white);;
+menu li ul li a{
+    font-size: 1rem;
 }
 
+menu a:hover {
+    text-decoration: underline solid light-dark(black, white);
+}
 
 #sidebar-settings .submenu {
     display: none;
     position: relative;
     margin-top: 0px;
     list-style: none;
-    padding-left: 1rem;
+    padding-left: .5rem;
 }
 
 #sidebar-settings:hover .submenu {
@@ -225,3 +230,18 @@ menu a:hover {
     flex-direction: column;
     width: 100%;
 }
+
+.rounded-rectangle {
+    background-color: light-dark(white, 1c1b22);
+    border-radius: 20px;
+    padding: 1rem;
+    box-shadow: 0 2px 4px light-dark(#1f1f1f, rgb(80, 80, 80));
+    width: 10rem; /* Adjust as needed */
+    height: 15rem; /* Adjust as needed */
+  }
+
+  .library-row {
+    display: flex;
+    flex-direction: row;
+    gap: 2rem;
+  }
