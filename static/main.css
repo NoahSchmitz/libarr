@@ -143,7 +143,7 @@ body {
 
     margin: 0rem;
     padding: 0rem;
-    height: 100vh;
+    min-height: 100vh;
 
     font-family: 'IBM Plex Sans', system-ui;
     line-height: 1.25;
@@ -199,8 +199,9 @@ main {
     padding-left: 1rem;
     padding-right: 1rem;
     gap: 1rem;
+    flex-grow: 1;
 
-    height: 100vh;
+    min-height: 100%;
     width:auto;
     background-color: light-dark(white, black);
 
@@ -265,10 +266,12 @@ menu a:hover {
 .rounded-rectangle {
     padding: 1rem;
 
-    width: 10rem;
-    height: 15rem;
-    background-color: light-dark(white, 1c1b22);
-    
+    min-width: 10rem;
+    max-width: 10rem;
+    min-height: 15rem;
+    max-height: 15rem;
+    background-color: light-dark(white, darkgray);
+
     border-radius: 20px;
     box-shadow: 0 2px 4px light-dark(#1f1f1f, rgb(80, 80, 80));
   }
@@ -276,5 +279,16 @@ menu a:hover {
   .library-row {
     display: flex;
     flex-direction: row;
+    align-items: center;
     gap: 2rem;
+
+    padding-left: 1rem;
+    padding-right: 1rem;
+
+    min-height: 20rem;
+    flex: 1 1 auto; /* Allows the div to grow and shrink based on content */
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+
   }
