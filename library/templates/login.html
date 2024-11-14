@@ -1,22 +1,25 @@
-{% include 'header.html' with title="Login - Wispar" %}
+{% extends 'header.html' %}
+
+{% block content %}
 <div class=centermain>
-<main>
-    <h2>Log in</h2>
-    <output>{{ login_error }}</output>
-    <form action="/profile/login/" method="POST">
-        <div class="row">
-            <label>Username:</label>
-            <input type="text" name="username" autofocus>
-        </div>
-        <div class="row">
-            <label>Password:</label>
-            <input type="password" name="password">
-        </div>
-        <div class="center">
-            <button type="submit">Log in</button>
-        </div>
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ next }}">
-    </form>
-</main>
-</div>
+    <main>
+        <h2>Log in</h2>
+        <output>{{ login_error }}</output>
+        <form action="/profile/login/" method="POST">
+            <div class="row">
+                <label>Username:</label>
+                <input type="text" name="username" autofocus>
+            </div>
+            <div class="row">
+                <label>Password:</label>
+                <input type="password" name="password">
+            </div>
+            <div class="center">
+                <button type="submit">Log in</button>
+            </div>
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ next }}">
+        </form>
+    </main>
+    </div>
+{% endblock %}
