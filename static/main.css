@@ -18,7 +18,7 @@ header {
     background-color: light-dark(white, black);
     padding-top: .5rem;
     padding-bottom: .5rem;
-    padding-left: 1rem;
+    padding-left: 0rem;
     padding-right: 1rem;
     display: flex;
     flex-direction: row;
@@ -40,9 +40,12 @@ nav a {
     display: flex;
 }
 
+header nav .search {
+    flex-grow: 1;
+}
+
 header nav a:last-of-type {
     display: flex;
-    flex-grow: 1;
     justify-content: flex-end;
 }
 
@@ -168,6 +171,8 @@ main {
 
 .sidebar {
     height: 100vh;
+    width:auto;
+    min-width: 6rem;
     color: light-dark(black, white);
     background-color: light-dark(white, black);
     display: flex;
@@ -178,12 +183,41 @@ main {
 }
 
 menu {
-    list-style-type: none;
-    padding: 0;
+    list-style: none;
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+    padding-left: 0rem;
     margin: 0;
     display: flex;
     flex-direction: column;
     gap: 1rem;
+    border-color: light-dark(black, white);
+    border-style: solid;
+    border-width: 1px 0px 1px 0px;
+}
+
+menu a {
+    font-size: 1.25rem;
+    color: light-dark(black, white);
+    text-decoration: none;
+    display: flex;
+}
+
+menu a:hover {
+    text-decoration: underline solid light-dark(black, white);;
+}
+
+
+#sidebar-settings .submenu {
+    display: none;
+    position: relative;
+    margin-top: 0px;
+    list-style: none;
+    padding-left: 1rem;
+}
+
+#sidebar-settings:hover .submenu {
+    display: block;
 }
 
 .page-content {
