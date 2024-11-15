@@ -10,8 +10,14 @@ from . import models
 def index(request):
     return render(request, 'index.html')
 
+@login_required
+def library(request):
+    return render(request, 'library.html')
+
+@login_required
 def player(request, book_id):
     return render(request, 'player.html')
+
 def login_form(request):
     login_error = ""
     next_url = request.GET.get('next', '/profile/')
