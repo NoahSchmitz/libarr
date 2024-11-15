@@ -157,6 +157,8 @@ body {
     display: flex;
     flex-direction: row;
 
+    overflow-x: hidden;
+
     margin: 0rem;
     padding: 0rem;
     min-height: 100vh;
@@ -327,7 +329,8 @@ menu a:hover {
     background-color: light-dark(white, black);
 
     border-radius: 20px;
-    box-shadow: 0 2px 4px light-dark(#1f1f1f, rgb(80, 80, 80));
+    box-shadow: 0 2px 4px light-dark(#1f1f1f, white);
+    text-decoration: none;
 }
 
 .library-row {
@@ -390,13 +393,17 @@ menu a:hover {
     border-top: light-dark(black, white);
     border-top-width: 1px;
     border-style: solid;
-    border-style: solid;
 
     width: 100%;
 }
 
 #epub-render {
-    width: 100%;
-    border: 1px solid #ccc;
     margin: 0 auto;
+    min-width: 100%;
+    min-height: 300vh;
+
+    border: 0;
+    border-left: light-dark(black, white);
+    border-left-width: 2px;
+    border-style: solid;.
 }
