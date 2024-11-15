@@ -36,7 +36,7 @@ header nav {
     gap: 1rem;
 
     width: 100%;
-    
+
 }
 
 nav a {
@@ -44,11 +44,26 @@ nav a {
 
     font-size: 1.25rem;
     color: light-dark(black, white);
-    text-decoration: none;   
+    text-decoration: none;
 }
 
-header nav .search {
+.search {
+    padding-left: 2rem;
+    padding-right: 2rem;
+    display: flex;
+    flex-wrap: nowrap;
     flex-grow: 1;
+    width: 100%;
+    
+}
+
+.search input {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.search button {
+    flex: 0 0 auto;
 }
 
 header nav a:last-of-type {
@@ -82,7 +97,7 @@ h2 {
     color: light-dark(black, white);
 }
 
-/*Description*/
+/*Book Title*/
 h3 {
     font-size: 1rem;
     color: light-dark(black, white);
@@ -191,7 +206,17 @@ main {
     flex-direction: column;
 
     width: 100%;
-    max-width: 70rem;
+    max-width: 70vw;
+}
+
+@media screen and (max-width: 600px) {
+    main {
+            display: flex;
+            flex-direction: column;
+    
+            width: 100%;
+            max-width: 95vw;
+        }
 }
 
 #sidebar {
@@ -199,14 +224,36 @@ main {
     flex-direction: column;
     padding-left: 1rem;
     padding-right: 1rem;
-    gap: 1rem;
-    flex-grow: 1;
 
     min-height: 100%;
-    width:auto;
+    width: auto;
+    min-width: fit-content;
+    max-width: 5vw;
     background-color: light-dark(white, black);
 
     color: light-dark(black, white);
+}
+
+@media screen and (max-width: 600px) {
+    #sidebar {
+        position: absolute;
+        top: 2rem;
+        z-index: 100;
+
+        flex-direction: column;
+        padding-left: 0rem;
+        padding-right: 0rem;
+    
+        border: 1px solid black;
+
+        min-height: 100%;
+        width: auto;
+        min-width: fit-content;
+        max-width: 5vw;
+        background-color: light-dark(white, black);
+    
+        color: light-dark(black, white);
+    }
 }
 
 menu {
@@ -234,7 +281,7 @@ menu li a {
     text-decoration: none;
 }
 
-menu li ul li a{
+menu li ul li a {
     font-size: 1rem;
 }
 
@@ -277,13 +324,13 @@ menu a:hover {
     max-width: 10rem;
     min-height: 15rem;
     max-height: 15rem;
-    background-color: light-dark(white, darkgray);
+    background-color: light-dark(white, black);
 
     border-radius: 20px;
     box-shadow: 0 2px 4px light-dark(#1f1f1f, rgb(80, 80, 80));
-  }
+}
 
-  .library-row {
+.library-row {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -293,42 +340,57 @@ menu a:hover {
     padding-right: 1rem;
 
     min-height: 20rem;
-    flex: 1 1 auto; /* Allows the div to grow and shrink based on content */
+    flex: 1 1 auto;
+    /* Allows the div to grow and shrink based on content */
     overflow-x: auto;
     overflow-y: hidden;
     white-space: nowrap;
+}
 
-  }
+.library-grid {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 2rem;
+    flex-wrap: wrap;
 
-  .rounded-rectangle img {
+    padding-left: 1rem;
+    padding-right: 1rem;
+
+    min-height: 20rem;
+    flex: 1 1 auto;
+}
+
+.rounded-rectangle img {
     min-width: 5rem;
     min-height: 10rem;
 
     max-width: 8rem;
     max-height: 12rem;
 
-    position: absolute;
-    top: 8rem;
-    
-  }
+    position: relative;
+    top: -1rem;
 
-  p {
+}
+
+.book-details p {
     display: flex;
     font-size: .75rem;
     color: light-dark(black, white);
     margin: 0;
-  }
+    margin-bottom: 1rem;
+}
 
-  .last-read-and-formats {
+.last-read-and-formats {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
 
     border: 0;
-    border-top: black;
+    border-top: light-dark(black, white);
     border-top-width: 1px;
     border-style: solid;
     border-style: solid;
 
     width: 100%;
-  }
+}

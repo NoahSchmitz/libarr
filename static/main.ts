@@ -1,5 +1,13 @@
 const toggleSidebar = document.getElementById("toggleSidebar") as HTMLButtonElement;
 const sidebar = document.getElementById("sidebar") as HTMLDivElement;
+const profile = document.getElementById("profile") as HTMLLinkElement;
+
+document.addEventListener("DOMContentLoaded", function () {
+    if (window.matchMedia("(max-width: 600px)").matches) {
+        sidebar.style.display = "none";
+        profile.textContent = "👤"
+    }
+});
 
 // Function to toggle visibility
 function toggleVisibility() {
