@@ -3,7 +3,49 @@
 {% block content %}
 <div class=centermain>
     <main>
-        
+        <h2>Personal Settings</h2>
+        <div style="margin: 20px; background-color: rgb(78, 77, 77);">
+            <div class="settings-block-inner">
+                
+                <div class="settings-header-inner">
+                    <h3>
+                        Main Settings
+                    </h3>
+                </div>
+
+                <div class="settings-form">
+                    <label for="user_name">User Name:</label>
+                    <br>
+                    <input type="text" id="user_name" readonly="readonly" value=" {{ user }}">
+                </div>
+
+                <div class="settings-form">
+                    <label class="settings-header-label" for="wispar_theme">Theme:</label>
+                    <br>
+                    <input type="radio" id="light_theme" name="wispar_theme" value="Light">
+                    <label for="light_theme">Light</label><br>
+                    <input type="radio" id="dark_theme" name="wispar_theme" value="Dark">
+                    <label for="dark_theme">Dark</label><br>
+                </div>
+
+                <div class="settings-header-inner">
+                    <h3>
+                        Ebook Settings
+                    </h3>
+                </div>
+
+                <div class="settings-form">
+                    <label for="user_font">Font</label>
+                    <br>
+                    <select name="cars" id="user_font">
+                        <option value="bakersville">Bakersville</option>
+                        <option value="garamond">Garamond</option>
+                        <option value="jenson">Jenson</option>
+                    </select>
+                </div>
+                
+            </div>
+        </div>
     </main>
 </div>
 
