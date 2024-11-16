@@ -119,6 +119,7 @@ h1 {
 /*Page Title*/
 h2 {
     margin: 0rem;
+    margin-bottom: .2rem;
     border-bottom: 1px solid var(--text-or-stroke-color);
 
     font-size: 1.5rem;
@@ -243,7 +244,7 @@ main {
     flex-direction: column;
 
     width: 100%;
-    max-width: 70vw;
+    max-width: 75vw;
 }
 
 @media screen and (max-width: 600px) {
@@ -435,6 +436,10 @@ menu a:hover {
     justify-content: center;
     padding: 1rem;
     width: 100%;
+}
+
+.library-grid .rounded-rectangle {
+    margin-top: .5rem;
 }
 
 .rounded-rectangle img {

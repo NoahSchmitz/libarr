@@ -8,11 +8,20 @@ from . import models
 # Create your views here.
 @login_required
 def index(request):
-    return render(request, 'index.html')
+    context ={
+        'library': ([None] * 24),
+        'recently_read': ([None] * 3),
+        'recently_added': ([None] * 10),
+        'recent_release': ([None] * 15),
+    }
+    return render(request, 'index.html', context)
 
 @login_required
 def library(request):
-    return render(request, 'library.html')
+    context ={
+        'library': ([None] * 100),
+    }
+    return render(request, 'library.html', context)
 
 @login_required
 def player(request, book_id):
