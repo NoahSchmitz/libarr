@@ -13,6 +13,7 @@ def index(request):
         'recently_read': ([None] * 3),
         'recently_added': ([None] * 10),
         'recent_release': ([None] * 15),
+        'title': 'Wisparr',
     }
     return render(request, 'index.html', context)
 
@@ -20,12 +21,17 @@ def index(request):
 def library(request):
     context ={
         'library': ([None] * 100),
+        'title': 'Library - Wisparr',
     }
     return render(request, 'library.html', context)
 
 @login_required
 def player(request, book_id):
-    return render(request, 'player.html')
+    # GET ACTUAL TITLE OF BOOK
+    context ={
+        'title': book_id,
+    }
+    return render(request, 'player.html', context, book_id)
 
 def login_form(request):
     login_error = ""
@@ -44,6 +50,7 @@ def login_form(request):
             print("Cant verify User!")
             login_error = "Username and password do not match"
     context = {
+        "title": 'Login - Wisparr',
         "next": next_url,
         "login_error": login_error
     }
@@ -51,7 +58,12 @@ def login_form(request):
 
 @login_required
 def profile(request):
-    return render(request, 'profile.html', {"user": request.user,})
+    title = 'Profile: ' + request.user.username
+    context = {
+        "user": request.user,
+        "title": title,
+    }
+    return render(request, 'profile.html', context)
 
 def logout_form(request):
     logout(request)
