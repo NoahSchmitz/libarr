@@ -26,6 +26,34 @@ def library(request):
     return render(request, 'library.html', context)
 
 @login_required
+def settings(request):
+    context ={
+        'title': 'Settings - Wisparr',
+    }
+    return render(request, 'settings.html', context)
+
+@login_required
+def personal(request):
+    context ={
+        'title': 'Personal Settings',
+    }
+    return render(request, 'personal.html', context)
+
+@login_required
+def users(request):
+    context ={
+        'title': 'User Settings',
+    }
+    return render(request, 'users.html', context)
+
+@login_required
+def content(request):
+    context ={
+        'title': 'Content Settings',
+    }
+    return render(request, 'content.html', context)
+
+@login_required
 def player(request, book_id):
     # GET ACTUAL TITLE OF BOOK
     context ={

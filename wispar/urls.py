@@ -27,4 +27,8 @@ urlpatterns = [
     path("profile/logout/", views.logout_form),
     path("player/<int:book_id>/", views.player),
     path("library/", views.library),
+    path("settings/", views.settings),
+    path("personal/", views.personal),
+    path("users/", views.users),
+    path("content/", views.content),
 ]
