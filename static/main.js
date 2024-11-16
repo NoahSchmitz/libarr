@@ -9,34 +9,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 });
 
-document.addEventListener("DOMContentLoaded", async function () {
-    try {
-        const book = ePub("/static/mobydick.epub");
-
-        // Render the book to the "epub-render" div
-        const rendition = book.renderTo("epub-render", {
-            manager: "continuous",
-            flow: "scrolled",
-            width: "100%",
-            height: "100%"
-        });
-
-        // Wait for the book to be ready
-        await book.ready;
-
-        // Display the first chapter
-        await rendition.display();
-
-        // Optional: Handle rendering events
-        rendition.on("rendered", function (section) {
-            console.log("Rendered:", section.href);
-        });
-
-    } catch (error) {
-        console.error("Error displaying the book:", error);
-    }
-});
-
 // Function to toggle visibility
 function toggleVisibility() {
     if (sidebar.style.display === "none") {

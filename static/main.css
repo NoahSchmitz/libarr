@@ -527,3 +527,36 @@ svg {
 #profile {
     margin-right: 1rem;
 }
+
+.arrow {
+    display: flex;
+
+    font-size: 5rem;
+    text-decoration: none;
+    color: var(--text-or-stroke-color);
+}
+
+@media screen and (max-width: 600px) {
+    .arrow {
+            display: none;
+        }
+}
+
+#reader-row {
+    border-left: 2px solid var(--text-or-stroke-color);
+}
+
+#toc {
+    position: sticky;
+    top: 3rem;
+    z-index: 1;
+
+    padding-left: 3rem;
+    padding-right: 3rem;
+
+    border-left: 2px solid var(--text-or-stroke-color);
+}
+
+#viewer {
+    margin: auto;
+}

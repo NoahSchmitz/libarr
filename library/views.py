@@ -59,7 +59,7 @@ def player(request, book_id):
     context ={
         'title': book_id,
     }
-    return render(request, 'player.html', context, book_id)
+    return render(request, 'player.html', context)
 
 def login_form(request):
     login_error = ""
