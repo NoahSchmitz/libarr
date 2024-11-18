@@ -1,0 +1,14 @@
+{% extends 'header.html' %}
+
+{% block content %}
+<div class=centermain>
+    <main>
+        <h2>Wispar Profile</h2>
+        <div class="actionBox">
+            <span>Currently logged in as {{ user }}.</span>
+            <a role="button" href="/profile/logout/">Log out</a>
+        </div>
+    </main>
+    </div>
+{% endblock %}
+
