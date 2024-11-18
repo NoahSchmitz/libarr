@@ -3,7 +3,105 @@
 {% block content %}
 <div class=centermain>
     <main>
-        
+        <h2>User Management</h2>
+        <div id="users_parent">
+
+            <!--Container for all users and roles that exist-->
+            <div class="settings-block block-left">
+                <div class="settings-block-inner">
+
+                    <div class="settings-header-inner">
+                        <h2>Roles</h2>
+                    </div>
+
+                    <div class="settings-form">
+
+                        <h3 class="roles-header">Admin</h3>
+                        <div class="roles-container">
+
+                            <label class="container">owner
+                                <input type="checkbox">
+                                <span class="checkmark"></span>
+                            </label>
+                            
+                            <label class="container">local_admin
+                                <input type="checkbox">
+                                <span class="checkmark"></span>
+                            </label>
+
+                        </div>
+
+                        <h3 class="roles-header">Librarian</h3>
+                        <div class="roles-container">
+
+                            <label class="container">lib
+                                <input type="checkbox">
+                                <span class="checkmark"></span>
+                            </label>
+                            
+                            <label class="container">user122
+                                <input type="checkbox">
+                                <span class="checkmark"></span>
+                            </label>
+
+                        </div>
+
+                        <h3 class="roles-header">Reader</h3>
+                        <div class="roles-container">
+
+                            <label class="container">new_user1
+                                <input type="checkbox">
+                                <span class="checkmark"></span>
+                            </label>
+                            
+                            <label class="container">ted
+                                <input type="checkbox">
+                                <span class="checkmark"></span>
+                            </label>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Container for permissions granted to each user-->
+            <!-- Will need to be able to easily retrieve and change, if user has permission -->
+            <div class="settings-block block-right">
+                <div class="settings-block-inner">
+                    <div class="settings-header-inner">
+                        <h2>Permissions</h2>
+                    </div>
+                    <div class="roles-container">
+
+                        <label class="container">Add Content
+                            <input type="checkbox">
+                            <span class="checkmark"></span>
+                        </label>
+                        
+                        <label class="container">Remove Content
+                            <input type="checkbox">
+                            <span class="checkmark"></span>
+                        </label>
+
+                        <label class="container">Manage Roles
+                            <input type="checkbox">
+                            <span class="checkmark"></span>
+                        </label>
+
+                        <label class="container">Add Users
+                            <input type="checkbox">
+                            <span class="checkmark"></span>
+                        </label>
+
+                        <label class="container">Remove Users
+                            <input type="checkbox">
+                            <span class="checkmark"></span>
+                        </label>
+
+                    </div>
+                </div>
+            </div>
+        </div>
     </main>
 </div>
 
