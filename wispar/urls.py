@@ -1,3 +1,4 @@
+from library import views
 """
 URL configuration for wispar project.
 
@@ -19,4 +20,15 @@ from django.urls import path
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path('', views.index),
+    path('login/', views.login_form),
+    path('profile/', views.profile),
+    path("profile/login/", views.login_form),
+    path("profile/logout/", views.logout_form),
+    path("player/<int:book_id>/", views.player),
+    path("library/", views.library),
+    path("settings/", views.settings),
+    path("personal/", views.personal),
+    path("users/", views.users),
+    path("content/", views.content),
 ]

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <link rel="stylesheet" type="text/css" href="/static/main.css">
+
+    <title>{{ title }}</title>
+</head>
+
+<body>
+    {% include "sidebar.html" %}
+    <div class="page-content">
+        <header>
+            <nav>
+                <button id="toggleSidebar">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 448">
+                        <path
+                            d="M 480 32 L 480 416 L 480 32 L 480 416 L 224 416 L 224 416 L 224 32 L 224 32 L 480 32 L 480 32 Z M 32 32 L 192 32 L 32 32 L 192 32 L 192 416 L 192 416 L 32 416 L 32 416 L 32 32 L 32 32 Z M 32 0 L 0 0 L 32 0 L 0 0 L 0 32 L 0 32 L 0 416 L 0 416 L 0 448 L 0 448 L 32 448 L 512 448 L 512 416 L 512 416 L 512 32 L 512 32 L 512 0 L 512 0 L 480 0 L 32 0 Z M 160 64 L 64 64 L 160 64 L 64 64 L 64 96 L 64 96 L 160 96 L 160 96 L 160 64 L 160 64 Z M 64 128 L 64 160 L 64 128 L 64 160 L 160 160 L 160 160 L 160 128 L 160 128 L 64 128 L 64 128 Z M 160 192 L 64 192 L 160 192 L 64 192 L 64 224 L 64 224 L 160 224 L 160 224 L 160 192 L 160 192 Z" />
+                    </svg>
+                </button>
+                <div class="search">
+                    <input type="text" placeholder="Search">
+                    <button>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                            <path
+                                d="M 368 208 Q 368 165 347 128 L 347 128 L 347 128 Q 325 91 288 69 Q 250 48 208 48 Q 166 48 128 69 Q 91 91 69 128 Q 48 165 48 208 Q 48 251 69 288 Q 91 325 128 347 Q 166 368 208 368 Q 250 368 288 347 Q 325 325 347 288 Q 368 251 368 208 L 368 208 Z M 337 371 Q 283 415 208 416 Q 120 414 61 355 Q 2 296 0 208 Q 2 120 61 61 Q 120 2 208 0 Q 296 2 355 61 Q 414 120 416 208 Q 415 283 371 337 L 495 461 L 495 461 L 512 478 L 512 478 L 478 512 L 478 512 L 461 495 L 461 495 L 337 371 L 337 371 Z" />
+                        </svg>
+                    </button>
+                </div>
+                <a href="/profile" id="profile">
+                    <span class="svg-icon-text">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+                            <path fill="currentColor" fill-rule="evenodd"
+                                d="M8 14.5a6.47 6.47 0 0 0 3.25-.87V11.5A2.25 2.25 0 0 0 9 9.25H7a2.25 2.25 0 0 0-2.25 2.25v2.13A6.47 6.47 0 0 0 8 14.5Zm4.75-3v.937a6.5 6.5 0 1 0-9.5 0V11.5a3.752 3.752 0 0 1 2.486-3.532a3 3 0 1 1 4.528 0A3.752 3.752 0 0 1 12.75 11.5ZM8 16A8 8 0 1 0 8 0a8 8 0 0 0 0 16ZM9.5 6a1.5 1.5 0 1 1-3 0a1.5 1.5 0 0 1 3 0Z"
+                                clip-rule="evenodd" />
+                        </svg>
+                        <span class="sidebar-text">
+                            Profile
+                        </span>
+                    </span>
+                </a>
+            </nav>
+        </header>
+    
+        {% block content %}
+    
+        {% endblock %}
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
+    <script type="module" src="/static/epub.min.js"></script>
+    <script type="module" src="/static/main.js"></script>
+    {% if '/player/' in request.path %}
+    <script type="module" src="/static/wispar-reader.js"></script>
+    {% endif %}
+
+</body>
+
+</html>
