@@ -20,3 +20,16 @@ function toggleVisibility() {
 }
 // Attach event listener to the button
 toggleSidebar.addEventListener("click", toggleVisibility);
+
+function toggleTheme(isDark) {
+    var element = document.body;
+    if(isDark)
+    {
+        element.classList.toggle("dark-mode");
+    }
+    else
+    {
+        element.classList.toggle("light-mode");
+    }
+    
+}

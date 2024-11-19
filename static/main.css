@@ -579,7 +579,7 @@ svg {
 
 .settings-block {
     margin: 20px; 
-    background-color: rgb(78, 77, 77);
+    background-color: light-dark(rgb(173, 171, 171) ,rgb(78, 77, 77));
 }
 
 .settings-block-inner {
@@ -614,51 +614,51 @@ svg {
     -moz-user-select: none;
     -ms-user-select: none;
     user-select: none;
-  }
+}
   
   /* Hide the browser's default checkbox */
-  .container input {
+.container input {
     position: absolute;
     opacity: 0;
     cursor: pointer;
     height: 0;
     width: 0;
-  }
+}
   
   /* Create a custom checkbox */
-  .checkmark {
+.checkmark {
     position: absolute;
     top: 0;
     left: 0;
     height: 20px;
     width: 20px;
     background-color: #eee;
-  }
+}
   
   /* On mouse-over, add a grey background color */
-  .container:hover input ~ .checkmark {
+.container:hover input ~ .checkmark {
     background-color: #ccc;
-  }
+}
   
   /* When the checkbox is checked, add a blue background */
-  .container input:checked ~ .checkmark {
+.container input:checked ~ .checkmark {
     background-color: #2196F3;
-  }
+}
   
   /* Create the checkmark/indicator (hidden when not checked) */
-  .checkmark:after {
+.checkmark:after {
     content: "";
     position: absolute;
     display: none;
-  }
+}
   
-  /* Show the checkmark when checked */
-  .container input:checked ~ .checkmark:after {
+/* Show the checkmark when checked */
+.container input:checked ~ .checkmark:after {
     display: block;
-  }
+}
   
-  /* Style the checkmark/indicator */
-  .container .checkmark:after {
+/* Style the checkmark/indicator */
+.container .checkmark:after {
     left: 7px;
     top: 4px;
     width: 4px;
@@ -668,18 +668,48 @@ svg {
     -webkit-transform: rotate(45deg);
     -ms-transform: rotate(45deg);
     transform: rotate(45deg);
-  }
+}
 
-  .roles-container {
+.roles-container {
     margin-left: 1.5rem;
-  }
+}
 
-  .block-left {
+.block-left {
     float: left;
     width: 60%
-  }
+}
 
-  .block-right {
+.block-right {
     float: right;
     width: 20%;
+}
+
+@media (max-width: 1100px) {
+  .block-left {
+      width: 100% !important;
+      margin-bottom: 1rem;
   }
+
+  .settings-block.block-right {
+      width: 100% !important;
+      margin: 20px;
+      float: left;
+  }
+}
+
+#content_upload {
+    float: right;
+}
+
+#upload_link {
+    padding: 5px;
+    outline: 2px solid black;
+    float: right;
+    text-decoration: none;
+    background-color: rgb(132, 130, 130)
+}
+
+#book_settings_content {
+    min-width: 600px;
+    min-height: 800px;
+}
