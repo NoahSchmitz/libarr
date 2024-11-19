@@ -165,8 +165,13 @@ if (window.matchMedia("(max-width: 600px)").matches) {
     });
 
     window.addEventListener("unload", function () {
-        console.log("unloading");
-        this.book.destroy();
+        try {
+            this.book.destroy();
+            console.log("unloading");
+        } catch (error) {
+            console.log("Failed to unload book: ");
+            console.error();
+        }
     });
 
     
@@ -192,5 +197,58 @@ book.loaded.navigation.then(function (toc) {
         return false;
     };
 
+});
+
+// Rough framework for annotations
+rendition.hooks.content.register(function(contents) {
+    contents.document.addEventListener("mouseup", function() {
+        // detect text selection
+        const selection = contents.document.getSelection();
+        
+        if (selection && selection.toString().length > 0) {
+            // Highlight selected text
+            const range = selection.getRangeAt(0);
+            const highlight = contents.document.createElement("span");
+            
+            highlight.style.backgroundColor = "yellow";
+            highlight.style.color = "black";
+            try {
+                range.surroundContents(highlight);
+            } catch (error) {
+                //this throws if portions are already highlighted
+            }
+
+            // Clear selection
+            selection.removeAllRanges();
+
+            // current section info using rendition.currentLocation()
+            const currentLocation = rendition.currentLocation();
+            const chapter = currentLocation && currentLocation.start.cfi;
+
+            // Save the annotation data
+            const saved_highlight = {
+                text: range.toString(),
+                start: range.startOffset,
+                end: range.endOffset,
+                chapter: chapter
+            };
+            // Add highlight to DB!!!
+            console.log("Highlight saved:", saved_highlight);
+
+            // click listener for highlight removal
+            highlight.addEventListener("click", function() {
+                const confirmed = confirm("Remove this highlight?");
+                if (confirmed) {
+                    // Remove highlight from the DOM
+                    const parent = highlight.parentNode;
+                    parent.replaceChild(document.createTextNode(highlight.textContent), highlight);
+
+                    // Remove highlight from DB!!!!!!
+                    console.log("Annotation removed:", saved_highlight);
+                }
+            });
+
+        }
+    });
 });
 
