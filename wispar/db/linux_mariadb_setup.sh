@@ -1,43 +1,13 @@
 #!/bin/bash
 
 # Function to create the database and tables
-create_db_and_tables() {
+create_db() {
     echo "Creating the database 'wispar_db' and tables..."
 
-    # Log into MariaDB and create database and tables
+    # Log into MariaDB and create database
     mysql -u root -p -e "
-        CREATE DATABASE IF NOT EXISTS wispar_db;
-        USE wispar_db;
-        
-        CREATE TABLE IF NOT EXISTS users (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            first_name VARCHAR(255) NOT NULL,
-            last_name VARCHAR(255) NOT NULL,
-            username VARCHAR(255) NOT NULL
-        );
-
-        CREATE TABLE IF NOT EXISTS books (
-            id INT AUTO_INCREMENT,
-            title VARCHAR(255) NOT NULL,
-            author VARCHAR(255),
-            medium ENUM('Audiobook', 'Ebook') NOT NULL,
-            isbn VARCHAR(17) NOT NULL,
-            publication_date YEAR,
-            language VARCHAR(255),
-            filepath VARCHAR(255) NOT NULL,
-            PRIMARY KEY(id, isbn)
-        );
-
-        CREATE TABLE IF NOT EXISTS checked_out (
-            user_id INT NOT NULL,
-            book_id INT NOT NULL,
-            isbn VARCHAR(17) NOT NULL,
-            PRIMARY KEY(user_id, book_id, isbn),
-            FOREIGN KEY(user_id) REFERENCES users(id),
-            FOREIGN KEY(book_id, isbn) REFERENCES books(id, isbn)
-        );
-    "
-    echo "Database 'wispar_db' and tables 'users', 'books', and 'checked_out' created successfully."
+        CREATE DATABASE IF NOT EXISTS wispar_db CHARACTER SET utf8;"
+    echo "Database 'wispar_db' created successfully."
 }
 
 start_mariadb() {
@@ -68,9 +38,9 @@ if [[ "$OS_NAME" == "Linux" ]]; then
     start_mariadb
     if systemctl status mariadb | grep -q "active (running)"; then
 
-        # Log in as root and create the database and tables, otherwise tell user it failed
-        if ! create_db_and_tables; then
-            echo 'Failed to create database and/or tables'
+        # Log in as root and create the database, otherwise tell user it failed
+        if ! create_db; then
+            echo 'Failed to create database'
             return 1
         fi
     else
