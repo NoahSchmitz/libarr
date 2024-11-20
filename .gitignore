@@ -6,3 +6,4 @@ autotester
 *~
 .vscode/launch.json
 alignment/preprocessing/
+books/*
