@@ -1,0 +1,41 @@
+from django.db import models
+
+class WisparUser(models.Model):
+    # fields
+    first_name = models.CharField(max_length=255)
+    last_name = models.CharField(max_length=255)
+    username = models.CharField(max_length=255, unique=True)
+
+    def __str__(self):
+        return f"{self.first_name} {self.last_name} ({self.username})"
+
+    # meta options to make sure the table name is "users"
+    class Meta:
+        db_table = 'users'
+        app_label = 'wispar'
+
+
+class Book(models.Model):
+    # fields
+    bookId = models.IntegerField(null=False, blank=False)
+    title = models.CharField(max_length=255)
+    author = models.CharField(max_length=255, null=True, blank=True)  # optional field
+    medium = models.CharField(
+        max_length=10, 
+        choices=[('Audiobook', 'Audiobook'), ('Ebook', 'Ebook')]
+    )
+    isbn = models.CharField(max_length=17)
+    publication_date = models.IntegerField(null=True, blank=True)
+    language = models.CharField(max_length=255, null=True, blank=True)
+    filepath = models.CharField(max_length=255)
+
+    # meta options to ensure table name and constraint
+    class Meta:
+        db_table = 'books'
+        constraints = [
+            models.UniqueConstraint(fields=('bookId', 'isbn'), name='book_constraint')
+        ]
+
+    def __str__(self):
+        return f"{self.title} by {self.author} as an {self.medium}"
+    
