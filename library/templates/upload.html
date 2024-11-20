@@ -1,0 +1,23 @@
+{% extends 'header.html' %}
+
+{% block content %}
+<div class=centermain>
+    <main>
+        <div class="settings-block">
+            
+            <div="settings-block-inner">
+                <form name="upload" enctype="multipart/form-data" action="/content/upload" method= "POST">{% csrf_token %}
+                    <div class="upload_form">
+                        <center>
+                            <input type="file" placeholder="Upload" name="upload"/>
+                            <input type="submit" value="submit" id="submit" />
+                        </center>
+                    </div>
+                </form>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+{% endblock %}

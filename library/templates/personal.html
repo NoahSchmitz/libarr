@@ -3,7 +3,71 @@
 {% block content %}
 <div class=centermain>
     <main>
-        
+        <h2>Personal Settings</h2>
+        <div class="settings-block">
+            <div class="settings-block-inner">
+                
+                <div class="settings-header-inner">
+                    <h2>Main Settings</h2>
+                </div>
+
+                <div class="settings-form">
+                    <label for="user_name">User Name:</label>
+                    <br>
+                    <input type="text" id="user_name" readonly="readonly" value=" {{ user }}">
+                </div>
+
+                <div class="settings-form">
+                    <label class="settings-header-label" for="wispar_theme">Theme:</label>
+                    <br>
+                    <input type="radio" id="light_theme" name="wispar_theme" value="Light" onclick="toggleTheme(false)">
+                    <label for="light_theme">Light</label><br>
+                    <input type="radio" id="dark_theme" name="wispar_theme" value="Dark" checked="checked" onclick="toggleTheme(true)">
+                    <label for="dark_theme">Dark</label><br>
+                </div>
+
+                <div class="settings-header-inner">
+                    <h2>Ebook Settings</h2>
+                </div>
+
+                <div class="settings-form">
+                    <label for="user_font">Font</label>
+                    <br>
+                    <!-- Will need to curate a list of fonts that are supported or have been imported -->
+                    <select name="font" id="user_font">
+                        <option value="bakersville">Bakersville</option>
+                        <option value="garamond">Garamond</option>
+                        <option value="jenson">Jenson</option>
+                    </select>
+                </div>
+
+                <div class="settings-form">
+                    <label for="user_font_size">Font Size</label>
+                    <br>
+                    <!-- Use JS to generate all font sizes for a user -->
+                    <select name="font-size" id="user_font_size">
+                        <option value="10">10</option>
+                        <option value="11">11</option>
+                        <option value="12">12</option>
+                        <option value="13">13</option>
+                        <option value="14">14</option>
+                        <option value="...">...</option>
+                    </select>
+                </div>
+
+                <div class="settings-header-inner">
+                    <h2>Audiobook Settings</h2>
+                </div>
+
+                <div class="settings-form">
+                    <label for="playback_speed">Playback Speed</label>
+                    <br>
+                    <input type="range" min="0.25" max="3" value="1" step="0.25" class="slider" id="playback_speed">
+                    <!-- Add JS to display slider value (1.0x, 0.5x, 2.0x, etc.) -->
+                </div>
+                
+            </div>
+        </div>
     </main>
 </div>
 

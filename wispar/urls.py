@@ -31,4 +31,5 @@ urlpatterns = [
     path("personal/", views.personal),
     path("users/", views.users),
     path("content/", views.content),
+    path("content/upload", views.upload),
 ]

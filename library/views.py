@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, HttpResponse
 from django.utils.http import url_has_allowed_host_and_scheme
 from . import models
+from .forms import UploadFileForm
 
 # Create your views here.
 @login_required
@@ -52,6 +53,20 @@ def content(request):
         'title': 'Content Settings',
     }
     return render(request, 'content.html', context)
+
+@login_required
+def upload(request):
+    if request.method == "POST":
+        context ={
+            'title': 'Upload Content',
+        }
+    else:
+        context ={
+            'title': 'Upload Content',
+        }
+    return render(request, "upload.html", context)
+
+
 
 @login_required
 def player(request, book_id):
