@@ -27,6 +27,8 @@ DEBUG = True
 
 ALLOWED_HOSTS = []
 
+MEDIA_ROOT = "books/"
+MEDIA_URL = "books/"
 
 # Application definition
 

@@ -1,4 +1,5 @@
 from django.db import models
+from wispar.settings import MEDIA_ROOT
 
 class WisparUser(models.Model):
     # fields
@@ -27,7 +28,7 @@ class Book(models.Model):
     isbn = models.CharField(max_length=17)
     publication_date = models.IntegerField(null=True, blank=True)
     language = models.CharField(max_length=255, null=True, blank=True)
-    filepath = models.CharField(max_length=255)
+    filefield = models.FileField(null = True)
 
     # meta options to ensure table name and constraint
     class Meta:

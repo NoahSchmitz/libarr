@@ -3,8 +3,10 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, HttpResponse
 from django.utils.http import url_has_allowed_host_and_scheme
-from . import models
+from django.http import HttpResponseRedirect
 from .forms import UploadFileForm
+from wispar import models
+
 
 # Create your views here.
 @login_required
@@ -49,10 +51,36 @@ def users(request):
 
 @login_required
 def content(request):
+
     context ={
         'title': 'Content Settings',
     }
+
+    # Probably we should have another funtion eventually for uploads
+    if request.method == "POST":
+        try:
+            book = request.FILES['book']
+            print(book.name)
+            new_book = models.Book(
+                bookId = 3,
+                title = 'frankenstien3',
+                author = 'Mary Shelly3',
+                medium = 'Ebook',
+                isbn = '123456783',
+                publication_date = '013',
+                language = 'en',
+                filefield = book,
+            )
+            new_book.save()
+            context["success_message"] = "Book upload Succesful"
+            return redirect('/content/')
+        except Exception as e:
+            print(e)
+            context["error_message"] = e
+            return render(request, 'content.html', context)
+
     return render(request, 'content.html', context)
+
 
 @login_required
 def upload(request):
