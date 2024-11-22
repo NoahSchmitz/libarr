@@ -4,8 +4,11 @@ var params = URLSearchParams && new URLSearchParams(document.location.search.sub
 var url = params && params.get("url") && decodeURIComponent(params.get("url"));
 var currentSectionIndex = (params && params.get("loc")) ? params.get("loc") : undefined;
 
-// Load the opf
-var book = ePub(url || "https://s3.amazonaws.com/moby-dick/moby-dick.epub");
+var epubFilepath = document.getElementsByName('epubFilepath')[0].content
+
+var epubURL = 'http://127.0.0.1:8000/serve_epub/' + epubFilepath
+
+var book = ePub(epubURL);
 
 // Mobile Start
 if (window.matchMedia("(max-width: 600px)").matches) {
