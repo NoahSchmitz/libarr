@@ -3,9 +3,16 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, HttpResponse
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.http import HttpResponseRedirect
+from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest
 from .forms import UploadFileForm
 from wispar import models
+from library.controller import upload_and_save_book
+
+from django.core.files.storage import default_storage
+import random
+from io import BytesIO
+from PIL import Image
+import base64
 
 
 # Create your views here.
@@ -21,9 +28,28 @@ def index(request):
     return render(request, 'index.html', context)
 
 @login_required
+def show_cover(request, filename):
+
+    try:
+        # Open the file in binary mode
+        with open(default_storage.path(filename), 'rb') as f:
+            file_content = f.read()
+        
+        # Create a response with the binary content
+        file_response = HttpResponse(file_content, content_type='image/png')
+        # Set content-disposition to inline to display in browser (optional)
+        file_response['Content-Disposition'] = f'inline; filename="{filename}"'
+    except FileNotFoundError:
+        raise Http404("Cover file not found.")
+    
+    return file_response
+    
+
+@login_required
 def library(request):
+    books = models.Book.objects.all()
     context ={
-        'library': ([None] * 100),
+        'library': books,
         'title': 'Library - Wisparr',
     }
     return render(request, 'library.html', context)
@@ -51,7 +77,6 @@ def users(request):
 
 @login_required
 def content(request):
-
     context ={
         'title': 'Content Settings',
     }
@@ -59,19 +84,10 @@ def content(request):
     # Probably we should have another funtion eventually for uploads
     if request.method == "POST":
         try:
-            book = request.FILES['book']
-            print(book.name)
-            new_book = models.Book(
-                bookId = 3,
-                title = 'frankenstien3',
-                author = 'Mary Shelly3',
-                medium = 'Ebook',
-                isbn = '123456783',
-                publication_date = '013',
-                language = 'en',
-                filefield = book,
-            )
-            new_book.save()
+            uploaded_book_file = request.FILES['book']
+
+            upload_and_save_book(uploaded_book_file)
+            
             context["success_message"] = "Book upload Succesful"
             return redirect('/content/')
         except Exception as e:
@@ -80,7 +96,6 @@ def content(request):
             return render(request, 'content.html', context)
 
     return render(request, 'content.html', context)
-
 
 @login_required
 def upload(request):

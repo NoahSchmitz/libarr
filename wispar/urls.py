@@ -32,4 +32,5 @@ urlpatterns = [
     path("users/", views.users),
     path("content/", views.content),
     path("content/upload", views.upload),
+    path('books/<str:filename>', views.show_cover),
 ]
