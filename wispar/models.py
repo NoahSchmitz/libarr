@@ -25,8 +25,8 @@ class Book(models.Model):
         max_length=10, 
         choices=[('Audiobook', 'Audiobook'), ('Ebook', 'Ebook')]
     )
-    isbn = models.CharField(max_length=17)
-    publication_date = models.IntegerField(null=True, blank=True)
+    isbn = models.CharField(max_length=50)
+    publication_date = models.CharField(null=True, blank=True, max_length=50)
     language = models.CharField(max_length=255, null=True, blank=True)
     filefield = models.FileField(null = True)
 
