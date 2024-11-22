@@ -1,7 +1,7 @@
 <h2>Library</h2>
 <div class="library-grid">
     {% for book in library %}
-    <a href="#" class="rounded-rectangle">
+    <a href="#" class="rounded-rectangle" id="{{ book.bookId}}">
         <img src="../books/{{ book.filefield.name }}_cover.png">
         <div class="book-details">
             <h3>{{ book.title }}</h3>
@@ -23,3 +23,23 @@
     </a>
     {% endfor %}
 </div>
+
+<script>
+    // Attach event listener to the parent container (library-grid)
+    document.querySelector('.library-grid').addEventListener('click', function(e) {
+        // Check if the clicked element is inside an <a> tag
+        var clickedBook = e.target.closest('a');
+
+        // If the click was inside a <a> tag (not outside)
+        if (clickedBook) {
+            var bookId = clickedBook.id;
+            
+            // You can perform actions based on the clicked bookId
+            console.log("Book clicked:", bookId);
+
+            // For example, you could redirect or perform some other action
+            // window.location.href = "/books/" + bookId;
+            window.location.href = "/player/" + bookId;
+        }
+    });
+</script>

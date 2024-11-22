@@ -1,6 +1,11 @@
 {% extends 'header.html' %}
 
 {% block content %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
+<script type="module" src="/static/epub.min.js"></script>
+<script type="module" src="/static/main.js"></script>
+<meta name="epubFilepath" content={{epub_filepath}}/>
+<script type="module" src="/static/wispar-reader.js"></script>
 <select id="toc"></select>
 <span id="reader-row" class="library-row">
     <a id="prev" href="#prev" class="arrow">‹</a>

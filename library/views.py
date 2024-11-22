@@ -6,13 +6,16 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest
 from .forms import UploadFileForm
 from wispar import models
+from wispar.settings import MEDIA_ROOT
 from library.controller import upload_and_save_book
+
 
 from django.core.files.storage import default_storage
 import random
 from io import BytesIO
 from PIL import Image
 import base64
+import os
 
 
 # Create your views here.
@@ -113,9 +116,10 @@ def upload(request):
 
 @login_required
 def player(request, book_id):
-    # GET ACTUAL TITLE OF BOOK
+    curr_book = models.Book.objects.get(bookId=book_id)
     context ={
-        'title': book_id,
+        'title': curr_book.title,
+        'epub_filepath': curr_book.filefield.name
     }
     return render(request, 'player.html', context)
 
@@ -154,3 +158,15 @@ def profile(request):
 def logout_form(request):
     logout(request)
     return redirect("/profile/login/")
+
+def serve_epub(request, filename): 
+    # Construct the file path 
+    file_path = os.path.join(MEDIA_ROOT, filename)
+    if not os.path.exists(file_path): 
+        return HttpResponse("File not found", status=404) 
+    
+    # Open the file in binary mode and return it as a response 
+    with open(file_path, 'rb') as epub_file: 
+        response = HttpResponse(epub_file.read(), content_type='application/epub+zip') 
+        response['Content-Disposition'] = f'inline; filename="{filename}"' 
+        return response
