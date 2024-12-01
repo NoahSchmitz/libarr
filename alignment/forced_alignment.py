@@ -91,5 +91,8 @@ class ForcedAlignment:
             os.remove(preprocessed_audio_file_path) 
         if len(os.listdir(preprocessed_audio_folder_path)) ==0:
             os.rmdir(preprocessed_audio_folder_path)
+        
+        # span is a list of TokenSpans, where each token in the span recieves a confidence score from the model.
+        average_token_score_per_span = lambda span : sum([token.score for token in span])/len(span)
 
-        return [(word,span_to_timestamp(span[0].start),span_to_timestamp(span[-1].end))  for word,span in zip(preprocessed_transcript,token_spans)]
+        return [(word,span_to_timestamp(span[0].start),span_to_timestamp(span[-1].end),average_token_score_per_span(span) )  for word,span in zip(preprocessed_transcript,token_spans)]

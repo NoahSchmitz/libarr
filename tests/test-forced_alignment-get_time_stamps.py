@@ -13,4 +13,6 @@ from forced_alignment import ForcedAlignment as fa # type: ignore
 
 results = fa.get_time_stamps("res/forced_alignment/mobydick_extract_00.mp3","res/forced_alignment/mobydick_extract-00.txt")
 for result in results:
-    print(f" {result[0]}    {result[1]}s - {result[2]}s ")
+    print(f" {result[0]}    {result[1]}s - {result[2]}s  with confidence {result[3]:1.5f}")
+
+print(f"average confidence for this alignment is {sum([result[3] for result in results])/len(results) :1.5f}")
