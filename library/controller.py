@@ -32,12 +32,7 @@ def upload_and_save_book(book_file):
         'language': book_meta.get_metadata('DC', 'language')[0][0] if book_meta.get_metadata('DC', 'language') else "Unknown",
         'identifier': book_meta.get_metadata('DC', 'identifier')[0][0] if book_meta.get_metadata('DC', 'identifier') else "Unknown",
     }
-
-    imgdir = book_meta.get_metadata('OPF', 'cover')[0][1]["content"]
-    img = book_meta.get_item_with_id(imgdir)
-    with open(f'{default_storage.path(f'{saved_book.filefield.name}_cover.png')}', 'wb') as f:
-        f.write(img.content)
-
+    
     saved_book.bookId = get_book_id()
     saved_book.title = metadata['title']
     saved_book.author = metadata['author']

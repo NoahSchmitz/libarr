@@ -38,6 +38,8 @@ if (window.matchMedia("(max-width: 600px)").matches) {
     });
 
     rendition.on("rendered", function (section) {
+        let nextNav, prevNav, nextLabel, prevLabel;
+        
         var nextSection = section.next();
         var prevSection = section.prev();
 
@@ -75,7 +77,7 @@ if (window.matchMedia("(max-width: 600px)").matches) {
 } else {
     var rendition = book.renderTo("viewer", {
         width: "100%",
-        height: 600,
+        height: "100%",
         spread: "always",
     });
     rendition.display(currentSectionIndex);
@@ -202,6 +204,7 @@ book.loaded.navigation.then(function (toc) {
 
 });
 
+
 // Rough framework for annotations
 rendition.hooks.content.register(function(contents) {
     contents.document.addEventListener("mouseup", function() {
@@ -255,3 +258,244 @@ rendition.hooks.content.register(function(contents) {
     });
 });
 
+
+// Audio Playback
+const audio = document.getElementById("audio-player");
+var play = document.getElementById("play");
+var pause = document.getElementById("pause");
+var playing = false;
+
+play.addEventListener("click", function (e) {
+    play.style.display = "none";
+    pause.style.display = "block";
+    playing = true;
+    playAudio();
+    e.preventDefault();
+}, false);
+
+pause.addEventListener("click", function (e) {
+    pauseAudio();
+    pause.style.display = "none";
+    play.style.display = "block";
+    playing = false;
+    if (sleepTimerRunning) {
+        showToast("Ending Sleep Timer");
+        clearPreviousTimer();
+        sleepTimerRunning = false;
+    }
+    e.preventDefault();
+}, false);
+
+function playAudio() {
+  audio.play();
+}
+
+function pauseAudio() {
+  audio.pause();
+}
+
+const volumeControl = document.getElementById("volumeControl");
+const volumeValue = document.getElementById("volumeValue");
+volumeControl.addEventListener("input", function() {
+    audio.volume = parseFloat(volumeControl.value);
+    volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
+});
+
+const speedControl = document.getElementById("speedControl");
+const speedValue = document.getElementById("speedValue");
+speedControl.addEventListener("input", function() {
+    audio.playbackRate = parseFloat(speedControl.value);
+    speedValue.textContent = speedControl.value + 'x';
+});
+
+var collapseAudio = document.getElementById("collapse");
+var expandAudio = document.getElementById("expand");
+var audioPlayer = document.getElementById("audioplayer");
+var sleepTimer = document.getElementById("sleep-timer-ui");
+
+function collapse() {
+    audioPlayer.style.display = "none";
+    sleepTimer.style.display = "none";
+    collapseAudio.style.display = "none";
+    expandAudio.style.display = "block";
+}
+
+function expand() {
+    audioPlayer.style.display = "flex";
+    sleepTimer.style.display = "flex";
+    expandAudio.style.display = "none";
+    collapseAudio.style.display = "block";
+}
+
+collapseAudio.addEventListener("click", collapse);
+
+expandAudio.addEventListener("click", expand);
+
+
+// Sleep Timer
+
+const sleepTimerInput = document.getElementById('sleep-timer-duration');
+const timerValue = document.getElementById('timer-value');
+const startTimerButton = document.getElementById('sleep-timer');
+const toast = document.getElementById('toast');
+
+let timer;
+let fadeInterval;
+
+sleepTimerInput.addEventListener('input', () => {
+    timerValue.textContent = sleepTimerInput.value;
+});
+
+var sleepTimerRunning = false;
+// Start timer when button is clicked
+startTimerButton.addEventListener('click', () => {
+    sleepTimerRunning = true;
+    if (playing) {
+        const minutes = parseInt(sleepTimerInput.value, 10);
+        const milliseconds = minutes * 60 * 1000;
+
+        clearPreviousTimer();
+
+        showToast(`Sleep timer started for ${minutes} minutes.`);
+        console.log("starting timer");
+        
+        timer = setTimeout(() => {
+            console.log("Timer is up, fading...");
+            sleepTimerRunning = false;
+            fadeOutAudio();
+        }, milliseconds);
+    }
+    else {
+        showToast("Resume Playback to Start Timer");
+    }
+});
+
+function clearPreviousTimer() {
+    clearInterval(timer);
+    clearInterval(fadeInterval);
+}
+
+function fadeOutAudio() {
+    const fadeDuration = 5000; // Fade out over 5 seconds
+    const fadeSteps = 50; // Number of steps in the fade-out
+    const fadeStepTime = fadeDuration / fadeSteps;
+    const initialVolume = audio.volume;
+    const volumeStep = initialVolume / fadeSteps;
+
+    fadeInterval = setInterval(() => {
+        if (audio.volume > 0) {
+            audio.volume = Math.max(0, audio.volume - volumeStep);
+        } else {
+            // Stop playback and clear fade interval when volume reaches 0
+            pauseAudio();
+            clearInterval(fadeInterval);
+            audio.volume = initialVolume; // Reset volume for future
+        }
+    }, fadeStepTime);
+}
+
+function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    toast.classList.remove('hidden');
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+        toast.classList.add('hidden');
+    }, 3000);
+}
+
+
+// Now this is (Wispar)syncing!
+const track = audio.textTracks[0]; // there's only ever one track, presumably
+// track is in "showing" so it fires `cuechange` event
+track.mode = 'showing';
+
+let highlightIndex = 0;
+let previousHighlights = []; // Array to store all previous highlights
+let occurrenceCounts = {}; // Object to keep track of word occurrences across cue changes
+
+rendition.hooks.content.register(function(contents) {
+    track.addEventListener('cuechange', () => {
+        // clear  previous highlights
+        previousHighlights.forEach((highlight) => {
+            highlight.parentNode.removeChild(highlight);
+            console.log(`Removed highlight with id: ${highlight.id}`);
+        });
+        previousHighlights = []; // Reset after clearing
+
+        // Wait for DOM to repaint
+        requestAnimationFrame(() => {
+            // if there are active cues - apply new highlights
+            const activeCues = track.activeCues;
+            if (activeCues && activeCues.length > 0) {
+                Array.from(activeCues).forEach((cue) => {
+                    let word = cue.text;
+                    let wordKey = word.toLowerCase(); // Use lowercase for occurrenceCounts key
+
+                    // Determine which occurrence to highlight for this word
+                    let occurrenceToHighlight = (occurrenceCounts[wordKey] || 0) + 1;
+                    let currentOccurrence = 0; // Counter for occurrences found
+
+                    function traverseNodes(node) {
+                        if (currentOccurrence >= occurrenceToHighlight) return; // Stop traversal if we've highlighted the desired occurrence
+                        if (node.nodeType === Node.ELEMENT_NODE) {
+                            for (let child of node.childNodes) {
+                                traverseNodes(child);
+                                if (currentOccurrence >= occurrenceToHighlight) return; // Stop traversal if we've highlighted the desired occurrence
+                            }
+                        } else if (node.nodeType === Node.TEXT_NODE) {
+                            const regex = new RegExp(`\\b${word}\\b`, 'gi');
+                            let match;
+                            while ((match = regex.exec(node.nodeValue)) !== null) {
+                                currentOccurrence++;
+                                if (currentOccurrence === occurrenceToHighlight) {
+                                    const range = contents.document.createRange();
+                                    range.setStart(node, match.index);
+                                    range.setEnd(node, match.index + match[0].length);
+
+                                    const rects = range.getClientRects();
+
+                                    for (let rect of rects) {
+                                        createHighlightOverlay(rect, contents);
+                                    }
+
+                                    // Update occurrenceCounts for this word
+                                    occurrenceCounts[wordKey] = (occurrenceCounts[wordKey] || 0) + 1;
+
+                                    // Break out of the loop and traversal
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                    traverseNodes(contents.document.body);
+                });
+            }
+        });
+    });
+});
+
+// create a highlight overlay over word
+function createHighlightOverlay(rect, contents) {
+    const highlight = contents.document.createElement("div");
+    highlight.id = `highlight-${highlightIndex}`;
+    highlightIndex++;
+
+    highlight.style.position = "absolute";
+    highlight.style.left = `${rect.left + contents.document.defaultView.pageXOffset}px`;
+    highlight.style.top = `${rect.top + contents.document.defaultView.pageYOffset}px`;
+    highlight.style.width = `${rect.width}px`;
+    highlight.style.height = `${rect.height}px`;
+    highlight.style.backgroundColor = "rgba(173, 216, 230, 0.5)"; // Light blue with transparency
+    highlight.style.pointerEvents = "none"; // Allow click pass through
+    highlight.style.zIndex = "9999"; // Ensure its on top
+
+    contents.document.body.appendChild(highlight);
+
+    previousHighlights.push(highlight);
+}
+
+rendition.on('relocated', function(location) {
+    occurrenceCounts = {}; // Reset counts on chapter change
+});
