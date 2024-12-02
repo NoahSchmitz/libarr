@@ -7,7 +7,7 @@ from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import upload_and_save_book
+from library.controller import upload_and_save_book, delete_book
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, Http404
 from django.contrib.auth.decorators import login_required
@@ -18,6 +18,7 @@ from io import BytesIO
 from PIL import Image
 import base64
 import os
+import json
 
 
 # Create your views here.
@@ -91,8 +92,10 @@ def users(request):
 
 @login_required
 def content(request):
+    books = models.Book.objects.all()
     context ={
         'title': 'Content Settings',
+        'library': books
     }
 
     # Probably we should have another funtion eventually for uploads
@@ -106,6 +109,18 @@ def content(request):
             return redirect('/content/')
         except Exception as e:
             print(e)
+            context["error_message"] = e
+            return render(request, 'content.html', context)
+    elif request.method == "DELETE":
+        try:
+            data = json.loads(request.body)
+            bookId = data.get('bookId')
+            
+            book_was_deleted = delete_book(bookId)
+
+            if book_was_deleted:
+                return render(request, 'content.html', context)
+        except Exception as e:
             context["error_message"] = e
             return render(request, 'content.html', context)
 

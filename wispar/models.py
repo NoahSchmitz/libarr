@@ -1,5 +1,6 @@
 from django.db import models
 from wispar.settings import MEDIA_ROOT
+import os
 
 class WisparUser(models.Model):
     # fields
@@ -39,4 +40,13 @@ class Book(models.Model):
 
     def __str__(self):
         return f"{self.title} by {self.author} as an {self.medium}"
+    
+    def delete(self, *args, **kwargs):
+        # Delete the associated file before deleting the instance
+        if self.filefield:
+            # Ensure the file path is correct and exists
+            file_path = self.filefield.path
+            if os.path.isfile(file_path):
+                os.remove(file_path)
+        super(Book, self).delete(*args, **kwargs)
     

@@ -43,3 +43,16 @@ def upload_and_save_book(book_file):
 def get_book_id():
     highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
     return highest_bookid + 1
+
+def delete_book(bookId, format='Ebook'):
+    try:
+        book_to_delete = models.Book.objects.filter(bookId=bookId, medium=format)
+
+        deletion_response = ()
+        for book in book_to_delete:
+            deletion_response = book.delete()
+        # the response from django will be a tuple, where the first element is the number of books deleted, the second is a dictionary containing information about the deleted books
+        return deletion_response[0] == 1
+        
+    except Exception as e:
+        return False
