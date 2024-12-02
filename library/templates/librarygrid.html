@@ -1,8 +1,8 @@
 <h2>Library</h2>
 <div class="library-grid">
     {% for book in library %}
-    <a href="#" class="rounded-rectangle" id="{{ book.bookId}}">
-        <img src="../books/{{ book.filefield.name }}_cover.png">
+    <a href="#" class="rounded-rectangle" id="{{ book.bookId }}">
+        <img src="../books/cover/{{ book.bookId }}">
         <div class="book-details">
             <h3>{{ book.title }}</h3>
             <p>Resume Chapter # (# mins left)</p>

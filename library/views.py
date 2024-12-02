@@ -8,8 +8,10 @@ from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
 from library.controller import upload_and_save_book
-
-
+from django.shortcuts import get_object_or_404
+from django.http import HttpResponse, Http404
+from django.contrib.auth.decorators import login_required
+from ebooklib import epub
 from django.core.files.storage import default_storage
 import random
 from io import BytesIO
@@ -21,31 +23,40 @@ import os
 # Create your views here.
 @login_required
 def index(request):
+    books = models.Book.objects.all()
     context ={
-        'library': ([None] * 24),
-        'recently_read': ([None] * 3),
-        'recently_added': ([None] * 10),
-        'recent_release': ([None] * 15),
+        'library': books,
+        'recently_read': books,
+        'recently_added': books,
+        'recent_release': books,
         'title': 'Wisparr',
     }
     return render(request, 'index.html', context)
 
+
 @login_required
-def show_cover(request, filename):
+def show_cover(request, bookId):
+    # Fetch the book object using its primary key or other field
+    saved_book = get_object_or_404(models.Book, bookId=bookId)
 
     try:
-        # Open the file in binary mode
-        with open(default_storage.path(filename), 'rb') as f:
-            file_content = f.read()
-        
-        # Create a response with the binary content
-        file_response = HttpResponse(file_content, content_type='image/png')
-        # Set content-disposition to inline to display in browser (optional)
-        file_response['Content-Disposition'] = f'inline; filename="{filename}"'
+        # Read the EPUB file
+        book_meta = epub.read_epub(saved_book.filefield.path)
+
+        # Extract the cover metadata
+        imgdir = book_meta.get_metadata('OPF', 'cover')[0][1]["content"]
+        img = book_meta.get_item_with_id(imgdir)
+
+        # Return the cover image as an HTTP response
+        response = HttpResponse(img.content, content_type='image/png')
+        response['Content-Disposition'] = f'inline; filename="cover.png"'
+        return response
+
     except FileNotFoundError:
         raise Http404("Cover file not found.")
-    
-    return file_response
+    except KeyError:
+        raise Http404("Cover metadata not found.")
+
     
 
 @login_required
