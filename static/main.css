@@ -5,6 +5,8 @@
     --text-or-stroke-color: black;
     --background-color: white;
     --secondary-color: rgb(173, 171, 171);
+    --linear-grad1: black;
+    --linear-grad2: white;
 
 }
 
@@ -13,6 +15,8 @@
     --text-or-stroke-color: white;
     --background-color: black;
     --secondary-color: rgb(78, 77, 77);
+    --linear-grad1: white;
+    --linear-grad2: black;
 }
 
 
@@ -439,14 +443,13 @@ menu a:hover {
 
 .fade-wrapper:before {
     left: 0;
-    background: linear-gradient(to right, rgba(255, 255, 255, 1), transparent);
+    background: linear-gradient(to right, var(--linear-grad1), transparent);
 
 }
 
 .fade-wrapper::after {
     right: 0;
-    background: linear-gradient(to left, rgba(255, 255, 255, 1), transparent);
-    /*background: linear-gradient(to left, light-dark(rgba(255, 255, 255, 1), rgba(0, 0, 0, 1)), transparent);*/
+    background: linear-gradient(to left, var(--linear-grad2), transparent);
 }
 
 
