@@ -7,6 +7,7 @@ class WisparUser(models.Model):
     first_name = models.CharField(max_length=255)
     last_name = models.CharField(max_length=255)
     username = models.CharField(max_length=255, unique=True)
+    theme = models.CharField(max_length=255, default='light')
 
     def __str__(self):
         return f"{self.first_name} {self.last_name} ({self.username})"
@@ -15,6 +16,7 @@ class WisparUser(models.Model):
     class Meta:
         db_table = 'users'
         app_label = 'wispar'
+    
 
 
 class Book(models.Model):

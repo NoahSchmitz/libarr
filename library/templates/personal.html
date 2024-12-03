@@ -20,10 +20,15 @@
                 <div class="settings-form">
                     <label class="settings-header-label" for="wispar_theme">Theme:</label>
                     <br>
-                    <input type="radio" id="light_theme" name="wispar_theme" value="Light" checked="checked" onclick="toggleTheme('light')">
-                    <label for="light_theme">Light</label><br>
-                    <input type="radio" id="dark_theme" name="wispar_theme" value="Dark"  onclick="toggleTheme('dark')">
-                    <label for="dark_theme">Dark</label><br>
+                    <form name="theme" enctype="multipart/form-data" action="/personal/theme" method="POST">{% csrf_token %}
+                        <input type="radio" id="light_theme" name="wispar_theme" value="light" checked="checked" onclick="toggleTheme('light')">
+                        <label for="light_theme">Light</label><br>
+                        <input type="radio" id="dark_theme" name="wispar_theme" value="dark"  onclick="toggleTheme('dark')">
+                        <label for="dark_theme">Dark</label>
+                        <br>
+                        <input type="submit" value="Save"/>
+                    </form>
+                    <br>
                 </div>
 
                 <div class="settings-header-inner">
