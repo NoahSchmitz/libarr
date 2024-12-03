@@ -129,9 +129,11 @@ h4 {
     min-width: 0;
     max-width: 50vw;
 
-    border-color: var(--text-or-stroke-color);
+    border-color: var(--secondary-color);
     border-width: 1px;
     border-style: solid;
+    border-radius: 20px;
+    padding-left: 10px;
 }
 
 .search button {
@@ -257,7 +259,7 @@ body {
     margin-top: 1rem;
     padding: 1rem;
 
-    background-color: var(--background-color);
+    background-color: var(--secondary-color);
     border-color: var(--text-or-stroke-color);
     border-style: solid;
     border-width: 2px;
@@ -315,7 +317,7 @@ main {
     width: auto;
     min-width: fit-content;
     max-width: 5vw;
-    background-color: var(--background-color);
+    background-color: var(--secondary-color);
 
     color: var(--text-or-stroke-color);
 }
@@ -347,7 +349,7 @@ main {
         width: auto;
         min-width: fit-content;
         max-width: 5vw;
-        background-color: var(--background-color);
+        background-color: var(--secondary-color);
     
         color: var(--text-or-stroke-color);
     }
@@ -428,7 +430,7 @@ menu a:hover {
     max-width: 10rem;
     min-height: 15rem;
     max-height: 15rem;
-    background-color: var(--background-color);
+    background-color: var(--secondary-color);
 
     border-radius: 20px;
     box-shadow: 0 2px 4px black;
@@ -587,7 +589,7 @@ svg {
 
     font-size: 5rem;
     text-decoration: none;
-    color: var(--text-or-stroke-color);
+    color: var(--secondary-color);
 }
 
 @media screen and (max-width: 600px) {
@@ -597,7 +599,7 @@ svg {
 }
 
 #reader-row {
-    border-left: 2px solid var(--text-or-stroke-color);
+    border-left: 2px solid var(--secondary-color);
     height: 100%;
     justify-content: center;
 }
@@ -798,6 +800,8 @@ audio {
 }
 
 .settings-block {
+    
+    border-radius: 15px;
     margin: 20px;
     background-color: var(--secondary-color);
 }
@@ -930,6 +934,7 @@ audio {
 }
 
 #book_settings_content {
+    margin-top: 1rem;
     min-width: 600px;
     min-height: 800px;
 }
