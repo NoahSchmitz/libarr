@@ -1,11 +1,20 @@
 @import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@100..900&display=swap');
 
 :root {
-    color-scheme: light dark;
-    --text-or-stroke-color: light-dark(black, white);
-    --background-color: light-dark(white, black);
+    /* color-scheme: light dark; */
+    --text-or-stroke-color: black;
+    --background-color: white;
+    --secondary-color: rgb(173, 171, 171);
 
 }
+
+/* Data theme which allows us to create different theme types */
+[data-theme="dark"] {
+    --text-or-stroke-color: white;
+    --background-color: black;
+    --secondary-color: rgb(78, 77, 77);
+}
+
 
 /* For screens narrower than 600px */
 @media (max-width: 600px) {
@@ -389,8 +398,9 @@ menu a:hover {
     box-shadow: 0 2px 4px black;
     text-decoration: none;
 
-    border: 2px solid light-dark(white, white);
+    border: 2px solid white;
 }
+
 
 .fade-wrapper {
     position: relative;
@@ -429,13 +439,16 @@ menu a:hover {
 
 .fade-wrapper:before {
     left: 0;
-    background: linear-gradient(to right, light-dark(rgba(255, 255, 255, 1), rgba(0, 0, 0, 1)), transparent);
+    background: linear-gradient(to right, rgba(255, 255, 255, 1), transparent);
+
 }
 
 .fade-wrapper::after {
     right: 0;
-    background: linear-gradient(to left, light-dark(rgba(255, 255, 255, 1), rgba(0, 0, 0, 1)), transparent);
+    background: linear-gradient(to left, rgba(255, 255, 255, 1), transparent);
+    /*background: linear-gradient(to left, light-dark(rgba(255, 255, 255, 1), rgba(0, 0, 0, 1)), transparent);*/
 }
+
 
 .library-grid {
     display: inline-flex;
@@ -750,8 +763,8 @@ audio {
 }
 
 .settings-block {
-    margin: 20px; 
-    background-color: light-dark(rgb(173, 171, 171) ,rgb(78, 77, 77));
+    margin: 20px;
+    background-color: var(--secondary-color);
 }
 
 .settings-block-inner {
