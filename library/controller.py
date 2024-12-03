@@ -60,8 +60,9 @@ def delete_book(bookId, format='Ebook'):
 # Updates the user's theme
 def update_theme(theme, user):
     try:
-        user.theme = theme;
-        user.save()
+        pass
+        # user.theme = theme;
+        # user.save()
         
     except Exception as e:
         return False
