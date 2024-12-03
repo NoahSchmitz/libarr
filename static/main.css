@@ -19,6 +19,38 @@
     --linear-grad2: black;
 }
 
+[data-theme="grey"]{
+    --text-or-stroke-color: white;
+    --background-color: rgb(103, 103, 103);
+    --secondary-color: rgb(74, 74, 74);
+    --linear-grad1: rgb(108, 104, 109);
+    --linear-grad2: rgb(74, 74, 74);
+}
+
+[data-theme="aqua"]{
+    --text-or-stroke-color: white;
+    --background-color: rgb(49, 81, 150);
+    --secondary-color: rgb(78, 101, 152);
+    --linear-grad1: rgb(78, 101, 152);
+    --linear-grad2: rgb(49, 81, 150);
+}
+
+[data-theme="forest"]{
+    --text-or-stroke-color: white;
+    --background-color: rgb(44, 110, 37);
+    --secondary-color: rgb(34, 83, 28);
+    --linear-grad1: rgb(67, 110, 62);
+    --linear-grad2: rgb(44, 110, 37);
+}
+
+[data-theme="violet"]{
+    --text-or-stroke-color: white;
+    --background-color: rgb(123, 66, 129);
+    --secondary-color: rgb(123, 103, 128);
+    --linear-grad1: rgb(166, 99, 173);
+    --linear-grad2: rgb(123, 66, 129);
+}
+
 
 /* For screens narrower than 600px */
 @media (max-width: 600px) {
