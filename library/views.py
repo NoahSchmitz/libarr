@@ -11,12 +11,17 @@ from library.controller import upload_and_save_book, delete_book
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, Http404
 from django.contrib.auth.decorators import login_required
+from library.controller import upload_and_save_book, get_cover
+from django.shortcuts import get_object_or_404
+from django.http import HttpResponse, Http404, HttpResponseNotFound
+from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
-import random
+from mutagen.mp4 import MP4
+from django.db.models import Min
+import requests
 from io import BytesIO
 from PIL import Image
-import base64
 import os
 import json
 
@@ -24,12 +29,23 @@ import json
 # Create your views here.
 @login_required
 def index(request):
-    books = models.Book.objects.all()
+    # Get the minimum id for each bookId
+    book_ids = models.Book.objects.values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+    # Retrieve Book objects with these ids
+    books = models.Book.objects.filter(id__in=book_ids)
+
+    # Get the most recent reads (keeping original added order)
+    recently_read = models.Book.objects.filter(id__in=book_ids)[:3]
+    # Reverse the order of recently added books (Show last added first)
+    recently_added = models.Book.objects.filter(id__in=book_ids).order_by('-id')[:5]
+    # Randomize the order of recent releases (For demo purposes)
+    recent_release = models.Book.objects.filter(id__in=book_ids).order_by('?')[:10]
+
     context ={
         'library': books,
-        'recently_read': books,
-        'recently_added': books,
-        'recent_release': books,
+        'recently_read': recently_read,
+        'recently_added': recently_added,
+        'recent_release': recent_release,
         'title': 'Wisparr',
     }
     return render(request, 'index.html', context)
@@ -37,32 +53,15 @@ def index(request):
 
 @login_required
 def show_cover(request, bookId):
-    # Fetch the book object using its primary key or other field
-    saved_book = get_object_or_404(models.Book, bookId=bookId)
-
-    try:
-        # Read the EPUB file
-        book_meta = epub.read_epub(saved_book.filefield.path)
-
-        # Extract the cover metadata
-        imgdir = book_meta.get_metadata('OPF', 'cover')[0][1]["content"]
-        img = book_meta.get_item_with_id(imgdir)
-
-        # Return the cover image as an HTTP response
-        response = HttpResponse(img.content, content_type='image/png')
-        response['Content-Disposition'] = f'inline; filename="cover.png"'
-        return response
-
-    except FileNotFoundError:
-        raise Http404("Cover file not found.")
-    except KeyError:
-        raise Http404("Cover metadata not found.")
-
-    
+    return get_cover(bookId)
 
 @login_required
 def library(request):
-    books = models.Book.objects.all()
+    # Get the minimum id for each bookId
+    book_ids = models.Book.objects.values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+    # Retrieve Book objects with these ids
+    books = models.Book.objects.filter(id__in=book_ids)
+
     context ={
         'library': books,
         'title': 'Library - Wisparr',
@@ -92,24 +91,25 @@ def users(request):
 
 @login_required
 def content(request):
-    books = models.Book.objects.all()
+    # Get the minimum id for each bookId
+    book_ids = models.Book.objects.values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+    # Retrieve Book objects with these ids
+    books = models.Book.objects.filter(id__in=book_ids)
     context ={
         'title': 'Content Settings',
         'library': books
     }
 
-    # Probably we should have another funtion eventually for uploads
     if request.method == "POST":
         try:
-            uploaded_book_file = request.FILES['book']
-
-            upload_and_save_book(uploaded_book_file)
-            
-            context["success_message"] = "Book upload Succesful"
+            uploaded_files = request.FILES.getlist('books')
+            if len(uploaded_files) > 0:
+                for uploaded_book_file in uploaded_files:
+                    upload_and_save_book(uploaded_book_file)
             return redirect('/content/')
         except Exception as e:
             print(e)
-            context["error_message"] = e
+            context["error_message"] = str(e)
             return render(request, 'content.html', context)
     elif request.method == "DELETE":
         try:
@@ -119,7 +119,7 @@ def content(request):
             book_was_deleted = delete_book(bookId)
 
             if book_was_deleted:
-                return render(request, 'content.html', context)
+                return redirect('/content/')
         except Exception as e:
             context["error_message"] = e
             return render(request, 'content.html', context)
@@ -127,27 +127,57 @@ def content(request):
     return render(request, 'content.html', context)
 
 @login_required
-def upload(request):
-    if request.method == "POST":
-        context ={
-            'title': 'Upload Content',
-        }
-    else:
-        context ={
-            'title': 'Upload Content',
-        }
-    return render(request, "upload.html", context)
-
-
-
-@login_required
 def player(request, book_id):
-    curr_book = models.Book.objects.get(bookId=book_id)
-    context ={
-        'title': curr_book.title,
-        'epub_filepath': curr_book.filefield.name
-    }
-    return render(request, 'player.html', context)
+    # Initialize variables
+    curr_ebook = None
+    curr_audiobook = None
+
+    # Retrieve the ebook
+    curr_ebook = models.Book.objects.filter(bookId=book_id, medium='ebook').first()
+    if not curr_ebook:
+        print(f"No ebook found with bookId={book_id}")
+
+    # Retrieve the audiobook
+    curr_audiobook = models.Book.objects.filter(bookId=book_id, medium='audiobook').first()
+    if not curr_audiobook:
+        print(f"No audiobook found with bookId={book_id}")
+    context = {}
+    # Check if both curr_ebook and curr_audiobook are retrieved
+    if curr_ebook and curr_audiobook:
+        context = {
+            'audiobook': curr_audiobook.filefield.name,
+            'title': curr_ebook.title,
+            'medium': curr_ebook.medium,
+            'book_filepath': curr_ebook.filefield.name
+        }
+        return render(request, 'player.html', context)
+    else:
+        # Handle the case where one or both books are not found
+        if curr_ebook:
+            context = {
+                'audiobook': None,
+                'title': curr_ebook.title,
+                'medium': curr_ebook.medium,
+                'book_filepath': curr_ebook.filefield.name
+            }
+            return render(request, 'player.html', context)
+        if curr_audiobook:
+            context = {
+                'audiobook': curr_audiobook.filefield.name,
+                'title': curr_audiobook.title,
+                'medium': curr_audiobook.medium,
+                'book_filepath': None
+            }
+        missing_media = []
+        if not curr_ebook:
+            missing_media.append('ebook')
+            context['book_filepath'] = None
+        if not curr_audiobook:
+            missing_media.append('audiobook')
+            context['audiobook'] = None
+        missing_media_str = ' and '.join(missing_media)
+        return render(request, 'player.html', context)
+        #return HttpResponseNotFound(f"The requested {missing_media_str} could not be found.")
 
 def login_form(request):
     login_error = ""
@@ -194,5 +224,18 @@ def serve_epub(request, filename):
     # Open the file in binary mode and return it as a response 
     with open(file_path, 'rb') as epub_file: 
         response = HttpResponse(epub_file.read(), content_type='application/epub+zip') 
+        response['Content-Disposition'] = f'inline; filename="{filename}"' 
+        return response
+
+
+def serve_audiobook(request, filename): 
+    # Construct the file path 
+    file_path = os.path.join(MEDIA_ROOT, filename)
+    if not os.path.exists(file_path): 
+        return HttpResponse("File not found", status=404) 
+    
+    # Open the file in binary mode and return it as a response 
+    with open(file_path, 'rb') as epub_file: 
+        response = HttpResponse(epub_file.read(), content_type='audio/mpeg') 
         response['Content-Disposition'] = f'inline; filename="{filename}"' 
         return response
