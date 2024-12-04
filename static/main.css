@@ -173,7 +173,7 @@ h1 {
 /*Page Title*/
 h2 {
     margin: 0rem;
-    margin-bottom: .2rem;
+    /*margin-bottom: 1.2rem;*/
     border-bottom: 1px solid var(--text-or-stroke-color);
 
     font-size: 1.5rem;
@@ -185,6 +185,7 @@ h3 {
     font-size: 1rem;
     color: var(--text-or-stroke-color);
     margin: 0;
+    margin-bottom: .25rem;
 }
 
 .login {
@@ -451,9 +452,10 @@ menu a:hover {
     flex-direction: row;
     align-items: center;
     gap: 1rem;
+    row-gap: 2.5rem;
 
     padding: 1rem;
-    margin-top: 1rem;
+    padding-top: 5rem;
 
     flex: 1 1 auto;
     /* Allows the div to grow and shrink based on content */
@@ -488,27 +490,30 @@ menu a:hover {
 
 
 .library-grid {
+    margin-top: 1rem;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 1rem;
+    row-gap: 2.5rem;
     justify-content: center;
     padding: 1rem;
     width: 100%;
 }
 
 .library-grid .rounded-rectangle {
-    margin-top: 3rem;
+    margin-top: 1.5rem;
 }
 
 .rounded-rectangle img {
     min-width: 5rem;
     min-height: 10rem;
+    box-shadow: 0 2px 4px black;
 
     max-width: 8rem;
     max-height: 12rem;
 
     position: relative;
-    top: -1rem;
+    top: -2rem;
 
 }
 
@@ -602,6 +607,8 @@ svg {
     border-left: 2px solid var(--secondary-color);
     height: 100%;
     justify-content: center;
+    height: 100%;
+    justify-content: center;
 }
 
 #toc {
@@ -614,6 +621,7 @@ svg {
 
     border-left: 2px solid var(--text-or-stroke-color);
 }
+
 
 
 #viewer {
@@ -641,6 +649,150 @@ audio {
     width: 50%;
     min-height: 100%;
     background-color: var(--background-color);
+}
+
+#speed-ui,
+#volume-ui {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+
+    min-width: 10rem;
+}
+
+@media screen and (max-width: 600px) {
+    #sleep-timer-ui,
+    #sleep-timer-duration,
+    #speed-ui input,
+    #volume-ui input {
+        min-width: 2rem;
+    }
+}
+
+#volume-ui span,
+#volume-ui input {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+#volume-ui:hover span,
+#volume-ui:hover input {
+    visibility: visible;
+    opacity: 1;
+}
+
+#speed-ui {
+    justify-content: flex-end;
+}
+
+#speed-ui span,
+#speed-ui input {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+#speed-ui:hover span,
+#speed-ui:hover input {
+    visibility: visible;
+    opacity: 1;
+}
+
+#sleep-timer-ui {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    justify-content: flex-end;
+
+    padding-right: 1rem;
+
+    min-width: 25%;
+}
+
+#sleep-timer-ui label,
+#sleep-timer-ui input {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+#sleep-timer-ui:hover label,
+#sleep-timer-ui:hover input {
+    visibility: visible;
+    opacity: 1;
+}
+
+#sleep-timer,
+#pause,
+#play {
+    cursor: pointer;
+    border: none;
+    background-color: transparent;
+}
+
+#pause {
+    display: none;
+}
+
+.player-bar {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+
+    border-left: 2px solid var(--text-or-stroke-color);
+}
+
+#collapse {
+    cursor: pointer;
+    padding-left: 1rem;
+}
+
+#expand {
+    display: none;
+    padding-left: 1rem;
+}
+
+#collapse-expand {
+    min-width: 25%;
+}
+
+.two-rem-icon {
+    min-width: 2rem;
+    width: 2rem;
+    min-height: 2rem;
+    height: 2rem;
+}
+
+.one-rem-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+.toast {
+    z-index: 3;
+    position: fixed;
+    bottom: 20px;
+    left: 75%;
+    transform: translateX(-50%);
+    background-color: var(--background-color);
+    color: var(--text-or-stroke-color);
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-size: 1rem;
+    opacity: 0;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.toast.hidden {
+    transform: translateX(-50%) translateY(20px);
 }
 
 #speed-ui,

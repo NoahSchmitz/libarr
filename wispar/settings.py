@@ -30,6 +30,8 @@ ALLOWED_HOSTS = []
 MEDIA_ROOT = "books/"
 MEDIA_URL = "books/"
 
+DATA_UPLOAD_MAX_NUMBER_FILES = 2000
+
 # Application definition
 
 INSTALLED_APPS = [
