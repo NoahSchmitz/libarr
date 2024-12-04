@@ -50,7 +50,7 @@
         </div>
 
         <audio id="audio-player">
-            <source src="{% static 'mobydick_001_melville.mp3' %}" type="audio/mpeg">
+            <source src="/books/audiobooks/{{ audiobook }}" type="audio/mpeg">
             <track id="textTrack" kind="subtitles" src="{% static 'mobydick_ch1_data.vtt' %}" srclang="en" label="English">
             Your browser does not support the audio element.
         </audio>

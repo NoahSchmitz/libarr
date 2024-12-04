@@ -31,7 +31,7 @@ urlpatterns = [
     path("personal/", views.personal),
     path("users/", views.users),
     path("content/", views.content),
-    path("content/upload", views.upload),
     path('books/cover/<int:bookId>', views.show_cover),
-    path('serve_epub/<str:filename>/', views.serve_epub)
+    path('books/ebooks/<str:filename>/', views.serve_epub),
+    path('books/audiobooks/<str:filename>/', views.serve_audiobook),
 ]

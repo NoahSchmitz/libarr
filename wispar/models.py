@@ -26,6 +26,7 @@ class Book(models.Model):
         max_length=10, 
         choices=[('Audiobook', 'Audiobook'), ('Ebook', 'Ebook')]
     )
+    linked_medium = models.BooleanField()
     isbn = models.CharField(max_length=50)
     publication_date = models.CharField(null=True, blank=True, max_length=50)
     language = models.CharField(max_length=255, null=True, blank=True)
@@ -34,9 +35,9 @@ class Book(models.Model):
     # meta options to ensure table name and constraint
     class Meta:
         db_table = 'books'
-        constraints = [
-            models.UniqueConstraint(fields=('bookId', 'isbn'), name='book_constraint')
-        ]
+        #constraints = [
+        #    models.UniqueConstraint(fields=('bookId', 'isbn'), name='book_constraint')
+        #]
 
     def __str__(self):
         return f"{self.title} by {self.author} as an {self.medium}"
