@@ -5,8 +5,8 @@
     --text-or-stroke-color: black;
     --background-color: white;
     --secondary-color: rgb(173, 171, 171);
-    --linear-grad1: black;
-    --linear-grad2: white;
+    --linear-grad1: white;
+    --linear-grad2: black;
 
 }
 
@@ -15,15 +15,15 @@
     --text-or-stroke-color: white;
     --background-color: black;
     --secondary-color: rgb(78, 77, 77);
-    --linear-grad1: white;
-    --linear-grad2: black;
+    --linear-grad1: black;;
+    --linear-grad2: white;
 }
 
 [data-theme="grey"]{
     --text-or-stroke-color: white;
     --background-color: rgb(103, 103, 103);
     --secondary-color: rgb(74, 74, 74);
-    --linear-grad1: rgb(108, 104, 109);
+    --linear-grad1: rgb(103, 103, 103);
     --linear-grad2: rgb(74, 74, 74);
 }
 
@@ -31,16 +31,16 @@
     --text-or-stroke-color: white;
     --background-color: rgb(49, 81, 150);
     --secondary-color: rgb(78, 101, 152);
-    --linear-grad1: rgb(78, 101, 152);
-    --linear-grad2: rgb(49, 81, 150);
+    --linear-grad1: rgb(49, 81, 150);
+    --linear-grad2: rgb(78, 101, 152);
 }
 
 [data-theme="forest"]{
     --text-or-stroke-color: white;
     --background-color: rgb(44, 110, 37);
     --secondary-color: rgb(34, 83, 28);
-    --linear-grad1: rgb(67, 110, 62);
-    --linear-grad2: rgb(44, 110, 37);
+    --linear-grad1: rgb(44, 110, 37);
+    --linear-grad2: rgb(67, 110, 62);
 }
 
 [data-theme="violet"]{
@@ -485,7 +485,7 @@ menu a:hover {
 
 .fade-wrapper::after {
     right: 0;
-    background: linear-gradient(to left, var(--linear-grad2), transparent);
+    background: linear-gradient(to left, var(--linear-grad1), transparent);
 }
 
 
