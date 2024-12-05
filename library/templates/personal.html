@@ -20,10 +20,28 @@
                 <div class="settings-form">
                     <label class="settings-header-label" for="wispar_theme">Theme:</label>
                     <br>
-                    <input type="radio" id="light_theme" name="wispar_theme" value="Light" onclick="toggleTheme(false)">
-                    <label for="light_theme">Light</label><br>
-                    <input type="radio" id="dark_theme" name="wispar_theme" value="Dark" checked="checked" onclick="toggleTheme(true)">
-                    <label for="dark_theme">Dark</label><br>
+                    <form name="theme" enctype="multipart/form-data" action="/personal/theme" method="POST">{% csrf_token %}
+                        <input type="radio" id="light_theme" name="wispar_theme" value="light" checked="checked" onclick="toggleTheme('light')">
+                        <label for="light_theme">Light</label>
+                        <br>
+                        <input type="radio" id="dark_theme" name="wispar_theme" value="dark" onclick="toggleTheme('dark')">
+                        <label for="dark_theme">Dark</label>
+                        <br>
+                        <input type="radio" id="grey_theme" name="wispar_theme" value="grey" onclick="toggleTheme('grey')">
+                        <label for="grey_theme">Grey</label>
+                        <br>
+                        <input type="radio" id="forest_theme" name="wispar_theme" value="forest" onclick="toggleTheme('forest')">
+                        <label for="forest_theme">Forest</label>
+                        <br>
+                        <input type="radio" id="aqua_theme" name="wispar_theme" value="aqua" onclick="toggleTheme('aqua')">
+                        <label for="aqua_theme">Aqua</label>
+                        <br>
+                        <input type="radio" id="violet_theme" name="wispar_theme" value="violet" onclick="toggleTheme('violet')">
+                        <label for="violet_theme">Violet</label>
+                        <br>
+                        <input type="submit" value="Save"/>
+                    </form>
+                    <br>
                 </div>
 
                 <div class="settings-header-inner">

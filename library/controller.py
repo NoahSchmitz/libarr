@@ -664,6 +664,15 @@ def delete_book(bookId, format='Ebook'):
     except Exception as e:
         return False
 
+# Updates the user's theme
+def update_theme(theme, user):
+    try:
+        pass
+        # user.theme = theme;
+        # user.save()
+        
+    except Exception as e:
+        return False
 
 """
 Takes in a pair of titles and authors for a given media (ebook, audiobook) and returns the sum of 

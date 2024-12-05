@@ -29,6 +29,7 @@ urlpatterns = [
     path("library/", views.library),
     path("settings/", views.settings),
     path("personal/", views.personal),
+    path("personal/theme", views.theme),
     path("users/", views.users),
     path("content/", views.content),
     path('books/cover/<int:bookId>', views.show_cover),

@@ -7,7 +7,7 @@ from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import upload_and_save_book, delete_book
+from library.controller import upload_and_save_book, delete_book, update_theme
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, Http404
 from django.contrib.auth.decorators import login_required
@@ -178,6 +178,23 @@ def player(request, book_id):
         missing_media_str = ' and '.join(missing_media)
         return render(request, 'player.html', context)
         #return HttpResponseNotFound(f"The requested {missing_media_str} could not be found.")
+
+def theme(request):
+    context = {
+            'title': 'Personal Settings'
+    }
+    
+    if request.method == "POST":
+        try:
+            # Reads from post request to change user's preferred theme
+            theme = request.POST.get("wispar_theme","")
+            update_theme(theme, request.user)
+            return render(request, 'personal.html', context)
+            
+        except Exception as e:
+            context["error_message"] = e
+            return render(request, 'content.html', context)
+        
 
 def login_form(request):
     login_error = ""

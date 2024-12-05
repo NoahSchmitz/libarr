@@ -15,6 +15,7 @@ class WisparUser(models.Model):
     class Meta:
         db_table = 'users'
         app_label = 'wispar'
+    
 
 
 class Book(models.Model):
