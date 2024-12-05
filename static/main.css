@@ -5,6 +5,9 @@
     --text-or-stroke-color: black;
     --background-color: white;
     --secondary-color: rgb(173, 171, 171);
+    --linear-grad1: black;
+    --linear-grad2: white;
+
 }
 
 /* Data theme which allows us to create different theme types */
@@ -12,30 +15,40 @@
     --text-or-stroke-color: white;
     --background-color: black;
     --secondary-color: rgb(78, 77, 77);
+    --linear-grad1: white;
+    --linear-grad2: black;
 }
 
 [data-theme="grey"]{
     --text-or-stroke-color: white;
     --background-color: rgb(103, 103, 103);
     --secondary-color: rgb(74, 74, 74);
+    --linear-grad1: rgb(108, 104, 109);
+    --linear-grad2: rgb(74, 74, 74);
 }
 
 [data-theme="aqua"]{
     --text-or-stroke-color: white;
     --background-color: rgb(49, 81, 150);
     --secondary-color: rgb(78, 101, 152);
+    --linear-grad1: rgb(78, 101, 152);
+    --linear-grad2: rgb(49, 81, 150);
 }
 
 [data-theme="forest"]{
     --text-or-stroke-color: white;
     --background-color: rgb(44, 110, 37);
     --secondary-color: rgb(34, 83, 28);
+    --linear-grad1: rgb(67, 110, 62);
+    --linear-grad2: rgb(44, 110, 37);
 }
 
 [data-theme="violet"]{
     --text-or-stroke-color: white;
     --background-color: rgb(123, 66, 129);
     --secondary-color: rgb(123, 103, 128);
+    --linear-grad1: rgb(166, 99, 173);
+    --linear-grad2: rgb(123, 66, 129);
 }
 
 
@@ -462,6 +475,17 @@ menu a:hover {
     pointer-events: none;
     /* Allow interaction with content behind */
     z-index: 1;
+}
+
+.fade-wrapper:before {
+    left: 0;
+    background: linear-gradient(to right, var(--linear-grad1), transparent);
+
+}
+
+.fade-wrapper::after {
+    right: 0;
+    background: linear-gradient(to left, var(--linear-grad2), transparent);
 }
 
 
