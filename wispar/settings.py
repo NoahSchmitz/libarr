@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-vq^yt!2bo^@7m#1m^(gfu+pjuo&zsds4ym9%kd*ndrnsy@47ur
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['192.168.1.2', 'localhost', '127.0.0.1']
 
 MEDIA_ROOT = "books/"
 MEDIA_URL = "books/"

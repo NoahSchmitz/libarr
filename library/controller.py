@@ -9,8 +9,13 @@ from olclient.openlibrary import OpenLibrary
 import requests
 import os
 import re
+import io
 from bs4 import BeautifulSoup
 from nltk import edit_distance
+import magic
+import zipfile
+import tempfile
+import shutil
 """
 Fixes missing metadata fields by identifying and handling 'Unknown' values.
 
@@ -193,6 +198,7 @@ def fetch_from_google_metadata(metadata_type, google_data):
     else:
         print(f'No data found in Google Books API for {metadata_type}.')
     return "Unknown"
+
 def openlibrary_api_query(metadata):
     ol = OpenLibrary()
     lookup_isbn = metadata['identifier']
@@ -215,10 +221,9 @@ def openlibrary_api_query(metadata):
         print(f'ISBN lookup failed for {lookup_isbn}, trying with title: {metadata_title}')
         try:
             # Search for works by title
-            search_results = ol.Work.search(title=metadata_title)
-            if search_results:
-                # Assume the first result is the most relevant
-                book_data = search_results[0]
+            book_search_result = ol.Work.search(title=metadata_title)
+            if book_search_result:
+                print('open Library Title Match! Metadata extraction not yet working lol')
             else:
                 print('No search results found for the title.')
         except Exception as e:
@@ -277,7 +282,6 @@ def openlibrary_api_query(metadata):
     print(f"Language: {metadata['language']}")
     
     return metadata
-
 
 def google_books_api_query(query):
     api_url = 'https://www.googleapis.com/books/v1/volumes'
@@ -369,6 +373,45 @@ def sanitize_text(text):
     # text = text.replace('"', '\\"').replace("'", "\\'")
     return text
 
+def identify_file_type(file):
+    # Read the content of the file
+    file_content = file.read()
+    
+    # Reset the file pointer to the beginning after reading
+    file.seek(0)
+    
+    # Get both MIME type and file description
+    mime = magic.Magic(mime=True)
+    file_magic = magic.Magic()
+    mime_type = mime.from_buffer(file_content)
+    file_description = file_magic.from_buffer(file_content)
+    
+    # Initialize the string variable
+    file_type = ''
+    
+    # Use MIME type first
+    if mime_type == 'application/epub+zip' or 'EPUB document' in file_description:
+        file_type = 'ebook'
+    elif mime_type in ['audio/mp4', 'audio/x-m4b'] or 'ISO Media' in file_description:
+        file_type = 'audiobook'
+    elif mime_type == 'application/zip':
+        if is_epub(file_content):
+            file_type = 'ebook'
+        else:
+            file_type = 'Invalid ePub, or other zip file'
+    else:
+        file_type = f'Unknown or other file type: {mime_type} ({file_description})'
+    
+    return file_type
+
+def is_epub(file_content):
+    try:
+        # Use BytesIO to handle the in-memory bytes as a file
+        with zipfile.ZipFile(io.BytesIO(file_content), 'r') as zf:
+            return 'mimetype' in zf.namelist()
+    except zipfile.BadZipFile:
+        return False
+
 """
 Upload file and save new book object:
 TODO: Determine if we should trim lengths here, or increase max size in db model
@@ -381,14 +424,9 @@ def upload_and_save_book(book_file):
     # We can also potentially expand the max char size for file names
     book_file.name = (file_root[:80] + file_ext) if len(file_root) > 80 else file_root + file_ext
 
-    book_medium = ''
-    if book_file.name.endswith('.epub' or '.Epub' or '.EPUB'):
-        book_medium = 'ebook'
-    elif book_file.name.endswith('.m4b'):
-        book_medium = 'audiobook'
-    else:
-        book_medium = 'unknown'
-
+    print(f'Identifying Filetype')
+    book_medium = identify_file_type(book_file)
+    print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
     new_book = models.Book(
         bookId = '1',
         title = "",
@@ -497,7 +535,8 @@ def upload_and_save_book(book_file):
     try:
         print("Checking for unkown metadata...")
         metadata['filepath'] = saved_book.filefield
-        metadata = fix_missing_metadata(metadata)
+        if saved_book.medium == "ebook":
+            metadata = fix_missing_metadata(metadata)
         new_book_id = get_book_id(metadata['title'],metadata['author'])
         print("Corrected New Book ID: ", new_book_id)
         saved_book.title = metadata['title']
@@ -510,9 +549,14 @@ def upload_and_save_book(book_file):
         print("Exception while updating metadata: ", e)
     # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
     new_book_medium_count = models.Book.objects.filter(bookId=new_book_id).count()
-    print(f'Newly Added Book has: {new_book_medium_count} medium(s)')
-    if new_book_medium_count > 1:
-        models.Book.objects.filter(bookId=new_book_id).update(linked_medium=True)
+    if saved_book.medium == "ebook":
+        new_book_medium_count = models.Book.objects.filter(bookId=new_book_id, medium='audiobook').count()
+        if new_book_medium_count > 0:
+            models.Book.objects.filter(bookId=new_book_id).update(linked_medium=True)
+    elif saved_book.medium == "audiobook":
+        new_book_medium_count = models.Book.objects.filter(bookId=new_book_id, medium='ebook').count()
+        if new_book_medium_count > 0:
+            models.Book.objects.filter(bookId=new_book_id).update(linked_medium=True)
 
 """
 Remove spaces and dashes from the ISBN.
@@ -735,13 +779,12 @@ def get_cover(bookId):
             book_meta = epub.read_epub(saved_book.filefield.path)
 
             # Return the cover image as an HTTP response
-            response = HttpResponse(extract_cover(book_meta), content_type='image/png')
-            response['Content-Disposition'] = 'inline; filename="cover.png"'
-            print(f'Returning cover for {saved_book.title} succesfully!')
-            return response
-            """ else:
-                print(f'{saved_book.title} cover metadata not found in EPUB.')
-                # Proceed to Google Books API """
+            cover = extract_cover(book_meta)
+            if cover:
+                response = HttpResponse(cover, content_type='image/png')
+                response['Content-Disposition'] = 'inline; filename="cover.png"'
+                print(f'Returning cover for {saved_book.title} succesfully!')
+                return response
         except Exception as e:
             print("Cover Not Found:", e)
 
@@ -759,39 +802,65 @@ def get_cover(bookId):
     print("No local cover :(")
     # Fetch cover image from Google Books API based on the isbn or title
     return  get_online_cover(saved_book)
-
+"""
+Returns the raw binary content of the cover image if found,
+otherwise returns None.
+"""
 def extract_cover(book):
-    # Try Method 1
-    cover_metadata = book.get_metadata('OPF', 'cover')
-    if cover_metadata:
-        imgdir = cover_metadata[0][1]["content"]
-        img = book.get_item_with_id(imgdir)
-        if img:
-            print("Cover Method: 1")
-            return img.content
+    # Method 1: <meta name="cover" content="cover-id" />
+    #    This is the standard OPF-based way for some EPUBs.
+    cover_meta = book.get_metadata('OPF', 'cover')
+    if cover_meta:
+        # cover_meta is a list of (tag, attrs) tuples.
+        # e.g., [('cover', {'name': 'cover', 'content': 'cover-image'})]
+        meta_attrs = cover_meta[0][1]  # Get the dict of attributes
+        if 'content' in meta_attrs:
+            cover_id = meta_attrs['content']
+            maybe_cover_item = book.get_item_with_id(cover_id)
+            if maybe_cover_item and maybe_cover_item.media_type.startswith('image'):
+                print("Cover found via <meta name='cover'> in the OPF (Method 1).")
+                return maybe_cover_item.content
 
-# Interesting Ideas, but I have never witnessed these triggering
-    # Try Method 2
+    # Method 2: Look for an item with ID="cover" in the manifest (some EPUBs do this).
+    cover_item = book.get_item_with_id('cover')
+    if cover_item and cover_item.media_type.startswith('image'):
+        print("Cover found via ID='cover' in the manifest (Method 2).")
+        return cover_item.content
+
+    # Method 3: Look for any image file that has 'cover' in its filename
+    #    (covers named 'cover.jpg', 'cover.png', etc.).
     for item in book.get_items():
-        if item.properties and 'cover-image' in item.properties:
-            print("Cover Method: 2")
-            return item.content
+        if item.media_type.startswith('image'):
+            filename_lower = item.file_name.lower()
+            # Check if the filename has 'cover' and a valid image extension
+            if 'cover' in filename_lower:
+                print(f"Cover found via a matching filename: {item.file_name} (Method 3).")
+                return item.content
 
-    # Try Method 3
-    if book.guide:
-        for ref in book.guide:
-            if ref['type'] == 'cover':
-                cover_item = book.get_item_with_href(ref['href'])
-                if cover_item:
-                    print("Cover Method: 3")
-                    return cover_item.content
+    # Method 4: Parse cover.xhtml to see if it references an image
+    #    Some EPUBs define a dedicated XHTML page named 'cover.xhtml'.
+    cover_html_items = [
+        i for i in book.get_items()
+        if i.file_name.endswith(('cover.xhtml', 'cover.html')) and i.media_type == 'application/xhtml+xml'
+    ]
+    if cover_html_items:
+        for html_item in cover_html_items:
+            soup = BeautifulSoup(html_item.content, 'html.parser')
+            img_tag = soup.find('img')
+            if img_tag and 'src' in img_tag.attrs:
+                # The src might be relative (e.g. "../images/cover.jpg"), find the right item by matching the end of the path/relative path
+                img_src = img_tag['src'].strip()
+                # Normalize and try to find it in the manifest items
+                img_src_basename = img_src.split('/')[-1]
+                for item in book.get_items():
+                    # Compare with or without path
+                    if item.file_name.endswith(img_src_basename) and item.media_type.startswith('image'):
+                        print("Cover found by parsing cover.xhtml (Method 4).")
+                        return item.content
 
-    # Try Method 4
-    images = [item for item in book.get_items_of_type(epub.ITEM_IMAGE)]
-    if images:
-        largest_image = max(images, key=lambda item: len(item.content))
-        print("Cover Method: 4")
-        return largest_image.get_content
+    # If all methods fail, return None
+    print("No cover image found.")
+    return None
 
 """
 Search Google Books API for cover image
@@ -830,16 +899,43 @@ def get_online_cover(saved_book):
         print("Looking with title for cover...")
         query = f'intitle:{title}+inauthor:{author}'
         data = google_books_api_query(query)
-        isbn_cover_response  = select_best_cover(data, saved_book)
         title_cover_response  = select_best_cover(data, saved_book)
         if title_cover_response:
-            print("Found cover based on title, returning...")
+            print("Found cover based on title, returning cover...")
             return title_cover_response
         
         return HttpResponse("File not found", status=404) 
     except Exception as e:
         print("Error fetching cover from Google Books API:", e)
         return HttpResponse('Error fetching cover image', status=500)
+
+def cache_online_cover_in_epub(saved_book, cover_image_content):    
+    # Load the EPUB file
+    try:
+        book = epub.read_epub(saved_book.filefield.path)
+        print('book loaded')
+    except:
+        print('Error loading ebook for cover caching...')
+    # Print items
+    print("Items in the EPUB:", [item.file_name for item in book.get_items()])
+
+    # Add the cover image
+    book.set_cover(file_name='cover.jpg', content=cover_image_content)
+    print('cover set')
+    print("Items in the EPUB:", [item.file_name for item in book.get_items()])
+
+    try:
+        # Save back to the original file path
+        # Write to a temporary file first
+        with tempfile.NamedTemporaryFile(delete=False, suffix=".epub") as tmp_file:
+            tmp_path = tmp_file.name
+        epub.write_epub(tmp_path, book)
+        shutil.move(tmp_path, saved_book.filefield.path)
+        print(f"Cover image updated in '{saved_book.filefield.path}'")
+
+    except Exception as e:
+        print(f'Error saving updated epub with cover: {e}')
+
 
 """
 Sorts list of potential covers based on prioritize function, returns "top" result
@@ -865,22 +961,13 @@ def select_best_cover(data, saved_book):
             if image_url:
                 image_response = requests.get(image_url)
                 if image_response.status_code == 200:
-                    # Great in theory, doesn't work, maybr image_response.content isnt what should be saved?
-                    # Save cover in epub for future quick retrival
-                    
-                    #print("Storing online cover in epub...")
-                    #book_meta = epub.read_epub(saved_book.filefield.path)
-                    #book_meta.set_cover("cover.png", image_response.content, False)
-                    #epub.write_epub(saved_book.filefield.path, book_meta)
-                    # Save the image content to a file
-                    with open(f'{default_storage.path(saved_book.filefield.path)}_cover.png', 'wb') as f:
-                        f.write(image_response.content)
 
-                    print(f'Cover image saved as {default_storage.path(saved_book.filefield.path)}_cover.png')
-                    
-
+                    # print('Attempting to cache online cover img...')
+                    # try:
+                    #     cache_online_cover_in_epub(saved_book, image_response.content)
+                    # except:
+                    #     print('Error Caching...')
                     response = HttpResponse(image_response.content, content_type='image/jpeg')
                     response['Content-Disposition'] = 'inline; filename="cover.jpg"'
                     return response
-    #return HttpResponse('Cover image not found', status=404)
     return None
