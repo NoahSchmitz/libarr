@@ -1,16 +1,22 @@
 {% load static %}
-<div class="player-bar">
+<div id="player-bar">
     <div id="collapse-expand">
-        <div id="expand">
-            <svg xmlns="http://www.w3.org/2000/svg" class="two-rem-icon" viewBox="0 0 20 20">
-                <path fill="currentColor" d="m2.5 15.25l7.5-7.5l7.5 7.5l1.5-1.5l-9-9l-9 9z" />
-            </svg>
-        </div>
         <div id="collapse">
             <svg xmlns="http://www.w3.org/2000/svg" class="two-rem-icon" viewBox="0 0 20 20">
                 <path fill="currentColor" d="m17.5 4.75l-7.5 7.5l-7.5-7.5L1 6.25l9 9l9-9z" />
             </svg>
         </div>
+        <div id="expand">
+            <svg xmlns="http://www.w3.org/2000/svg" class="two-rem-icon" viewBox="0 0 20 20">
+                <path fill="currentColor" d="m2.5 15.25l7.5-7.5l7.5 7.5l1.5-1.5l-9-9l-9 9z" />
+            </svg>
+        </div>
+    </div>
+    <div id="highlight">
+        <svg xmlns="http://www.w3.org/2000/svg" class="two-rem-icon" viewBox="0 0 256 256">
+            <path fill="currentColor"
+                d="M253.66 106.34a8 8 0 0 0-11.32 0L192 156.69L107.31 72l50.35-50.34a8 8 0 1 0-11.32-11.32L96 60.69a16 16 0 0 0-2.82 18.81L72 100.69a16 16 0 0 0 0 22.62l4.69 4.69l-58.35 58.34a8 8 0 0 0 3.13 13.25l72 24A7.88 7.88 0 0 0 96 224a8 8 0 0 0 5.66-2.34L136 187.31l4.69 4.69a16 16 0 0 0 22.62 0l21.19-21.18a16 16 0 0 0 18.81-2.82l50.35-50.34a8 8 0 0 0 0-11.32M93.84 206.85l-55-18.35L88 139.31L124.69 176ZM152 180.69L83.31 112L104 91.31L172.69 160Z" />
+        </svg>
     </div>
 
     <div id="audioplayer">
@@ -50,14 +56,19 @@
         </div>
 
         <audio id="audio-player">
-            <source src="/books/audiobooks/{{ audiobook }}" type="audio/mpeg">
-            <track id="textTrack" kind="subtitles" src="{% static 'mobydick_ch1_data.vtt' %}" srclang="en" label="English">
+            {% if audiobook %}
+
+                <source src="/books/audiobooks/{{ audiobook }}" type="audio/mpeg">
+            {% endif %}
+            {% if vtt %}
+                <track id="textTrack" kind="subtitles" src="/books/vtt/{{ vtt }}" srclang="en" label="English">
+            {% endif %}
             Your browser does not support the audio element.
         </audio>
     </div>
 
     <div id="sleep-timer-ui">
-        <label for="sleep-timer-duration">Sleep Timer (<span id="timer-value">10</span> minutes):</label>
+        <label for="sleep-timer-duration"><span id="timer-value">10</span> min:</label>
         <input type="range" id="sleep-timer-duration" min="5" max="120" step="5" value="45">
         <button id="sleep-timer">
             <svg xmlns="http://www.w3.org/2000/svg" class="two-rem-icon" viewBox="0 0 14 14">
@@ -68,5 +79,5 @@
             </svg>
         </button>
     </div>
-    <div id="toast" class="toast hidden">Sleep timer started!</div>
 </div>
+<div id="toast" class="toast hidden">Sleep timer started!</div>

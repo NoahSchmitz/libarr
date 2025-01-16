@@ -1,19 +1,14 @@
 from django.contrib.auth.models import User, Group, AnonymousUser
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
-from django.shortcuts import render, redirect, HttpResponse
+from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest
+from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, HttpResponse, Http404
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import upload_and_save_book, delete_book, update_theme
-from django.shortcuts import get_object_or_404
-from django.http import HttpResponse, Http404
+from library.controller import upload_and_save_book, delete_book, update_theme, get_cover
 from django.contrib.auth.decorators import login_required
-from library.controller import upload_and_save_book, get_cover
-from django.shortcuts import get_object_or_404
-from django.http import HttpResponse, Http404, HttpResponseNotFound
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -77,8 +72,9 @@ def settings(request):
 
 @login_required
 def personal(request):
+    themes = ["light", "dark", "grey", "forest", "aqua", "violet", "eink", "oled-black", "139", "161", "167", "183", "188", "190", "202", "207", "211", "218", "221", "228", "229"]
     context ={
-        'title': 'Personal Settings',
+        "themes": themes,
     }
     return render(request, 'personal.html', context)
 
@@ -144,7 +140,14 @@ def player(request, book_id):
     context = {}
     # Check if both curr_ebook and curr_audiobook are retrieved
     if curr_ebook and curr_audiobook:
+        audio_filepath = curr_audiobook.filefield.name
+        vtt_filepath = audio_filepath.split('.')
+        # Remove file extension
+        vtt_filepath = ''.join(vtt_filepath[:len(vtt_filepath) - 1])
+        vtt_filepath = vtt_filepath + '.vtt'
+        print(f'VTT Filepath: {vtt_filepath}')
         context = {
+            'vtt': vtt_filepath,
             'audiobook': curr_audiobook.filefield.name,
             'title': curr_ebook.title,
             'medium': curr_ebook.medium,
@@ -179,6 +182,7 @@ def player(request, book_id):
         return render(request, 'player.html', context)
         #return HttpResponseNotFound(f"The requested {missing_media_str} could not be found.")
 
+@login_required
 def theme(request):
     context = {
             'title': 'Personal Settings'
@@ -194,7 +198,6 @@ def theme(request):
         except Exception as e:
             context["error_message"] = e
             return render(request, 'content.html', context)
-        
 
 def login_form(request):
     login_error = ""
@@ -254,5 +257,17 @@ def serve_audiobook(request, filename):
     # Open the file in binary mode and return it as a response 
     with open(file_path, 'rb') as epub_file: 
         response = HttpResponse(epub_file.read(), content_type='audio/mpeg') 
+        response['Content-Disposition'] = f'inline; filename="{filename}"' 
+        return response
+    
+def serve_vtt(request, filename): 
+    # Construct the file path 
+    file_path = os.path.join(MEDIA_ROOT, filename)
+    if not os.path.exists(file_path): 
+        return HttpResponse("File not found", status=404) 
+    
+    # Open the file in binary mode and return it as a response 
+    with open(file_path, 'rb') as vtt_file: 
+        response = HttpResponse(vtt_file.read(), content_type='text/vtt') 
         response['Content-Disposition'] = f'inline; filename="{filename}"' 
         return response

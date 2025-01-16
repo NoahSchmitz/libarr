@@ -6,62 +6,25 @@
         <div class="settings-block">
             <div class="settings-block-inner">
                 <div class="settings-header-inner">
-                    <h2>Content<h2>
+                    <h2>
+                        Content
+                    </h2>
                 </div>
                 <output>{{ error_message }}</output>
                 <form action="" id="asyncForm" method="POST" enctype="multipart/form-data">
                     {% csrf_token %}
                     <input type="file" name="books" multiple>
                     <button>Upload</button>
-                </form>                
+                </form>
                 
                 <div id="book_settings_content">
                     <h2>Current Books</h2>
                     <h3>Click on them to delete from library</h3>
                     {% include "librarygrid.html" %}
                 </div>
-                </div>
             </div>
         </div>
     </main>
 </div>
-
-<script>
-    // Attach event listener to the parent container (library-grid)
-    document.getElementById('book_settings_content').addEventListener('click', function(e) {
-        event.preventDefault();
-        // Check if the clicked element is inside an <a> tag
-        var clickedBook = e.target.closest('a');
-
-        // If the click was inside a <a> tag (not outside)
-        if (clickedBook) {
-            var bookId = clickedBook.id;
-            
-            // You can perform actions based on the clicked bookId
-            console.log("Book clicked:", bookId);
-
-             // Sending the book ID in the body of the request
-             fetch('/content/', {
-                method: 'DELETE', // DELETE method
-                headers: {
-                    'Content-Type': 'application/json', // Content-Type is set to JSON
-                    'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value // CSRF token for security
-                },
-                body: JSON.stringify({ bookId: bookId }) // Send the book ID as JSON
-            })
-            .then(response => {
-                if (response.ok) {
-                    console.log("Book deleted successfully");
-                    clickedBook.remove();
-                } else {
-                    console.error("Error deleting the book:", response.statusText);
-                }
-            })
-            .catch(error => {
-                console.error("Error with the request:", error);
-            });
-        }
-    });
-</script>
-
+<script type="module" src="../static/js/content.js"></script>
 {% endblock %}

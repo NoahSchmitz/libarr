@@ -7,4 +7,5 @@ autotester
 .vscode/launch.json
 alignment/preprocessing/
 books/*
-openlibrary-client
+tests/vtt_out/
+tests/output.vtt

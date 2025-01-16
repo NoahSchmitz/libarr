@@ -8,7 +8,7 @@ var medium = document.getElementsByName('medium')[0].content
 
 if (medium === 'ebook') {
     var epubFilepath = document.getElementsByName('bookFilepath')[0].content
-    var epubURL = 'http://127.0.0.1:8000/books/ebooks/' + epubFilepath
+    var epubURL = '/books/ebooks/' + epubFilepath;
     var book = ePub(epubURL);
 
     // Mobile Start
@@ -40,7 +40,7 @@ if (medium === 'ebook') {
 
         rendition.on("rendered", function (section) {
             let nextNav, prevNav, nextLabel, prevLabel;
-            
+
             var nextSection = section.next();
             var prevSection = section.prev();
 
@@ -74,14 +74,15 @@ if (medium === 'ebook') {
 
         });
 
-    // Non Mobile
-} else {
-    var rendition = book.renderTo("viewer", {
-        width: "100%",
-        height: "100%",
-        spread: "always",
-    });
-    rendition.display(currentSectionIndex);
+        // Non Mobile
+    } 
+    else {
+        var rendition = book.renderTo("viewer", {
+            width: "100%",
+            height: "100%",
+            spread: "always",
+        });
+        rendition.display(currentSectionIndex);
 
         book.ready.then(() => {
 
@@ -170,17 +171,7 @@ if (medium === 'ebook') {
             }
         });
 
-        window.addEventListener("unload", function () {
-            try {
-                this.book.destroy();
-                console.log("unloading");
-            } catch (error) {
-                console.log("Failed to unload book: ");
-                console.error();
-            }
-        });
 
-        
     }
 
     book.loaded.navigation.then(function (toc) {
@@ -204,7 +195,32 @@ if (medium === 'ebook') {
             return false;
         };
 
-    });   
+    });
+
+    window.addEventListener("unload", unloadBook);
+
+
+    async function unloadBook() {
+        try {
+            if (rendition) {
+                await rendition.destroy(); // Detach and clean up the rendition
+                console.log("Rendition destroyed.");
+            }
+            if (book) {
+                await book.destroy(); // Clean up the book instance
+                console.log("Book destroyed.");
+            }
+
+            // Clear the container
+            const container = document.getElementById("viewer");
+            if (container) {
+                container.innerHTML = "";
+                console.log("Viewer container cleared.");
+            }
+        } catch (error) {
+            console.error("Error while unloading the book:", error);
+        }
+    }
 }
 
 // Audio Playback
@@ -235,23 +251,23 @@ pause.addEventListener("click", function (e) {
 }, false);
 
 function playAudio() {
-  audio.play();
+    audio.play();
 }
 
 function pauseAudio() {
-  audio.pause();
+    audio.pause();
 }
 
 const volumeControl = document.getElementById("volumeControl");
 const volumeValue = document.getElementById("volumeValue");
-volumeControl.addEventListener("input", function() {
+volumeControl.addEventListener("input", function () {
     audio.volume = parseFloat(volumeControl.value);
     volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
 });
 
 const speedControl = document.getElementById("speedControl");
 const speedValue = document.getElementById("speedValue");
-speedControl.addEventListener("input", function() {
+speedControl.addEventListener("input", function () {
     audio.playbackRate = parseFloat(speedControl.value);
     speedValue.textContent = speedControl.value + 'x';
 });
@@ -260,12 +276,15 @@ var collapseAudio = document.getElementById("collapse");
 var expandAudio = document.getElementById("expand");
 var audioPlayer = document.getElementById("audioplayer");
 var sleepTimer = document.getElementById("sleep-timer-ui");
+var playerBar = document.getElementById("player-bar")
 
 function collapse() {
     audioPlayer.style.display = "none";
     sleepTimer.style.display = "none";
     collapseAudio.style.display = "none";
     expandAudio.style.display = "block";
+    playerBar.style.backgroundColor = "transparent"
+    //playerBar.style.justifyContent = "flex-start"
 }
 
 function expand() {
@@ -273,6 +292,8 @@ function expand() {
     sleepTimer.style.display = "flex";
     expandAudio.style.display = "none";
     collapseAudio.style.display = "block";
+    playerBar.style.backgroundColor = "rgba(var(--background-color), 0.75)"
+    //playerBar.style.justifyContent = "space-around"
 }
 
 collapseAudio.addEventListener("click", collapse);
@@ -306,7 +327,7 @@ startTimerButton.addEventListener('click', () => {
 
         showToast(`Sleep timer started for ${minutes} minutes.`);
         console.log("starting timer");
-        
+
         timer = setTimeout(() => {
             console.log("Timer is up, fading...");
             sleepTimerRunning = false;
@@ -358,98 +379,125 @@ function showToast(message) {
 
 const track = audio.textTracks[0]; // there's only ever one track, presumably
 // track is in "showing" so it fires `cuechange` event
-track.mode = 'showing';
-
-let highlightIndex = 0;
+if (track) {
+    track.mode = 'showing';
+}
 let previousHighlights = []; // Array to store all previous highlights
-let occurrenceCounts = {}; // Object to keep track of word occurrences across cue changes
+var highlightIndex = 0;
 
-// Wisparsyncing logic
-track.addEventListener('cuechange', () => {
-    // clear  previous highlights
-    previousHighlights.forEach((highlight) => {
-        highlight.parentNode.removeChild(highlight);
-        console.log(`Removed highlight with id: ${highlight.id}`);
-    });
-    previousHighlights = []; // Reset after clearing
+// Initialize text nodes and indices
+var textNodes = [];
+var currentTextNodeIndex = 0;
+var currentOffsetInNode = 0;
 
-    // Wait for DOM to repaint
-    requestAnimationFrame(() => {
-        // if there are active cues - apply new highlights
-        const activeCues = track.activeCues;
-        if (activeCues && activeCues.length > 0) {
-            Array.from(activeCues).forEach((cue) => {
-                let word = cue.text;
-                let wordKey = word.toLowerCase(); // Use lowercase for occurrenceCounts key
+rendition.hooks.content.register(function (contents) {
+    // Wisparsyncing logic
+    // Function to get all text nodes under an element
+    function getTextNodesUnder(el) {
+        var n, a = [], walk = contents.document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+        while (n = walk.nextNode()) a.push(n);
+        return a;
+    }
 
-                // Determine which occurrence to highlight for this word
-                let occurrenceToHighlight = (occurrenceCounts[wordKey] || 0) + 1;
-                let currentOccurrence = 0; // Counter for occurrences found
+    // Populate textNodes when content is loaded
+    textNodes = getTextNodesUnder(contents.document.body);
+    currentTextNodeIndex = 0;
+    currentOffsetInNode = 0;
 
-                function traverseNodes(node) {
-                    if (currentOccurrence >= occurrenceToHighlight) return; // Stop traversal if we've highlighted the desired occurrence
-                    if (node.nodeType === Node.ELEMENT_NODE) {
-                        for (let child of node.childNodes) {
-                            traverseNodes(child);
-                            if (currentOccurrence >= occurrenceToHighlight) return; // Stop traversal if we've highlighted the desired occurrence
-                        }
-                    } else if (node.nodeType === Node.TEXT_NODE) {
-                        const regex = new RegExp(`\\b${word}\\b`, 'gi');
-                        let match;
-                        while ((match = regex.exec(node.nodeValue)) !== null) {
-                            currentOccurrence++;
-                            if (currentOccurrence === occurrenceToHighlight) {
-                                const range = contents.document.createRange();
-                                range.setStart(node, match.index);
-                                range.setEnd(node, match.index + match[0].length);
-
-                                const rects = range.getClientRects();
-
-                                for (let rect of rects) {
-                                    createHighlightOverlay(rect, contents);
-                                }
-
-                                // Update occurrenceCounts for this word
-                                occurrenceCounts[wordKey] = (occurrenceCounts[wordKey] || 0) + 1;
-
-                                // Break out of the loop and traversal
-                                return;
-                            }
-                        }
-                    }
+    if (track) {
+        track.addEventListener('cuechange', () => {
+            // Clear previous highlights
+            previousHighlights.forEach((highlight) => {
+                if (highlight && highlight.parentNode) {
+                    highlight.parentNode.removeChild(highlight);
+                    console.log(`Removed highlight with id: ${highlight.id}`);
                 }
-                traverseNodes(contents.document.body);
             });
+            previousHighlights = []; // Reset after clearing
+
+            // Wait for DOM to repaint
+            requestAnimationFrame(() => {
+                // If there are active cues - apply new highlights
+                const activeCues = track.activeCues;
+                if (activeCues && activeCues.length > 0) {
+                    Array.from(activeCues).forEach((cue) => {
+                        let word = cue.text;
+                        let wordKey = word.toLowerCase(); // Use lowercase for consistency
+
+                        function findNextWord() {
+                            // Iterate over text nodes starting from currentTextNodeIndex
+                            for (; currentTextNodeIndex < textNodes.length; currentTextNodeIndex++) {
+                                let node = textNodes[currentTextNodeIndex];
+                                let text = node.nodeValue;
+                                let regex = new RegExp(`\\b${wordKey}\\b`, 'gi');
+                                regex.lastIndex = currentOffsetInNode;
+                                let match = regex.exec(text);
+                                if (match) {
+                                    // Create range for the match
+                                    const range = contents.document.createRange();
+                                    range.setStart(node, match.index);
+                                    range.setEnd(node, match.index + match[0].length);
+
+                                    const rects = range.getClientRects();
+
+                                    for (let rect of rects) {
+                                        createHighlightOverlay(rect, contents);
+                                    }
+
+                                    // Update currentOffsetInNode
+                                    currentOffsetInNode = match.index + match[0].length;
+
+                                    // Return after highlighting
+                                    return;
+                                }
+                                // Reset offset for the next node
+                                currentOffsetInNode = 0;
+                            }
+                            // If we reach here, word not found
+                            console.log(`Word "${word}" not found in content.`);
+                        }
+
+                        findNextWord();
+                    });
+                }
+            });
+        });   
+    }
+
+    // Rough framework for annotations
+    let lastSelection = "";
+    var highlight = document.getElementById("highlight");
+
+    // Listen for selection changes
+    contents.document.addEventListener("selectionchange", () => {
+        const selection = contents.document.getSelection();
+
+        console.log(selection.toString())
+
+        // Check if there's a valid selection with text
+        if (selection && selection.toString().trim().length > 0) {
+            lastSelection = selection;
         }
     });
-});
 
-rendition.hooks.content.register(function(contents) {
-    // Rough framework for annotations
-    contents.document.addEventListener("mouseup", function() {
-        // detect text selection
-        const selection = contents.document.getSelection();
-        
-        if (selection && selection.toString().length > 0) {
-            // Highlight selected text
-            const range = selection.getRangeAt(0);
-            const highlight = contents.document.createElement("span");
-            
-            highlight.style.backgroundColor = "yellow";
-            highlight.style.color = "black";
-            try {
-                range.surroundContents(highlight);
-            } catch (error) {
-                //this throws if portions are already highlighted
-            }
 
-            // Clear selection
-            selection.removeAllRanges();
+    highlight.addEventListener("click", function (e) {
+        if (!lastSelection || lastSelection.toString().trim().length === 0) return;
+
+        const range = lastSelection.getRangeAt(0);
+        const highlight = contents.document.createElement("span");
+        highlight.style.backgroundColor = "yellow";
+        highlight.style.color = "black";
+
+        try {
+            range.surroundContents(highlight);
+            // Add a class for easier identification and management
+            highlight.classList.add("custom-highlight");
+            highlight.addEventListener("click", removeHighlight);
 
             // current section info using rendition.currentLocation()
             const currentLocation = rendition.currentLocation();
             const chapter = currentLocation && currentLocation.start.cfi;
-
             // Save the annotation data
             const saved_highlight = {
                 text: range.toString(),
@@ -460,22 +508,33 @@ rendition.hooks.content.register(function(contents) {
             // Add highlight to DB!!!
             console.log("Highlight saved:", saved_highlight);
 
-            // click listener for highlight removal
-            highlight.addEventListener("click", function() {
-                const confirmed = confirm("Remove this highlight?");
-                if (confirmed) {
-                    // Remove highlight from the DOM
-                    const parent = highlight.parentNode;
-                    parent.replaceChild(document.createTextNode(highlight.textContent), highlight);
-
-                    // Remove highlight from DB!!!!!!
-                    console.log("Annotation removed:", saved_highlight);
-                }
-            });
-
+        } catch (error) {
+            console.warn("Unable to highlight. Portions may already be highlighted.", error);
         }
-    });
+
+        // Clear selection
+        lastSelection.removeAllRanges();
+        lastSelection = "";
+    }, false);
+
+
+    // Function to remove highlight
+    function removeHighlight(event) {
+        const highlight = event.target;
+
+        // Ensure the clicked element is a highlight
+        if (highlight.classList.contains("custom-highlight")) {
+            const parent = highlight.parentNode;
+            while (highlight.firstChild) {
+                parent.insertBefore(highlight.firstChild, highlight);
+            }
+            parent.removeChild(highlight);
+        }
+
+        event.stopPropagation(); // Prevent any unintended propagation
+    }
 });
+
 
 // create a highlight overlay over word
 function createHighlightOverlay(rect, contents) {
@@ -484,8 +543,10 @@ function createHighlightOverlay(rect, contents) {
     highlightIndex++;
 
     highlight.style.position = "absolute";
-    highlight.style.left = `${rect.left + contents.document.defaultView.pageXOffset}px`;
-    highlight.style.top = `${rect.top + contents.document.defaultView.pageYOffset}px`;
+    // These two lines throw a lot of errors about how "contents.document.defaultView is null" but if I catch them or change them things dont work? 🤷
+    highlight.style.left = `${rect.left + contents.document.defaultView.scrollX}px`;
+    highlight.style.top = `${rect.top + contents.document.defaultView.scrollY}px`;
+    //
     highlight.style.width = `${rect.width}px`;
     highlight.style.height = `${rect.height}px`;
     highlight.style.backgroundColor = "rgba(173, 216, 230, 0.5)"; // Light blue with transparency
@@ -496,7 +557,3 @@ function createHighlightOverlay(rect, contents) {
 
     previousHighlights.push(highlight);
 }
-
-rendition.on('relocated', function(location) {
-    occurrenceCounts = {}; // Reset counts on chapter change
-});
