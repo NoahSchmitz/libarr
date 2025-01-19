@@ -21,7 +21,7 @@ class WisparUser(models.Model):
 class Book(models.Model):
     # fields
     bookId = models.IntegerField(null=False, blank=False)
-    title = models.CharField(max_length=255)
+    title = models.CharField(max_length=511)
     author = models.CharField(max_length=255, null=True, blank=True)  # optional field
     medium = models.CharField(
         max_length=10, 
@@ -31,7 +31,7 @@ class Book(models.Model):
     isbn = models.CharField(max_length=50)
     publication_date = models.CharField(null=True, blank=True, max_length=50)
     language = models.CharField(max_length=255, null=True, blank=True)
-    filefield = models.FileField(null = True)
+    filefield = models.FileField(null = True, max_length=511)
 
     # meta options to ensure table name and constraint
     class Meta:

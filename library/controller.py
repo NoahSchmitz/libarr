@@ -422,7 +422,8 @@ Returns:
 def upload_and_save_book(book_file):
     file_root, file_ext = os.path.splitext(book_file.name)
     # We can also potentially expand the max char size for file names
-    book_file.name = (file_root[:80] + file_ext) if len(file_root) > 80 else file_root + file_ext
+    #book_file.name = (file_root[:80] + file_ext) if len(file_root) > 80 else file_root + file_ext
+    book_file.name = file_root+file_ext
 
     print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
