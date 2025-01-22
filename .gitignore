@@ -9,3 +9,4 @@ alignment/preprocessing/
 books/*
 tests/vtt_out/
 tests/output.vtt
+.env

@@ -1,0 +1,58 @@
+services:
+  db:
+    build:
+      context: wispar/db
+      dockerfile: db.Dockerfile
+    container_name: mariadb-container
+    environment:
+      #data pulled from the env file
+      MARIADB_DATABASE: ${DB_NAME}
+      MARIADB_USER: ${DB_USER}
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD} 
+    ports: 
+      - "3306:3306"
+    volumes:
+      - mariadb_volume:/var/lib/mysql
+    env_file:
+    - .env
+
+  wispar:
+    build: .
+    command: gunicorn wispar.wsgi:application --bind 0.0.0.0:8000
+    volumes: 
+      - static_volume:/app/staticfiles
+      - books_volume:/app/books
+    container_name: django-container
+    expose:
+     - 8000
+    depends_on: 
+    - db
+    environment:
+      DEBUG: ${DEBUG}
+      DJANGO_LOGLEVEL: ${DJANGO_LOGLEVEL}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+      DATABASE_ENGINE: ${DB_ENGINE}
+      DATABASE_NAME: ${DB_NAME}
+      DB_USERNAME: ${DB_USER}
+      DATABASE_PASSWORD: ${DB_PASSWORD}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: 3306
+    env_file:
+     - .env
+
+  nginx:
+    build:
+      context: nginx
+      dockerfile: nginx.Dockerfile
+    volumes:
+      - static_volume:/app/staticfiles
+      - books_volume:/app/books
+    ports:
+      - 1337:80
+    depends_on: 
+      - wispar
+
+volumes: 
+  mariadb_volume:
+  static_volume:
+  books_volume:
