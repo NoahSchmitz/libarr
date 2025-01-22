@@ -7,15 +7,11 @@ RUN mkdir /app
 # Set the working directory inside the container
 WORKDIR /app
  
-# Set environment variables 
 # Prevents Python from writing pyc files to disk
 ENV PYTHONDONTWRITEBYTECODE=1
 #Prevents Python from buffering stdout and stderr
 ENV PYTHONUNBUFFERED=1 
  
-# RUN apt-get update && \
-#     apt-get install -y git pkg-config python3-dev libmariadb3 libmariadb-dev build-essential systemd
-
 # Upgrade pip
 RUN pip install --upgrade pip 
  
@@ -29,15 +25,11 @@ FROM python:3.12
 
 RUN useradd -m -r appuser && \
     mkdir /app&& \
-    mkdir /app/staticfiles&& \
-    mkdir /app/books&& \
-    # mkdir /app/books/ebooks&& \
-    # mkdir /app/books/audiobooks&& \
-    # mkdir /app/books/cover&& \
+    mkdir /app/volume&& \
+    mkdir /app/volume/staticfiles&& \
+    mkdir /app/volume/books&& \
     chown -R appuser /app
 
-
-# RUN mkdir /app/staticfiles
 
 # Copy the Python dependencies from the builder stage
 COPY --from=builder /usr/local/lib/python3.12/site-packages/ /usr/local/lib/python3.12/site-packages/
@@ -60,9 +52,3 @@ USER appuser
  
 # Expose the Django port
 EXPOSE 8000
-
-# CMD ["python", "manage.py", "collectstatic", "--no-input", "--clear"]
-# ENTRYPOINT ["/app/linux_mariadb_setup.sh"]
- 
-# Start the application using Gunicorn
-# CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "3", "wispar.wsgi:application"]

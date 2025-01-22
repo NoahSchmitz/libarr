@@ -12,21 +12,21 @@ create_db() {
 
 start_mariadb() {
     # Start mariadb and enable service
-    systemctl start mariadb
+    sudo systemctl start mariadb
 
     # uncomment this line below if you want mariadb to start every time that your computer/linux system boots up
     # sudo systemctl enable mariadb
 
     # Set a root password for MariaDB
     echo "changing password for root"
-    mysql -u root -e "SET PASSWORD FOR 'root'@'localhost' = PASSWORD('password');" # change the text in the quotes where it currently is all lower case 'password' to whatever password you'd like
+    sudo mysql -u root -e "SET PASSWORD FOR 'root'@'localhost' = PASSWORD('password');" # change the text in the quotes where it currently is all lower case 'password' to whatever password you'd like
 
     # Remove test databases (optional), we don't need to worry about this for now.
     # sudo mysql -u root -e "DROP DATABASE IF EXISTS test;"
     # sudo mysql -u root -e "DELETE FROM mysql.db WHERE Db='test' OR Db='test_%';"
 
     # Reload privileges
-    mysql -u root -e "FLUSH PRIVILEGES;"
+    sudo mysql -u root -e "FLUSH PRIVILEGES;"
 
     echo "MariaDB started and secured successfully."
 }
