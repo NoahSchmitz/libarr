@@ -1085,3 +1085,20 @@ audio {
 #book_settings_content {
     margin-top: 1rem;
 }
+
+.password_invalid{
+    color: red;
+}
+
+.password_valid{
+    color: green;
+}
+
+#password_requirements_message{
+    display: none;
+}
+
+#passwords_must_match{
+    display: none;
+    color: red;
+}
