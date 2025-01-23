@@ -3,7 +3,7 @@ services:
   wispar:
     build:
       context: ..
-      dockerfile: .devcontainer/wispar.dev.Dockerfile
+      dockerfile: wispar.dev.Dockerfile
     environment:
       DB_NAME: "wispar_db"
       DB_USER: "root"
