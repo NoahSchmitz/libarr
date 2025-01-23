@@ -5,6 +5,7 @@ var url = params && params.get("url") && decodeURIComponent(params.get("url"));
 var currentSectionIndex = (params && params.get("loc")) ? params.get("loc") : undefined;
 
 var medium = document.getElementsByName('medium')[0].content
+var audioLocationSeconds = convertTimeToSeconds(document.getElementsByName('audio_location')[0].content)
 
 if (medium === 'ebook') {
     var epubFilepath = document.getElementsByName('bookFilepath')[0].content
@@ -217,6 +218,7 @@ if (medium === 'ebook') {
                 container.innerHTML = "";
                 console.log("Viewer container cleared.");
             }
+            update_last_read_position()
         } catch (error) {
             console.error("Error while unloading the book:", error);
         }
@@ -228,6 +230,8 @@ const audio = document.getElementById("audio-player");
 var play = document.getElementById("play");
 var pause = document.getElementById("pause");
 var playing = false;
+
+audio.currentTime = audioLocationSeconds ? audioLocationSeconds : 0
 
 play.addEventListener("click", function (e) {
     play.style.display = "none";
@@ -556,4 +560,53 @@ function createHighlightOverlay(rect, contents) {
     contents.document.body.appendChild(highlight);
 
     previousHighlights.push(highlight);
+}
+
+function update_last_read_position(){
+
+    const last_read_data = new FormData()
+    last_read_data.append('csrfmiddlewaretoken', getCSRFToken())
+    last_read_data.append('audio_location', formatTime(document.getElementById('audio-player').currentTime))
+    last_read_data.append('vtt_location', 1234)
+    last_read_data.append('text_location', 'asdf')
+    if (document.visibilityState === "hidden") {
+        navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data)
+    }
+}
+
+function getCSRFToken() {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            // Does this cookie string begin with the name we want?
+            if (cookie.substring(0, "csrftoken".length + 1) === ("csrftoken" + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring("csrftoken".length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function formatTime(seconds) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secondsRemaining = Math.floor(seconds % 60);
+
+    // Format to always show two digits for minutes and seconds
+    const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
+    const formattedSeconds = secondsRemaining < 10 ? '0' + secondsRemaining : secondsRemaining;
+
+    return `${hours}:${formattedMinutes}:${formattedSeconds}`;
+
+}
+
+function convertTimeToSeconds(timeString) {
+    if (timeString == "midnight"){
+        return 0
+    }
+    const [hours, minutes, seconds] = timeString.split(':').map(Number)
+    return (hours * 3600) + (minutes * 60) + seconds
 }
