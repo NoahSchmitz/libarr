@@ -1,7 +1,7 @@
 services:
   db:
     image: mariadb:10.11
-    container_name: mariadb-container
+    container_name: mariadb-prod-container
     environment:
       #data pulled from the env file
       MARIADB_DATABASE: ${DB_NAME}
@@ -20,7 +20,7 @@ services:
     command: gunicorn wispar.wsgi:application --bind 0.0.0.0:8000
     volumes: 
       - shared_volume:/app/volume
-    container_name: django-container
+    container_name: django-prod-container
     expose:
      - 8000
     depends_on: 

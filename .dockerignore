@@ -3,3 +3,4 @@
 .gitlab
 books/*
 volume/*
+.devcontainer/*
