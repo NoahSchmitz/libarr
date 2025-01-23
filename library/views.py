@@ -222,6 +222,28 @@ def login_form(request):
     }
     return render(request, "login.html", context)
 
+def register(request):
+    register_error = ""
+
+    if request.method == 'POST':
+        username = request.POST.get('username')
+        password = request.POST.get('password')
+        try:
+            User.objects.create_user(username,password=password)
+            return redirect("/login/")
+        except Exception as e:
+            print(f"Error creating user: {e}")
+            if 'Duplicate entry' in str(e):
+                register_error = "That username is already taken, please pick a different username and try again."
+            else:
+                register_error = e
+    context = {
+        "title": 'Register - Wisparr',
+        "register_error": register_error
+    }
+    return render(request, "register.html", context)
+
+
 @login_required
 def profile(request):
     title = 'Profile: ' + request.user.username

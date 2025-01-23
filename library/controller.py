@@ -696,9 +696,9 @@ def get_book_id(title_needing_id, author_of_media):
     print(f'Current Highest bookId: {highest_bookid}')
     return (highest_bookid) + 1
 
-def delete_book(bookId, format='Ebook'):
+def delete_book(bookId):
     try:
-        book_to_delete = models.Book.objects.filter(bookId=bookId, medium=format)
+        book_to_delete = models.Book.objects.filter(bookId=bookId)
 
         deletion_response = ()
         for book in book_to_delete:
