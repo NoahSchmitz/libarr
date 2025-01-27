@@ -972,3 +972,38 @@ def select_best_cover(data, saved_book):
                     response['Content-Disposition'] = 'inline; filename="cover.jpg"'
                     return response
     return None
+
+
+"""
+Takes data from most recent position of current book being read, and either creates a bookmark at the last read position
+if reading for the first time, or updates the existing mark.
+Args:
+    data: Dict containing all relevant information for bookmark
+Returns:
+    True if successfully updated/created, False otherwise
+"""
+def update_or_create_last_read_bookmark(data):
+    try:
+        existing_last_read_bookmark = models.TitleLocation.objects.filter(user_id=data['user'].id).filter(book_id=data['book_id']).filter(bookmark_type="last_read_position")
+        if len(existing_last_read_bookmark) == 0:
+            new_last_read_bookmark = models.TitleLocation(
+                audio_location = data['audio_location'],
+                vtt_location = data['vtt_location'],
+                text_location = data['text_location'],
+                user = data['user'],
+                book_id= data['book_id'],
+                bookmark_type = 'last_read_position'
+            )
+            new_last_read_bookmark.save()
+            print("successfully saved")
+        else:
+            old_last_read_bookmark = existing_last_read_bookmark[0]
+
+            old_last_read_bookmark.audio_location = data['audio_location']
+            old_last_read_bookmark.vtt_location = data['vtt_location']
+            old_last_read_bookmark.text_location = data['text_location']
+            old_last_read_bookmark.save()
+        return True
+    except Exception as e:
+        print("Error updating or creating bookmark: ", e)
+        return False

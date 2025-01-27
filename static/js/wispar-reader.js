@@ -5,6 +5,9 @@ var url = params && params.get("url") && decodeURIComponent(params.get("url"));
 var currentSectionIndex = (params && params.get("loc")) ? params.get("loc") : undefined;
 
 var medium = document.getElementsByName('medium')[0].content
+var audioLocationSeconds = convertTimeToSeconds(document.getElementsByName('audio_location')[0].content)
+var ebookLocationCFI = document.getElementsByName('ebook_location')[0].content
+var rendition = undefined
 
 if (medium === 'ebook') {
     var epubFilepath = document.getElementsByName('bookFilepath')[0].content
@@ -13,13 +16,13 @@ if (medium === 'ebook') {
 
     // Mobile Start
     if (window.matchMedia("(max-width: 600px)").matches) {
-        var rendition = book.renderTo("viewer", {
+        rendition = book.renderTo("viewer", {
             flow: "scrolled-doc",
             width: "100%",
             fullsize: true
         });
 
-        rendition.display(currentSectionIndex);
+        rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
 
 
         var next = document.getElementById("next");
@@ -77,12 +80,12 @@ if (medium === 'ebook') {
         // Non Mobile
     } 
     else {
-        var rendition = book.renderTo("viewer", {
+        rendition = book.renderTo("viewer", {
             width: "100%",
             height: "100%",
             spread: "always",
         });
-        rendition.display(currentSectionIndex);
+        rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
 
         book.ready.then(() => {
 
@@ -197,29 +200,30 @@ if (medium === 'ebook') {
 
     });
 
-    window.addEventListener("unload", unloadBook);
+}
 
+window.addEventListener("unload", unloadBook);
 
-    async function unloadBook() {
-        try {
-            if (rendition) {
-                await rendition.destroy(); // Detach and clean up the rendition
-                console.log("Rendition destroyed.");
-            }
-            if (book) {
-                await book.destroy(); // Clean up the book instance
-                console.log("Book destroyed.");
-            }
-
-            // Clear the container
-            const container = document.getElementById("viewer");
-            if (container) {
-                container.innerHTML = "";
-                console.log("Viewer container cleared.");
-            }
-        } catch (error) {
-            console.error("Error while unloading the book:", error);
+async function unloadBook() {
+    try {
+        update_last_read_position()
+        if (rendition) {
+            await rendition.destroy(); // Detach and clean up the rendition
+            console.log("Rendition destroyed.");
         }
+        if (book) {
+            await book.destroy(); // Clean up the book instance
+            console.log("Book destroyed.");
+        }
+
+        // Clear the container
+        const container = document.getElementById("viewer");
+        if (container) {
+            container.innerHTML = "";
+            console.log("Viewer container cleared.");
+        }
+    } catch (error) {
+        console.error("Error while unloading the book:", error);
     }
 }
 
@@ -228,6 +232,8 @@ const audio = document.getElementById("audio-player");
 var play = document.getElementById("play");
 var pause = document.getElementById("pause");
 var playing = false;
+
+audio.currentTime = audioLocationSeconds ? audioLocationSeconds : 0
 
 play.addEventListener("click", function (e) {
     play.style.display = "none";
@@ -390,7 +396,8 @@ var textNodes = [];
 var currentTextNodeIndex = 0;
 var currentOffsetInNode = 0;
 
-rendition.hooks.content.register(function (contents) {
+if (rendition != undefined) {
+    rendition.hooks.content.register(function (contents) {
     // Wisparsyncing logic
     // Function to get all text nodes under an element
     function getTextNodesUnder(el) {
@@ -534,6 +541,7 @@ rendition.hooks.content.register(function (contents) {
         event.stopPropagation(); // Prevent any unintended propagation
     }
 });
+}
 
 
 // create a highlight overlay over word
@@ -556,4 +564,53 @@ function createHighlightOverlay(rect, contents) {
     contents.document.body.appendChild(highlight);
 
     previousHighlights.push(highlight);
+}
+
+function update_last_read_position(){
+
+    const last_read_data = new FormData()
+    last_read_data.append('csrfmiddlewaretoken', getCSRFToken())
+    last_read_data.append('audio_location', formatTime(document.getElementById('audio-player').currentTime))
+    last_read_data.append('vtt_location', 1234)
+    last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi: null)
+    if (document.visibilityState === "hidden") {
+        navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data)
+    }
+}
+
+function getCSRFToken() {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            // Does this cookie string begin with the name we want?
+            if (cookie.substring(0, "csrftoken".length + 1) === ("csrftoken" + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring("csrftoken".length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function formatTime(seconds) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secondsRemaining = Math.floor(seconds % 60);
+
+    // Format to always show two digits for minutes and seconds
+    const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
+    const formattedSeconds = secondsRemaining < 10 ? '0' + secondsRemaining : secondsRemaining;
+
+    return `${hours}:${formattedMinutes}:${formattedSeconds}`;
+
+}
+
+function convertTimeToSeconds(timeString) {
+    if (timeString == "midnight"){
+        return 0
+    }
+    const [hours, minutes, seconds] = timeString.split(':').map(Number)
+    return (hours * 3600) + (minutes * 60) + seconds
 }
