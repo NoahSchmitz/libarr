@@ -34,7 +34,16 @@ class WisparUser(models.Model):
         db_table = 'users'
         app_label = 'wispar'
     
-
+class UserSettings(models.Model):
+    # fields
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    theme = models.CharField(max_length=255)
+    recently_added_visible = models.BooleanField(default=True)
+    recent_releases_visible = models.BooleanField(default=True)
+    # meta options to make sure the table name is "users"
+    class Meta:
+        db_table = 'settings'
+        app_label = 'wispar'
 
 class Book(models.Model):
     # fields
