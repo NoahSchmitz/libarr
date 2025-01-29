@@ -50,41 +50,168 @@ document.addEventListener("DOMContentLoaded", function () {
     } else {
         console.error("Form with ID 'asyncForm' not found.");
     }
-});
 
-// Attach event listener to the parent container (library-grid)
-document.getElementById('book_settings_content').addEventListener('click', function (e) {
-    e.preventDefault();
-    // Check if the clicked element is inside an <a> tag
-    var clickedBook = e.target.closest('a');
 
-    // If the click was inside a <a> tag (not outside)
-    if (clickedBook) {
-        var bookId = clickedBook.id;
+    // Select all links with the class "delete-book-link"
+    const bookLinks = document.querySelectorAll('.rounded-rectangle');
+    const overlay = document.getElementById('overlay');
+    const cancelButtons = document.querySelectorAll('.cancel');
+    const deleteButtons = document.querySelectorAll('.delete')
 
-        // You can perform actions based on the clicked bookId
-        console.log("Book clicked:", bookId);
+    bookLinks.forEach(link => {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
 
-        // Sending the book ID in the body of the request
+            // Get the book ID from the link ID
+            const bookId = this.id;
+            console.log("Book clicked:", bookId);
+
+            openModal(bookId);
+        });
+    });
+
+    overlay.addEventListener('click', function (e) {
+        closeAnyModal();
+    });
+
+    function openModal(bookId) {
+        let modal = document.getElementById('modal-'+bookId);
+        overlay.style.display = 'block';
+        modal.style.display = 'block';
+        
+        deleteButtons.forEach(button => {
+            button.addEventListener('click', function (e) {
+                deleteBook(bookId);
+            });
+        });
+        cancelButtons.forEach(cbutton => {
+            cbutton.addEventListener('click', function (e) {
+                closeModal(modal);
+            });
+        
+        });
+
+        var coverImg = document.getElementById(`edit-cover-${bookId}`);
+        coverImg.addEventListener('click', function (e) {
+            showCoverOptions(bookId);
+        });
+    }
+
+    function showCoverOptions(bookId) {
+        let coverImgContainer = document.getElementById(`cover-images-${bookId}`)
+        coverImgContainer.style.display = 'flex';
+      
+        fetch(`/books/cover/${bookId}/options`, {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+          },
+        })
+        .then(response => {
+            if (!response.ok) {
+              console.log(`Network response was not ok (status ${response.status})`);
+            }
+            // We expect JSON with an array of image URLs
+            return response.json();
+        })
+        .then(data => {
+            // data.images should be an array of image URLs
+            console.log(data);
+            const images = data.images;
+            if (images.length > 0) {
+                images.forEach(url => {
+                    const img = new Image();
+                    img.src = url;
+                    img.addEventListener('click', function (e) {
+                        console.log(`Clicked on: ${img.src}`)
+                        const selectedImageInput = document.getElementById(`selectedImage-${bookId}`);
+                        selectedImageInput.value = url;
+                        let preview_img = document.getElementById(`edit-cover-${bookId}`);
+                        preview_img.src = url;
+                    });
+                    // Append each image to the container
+                    console.log('Appending img...')
+                    coverImgContainer.appendChild(img);
+                });   
+            }
+        })
+        .catch(error => {
+            console.error("Error with the request:", error);
+        });
+      }
+      
+
+    function closeModal(modal) {
+        overlay.style.display = 'none';
+        modal.style.display = 'none';
+    }
+
+    
+    function closeAnyModal() {
+        let modals = document.querySelectorAll('.modal');
+        overlay.style.display = 'none';
+        modals.forEach(modal => {
+            modal.style.display = 'none'; 
+        });
+    }
+
+    function deleteBook(bookId) {
+        // Send the book ID in the body of the DELETE request
         fetch('/content/', {
-            method: 'DELETE', // DELETE method
+            method: 'DELETE',
             headers: {
-                'Content-Type': 'application/json', // Content-Type is set to JSON
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value // CSRF token for security
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
             },
-            body: JSON.stringify({ bookId: bookId }) // Send the book ID as JSON
+            body: JSON.stringify({ bookId: bookId })
         })
             .then(response => {
                 if (response.ok) {
                     console.log("Book deleted successfully");
-                    clickedBook.remove();
+
+                    window.location.reload();
                 } else {
                     console.error("Error deleting the book:", response.statusText);
                 }
-                window.location.reload();
             })
             .catch(error => {
                 console.error("Error with the request:", error);
             });
+    }
+    
+    // Find the form by its ID
+    const metadataForms = document.querySelectorAll(".metadata-form");
+
+    // Check if the form exists
+    if (metadataForms) {
+        metadataForms.forEach(form => {
+            // Attach a submit event listener to the form
+            form.addEventListener("submit", function (event) {
+                event.preventDefault(); // Prevent the default form submission
+
+                const formData = new FormData(form);
+
+                // Send the form data using the Fetch API
+                fetch(form.action, {
+                    method: "PUT",
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                    },
+                    body: JSON.stringify(Object.fromEntries(formData)),
+                    credentials: 'include', // Include cookies if needed (e.g., for CSRF tokens)
+                })
+                    .then(function (data) {
+                        window.location.reload();
+                    })
+                    .catch(function (error) {
+                        form.before = "<output>Upload Failed! Please rety.</output>";
+                        console.error("An error occurred:", error);
+                    });
+            }); 
+        });
+    } else {
+        console.error("Metadata Form not found.");
     }
 });
