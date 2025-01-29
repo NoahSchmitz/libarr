@@ -37,4 +37,5 @@ urlpatterns = [
     path('books/ebooks/<str:filename>/', views.serve_epub),
     path('books/audiobooks/<str:filename>/', views.serve_audiobook),
     path('books/vtt/<str:filename>/', views.serve_vtt),
+    path('books/progress/<int:book_id>/', views.update_last_read_progress)
 ]

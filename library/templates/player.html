@@ -2,7 +2,11 @@
 
 {% block content %}
 <meta name="bookFilepath" content="{{ book_filepath }}"/>
+<meta name="book_id" content="{{ book_id }}"/>
 <meta name="medium" content="{{ medium }}">
+<meta name="audio_location" content="{{ audio_location }}"/>
+<meta name="vtt_location" content="{{ vtt_location }}"/>
+<meta name="ebook_location" content="{{ ebook_location }}"/>
 <select id="toc"></select>
 <span id="reader-row" class="library-row">
     <a id="prev" href="#prev" class="arrow">‹</a>
@@ -12,7 +16,6 @@
 </span>
 
 {% include "audioplayer.html" %}
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
 <script type="module" src="/static/js/epub.min.js"></script>
 <script type="module" src="/static/js/wispar-reader.js"></script>

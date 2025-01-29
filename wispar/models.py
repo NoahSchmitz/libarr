@@ -3,23 +3,6 @@ from django.contrib.auth.models import User
 from wispar.settings import MEDIA_ROOT
 import os
 
-class TitleLocation(models.Model):
-    # Timestamp
-    audio_location = models.TimeField()
-    # Number of current char offset from beggining of file
-    vtt_location = models.IntegerField()
-    # CFI string eg. "book.epub#epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"
-    # https://idpf.org/epub/linking/cfi/
-    text_location = models.CharField(max_length=255)
-    user = models.ForeignKey(User, on_delete=models.CASCADE)
-    bookmark_type = models.CharField(
-        max_length=18,
-        choices=[('custom_bookmark', 'custom_bookmark'), ('last_read_position', 'last_read_position')]
-    )
-
-    class Meta:
-        db_table = 'bookmarks'
-
 class WisparUser(models.Model):
     # fields
     first_name = models.CharField(max_length=255)
@@ -70,3 +53,20 @@ class Book(models.Model):
                 os.remove(file_path)
         super(Book, self).delete(*args, **kwargs)
     
+class TitleLocation(models.Model):
+    # Timestamp
+    audio_location = models.TimeField()
+    # Number of current char offset from beggining of file
+    vtt_location = models.IntegerField()
+    # CFI string eg. "book.epub#epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"
+    # https://idpf.org/epub/linking/cfi/
+    text_location = models.CharField(max_length=255)
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    book_id = models.IntegerField(null=False, blank=False, default=1)
+    bookmark_type = models.CharField(
+        max_length=18,
+        choices=[('custom_bookmark', 'custom_bookmark'), ('last_read_position', 'last_read_position')]
+    )
+
+    class Meta:
+        db_table = 'bookmarks'
