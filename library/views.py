@@ -7,7 +7,7 @@ from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, H
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import upload_and_save_book, delete_book, update_theme, get_cover
+from library.controller import upload_and_save_book, delete_book, update_theme, get_cover, update_or_create_last_read_bookmark
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
@@ -127,6 +127,7 @@ def player(request, book_id):
     # Initialize variables
     curr_ebook = None
     curr_audiobook = None
+    last_place_read = None
 
     # Retrieve the ebook
     curr_ebook = models.Book.objects.filter(bookId=book_id, medium='ebook').first()
@@ -138,6 +139,12 @@ def player(request, book_id):
     if not curr_audiobook:
         print(f"No audiobook found with bookId={book_id}")
     context = {}
+
+    # Retrieve the last place read
+    last_place_read = models.TitleLocation.objects.filter(book_id=book_id, user=request.user, bookmark_type='last_read_position').first()
+    if not last_place_read:
+        print("No previous last place read found.")
+
     # Check if both curr_ebook and curr_audiobook are retrieved
     if curr_ebook and curr_audiobook:
         audio_filepath = curr_audiobook.filefield.name
@@ -151,7 +158,11 @@ def player(request, book_id):
             'audiobook': curr_audiobook.filefield.name,
             'title': curr_ebook.title,
             'medium': curr_ebook.medium,
-            'book_filepath': curr_ebook.filefield.name
+            'book_filepath': curr_ebook.filefield.name,
+            'book_id': book_id,
+            'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it and converts 00:00:00 to midnight
+            'ebook_location': last_place_read.text_location if last_place_read else None,
+            'vtt_location': last_place_read.vtt_location if last_place_read else None
         }
         return render(request, 'player.html', context)
     else:
@@ -161,7 +172,11 @@ def player(request, book_id):
                 'audiobook': None,
                 'title': curr_ebook.title,
                 'medium': curr_ebook.medium,
-                'book_filepath': curr_ebook.filefield.name
+                'book_filepath': curr_ebook.filefield.name,
+                'book_id': book_id,
+                'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it
+                'ebook_location': last_place_read.text_location if last_place_read else None,
+                'vtt_location': last_place_read.vtt_location if last_place_read else None
             }
             return render(request, 'player.html', context)
         if curr_audiobook:
@@ -169,7 +184,11 @@ def player(request, book_id):
                 'audiobook': curr_audiobook.filefield.name,
                 'title': curr_audiobook.title,
                 'medium': curr_audiobook.medium,
-                'book_filepath': None
+                'book_filepath': None,
+                'book_id': book_id,
+                'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it
+                'ebook_location': last_place_read.text_location if last_place_read else None,
+                'vtt_location': last_place_read.vtt_location if last_place_read else None
             }
         missing_media = []
         if not curr_ebook:
@@ -293,3 +312,20 @@ def serve_vtt(request, filename):
         response = HttpResponse(vtt_file.read(), content_type='text/vtt') 
         response['Content-Disposition'] = f'inline; filename="{filename}"' 
         return response
+    
+@login_required
+def update_last_read_progress(request, book_id):
+    user = request.user
+
+    try:
+        bookmark_data = request.POST.dict()
+        bookmark_data['user'] = user
+        bookmark_data['book_id'] = book_id
+
+        if update_or_create_last_read_bookmark(bookmark_data):
+            return HttpResponse(status=200)
+        else:
+            return HttpResponse(status=500)
+    except Exception as e:
+        print("failed to save last position: ", e)
+        return HttpResponse(status=500)
