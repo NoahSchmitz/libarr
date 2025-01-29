@@ -1,6 +1,6 @@
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.db.models import Max, Min
 from mutagen.mp4 import MP4
 from ebooklib import epub
@@ -699,14 +699,15 @@ def get_book_id(title_needing_id, author_of_media):
 def delete_book(bookId):
     try:
         book_to_delete = models.Book.objects.filter(bookId=bookId)
-
-        deletion_response = ()
         for book in book_to_delete:
-            deletion_response = book.delete()
-        # the response from django will be a tuple, where the first element is the number of books deleted, the second is a dictionary containing information about the deleted books
-        return deletion_response[0] == 1
-        
+            print(f'Deleting {book.title}')
+            book.delete()
+        if len(models.Book.objects.filter(bookId=bookId)) == 0:
+            return True
+        else:
+            return False    
     except Exception as e:
+        print(e)
         return False
 
 # Updates the user's theme
@@ -774,6 +775,20 @@ def get_cover(bookId):
     saved_book = models.Book.objects.filter(bookId=bookId).order_by('id').first()
     # Get cover saved in local file/metadata:
     print(f'Looking  for local  cover for: {saved_book.title}')
+    # First look for a jpg saved by wispar
+    try:
+        file_name = f'{bookId}-cover.jpg'
+        # Get the file path using default_storage
+        file_path = default_storage.path(file_name)
+        
+        # Open the file in binary mode
+        with open(file_path, 'rb') as file:
+            # Create an HTTP response with the image content
+            response = HttpResponse(file.read(), content_type='image/png')
+            response['Content-Disposition'] = f'inline; filename="{file_name}"'
+            return response
+    except Exception as e:
+        print(f"No locally cached image: {str(e)}")
     if saved_book.medium == "ebook":
         try:
             # Read the EPUB file
@@ -803,6 +818,7 @@ def get_cover(bookId):
     print("No local cover :(")
     # Fetch cover image from Google Books API based on the isbn or title
     return  get_online_cover(saved_book)
+
 """
 Returns the raw binary content of the cover image if found,
 otherwise returns None.
@@ -863,6 +879,61 @@ def extract_cover(book):
     print("No cover image found.")
     return None
 
+def get_cover_options(bookId):
+    saved_book = models.Book.objects.filter(bookId=bookId).order_by('id').first()
+
+    isbn = saved_book.isbn
+    title = saved_book.title
+    author = saved_book.author
+    data = {}
+    if validate_isbn(isbn):
+        print(f'ISBN: {isbn} validated, looking for cover...')
+        query = f'isbn:{sanitize_isbn(isbn)}'
+        data = google_books_api_query(query)
+        #print(JsonResponse(data))
+    if 'items' in data and data['items']:
+        print('Sorting...')
+        # Sort items by prioritize function (descending order)
+        sorted_books = sorted(data['items'], key=prioritize, reverse=True)
+        print("Returning: ", len(sorted_books), " cover options...")
+        cover_urls = {'images': []}
+        sorted_books[0].get('volumeInfo', {})
+        for title in sorted_books:
+            title_info = title.get('volumeInfo', {})
+            if 'imageLinks' in title_info:
+                # Use the highest resolution image available
+                image_url = title_info['imageLinks'].get('extraLarge') or \
+                            title_info['imageLinks'].get('large') or \
+                            title_info['imageLinks'].get('medium') or \
+                            title_info['imageLinks'].get('thumbnail')
+                if image_url:
+                    cover_urls['images'].append(image_url)
+        if len(cover_urls) > 0:
+            return JsonResponse(cover_urls)
+    print("Looking with title for cover...")
+    query = f'intitle:{title}+inauthor:{author}'
+    data = google_books_api_query(query)
+    if 'items' in data and data['items']:
+        print('Sorting...')
+        # Sort items by prioritize function (descending order)
+        sorted_books = sorted(data['items'], key=prioritize, reverse=True)
+        print("Returning: ", len(sorted_books), " cover options...")
+        cover_urls = {'images': []}
+        sorted_books[0].get('volumeInfo', {})
+        for title in sorted_books:
+            title_info = title.get('volumeInfo', {})
+            if 'imageLinks' in title_info:
+                # Use the highest resolution image available
+                image_url = title_info['imageLinks'].get('extraLarge') or \
+                            title_info['imageLinks'].get('large') or \
+                            title_info['imageLinks'].get('medium') or \
+                            title_info['imageLinks'].get('thumbnail')
+                if image_url:
+                    cover_urls['images'].append(image_url)
+        if len(cover_urls) > 0:
+            return JsonResponse(cover_urls)
+    return JsonResponse({'images':[]})
+
 """
 Search Google Books API for cover image
 TODO: Add API key?
@@ -910,8 +981,22 @@ def get_online_cover(saved_book):
         print("Error fetching cover from Google Books API:", e)
         return HttpResponse('Error fetching cover image', status=500)
 
-def cache_online_cover_in_epub(saved_book, cover_image_content):    
-    # Load the EPUB file
+def cache_online_cover_locally(url, bookId):
+    response = requests.get(url, stream=True)
+    if response.status_code == 200:
+        print('Caching image...')
+        # Extract the file name from the URL
+        file_name = f'{bookId}-cover.jpg'
+        file_path = default_storage.path(file_name)
+
+        # Save the image
+        with open(file_path, "wb") as file:
+            for chunk in response.iter_content(1024):
+                file.write(chunk)
+
+def cache_online_cover_in_epub(saved_book, cover_image_content):
+    print('lol')
+"""     # Load the EPUB file
     try:
         book = epub.read_epub(saved_book.filefield.path)
         print('book loaded')
@@ -935,8 +1020,7 @@ def cache_online_cover_in_epub(saved_book, cover_image_content):
         print(f"Cover image updated in '{saved_book.filefield.path}'")
 
     except Exception as e:
-        print(f'Error saving updated epub with cover: {e}')
-
+        print(f'Error saving updated epub with cover: {e}') """
 
 """
 Sorts list of potential covers based on prioritize function, returns "top" result
@@ -963,11 +1047,7 @@ def select_best_cover(data, saved_book):
                 image_response = requests.get(image_url)
                 if image_response.status_code == 200:
 
-                    # print('Attempting to cache online cover img...')
-                    # try:
-                    #     cache_online_cover_in_epub(saved_book, image_response.content)
-                    # except:
-                    #     print('Error Caching...')
+                    cache_online_cover_locally(image_url, saved_book.bookId)
                     response = HttpResponse(image_response.content, content_type='image/jpeg')
                     response['Content-Disposition'] = 'inline; filename="cover.jpg"'
                     return response

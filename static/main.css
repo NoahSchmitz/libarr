@@ -569,7 +569,7 @@ menu a:hover {
     white-space: wrap;
     padding: .5rem;
 
-    min-width: 10rem;
+    /* min-width: 10rem; */
     max-width: 10rem;
     min-height: 15rem;
     max-height: 15rem;
@@ -749,8 +749,6 @@ svg {
 
 #reader-row {
     border-left: 2px solid var(--secondary-color);
-    height: 100%;
-    justify-content: center;
     height: 100%;
     justify-content: center;
 }
@@ -1084,6 +1082,132 @@ audio {
 
 #book_settings_content {
     margin-top: 1rem;
+}
+
+.cover-images {
+    display: none;
+    max-height: 22rem;
+    overflow-y: hidden;
+}
+
+.cover-images img {
+    max-height: 8rem;
+    cursor: pointer;
+    padding-right: .5rem;
+    padding-bottom: .5rem;
+    padding-top: .5rem;
+}
+
+/* The modal container */
+.modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    /* Translate -50%, -50% to center the modal on screen */
+    transform: translate(-50%, -50%);
+    width: 400px;
+    background-color: rgba(var(--background-color), 0.9);
+    /* border-radius: 6px; */
+    padding: 20px;
+    display: none;
+    /* Hidden by default */
+    z-index: 1000;
+    /* Above the overlay */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Modal heading */
+.modal h2 {
+    margin-bottom: 16px;
+}
+
+/* Form elements inside the modal */
+.modal form {
+    display: flex;
+    flex-direction: column;
+}
+
+.modal label {
+    margin-bottom: 4px;
+    font-weight: bold;
+}
+
+.modal input[type="text"],
+.modal input[type="date"] {
+    margin-bottom: 12px;
+    padding: 8px;
+    border: 1px solid var(--text-or-stroke-color);
+    border-radius: 4px;
+}
+
+/* Button styles */
+.buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+}
+
+.buttons button {
+    padding: 8px 16px;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.buttons button[type="submit"] {
+    background-color: #4CAF50;
+    color: #fff;
+}
+
+.buttons button:hover {
+    opacity: 0.9;
+}
+
+/* The dimmed background overlay */
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    /* Hidden by default - shown when modal is triggered */
+    display: none;
+    z-index: 999;
+    /* so it’s on top of the main page */
+}
+
+/* Style for the Delete button */
+.buttons .delete {
+    margin-right: auto;
+    /* Pushes it to the left */
+    background-color: #f44336;
+    /* Red background */
+    color: #fff;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.buttons .delete:hover {
+    opacity: 0.9;
+    /* Slight hover effect */
+}
+
+#edit-top-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+#edit-top-row div {
+    display: flex;
+    flex-direction: column;
+}
+
+.edit-cover {
+    max-width: 8rem;
 }
 
 .password_invalid{

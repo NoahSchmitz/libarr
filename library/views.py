@@ -7,7 +7,7 @@ from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, H
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import upload_and_save_book, delete_book, update_theme, get_cover, update_or_create_last_read_bookmark
+from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
@@ -45,6 +45,9 @@ def index(request):
     }
     return render(request, 'index.html', context)
 
+@login_required
+def get_covers(request, bookId):
+    return get_cover_options(bookId)
 
 @login_required
 def show_cover(request, bookId):
@@ -108,6 +111,7 @@ def content(request):
             context["error_message"] = str(e)
             return render(request, 'content.html', context)
     elif request.method == "DELETE":
+        print('Trying to delete...')
         try:
             data = json.loads(request.body)
             bookId = data.get('bookId')
@@ -115,11 +119,34 @@ def content(request):
             book_was_deleted = delete_book(bookId)
 
             if book_was_deleted:
-                return redirect('/content/')
+                print('Success! Book deleted')
+            else:
+                print('Book Failed to delete!')
         except Exception as e:
+            print(e)
             context["error_message"] = e
             return render(request, 'content.html', context)
-
+    # Update Title Metadata
+    elif request.method == 'PUT':
+        print('Updating metadata...')
+        data = json.loads(request.body)
+        title = data.get('title')
+        bookId = data.get('bookId')
+        cover_url = data.get(f'selectedImage-{bookId}')
+        cache_online_cover_locally(cover_url, bookId)
+        books_to_update = models.Book.objects.filter(bookId=bookId)
+        for title in books_to_update:
+            if data['title']:
+                title.title = data['title']
+            if data['author']:
+                title.author = data['author']
+            if data['isbn']:
+                title.isbn = data['isbn']
+            if data['pub-date']:
+                title.publication_date = data["pub-date"]
+            if data['language']:
+                title.language = data['language']  
+            title.save()
     return render(request, 'content.html', context)
 
 @login_required
