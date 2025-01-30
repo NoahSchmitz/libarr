@@ -982,18 +982,20 @@ def get_online_cover(saved_book):
         return HttpResponse('Error fetching cover image', status=500)
 
 def cache_online_cover_locally(url, bookId):
-    response = requests.get(url, stream=True)
-    if response.status_code == 200:
-        print('Caching image...')
-        # Extract the file name from the URL
-        file_name = f'{bookId}-cover.jpg'
-        file_path = default_storage.path(file_name)
+    try:
+        response = requests.get(url, stream=True)
+        if response.status_code == 200:
+            print('Caching image...')
+            # Extract the file name from the URL
+            file_name = f'{bookId}-cover.jpg'
+            file_path = default_storage.path(file_name)
 
-        # Save the image
-        with open(file_path, "wb") as file:
-            for chunk in response.iter_content(1024):
-                file.write(chunk)
-
+            # Save the image
+            with open(file_path, "wb") as file:
+                for chunk in response.iter_content(1024):
+                    file.write(chunk)
+    except:
+        print('Could not cache cover')
 def cache_online_cover_in_epub(saved_book, cover_image_content):
     print('lol')
 """     # Load the EPUB file
