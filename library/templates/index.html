@@ -53,6 +53,8 @@
                     {% endfor %}
                 </div>
             </div>
+
+            {% if display_recently_added %}
             <h2>Recently Added</h2>
             <div class="fade-wrapper">
                 <div class="library-row">
@@ -103,6 +105,9 @@
                     {% endfor %}
                 </div>
             </div>
+            {% endif %}
+
+            {% if display_recent_releases %}
             <h2>Recent Releases</h2>
             <div class="fade-wrapper">
                 <div class="library-row">
@@ -153,6 +158,8 @@
                     {% endfor %}
                 </div>
             </div>
+            {% endif %}
+
             {% include  "librarygrid.html" %}
         </main>
     </div>

@@ -7,8 +7,7 @@ from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, H
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark
-from django.contrib.auth.decorators import login_required
+from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark, update_homescreen
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -32,17 +31,31 @@ def index(request):
     # Get the most recent reads (keeping original added order)
     recently_read = models.Book.objects.filter(id__in=book_ids)[:3]
     # Reverse the order of recently added books (Show last added first)
-    recently_added = models.Book.objects.filter(id__in=book_ids).order_by('-id')[:5]
-    # Randomize the order of recent releases (For demo purposes)
-    recent_release = models.Book.objects.filter(id__in=book_ids).order_by('?')[:10]
+    recently_added = models.Book.objects.filter(id__in=book_ids).order_by('-id')[:10]
+    recent_release = models.Book.objects.filter(id__in=book_ids).order_by('-publication_date')[:10]
+    
+    user_settings = None
+    user = request.user
 
-    context ={
+    context = {
         'library': books,
         'recently_read': recently_read,
         'recently_added': recently_added,
         'recent_release': recent_release,
         'title': 'Wisparr',
     }
+    
+    try:
+        user_settings = models.PersonalSettings.objects.get_or_create(user=user)
+        context['display_recently_added'] = user_settings[0].recently_added_visible
+        context['display_recent_releases'] = user_settings[0].recent_releases_visible
+    except Exception as e:
+        # Log error but still return the template
+        print(f'Error fetching user settings: {str(e)}')
+        # Set default values if there's an error
+        context['display_recently_added'] = True
+        context['display_recent_releases'] = True
+
     return render(request, 'index.html', context)
 
 @login_required
@@ -75,10 +88,36 @@ def settings(request):
 
 @login_required
 def personal(request):
+    user = request.user
+    if request.method == "POST":
+        recently_added_row = request.POST.get('recently-added-visible')
+        recent_releases_row = request.POST.get('recent-releases-visible')
+        if recently_added_row == 'on':
+            recently_added_row = True
+        else:
+            recently_added_row = False
+        
+        if recent_releases_row == 'on':
+            recent_releases_row = True
+        else:
+            recent_releases_row = False
+        update_homescreen(recently_added_row, recent_releases_row, user)
+        
     themes = ["light", "dark", "grey", "forest", "aqua", "violet", "eink", "oled-black", "139", "161", "167", "183", "188", "190", "202", "207", "211", "218", "221", "228", "229"]
     context ={
         "themes": themes,
     }
+
+    try:
+        user_settings = models.PersonalSettings.objects.get_or_create(user=user)
+
+        print(f'Rec Add: {user_settings[0].recently_added_visible}')
+        print(f'Rec Rel: {user_settings[0].recent_releases_visible}')
+        context['display_recently_added'] = user_settings[0].recently_added_visible
+        context['display_recent_releases'] = user_settings[0].recent_releases_visible
+    except Exception as e:
+        print(f'Error fetching user settings: {str(e)}')
+
     return render(request, 'personal.html', context)
 
 @login_required
@@ -289,7 +328,6 @@ def register(request):
     }
     return render(request, "register.html", context)
 
-
 @login_required
 def profile(request):
     title = 'Profile: ' + request.user.username
@@ -303,6 +341,7 @@ def logout_form(request):
     logout(request)
     return redirect("/profile/login/")
 
+@login_required
 def serve_epub(request, filename): 
     # Construct the file path 
     file_path = os.path.join(MEDIA_ROOT, filename)
@@ -315,7 +354,7 @@ def serve_epub(request, filename):
         response['Content-Disposition'] = f'inline; filename="{filename}"' 
         return response
 
-
+@login_required
 def serve_audiobook(request, filename): 
     # Construct the file path 
     file_path = os.path.join(MEDIA_ROOT, filename)
@@ -327,7 +366,8 @@ def serve_audiobook(request, filename):
         response = HttpResponse(epub_file.read(), content_type='audio/mpeg') 
         response['Content-Disposition'] = f'inline; filename="{filename}"' 
         return response
-    
+
+@login_required
 def serve_vtt(request, filename): 
     # Construct the file path 
     file_path = os.path.join(MEDIA_ROOT, filename)
