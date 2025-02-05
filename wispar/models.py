@@ -1,6 +1,6 @@
 from django.db import models
 from django.contrib.auth.models import User
-from wispar.settings import MEDIA_ROOT
+from django.core.files.storage import default_storage
 import os
 
 class WisparUser(models.Model):
@@ -49,6 +49,9 @@ class Book(models.Model):
             file_path = self.filefield.path
             if os.path.isfile(file_path):
                 os.remove(file_path)
+            cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.jpg')
+            if os.path.isfile(cached_cover_file_path):
+                os.remove(cached_cover_file_path)
         super(Book, self).delete(*args, **kwargs)
     
 class TitleLocation(models.Model):
