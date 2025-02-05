@@ -1208,6 +1208,7 @@ audio {
 
 .edit-cover {
     max-width: 8rem;
+    margin-left: 1rem;
 }
 
 .password_invalid{
