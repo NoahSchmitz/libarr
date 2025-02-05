@@ -549,7 +549,7 @@ function createHighlightOverlay(rect, contents) {
     const highlight = contents.document.createElement("div");
     highlight.id = `highlight-${highlightIndex}`;
     highlightIndex++;
-
+    
     highlight.style.position = "absolute";
     // These two lines throw a lot of errors about how "contents.document.defaultView is null" but if I catch them or change them things dont work? 🤷
     highlight.style.left = `${rect.left + contents.document.defaultView.scrollX}px`;
