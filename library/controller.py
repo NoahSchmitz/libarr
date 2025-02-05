@@ -16,6 +16,19 @@ import magic
 import zipfile
 import tempfile
 import shutil
+
+def update_homescreen(recently_added_row, recent_releases_row, user):
+    # Retrieve or create the PersonalSettings instance for the user
+    user_settings, created = models.PersonalSettings.objects.get_or_create(user=user)
+    
+    # Update the visibility settings
+    user_settings.recently_added_visible = str(recently_added_row)
+    user_settings.recent_releases_visible = str(recent_releases_row)
+
+    # Save the changes to the database
+    user_settings.save()
+        
+
 """
 Fixes missing metadata fields by identifying and handling 'Unknown' values.
 
