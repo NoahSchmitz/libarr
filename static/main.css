@@ -1266,7 +1266,7 @@ input[type='file'] {
     color: red;
 }
 
- /* Sourced this CSS from here:  nikitahl.com/custom-styled-input-type-file */
+ /* Based off CSS from here:  nikitahl.com/custom-styled-input-type-file */
 .drop-container {
     position: relative;
     display: flex;
@@ -1277,23 +1277,23 @@ input[type='file'] {
     height: 200px;
     padding: 20px;
     border-radius: 10px;
-    border: 2px dashed #555;
-    color: #444;
+    border: 2px dashed var(--text-or-stroke-color);
+    color: var(--text-or-stroke-color);
     cursor: pointer;
     transition: background .2s ease-in-out, border .2s ease-in-out;
 }
 
 .drop-container:hover {
-    background: #eee;
+    background: #eeeeee49;
     border-color: #111;
 }
 
 .drop-container:hover .drop-title {
-    color: #222;
+    color: var(--text-or-stroke-color);
 }
 
 .drop-title {
-    color: #444;
+    color:var(--text-or-stroke-color);
     font-size: 20px;
     font-weight: bold;
     text-align: center;
