@@ -7,7 +7,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll('input[name="wispar_theme"]').forEach(radio => {
         radio.addEventListener('click', () => toggleTheme(radio.value));
     });
-    theme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
+    var theme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
     if (theme) {
         document.getElementById(theme + '_theme').checked = true;
     } else {
