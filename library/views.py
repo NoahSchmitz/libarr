@@ -3,7 +3,8 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, HttpResponse, Http404
+from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, HttpResponse, Http404, StreamingHttpResponse, FileResponse
+from django.views.decorators.http import require_GET
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
@@ -355,17 +356,17 @@ def serve_epub(request, filename):
         return response
 
 @login_required
-def serve_audiobook(request, filename): 
-    # Construct the file path 
+@require_GET
+def serve_audiobook(request, filename):
     file_path = os.path.join(MEDIA_ROOT, filename)
-    if not os.path.exists(file_path): 
-        return HttpResponse("File not found", status=404) 
-    
-    # Open the file in binary mode and return it as a response 
-    with open(file_path, 'rb') as epub_file: 
-        response = HttpResponse(epub_file.read(), content_type='audio/mpeg') 
-        response['Content-Disposition'] = f'inline; filename="{filename}"' 
-        return response
+    if not os.path.exists(file_path):
+        return HttpResponse("File not found", status=404)
+
+    response = StreamingHttpResponse(open(file_path, 'rb'), content_type='audio/mpeg')
+    response['Content-Disposition'] = f'inline; filename="{filename}"'
+    response['Accept-Ranges'] = 'bytes' # Inform client that range requests are supported
+
+    return response
 
 @login_required
 def serve_vtt(request, filename): 

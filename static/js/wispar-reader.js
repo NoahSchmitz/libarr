@@ -38,7 +38,7 @@ if (medium === 'ebook') {
         }, false);
 
         rendition.on("relocated", function (location) {
-            console.log(location);
+            //console.log(location);
         });
 
         rendition.on("rendered", function (section) {
@@ -145,7 +145,7 @@ if (medium === 'ebook') {
         });
 
         rendition.on("relocated", function (location) {
-            console.log(location);
+            //console.log(location);
 
             var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
             var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
@@ -283,6 +283,7 @@ var expandAudio = document.getElementById("expand");
 var audioPlayer = document.getElementById("audioplayer");
 var sleepTimer = document.getElementById("sleep-timer-ui");
 var playerBar = document.getElementById("player-bar")
+var controlRow = document.getElementById("control-row");
 
 function collapse() {
     audioPlayer.style.display = "none";
@@ -369,6 +370,52 @@ function fadeOutAudio() {
     }, fadeStepTime);
 }
 
+// Progress bar elements
+const progressContainer = document.getElementById('progress-container');
+const progressBar = document.getElementById('progress-bar');
+const currentTimeDisplay = document.getElementById('current-time');
+const durationDisplay = document.getElementById('duration');
+
+// Initialize time display when metadata is loaded
+if (audio.readyState > 0) {
+    durationDisplay.textContent = formatTime(audio.duration);
+    currentTimeDisplay.textContent = formatTime(audio.currentTime);
+} else {
+    // Listen for the 'load' event on the track element
+    console.log("Audio Load Event")
+    audio.addEventListener('load', () => {
+        durationDisplay.textContent = formatTime(audio.duration);
+        currentTimeDisplay.textContent = formatTime(audio.currentTime);
+    });
+}
+
+// Update time display and progress bar
+audio.addEventListener('timeupdate', updateProgress);
+audio.addEventListener('loadedmetadata', () => {
+    durationDisplay.textContent = formatTime(audio.duration);
+});
+
+// Handle progress bar clicks
+progressContainer.addEventListener('click', (e) => {
+    const rect = progressContainer.getBoundingClientRect();
+    const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
+    const progressBarWidth = rect.width; // Total width of the progress bar
+    //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+    const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
+
+    //console.log(formatTime(audio.currentTime))
+    // Ensure the seek time is within valid bounds
+    audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
+    //console.log(formatTime(audio.currentTime))
+});
+
+// Update progress bar and time displays
+function updateProgress() {
+    const progress = (audio.currentTime / audio.duration) * 100;
+    progressBar.style.width = `${progress}%`;
+    currentTimeDisplay.textContent = formatTime(audio.currentTime);
+}
+
 function showToast(message) {
     toast.textContent = message;
     toast.classList.add('show');
@@ -417,7 +464,7 @@ if (rendition != undefined) {
             previousHighlights.forEach((highlight) => {
                 if (highlight && highlight.parentNode) {
                     highlight.parentNode.removeChild(highlight);
-                    console.log(`Removed highlight with id: ${highlight.id}`);
+                    //console.log(`Removed highlight with id: ${highlight.id}`);
                 }
             });
             previousHighlights = []; // Reset after clearing
@@ -461,7 +508,7 @@ if (rendition != undefined) {
                                 currentOffsetInNode = 0;
                             }
                             // If we reach here, word not found
-                            console.log(`Word "${word}" not found in content.`);
+                            //console.log(`Word "${word}" not found in content.`);
                         }
 
                         findNextWord();
