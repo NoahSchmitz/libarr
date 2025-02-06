@@ -13,13 +13,17 @@
                 <output>{{ error_message }}</output>
                 <form action="" id="asyncForm" method="POST" enctype="multipart/form-data">
                     {% csrf_token %}
-                    <input type="file" name="books" multiple>
-                    <button>Upload</button>
+                    <label for="books" class="drop-container" id="dropcontainer">
+                        <span class="drop-title">Drop files here</span>
+                        or
+                        <input type="file" id="books" name="books" multiple>
+                        <button id="content_upload">Upload</button>
+                    </label>
                 </form>
                 
                 <div id="book_settings_content">
-                    <h2>Current Books</h2>
-                    <h3>Click on them to delete from library</h3>
+                    
+                    <h3>Click on any library book to edit it.</h3>
                     {% include "librarygrid.html" %}
                 </div>
             </div>
