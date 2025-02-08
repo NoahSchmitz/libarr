@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (theme) {
         document.getElementById(theme + '_theme').checked = true;
     } else {
-        document.getElementById('light_theme').checked = true;
+        document.getElementById('Ashen Light_theme').checked = true;
     }
 
     // Home Screen Settings

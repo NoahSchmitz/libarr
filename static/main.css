@@ -13,7 +13,7 @@
 }
 
 /* Data theme which allows us to create different theme types */
-[data-theme="dark"] {
+[data-theme="Midnight Eclipse"] {
     --text-or-stroke-color: white;
     --background-color: 0, 0, 0;
     --secondary-color: rgb(78, 77, 77);
@@ -21,7 +21,7 @@
     --linear-grad2: white;
 }
 
-[data-theme="grey"]{
+[data-theme="Urban Fog"]{
     --text-or-stroke-color: white;
     --background-color: 103, 103, 103;
     --secondary-color: rgb(74, 74, 74);
@@ -29,7 +29,7 @@
     --linear-grad2: rgb(74, 74, 74);
 }
 
-[data-theme="eink"] {
+[data-theme="Paperwhite"] {
     --text-or-stroke-color: black;
     --background-color: 255, 255, 255;
     --secondary-color: white;
@@ -37,7 +37,7 @@
     --linear-grad2: white;
 }
 
-[data-theme="oled-black"] {
+[data-theme="Void Luminescence"] {
     --text-or-stroke-color: white;
     --background-color: 0, 0, 0;
     --secondary-color: black;
@@ -46,7 +46,7 @@
     --optional-rnd-rect-border-color: white;
 }
 
-[data-theme="aqua"]{
+[data-theme="Ocean Depths"]{
     --text-or-stroke-color: white;
     --background-color:  49, 81, 150;
     --secondary-color: rgb(78, 101, 152);
@@ -54,7 +54,7 @@
     --linear-grad2: rgb(78, 101, 152);
 }
 
-[data-theme="forest"]{
+[data-theme="Emerald Canopy"]{
     --text-or-stroke-color: white;
     --background-color:  44, 110, 37;
     --secondary-color: rgb(34, 83, 28);
@@ -62,15 +62,15 @@
     --linear-grad2: rgb(67, 110, 62);
 }
 
-[data-theme="violet"]{
+[data-theme="Twilight Bloom"]{
     --text-or-stroke-color: white;
     --background-color:  123, 66, 129;
     --secondary-color: rgb(123, 103, 128);
-    --linear-grad1: rgb(166, 99, 173);
-    --linear-grad2: rgb(123, 66, 129);
+    --linear-grad2: rgb(166, 99, 173);
+    --linear-grad1: rgb(123, 66, 129);
 }
 
-[data-theme="139"] {
+[data-theme="Frosted Horizon"] {
     --text-or-stroke-color: #051230;
     --background-color:  151, 172, 200;
     --secondary-color: #b6bfc1;
@@ -78,7 +78,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="161"] {
+[data-theme="Sunset Marina"] {
     --text-or-stroke-color: #eeb480;
     --background-color:  0, 91, 141;
     --secondary-color: #7c4226;
@@ -86,7 +86,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="167"] {
+[data-theme="Skyline Mist"] {
     --text-or-stroke-color: #064f6e;
     --background-color:  167, 212, 228;
     --secondary-color: #c2ae93;
@@ -94,7 +94,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="183"] {
+[data-theme="Velvet Dusk"] {
     --text-or-stroke-color: #b0b4c4;
     --background-color:  140, 76, 98;
     --secondary-color: #59256a;
@@ -102,7 +102,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="188"] {
+[data-theme="Meadow Breeze"] {
     --text-or-stroke-color: #333941; /* Original light blue too light */
     --background-color:  150, 209, 170;
     --secondary-color: #8fa071;
@@ -110,7 +110,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="190"] {
+[data-theme="Golden Ember"] {
     --text-or-stroke-color: #111314;
     --background-color:  235, 211, 162;
     --secondary-color: #d96629;
@@ -118,7 +118,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="202"] {
+[data-theme="Seafoam Serenity"] {
     --text-or-stroke-color: #34454c;
     --background-color:  181, 222, 204;
     --secondary-color: #96d1aa;
@@ -126,7 +126,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="207"] {
+[data-theme="Desert Mirage"] {
     --text-or-stroke-color: #111314;
     --background-color:  180, 205, 194;
     --secondary-color: #a36752;
@@ -134,7 +134,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="211"] {
+[data-theme="Golden Harvest"] {
     --text-or-stroke-color: #051230;
     --background-color:  166, 161, 89;
     --secondary-color: #f68c50;
@@ -142,7 +142,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="218"] {
+[data-theme="Stormy Harbor"] {
     --text-or-stroke-color: #005b8d;
     --background-color:  112, 114, 124;
     --secondary-color: #b5b1d8;
@@ -150,7 +150,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="221"] {
+[data-theme="Charcoal Ember"] {
     --text-or-stroke-color: #111314;
     --background-color:  182, 191, 193;
     --secondary-color: #a62c37;
@@ -158,7 +158,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="228"] {
+[data-theme="Sunlit Blush"] {
     --text-or-stroke-color: #a62c37;
     --background-color:  255, 239, 174;
     --secondary-color: #b6bfc1;
@@ -166,7 +166,7 @@
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
-[data-theme="229"] {
+[data-theme="Autumn Fog"] {
     --text-or-stroke-color: #253122;
     --background-color:  182, 191, 193;
     --secondary-color: #f3a257;
@@ -1185,7 +1185,14 @@ audio {
     border-radius: 4px;
 }
 
-/* Button styles */
+#logout-button {
+    padding: 8px 16px;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+/* Modal Button styles */
 .buttons {
     display: flex;
     justify-content: flex-end;
