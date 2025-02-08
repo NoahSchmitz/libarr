@@ -1152,7 +1152,7 @@ audio {
     transform: translate(-50%, -50%);
     width: 400px;
     background-color: rgba(var(--background-color), 0.9);
-    /* border-radius: 6px; */
+    border-radius: 4px;
     padding: 20px;
     display: none;
     /* Hidden by default */
@@ -1185,6 +1185,38 @@ audio {
     border-radius: 4px;
 }
 
+input[type=file]::file-selector-button {
+    margin-right: 20px;
+    border: none;
+    background: #084cdf;
+    padding: 10px 20px;
+    border-radius: 4px;
+    color: #fff;
+    cursor: pointer;
+    transition: background .2s ease-in-out;
+}
+
+input[type=file]::file-selector-button:hover {
+    background: #0d45a5;
+}
+
+#content_upload {
+    background-color: #4CAF50;
+    color: #fff;
+    transition: background .2s ease-in-out;
+}
+
+#content_upload:hover {
+    background-color: #459c48;
+    color: #fff;
+}
+
+input[type='file'] {
+    color: var(--text-or-stroke-color);
+}
+
+
+/* Button styles */
 #logout-button {
     padding: 8px 16px;
     border: none;
@@ -1200,6 +1232,13 @@ audio {
 }
 
 .buttons button {
+    padding: 8px 16px;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+#content_upload {
     padding: 8px 16px;
     border: none;
     cursor: pointer;
@@ -1278,4 +1317,47 @@ audio {
 #passwords_must_match{
     display: none;
     color: red;
+}
+
+ /* Based off CSS from here:  nikitahl.com/custom-styled-input-type-file */
+.drop-container {
+    position: relative;
+    display: flex;
+    gap: 10px;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    height: 200px;
+    padding: 20px;
+    border-radius: 10px;
+    border: 2px dashed var(--text-or-stroke-color);
+    color: var(--text-or-stroke-color);
+    cursor: pointer;
+    transition: background .2s ease-in-out, border .2s ease-in-out;
+}
+
+.drop-container:hover {
+    background: #eeeeee49;
+    border-color: #111;
+}
+
+.drop-container:hover .drop-title {
+    color: var(--text-or-stroke-color);
+}
+
+.drop-title {
+    color:var(--text-or-stroke-color);
+    font-size: 20px;
+    font-weight: bold;
+    text-align: center;
+    transition: color .2s ease-in-out;
+}
+
+.drop-container.drag-active {
+    background: #eee;
+    border-color: #111;
+}
+
+.drop-container.drag-active .drop-title {
+    color: #222;
 }

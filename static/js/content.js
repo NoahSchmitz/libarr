@@ -214,4 +214,42 @@ document.addEventListener("DOMContentLoaded", function () {
     } else {
         console.error("Metadata Form not found.");
     }
+    // Sourced this from here:  nikitahl.com/custom-styled-input-type-file
+    const dropContainer = document.getElementById("dropcontainer");
+    const dropContainerChildren = dropContainer.querySelectorAll('*')
+    const fileInput = document.getElementById("books");
+
+    dropContainer.addEventListener("dragover", (e) => {
+        // prevent default to allow drop
+        e.preventDefault();
+    }, false)
+
+    dropContainer.addEventListener("dragenter", () => {
+        dropContainer.classList.add("drag-active");
+    })
+
+    dropContainer.addEventListener("dragleave", () => {
+        dropContainer.classList.remove("drag-active");
+    })
+
+    dropContainer.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropContainer.classList.remove("drag-active");
+        fileInput.files = e.dataTransfer.files;
+    })
+
+    dropContainerChildren.forEach(item => {
+        item.addEventListener('dragover', (e) => {
+            dropContainer.classList.add("drag-active");
+            e.stopPropagation()
+        })
+        item.addEventListener('dragenter', (e) => {
+            dropContainer.classList.add("drag-active");
+            e.stopPropagation()
+        })
+        item.addEventListener('dragleave', (e) => {
+            dropContainer.classList.add("drag-active");
+            e.stopPropagation()
+        })
+    })
 });
