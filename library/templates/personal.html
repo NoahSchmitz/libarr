@@ -13,7 +13,6 @@
 
                 <div class="settings-form">
                     <label for="user_name">User Name:</label>
-                    
                     <input type="text" id="user_name" readonly="readonly" value=" {{ user }}">
                 </div>
 
@@ -30,7 +29,14 @@
                         {% endfor %}
                     </form>
                 </div>
-                
+                <div class="settings-form">
+                    <label for="interface-font">Interface Font:</label>
+                    <select name="interface-font-select" id="interface-font-select">
+                        <option value="bakersville">Bakersville</option>
+                        <option value="garamond">Garamond</option>
+                        <option value="jenson">Jenson</option>
+                    </select>
+                </div>
                 <div class="settings-header-inner">
                     <h2>Home Screen</h2>
                 </div>
@@ -49,7 +55,7 @@
                 </div>
 
                 <div class="settings-header-inner">
-                    <h2>eBook</h2>
+                    <h2>Override Default eBook Settings</h2> 
                 </div>
 
                 <div class="settings-form">
@@ -65,7 +71,6 @@
 
                 <div class="settings-form">
                     <label for="user_font_size">Font Size</label>
-                    
                     <!-- Use JS to generate all font sizes for a user -->
                     <select name="font-size" id="user_font_size">
                         <option value="10">10</option>
@@ -83,7 +88,6 @@
 
                 <div class="settings-form">
                     <label for="playback_speed">Playback Speed</label>
-                    
                     <input type="range" min="0.25" max="3" value="1" step="0.25" class="slider" id="playback_speed">
                     <!-- Add JS to display slider value (1.0x, 0.5x, 2.0x, etc.) -->
                 </div>
