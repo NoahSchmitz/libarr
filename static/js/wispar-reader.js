@@ -229,208 +229,208 @@ async function unloadBook() {
 
 // Audio Playback
 const audio = document.getElementById("audio-player");
-var play = document.getElementById("play");
-var pause = document.getElementById("pause");
-var playing = false;
+var track = undefined;
+if (audio) {
+    var play = document.getElementById("play");
+    var pause = document.getElementById("pause");
+    var playing = false;
 
-audio.currentTime = audioLocationSeconds ? audioLocationSeconds : 0
+    audio.currentTime = audioLocationSeconds ? audioLocationSeconds : 0
 
-play.addEventListener("click", function (e) {
-    play.style.display = "none";
-    pause.style.display = "block";
-    playing = true;
-    playAudio();
-    e.preventDefault();
-}, false);
+    play.addEventListener("click", function (e) {
+        play.style.display = "none";
+        pause.style.display = "block";
+        playing = true;
+        playAudio();
+        e.preventDefault();
+    }, false);
 
-pause.addEventListener("click", function (e) {
-    pauseAudio();
-    pause.style.display = "none";
-    play.style.display = "block";
-    playing = false;
-    if (sleepTimerRunning) {
-        showToast("Ending Sleep Timer");
-        clearPreviousTimer();
-        sleepTimerRunning = false;
-    }
-    e.preventDefault();
-}, false);
-
-function playAudio() {
-    audio.play();
-}
-
-function pauseAudio() {
-    audio.pause();
-}
-
-const volumeControl = document.getElementById("volumeControl");
-const volumeValue = document.getElementById("volumeValue");
-volumeControl.addEventListener("input", function () {
-    audio.volume = parseFloat(volumeControl.value);
-    volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
-});
-
-const speedControl = document.getElementById("speedControl");
-const speedValue = document.getElementById("speedValue");
-speedControl.addEventListener("input", function () {
-    audio.playbackRate = parseFloat(speedControl.value);
-    speedValue.textContent = speedControl.value + 'x';
-});
-
-var collapseAudio = document.getElementById("collapse");
-var expandAudio = document.getElementById("expand");
-var audioPlayer = document.getElementById("audioplayer");
-var sleepTimer = document.getElementById("sleep-timer-ui");
-var playerBar = document.getElementById("player-bar")
-var controlRow = document.getElementById("control-row");
-
-function collapse() {
-    audioPlayer.style.display = "none";
-    sleepTimer.style.display = "none";
-    collapseAudio.style.display = "none";
-    expandAudio.style.display = "block";
-    playerBar.style.backgroundColor = "transparent"
-    //playerBar.style.justifyContent = "flex-start"
-}
-
-function expand() {
-    audioPlayer.style.display = "flex";
-    sleepTimer.style.display = "flex";
-    expandAudio.style.display = "none";
-    collapseAudio.style.display = "block";
-    playerBar.style.backgroundColor = "rgba(var(--background-color), 0.75)"
-    //playerBar.style.justifyContent = "space-around"
-}
-
-collapseAudio.addEventListener("click", collapse);
-
-expandAudio.addEventListener("click", expand);
-
-
-// Sleep Timer
-
-const sleepTimerInput = document.getElementById('sleep-timer-duration');
-const timerValue = document.getElementById('timer-value');
-const startTimerButton = document.getElementById('sleep-timer');
-const toast = document.getElementById('toast');
-
-let timer;
-let fadeInterval;
-
-sleepTimerInput.addEventListener('input', () => {
-    timerValue.textContent = sleepTimerInput.value;
-});
-
-var sleepTimerRunning = false;
-// Start timer when button is clicked
-startTimerButton.addEventListener('click', () => {
-    sleepTimerRunning = true;
-    if (playing) {
-        const minutes = parseInt(sleepTimerInput.value, 10);
-        const milliseconds = minutes * 60 * 1000;
-
-        clearPreviousTimer();
-
-        showToast(`Sleep timer started for ${minutes} minutes.`);
-        console.log("starting timer");
-
-        timer = setTimeout(() => {
-            console.log("Timer is up, fading...");
+    pause.addEventListener("click", function (e) {
+        pauseAudio();
+        pause.style.display = "none";
+        play.style.display = "block";
+        playing = false;
+        if (sleepTimerRunning) {
+            showToast("Ending Sleep Timer");
+            clearPreviousTimer();
             sleepTimerRunning = false;
-            fadeOutAudio();
-        }, milliseconds);
-    }
-    else {
-        showToast("Resume Playback to Start Timer");
-    }
-});
-
-function clearPreviousTimer() {
-    clearInterval(timer);
-    clearInterval(fadeInterval);
-}
-
-function fadeOutAudio() {
-    const fadeDuration = 5000; // Fade out over 5 seconds
-    const fadeSteps = 50; // Number of steps in the fade-out
-    const fadeStepTime = fadeDuration / fadeSteps;
-    const initialVolume = audio.volume;
-    const volumeStep = initialVolume / fadeSteps;
-
-    fadeInterval = setInterval(() => {
-        if (audio.volume > 0) {
-            audio.volume = Math.max(0, audio.volume - volumeStep);
-        } else {
-            // Stop playback and clear fade interval when volume reaches 0
-            pauseAudio();
-            clearInterval(fadeInterval);
-            audio.volume = initialVolume; // Reset volume for future
         }
-    }, fadeStepTime);
-}
+        e.preventDefault();
+    }, false);
 
-// Progress bar elements
-const progressContainer = document.getElementById('progress-container');
-const progressBar = document.getElementById('progress-bar');
-const currentTimeDisplay = document.getElementById('current-time');
-const durationDisplay = document.getElementById('duration');
+    function playAudio() {
+        audio.play();
+    }
 
-// Initialize time display when metadata is loaded
-if (audio.readyState > 0) {
-    durationDisplay.textContent = formatTime(audio.duration);
-    currentTimeDisplay.textContent = formatTime(audio.currentTime);
-} else {
-    // Listen for the 'load' event on the track element
-    console.log("Audio Load Event")
-    audio.addEventListener('load', () => {
+    function pauseAudio() {
+        audio.pause();
+    }
+
+    const volumeControl = document.getElementById("volumeControl");
+    const volumeValue = document.getElementById("volumeValue");
+    volumeControl.addEventListener("input", function () {
+        audio.volume = parseFloat(volumeControl.value);
+        volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
+    });
+
+    const speedControl = document.getElementById("speedControl");
+    const speedValue = document.getElementById("speedValue");
+    speedControl.addEventListener("input", function () {
+        audio.playbackRate = parseFloat(speedControl.value);
+        speedValue.textContent = speedControl.value + 'x';
+    });
+
+    var collapseAudio = document.getElementById("collapse");
+    var expandAudio = document.getElementById("expand");
+    var audioPlayer = document.getElementById("audioplayer");
+    var sleepTimer = document.getElementById("sleep-timer-ui");
+    var playerBar = document.getElementById("player-bar")
+    var controlRow = document.getElementById("control-row");
+
+    function collapse() {
+        audioPlayer.style.display = "none";
+        sleepTimer.style.display = "none";
+        collapseAudio.style.display = "none";
+        expandAudio.style.display = "block";
+        playerBar.style.backgroundColor = "transparent"
+        //playerBar.style.justifyContent = "flex-start"
+    }
+
+    function expand() {
+        audioPlayer.style.display = "flex";
+        sleepTimer.style.display = "flex";
+        expandAudio.style.display = "none";
+        collapseAudio.style.display = "block";
+        playerBar.style.backgroundColor = "rgba(var(--background-color), 0.75)"
+        //playerBar.style.justifyContent = "space-around"
+    }
+
+    collapseAudio.addEventListener("click", collapse);
+
+    expandAudio.addEventListener("click", expand);
+
+
+    // Sleep Timer
+
+    const sleepTimerInput = document.getElementById('sleep-timer-duration');
+    const timerValue = document.getElementById('timer-value');
+    const startTimerButton = document.getElementById('sleep-timer');
+    const toast = document.getElementById('toast');
+
+    let timer;
+    let fadeInterval;
+
+    sleepTimerInput.addEventListener('input', () => {
+        timerValue.textContent = sleepTimerInput.value;
+    });
+
+    var sleepTimerRunning = false;
+    // Start timer when button is clicked
+    startTimerButton.addEventListener('click', () => {
+        sleepTimerRunning = true;
+        if (playing) {
+            const minutes = parseInt(sleepTimerInput.value, 10);
+            const milliseconds = minutes * 60 * 1000;
+
+            clearPreviousTimer();
+
+            showToast(`Sleep timer started for ${minutes} minutes.`);
+            console.log("starting timer");
+
+            timer = setTimeout(() => {
+                console.log("Timer is up, fading...");
+                sleepTimerRunning = false;
+                fadeOutAudio();
+            }, milliseconds);
+        }
+        else {
+            showToast("Resume Playback to Start Timer");
+        }
+    });
+
+    function clearPreviousTimer() {
+        clearInterval(timer);
+        clearInterval(fadeInterval);
+    }
+
+    function fadeOutAudio() {
+        const fadeDuration = 5000; // Fade out over 5 seconds
+        const fadeSteps = 50; // Number of steps in the fade-out
+        const fadeStepTime = fadeDuration / fadeSteps;
+        const initialVolume = audio.volume;
+        const volumeStep = initialVolume / fadeSteps;
+
+        fadeInterval = setInterval(() => {
+            if (audio.volume > 0) {
+                audio.volume = Math.max(0, audio.volume - volumeStep);
+            } else {
+                // Stop playback and clear fade interval when volume reaches 0
+                pauseAudio();
+                clearInterval(fadeInterval);
+                audio.volume = initialVolume; // Reset volume for future
+            }
+        }, fadeStepTime);
+    }
+
+    // Progress bar elements
+    const progressContainer = document.getElementById('progress-container');
+    const progressBar = document.getElementById('progress-bar');
+    const currentTimeDisplay = document.getElementById('current-time');
+    const durationDisplay = document.getElementById('duration');
+
+    // Initialize time display when metadata is loaded
+    if (audio.readyState > 0) {
         durationDisplay.textContent = formatTime(audio.duration);
         currentTimeDisplay.textContent = formatTime(audio.currentTime);
+    } else {
+        // Listen for the 'load' event on the track element
+        console.log("Audio Load Event")
+        audio.addEventListener('load', () => {
+            durationDisplay.textContent = formatTime(audio.duration);
+            currentTimeDisplay.textContent = formatTime(audio.currentTime);
+        });
+    }
+
+    // Update time display and progress bar
+    audio.addEventListener('timeupdate', updateProgress);
+    audio.addEventListener('loadedmetadata', () => {
+        durationDisplay.textContent = formatTime(audio.duration);
     });
+
+    // Handle progress bar clicks
+    progressContainer.addEventListener('click', (e) => {
+        const rect = progressContainer.getBoundingClientRect();
+        const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
+        const progressBarWidth = rect.width; // Total width of the progress bar
+        //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+        const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
+
+        //console.log(formatTime(audio.currentTime))
+        // Ensure the seek time is within valid bounds
+        audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
+        //console.log(formatTime(audio.currentTime))
+    });
+
+    // Update progress bar and time displays
+    function updateProgress() {
+        const progress = (audio.currentTime / audio.duration) * 100;
+        progressBar.style.width = `${progress}%`;
+        currentTimeDisplay.textContent = formatTime(audio.currentTime);
+    }
+
+    function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        toast.classList.remove('hidden');
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            toast.classList.add('hidden');
+        }, 3000);
+    }
+    const track = audio.textTracks[0]; // there's only ever one track, presumably
 }
 
-// Update time display and progress bar
-audio.addEventListener('timeupdate', updateProgress);
-audio.addEventListener('loadedmetadata', () => {
-    durationDisplay.textContent = formatTime(audio.duration);
-});
-
-// Handle progress bar clicks
-progressContainer.addEventListener('click', (e) => {
-    const rect = progressContainer.getBoundingClientRect();
-    const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
-    const progressBarWidth = rect.width; // Total width of the progress bar
-    //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
-    const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
-
-    //console.log(formatTime(audio.currentTime))
-    // Ensure the seek time is within valid bounds
-    audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
-    //console.log(formatTime(audio.currentTime))
-});
-
-// Update progress bar and time displays
-function updateProgress() {
-    const progress = (audio.currentTime / audio.duration) * 100;
-    progressBar.style.width = `${progress}%`;
-    currentTimeDisplay.textContent = formatTime(audio.currentTime);
-}
-
-function showToast(message) {
-    toast.textContent = message;
-    toast.classList.add('show');
-    toast.classList.remove('hidden');
-
-    setTimeout(() => {
-        toast.classList.remove('show');
-        toast.classList.add('hidden');
-    }, 3000);
-}
-
-
-
-
-const track = audio.textTracks[0]; // there's only ever one track, presumably
 // track is in "showing" so it fires `cuechange` event
 if (track) {
     track.mode = 'showing';
@@ -534,44 +534,6 @@ if (rendition != undefined) {
         }
     });
 
-
-    highlight.addEventListener("click", function (e) {
-        if (!lastSelection || lastSelection.toString().trim().length === 0) return;
-
-        const range = lastSelection.getRangeAt(0);
-        const highlight = contents.document.createElement("span");
-        highlight.style.backgroundColor = "yellow";
-        highlight.style.color = "black";
-
-        try {
-            range.surroundContents(highlight);
-            // Add a class for easier identification and management
-            highlight.classList.add("custom-highlight");
-            highlight.addEventListener("click", removeHighlight);
-
-            // current section info using rendition.currentLocation()
-            const currentLocation = rendition.currentLocation();
-            const chapter = currentLocation && currentLocation.start.cfi;
-            // Save the annotation data
-            const saved_highlight = {
-                text: range.toString(),
-                start: range.startOffset,
-                end: range.endOffset,
-                chapter: chapter
-            };
-            // Add highlight to DB!!!
-            console.log("Highlight saved:", saved_highlight);
-
-        } catch (error) {
-            console.warn("Unable to highlight. Portions may already be highlighted.", error);
-        }
-
-        // Clear selection
-        lastSelection.removeAllRanges();
-        lastSelection = "";
-    }, false);
-
-
     // Function to remove highlight
     function removeHighlight(event) {
         const highlight = event.target;
@@ -615,13 +577,16 @@ function createHighlightOverlay(rect, contents) {
 
 function update_last_read_position(){
 
-    const last_read_data = new FormData()
-    last_read_data.append('csrfmiddlewaretoken', getCSRFToken())
-    last_read_data.append('audio_location', formatTime(document.getElementById('audio-player').currentTime))
-    last_read_data.append('vtt_location', 1234)
-    last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi: null)
+    const last_read_data = new FormData();
+    last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
+    if (audio) {
+        last_read_data.append('audio_location', formatTime(document.getElementById('audio-player').currentTime))
+    } else {
+        last_read_data.append('audio_location', '00:00');    }
+    last_read_data.append('vtt_location', 1234);
+    last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi: null);
     if (document.visibilityState === "hidden") {
-        navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data)
+        navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
     }
 }
 
