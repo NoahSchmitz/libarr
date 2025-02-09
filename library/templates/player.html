@@ -14,8 +14,9 @@
     <a id="next" href="#next" class="arrow">›</a>
     <div id="end-of-chapter-spacer"></div>
 </span>
-
-{% include "audioplayer.html" %}
+{% if audiobook != None %}
+    {% include "audioplayer.html" %}
+{% endif %}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
 <script type="module" src="/static/js/epub.min.js"></script>
 <script type="module" src="/static/js/wispar-reader.js"></script>
