@@ -5,14 +5,21 @@ var url = params && params.get("url") && decodeURIComponent(params.get("url"));
 var currentSectionIndex = (params && params.get("loc")) ? params.get("loc") : undefined;
 
 var medium = document.getElementsByName('medium')[0].content
-var audioLocationSeconds = convertTimeToSeconds(document.getElementsByName('audio_location')[0].content)
+var audioLocationSeconds = document.getElementsByName('audio_location')[0].content
 var ebookLocationCFI = document.getElementsByName('ebook_location')[0].content
+var bookId = document.getElementsByName('book_id')[0].content
 var rendition = undefined
+var audioDuration = undefined
+var book = undefined
 
 if (medium === 'ebook') {
     var epubFilepath = document.getElementsByName('bookFilepath')[0].content
     var epubURL = '/books/ebooks/' + epubFilepath;
-    var book = ePub(epubURL);
+    book = ePub(epubURL);
+
+    book.ready.then(function() {
+        fetchOrGenerateLocations(bookId)
+    })
 
     // Mobile Start
     if (window.matchMedia("(max-width: 600px)").matches) {
@@ -231,11 +238,14 @@ async function unloadBook() {
 const audio = document.getElementById("audio-player");
 var track = undefined;
 if (audio) {
+    audio.onloadedmetadata = function () {
+    audioDuration = audio.duration
+    
     var play = document.getElementById("play");
     var pause = document.getElementById("pause");
     var playing = false;
 
-    audio.currentTime = audioLocationSeconds ? audioLocationSeconds : 0
+    audio.currentTime = audioLocationSeconds !== "None" ? audioLocationSeconds : 0
 
     play.addEventListener("click", function (e) {
         play.style.display = "none";
@@ -429,6 +439,7 @@ if (audio) {
         }, 3000);
     }
     const track = audio.textTracks[0]; // there's only ever one track, presumably
+    }
 }
 
 // track is in "showing" so it fires `cuechange` event
@@ -552,6 +563,12 @@ if (rendition != undefined) {
 });
 }
 
+// loop to update user progress every 5 minutes in the database
+const updateInterval = 300000
+setTimeout(function() {
+    setInterval(update_last_read_position, updateInterval)
+},updateInterval)
+
 
 // create a highlight overlay over word
 function createHighlightOverlay(rect, contents) {
@@ -580,14 +597,15 @@ function update_last_read_position(){
     const last_read_data = new FormData();
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
     if (audio) {
-        last_read_data.append('audio_location', formatTime(document.getElementById('audio-player').currentTime))
+        last_read_data.append('audio_location', audio.currentTime)
     } else {
-        last_read_data.append('audio_location', '00:00');    }
+        last_read_data.append('audio_location', '0');    
+    }
     last_read_data.append('vtt_location', 1234);
     last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi: null);
-    if (document.visibilityState === "hidden") {
-        navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
-    }
+    last_read_data.append('progress_percentage', get_percentage_progress(audio, rendition))
+    //send http request to update database
+    navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
 }
 
 function getCSRFToken() {
@@ -606,6 +624,25 @@ function getCSRFToken() {
     return cookieValue;
 }
 
+function get_percentage_progress(audio_player, rendition) {
+    // Calculate audio progress
+    let audio_progress = 0
+    if (audio_player) {
+        const total_length = audioDuration ? audioDuration : 1
+        const current_time = audio_player.currentTime ? audio_player.currentTime : 0
+        audio_progress = Number(current_time / total_length * 100)
+    }
+
+    let epub_progress = 0
+    if (rendition) {
+        epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100
+    }
+
+    const total_progress = Math.max(epub_progress, audio_progress)
+    return total_progress
+   
+}
+
 function formatTime(seconds) {
     const hours = Math.floor(seconds / 3600);
     const minutes = Math.floor((seconds % 3600) / 60);
@@ -619,10 +656,49 @@ function formatTime(seconds) {
 
 }
 
-function convertTimeToSeconds(timeString) {
-    if (timeString == "midnight"){
-        return 0
-    }
-    const [hours, minutes, seconds] = timeString.split(':').map(Number)
-    return (hours * 3600) + (minutes * 60) + seconds
+async function fetchOrGenerateLocations(bookId) {
+    var locations = undefined
+    // Make the GET request
+    fetch(`/books/locations/${bookId}/`, {
+        method: 'GET',  // Specify the request method as GET
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCSRFToken()
+        },
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Network response was not ok');
+        } else if (response.status == 204) {
+            return
+        } else if (response.status == 200) {
+            return response.json();  // Parse the JSON response
+        }
+        
+    })
+    .then(data => {
+        locations = data
+        if (locations){
+            book.locations.load(locations)
+        } else {
+            book.locations.generate(1600).then(locations => {
+                fetch(`/books/locations/${bookId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCSRFToken(),
+                    },
+                    body: book.locations.save() // Convert the data to JSON
+                }).then( response => {
+                    if (!response.ok) {
+                        throw new Error('Network response was not oaky')
+                    }
+                })
+            })
+        }
+    })
+    .catch(error => {
+        console.error('Error fetching or sending locations:', error);
+    });
+   
 }

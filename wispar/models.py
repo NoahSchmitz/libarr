@@ -27,7 +27,7 @@ class PersonalSettings(models.Model):
     class Meta:
         db_table = 'personalsettings'
         app_label = 'wispar'
-
+    
 class Book(models.Model):
     # fields
     bookId = models.IntegerField(null=False, blank=False)
@@ -63,18 +63,24 @@ class Book(models.Model):
             cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.jpg')
             if os.path.isfile(cached_cover_file_path):
                 os.remove(cached_cover_file_path)
+            if self.medium == 'ebook' or self.linked_medium:
+                locations_filepath =default_storage.path(f'locations/{self.bookId}_locations.json')
+                if os.path.isfile(locations_filepath):
+                    os.remove(locations_filepath)
+        TitleLocation.objects.filter(book_id=self.bookId).delete()
         super(Book, self).delete(*args, **kwargs)
-    
+
 class TitleLocation(models.Model):
     # Timestamp
-    audio_location = models.TimeField()
+    audio_location = models.FloatField(null=True)
     # Number of current char offset from beggining of file
     vtt_location = models.IntegerField()
     # CFI string eg. "book.epub#epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"
     # https://idpf.org/epub/linking/cfi/
-    text_location = models.CharField(max_length=255)
+    text_location = models.CharField(max_length=255, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     book_id = models.IntegerField(null=False, blank=False, default=1)
+    progress_percentage = models.IntegerField(null=True)
     bookmark_type = models.CharField(
         max_length=18,
         choices=[('custom_bookmark', 'custom_bookmark'), ('last_read_position', 'last_read_position')]
