@@ -8,12 +8,11 @@ from django.views.decorators.http import require_GET
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark, update_homescreen
+from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
 from mutagen.mp4 import MP4
-from django.db.models import Min
 import requests
 from io import BytesIO
 from PIL import Image
@@ -24,19 +23,21 @@ import json
 # Create your views here.
 @login_required
 def index(request):
-    # Get the minimum id for each bookId
-    book_ids = models.Book.objects.values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
-    # Retrieve Book objects with these ids
-    books = models.Book.objects.filter(id__in=book_ids)
+
+    user = request.user
+
+    books = get_books_with_progress_percentage(user)
 
     # Get the most recent reads (keeping original added order)
-    recently_read = models.Book.objects.filter(id__in=book_ids)[:3]
+    recently_read = books[:3]
+    
     # Reverse the order of recently added books (Show last added first)
-    recently_added = models.Book.objects.filter(id__in=book_ids).order_by('-id')[:10]
-    recent_release = models.Book.objects.filter(id__in=book_ids).order_by('-publication_date')[:10]
+    recently_added = books.order_by('-id')[:10]
+    
+    recent_release = books.order_by('-publication_date')[:10]
     
     user_settings = None
-    user = request.user
+
 
     context = {
         'library': books,
@@ -69,11 +70,8 @@ def show_cover(request, bookId):
 
 @login_required
 def library(request):
-    # Get the minimum id for each bookId
-    book_ids = models.Book.objects.values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
-    # Retrieve Book objects with these ids
-    books = models.Book.objects.filter(id__in=book_ids)
 
+    books = get_books_with_progress_percentage(request.user)
     context ={
         'library': books,
         'title': 'Library - Wisparr',
@@ -130,10 +128,9 @@ def users(request):
 
 @login_required
 def content(request):
-    # Get the minimum id for each bookId
-    book_ids = models.Book.objects.values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
-    # Retrieve Book objects with these ids
-    books = models.Book.objects.filter(id__in=book_ids)
+
+    books = get_books_with_progress_percentage(request.user)
+
     context ={
         'title': 'Content Settings',
         'library': books
@@ -397,3 +394,28 @@ def update_last_read_progress(request, book_id):
     except Exception as e:
         print("failed to save last position: ", e)
         return HttpResponse(status=500)
+
+@login_required
+def save_locations_json(request, book_id):
+    locations_directory_filepath = os.path.join(MEDIA_ROOT, 'locations')
+    if request.method == 'GET':
+        filename = f"{book_id}_locations.json"
+        file_path = os.path.join(locations_directory_filepath, filename)
+        if not os.path.exists(file_path): 
+            return HttpResponse("Locations need to be generated", status=204) 
+    # Open the file in binary mode and return it as a response 
+        with open(file_path, 'rb') as locations_file: 
+            response = HttpResponse(locations_file.read(), content_type='text/json')
+            response['Content-Disposition'] = f'inline; filename="{filename}"'
+            return response
+    if request.method == 'POST':
+        try:
+            locations = json.loads(request.body)
+            os.makedirs(locations_directory_filepath, exist_ok=True)
+            file_path = os.path.join(locations_directory_filepath, f"{book_id}_locations.json")
+            with open(file_path, 'w') as json_file:
+                json.dump(locations, json_file) 
+            return HttpResponse(status=200)
+        except Exception as e:
+            print("failed to save locations json: ", e)
+            return HttpResponse(status=500)

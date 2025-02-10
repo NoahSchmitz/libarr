@@ -12,7 +12,7 @@
                         <div class="book-details">
                             <h3>{{ book.title|truncatechars:15 }}</h3>
                             <p>{{ book.author|truncatechars:20 }}</p>
-                            <p>NUM %</p>
+                            <p>{{ book.progress_percentage|floatformat:"0"}}% Completed</p>
                             <div class="last-read-and-formats">
                                 <p>last read #hr ago</p>
                                 {% if book.linked_medium == True %}
@@ -64,7 +64,7 @@
                         <div class="book-details">
                             <h3>{{ book.title|truncatechars:15 }}</h3>
                             <p>{{ book.author|truncatechars:20 }}</p>
-                            <p>NUM %</p>
+                            <p>{{ book.progress_percentage|floatformat:"0"}}% Completed</p>
                             <div class="last-read-and-formats">
                                 <p>last read #hr ago</p>
                                 {% if book.linked_medium == True %}
@@ -117,7 +117,7 @@
                         <div class="book-details">
                             <h3>{{ book.title|truncatechars:15 }}</h3>
                             <p>{{ book.author|truncatechars:20 }}</p>
-                            <p>NUM %</p>
+                            <p>{{ book.progress_percentage|floatformat:"0"}}% Completed</p>
                             <div class="last-read-and-formats">
                                 <p>last read #hr ago</p>
                                 {% if book.linked_medium == True %}

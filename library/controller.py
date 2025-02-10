@@ -1,8 +1,9 @@
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, JsonResponse
-from django.db.models import Max, Min
-from mutagen.mp4 import MP4
+from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, FloatField, OuterRef, F
+from django.db.models.functions import Coalesce
+from mutagen.mp4 import MP4, MP4Info
 from ebooklib import epub
 from wispar import models
 from olclient.openlibrary import OpenLibrary
@@ -1087,7 +1088,8 @@ def update_or_create_last_read_bookmark(data):
                 text_location = data['text_location'],
                 user = data['user'],
                 book_id= data['book_id'],
-                bookmark_type = 'last_read_position'
+                bookmark_type = 'last_read_position',
+                progress_percentage = int(float(data['progress_percentage']))
             )
             new_last_read_bookmark.save()
             print("successfully saved")
@@ -1097,8 +1099,25 @@ def update_or_create_last_read_bookmark(data):
             old_last_read_bookmark.audio_location = data['audio_location']
             old_last_read_bookmark.vtt_location = data['vtt_location']
             old_last_read_bookmark.text_location = data['text_location']
+            old_last_read_bookmark.progress_percentage = int(float(data['progress_percentage']))
             old_last_read_bookmark.save()
         return True
     except Exception as e:
         print("Error updating or creating bookmark: ", e)
         return False
+    
+def get_books_with_progress_percentage(user):
+    bookmarks = models.TitleLocation.objects.filter(
+        book_id=OuterRef('bookId'),
+        bookmark_type='last_read_position',
+        user=user
+    ).values('progress_percentage')[:1]
+
+    # Get the minimum id for each bookId
+    book_ids = models.Book.objects.values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+
+    
+    # Retrieve Book objects with these ids
+    return models.Book.objects.annotate(
+        progress_percentage=Coalesce(Subquery(bookmarks), 0)
+    ).filter(id__in=book_ids)
