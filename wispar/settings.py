@@ -29,7 +29,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = 'django-insecure-vq^yt!2bo^@7m#1m^(gfu+pjuo&zsds4ym9%kd*ndrnsy@47ur'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = bool(os.environ.get('DEBUG', default=0))
+DEBUG = bool(os.environ.get('DEBUG', default=1))
 
 
 
@@ -51,7 +51,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'corsheaders',
     'library',
-    'wispar'
+    'wispar',
+    'mathfilters'
 ]
 
 MIDDLEWARE = [

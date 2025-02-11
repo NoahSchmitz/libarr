@@ -81,6 +81,7 @@ class TitleLocation(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     book_id = models.IntegerField(null=False, blank=False, default=1)
     progress_percentage = models.IntegerField(null=True)
+    last_read_at = models.DateTimeField(auto_now=True)
     bookmark_type = models.CharField(
         max_length=18,
         choices=[('custom_bookmark', 'custom_bookmark'), ('last_read_position', 'last_read_position')]
