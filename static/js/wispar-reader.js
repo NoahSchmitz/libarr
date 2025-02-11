@@ -7,6 +7,8 @@ var currentSectionIndex = (params && params.get("loc")) ? params.get("loc") : un
 var medium = document.getElementsByName('medium')[0].content
 var audioLocationSeconds = document.getElementsByName('audio_location')[0].content
 var ebookLocationCFI = document.getElementsByName('ebook_location')[0].content
+// TODO: Initialize from DB
+var vtt_location = 0;
 var bookId = document.getElementsByName('book_id')[0].content
 var epubFilepath = document.getElementsByName('bookFilepath')[0].content
 var epubURL = '/books/ebooks/' + epubFilepath;
@@ -60,6 +62,8 @@ book.ready.then(() => {
 
 // Hide Next/Prev if at beggining or end
 rendition.on("relocated", function (location) {
+    console.log('Rendition relocated. New EOP: ' + location.end.cfi.toString());
+
     var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
     var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
 
@@ -185,7 +189,7 @@ if (audio) {
     var expandAudio = document.getElementById("expand");
     var audioPlayer = document.getElementById("audioplayer");
     var sleepTimer = document.getElementById("sleep-timer-ui");
-    var playerBar = document.getElementById("player-bar")
+    var playerBar = document.getElementById("player-bar");
     var controlRow = document.getElementById("control-row");
 
     function collapse() {
@@ -362,7 +366,7 @@ function processCues(textTrack, iframe) {
             cue.id = `cue-${index}`; // Add custom ID property
         });
 
-        console.log("ID of cue 100: " + cues[100].id)
+        //console.log("ID of cue 100: " + cues[100].id)
         const paragraphs = Array.from(targetDiv.querySelectorAll('p'));
 
         //console.log(paragraphs.length);
@@ -399,8 +403,8 @@ function processCues(textTrack, iframe) {
 
         //console.log(wordEntries.length);
 
-        // Two-pointer alignment with skip limits
-        let cuePointer = 0;
+        // Two-pointer alignment
+        let cuePointer = vtt_location;
         let wordPointer = 0;
         const matches = new Map();
 
@@ -489,7 +493,8 @@ function update_last_read_position(){
     } else {
         last_read_data.append('audio_location', '0');    
     }
-    last_read_data.append('vtt_location', 1234);
+    // TODO: Update to current cue
+    last_read_data.append('vtt_location', 0);
     last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi: null);
     last_read_data.append('progress_percentage', get_percentage_progress(audio, rendition))
     //send http request to update database
