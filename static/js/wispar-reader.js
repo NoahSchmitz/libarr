@@ -8,206 +8,97 @@ var medium = document.getElementsByName('medium')[0].content
 var audioLocationSeconds = document.getElementsByName('audio_location')[0].content
 var ebookLocationCFI = document.getElementsByName('ebook_location')[0].content
 var bookId = document.getElementsByName('book_id')[0].content
+var epubFilepath = document.getElementsByName('bookFilepath')[0].content
+var epubURL = '/books/ebooks/' + epubFilepath;
 var rendition = undefined
 var audioDuration = undefined
-var book = undefined
+var book = ePub(epubURL);
 
-if (medium === 'ebook') {
-    var epubFilepath = document.getElementsByName('bookFilepath')[0].content
-    var epubURL = '/books/ebooks/' + epubFilepath;
-    book = ePub(epubURL);
+// Render book to veiwer div
+rendition = book.renderTo("viewer", {
+    width: "100%",
+    height: "100%",
+    spread: "always",
+});
 
-    book.ready.then(function() {
-        fetchOrGenerateLocations(bookId)
-    })
-
-    // Mobile Start
-    if (window.matchMedia("(max-width: 600px)").matches) {
-        rendition = book.renderTo("viewer", {
-            flow: "scrolled-doc",
-            width: "100%",
-            fullsize: true
-        });
-
-        rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
+rendition.themes.default({
+    '.active': {
+        'background-color': 'lightblue'
+    },
+});
+rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
 
 
-        var next = document.getElementById("next");
-        next.addEventListener("click", function (e) {
-            rendition.next();
-            e.preventDefault();
-        }, false);
+// When the book is ready, define navigation gui and buttons
+book.ready.then(() => {
+    var next = document.getElementById("next");
+    next.addEventListener("click", function (e) {
+        book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+        e.preventDefault();
+    }, false);
 
-        var prev = document.getElementById("prev");
-        prev.addEventListener("click", function (e) {
-            rendition.prev();
-            e.preventDefault();
-        }, false);
+    var prev = document.getElementById("prev");
+    prev.addEventListener("click", function (e) {
+        book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+        e.preventDefault();
+    }, false);
 
-        rendition.on("relocated", function (location) {
-            //console.log(location);
-        });
+    var keyListener = function (e) {
+        // Left Key
+        if ((e.keyCode || e.which) == 37) {
+            book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+        }
+        // Right Key
+        if ((e.keyCode || e.which) == 39) {
+            book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+        }
+    };
 
-        rendition.on("rendered", function (section) {
-            let nextNav, prevNav, nextLabel, prevLabel;
+    rendition.on("keyup", keyListener);
+    document.addEventListener("keyup", keyListener, false);
+})
 
-            var nextSection = section.next();
-            var prevSection = section.prev();
+// Hide Next/Prev if at beggining or end
+rendition.on("relocated", function (location) {
+    var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
+    var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
 
-            if (nextSection) {
-                nextNav = book.navigation.get(nextSection.href);
-
-                if (nextNav) {
-                    nextLabel = nextNav.label;
-                } else {
-                    nextLabel = "next";
-                }
-
-                next.textContent = nextLabel + " »";
-            } else {
-                next.textContent = "";
-            }
-
-            if (prevSection) {
-                prevNav = book.navigation.get(prevSection.href);
-
-                if (prevNav) {
-                    prevLabel = prevNav.label;
-                } else {
-                    prevLabel = "previous";
-                }
-
-                prev.textContent = "« " + prevLabel;
-            } else {
-                prev.textContent = "";
-            }
-
-        });
-
-        // Non Mobile
-    } 
-    else {
-        rendition = book.renderTo("viewer", {
-            width: "100%",
-            height: "100%",
-            spread: "always",
-        });
-        rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
-
-        book.ready.then(() => {
-
-            var next = document.getElementById("next");
-
-            next.addEventListener("click", function (e) {
-                book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-                e.preventDefault();
-            }, false);
-
-            var prev = document.getElementById("prev");
-            prev.addEventListener("click", function (e) {
-                book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
-                e.preventDefault();
-            }, false);
-
-            var keyListener = function (e) {
-
-                // Left Key
-                if ((e.keyCode || e.which) == 37) {
-                    book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
-                }
-
-                // Right Key
-                if ((e.keyCode || e.which) == 39) {
-                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-                }
-
-            };
-
-            rendition.on("keyup", keyListener);
-            document.addEventListener("keyup", keyListener, false);
-
-        })
-
-        var title = document.getElementById("title");
-
-        rendition.on("rendered", function (section) {
-            var current = book.navigation && book.navigation.get(section.href);
-
-            if (current) {
-                var $select = document.getElementById("toc");
-                var $selected = $select.querySelector("option[selected]");
-                if ($selected) {
-                    $selected.removeAttribute("selected");
-                }
-
-                var $options = $select.querySelectorAll("option");
-                for (var i = 0; i < $options.length; ++i) {
-                    let selected = $options[i].getAttribute("ref") === current.href;
-                    if (selected) {
-                        $options[i].setAttribute("selected", "");
-                    }
-                }
-            }
-
-        });
-
-        rendition.on("relocated", function (location) {
-            //console.log(location);
-
-            var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
-            var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
-
-            if (location.atEnd) {
-                next.style.visibility = "hidden";
-            } else {
-                next.style.visibility = "visible";
-            }
-
-            if (location.atStart) {
-                prev.style.visibility = "hidden";
-            } else {
-                prev.style.visibility = "visible";
-            }
-
-        });
-
-        rendition.on("layout", function (layout) {
-            let viewer = document.getElementById("viewer");
-
-            if (layout.spread) {
-                viewer.classList.remove('single');
-            } else {
-                viewer.classList.add('single');
-            }
-        });
-
-
+    if (location.atEnd) {
+        next.style.visibility = "hidden";
+    } else {
+        next.style.visibility = "visible";
     }
 
-    book.loaded.navigation.then(function (toc) {
-        var $select = document.getElementById("toc"),
-            docfrag = document.createDocumentFragment();
+    if (location.atStart) {
+        prev.style.visibility = "hidden";
+    } else {
+        prev.style.visibility = "visible";
+    }
 
-        toc.forEach(function (chapter) {
-            var option = document.createElement("option");
-            option.textContent = chapter.label;
-            option.setAttribute("ref", chapter.href);
+});
 
-            docfrag.appendChild(option);
-        });
+// One the navigation is loaded, make TOC
+book.loaded.navigation.then(function (toc) {
+    var $select = document.getElementById("toc"),
+        docfrag = document.createDocumentFragment();
 
-        $select.appendChild(docfrag);
+    toc.forEach(function (chapter) {
+        var option = document.createElement("option");
+        option.textContent = chapter.label;
+        option.setAttribute("ref", chapter.href);
 
-        $select.onchange = function () {
-            var index = $select.selectedIndex,
-                url = $select.options[index].getAttribute("ref");
-            rendition.display(url);
-            return false;
-        };
-
+        docfrag.appendChild(option);
     });
 
-}
+    $select.appendChild(docfrag);
+
+    $select.onchange = function () {
+        var index = $select.selectedIndex,
+            url = $select.options[index].getAttribute("ref");
+        rendition.display(url);
+        return false;
+    };
+});
 
 window.addEventListener("unload", unloadBook);
 
@@ -442,125 +333,144 @@ if (audio) {
     }
 }
 
-// track is in "showing" so it fires `cuechange` event
-if (track) {
-    track.mode = 'showing';
-}
-let previousHighlights = []; // Array to store all previous highlights
-var highlightIndex = 0;
+var book_window = undefined;
+rendition.on('rendered', (rendition, iframe) => {
+    console.log("lol, lmao");
+    const trackElement = document.getElementById('textTrack');
+    // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element. 
+    trackElement.track.mode = "hidden";
 
-// Initialize text nodes and indices
-var textNodes = [];
-var currentTextNodeIndex = 0;
-var currentOffsetInNode = 0;
-
-if (rendition != undefined) {
-    rendition.hooks.content.register(function (contents) {
-    // Wisparsyncing logic
-    // Function to get all text nodes under an element
-    function getTextNodesUnder(el) {
-        var n, a = [], walk = contents.document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
-        while (n = walk.nextNode()) a.push(n);
-        return a;
+    // Check if the track is already loaded
+    if (trackElement.readyState === 2) { // 2 = LOADED
+        processCues(trackElement.track, iframe);
+    } else {
+        // Listen for the 'load' event on the track element
+        trackElement.addEventListener('load', () => {
+            processCues(trackElement.track, iframe);
+        });
     }
+});
 
-    // Populate textNodes when content is loaded
-    textNodes = getTextNodesUnder(contents.document.body);
-    currentTextNodeIndex = 0;
-    currentOffsetInNode = 0;
 
-    if (track) {
-        track.addEventListener('cuechange', () => {
-            // Clear previous highlights
-            previousHighlights.forEach((highlight) => {
-                if (highlight && highlight.parentNode) {
-                    highlight.parentNode.removeChild(highlight);
-                    //console.log(`Removed highlight with id: ${highlight.id}`);
-                }
-            });
-            previousHighlights = []; // Reset after clearing
+function processCues(textTrack, iframe) {
+    if (textTrack && iframe) {
+        console.log('WebVTT track loaded. Cues:', textTrack.cues.length);
+        const targetDiv = iframe.document.querySelector('body');
+        var cues = textTrack.cues;
 
-            // Wait for DOM to repaint
-            requestAnimationFrame(() => {
-                // If there are active cues - apply new highlights
-                const activeCues = track.activeCues;
-                if (activeCues && activeCues.length > 0) {
-                    Array.from(activeCues).forEach((cue) => {
-                        let word = cue.text;
-                        let wordKey = word.toLowerCase(); // Use lowercase for consistency
+        Array.from(cues).forEach((cue, index) => {
+            cue.id = `cue-${index}`; // Add custom ID property
+        });
 
-                        function findNextWord() {
-                            // Iterate over text nodes starting from currentTextNodeIndex
-                            for (; currentTextNodeIndex < textNodes.length; currentTextNodeIndex++) {
-                                let node = textNodes[currentTextNodeIndex];
-                                let text = node.nodeValue;
-                                let regex = new RegExp(`\\b${wordKey}\\b`, 'gi');
-                                regex.lastIndex = currentOffsetInNode;
-                                let match = regex.exec(text);
-                                if (match) {
-                                    // Create range for the match
-                                    const range = contents.document.createRange();
-                                    range.setStart(node, match.index);
-                                    range.setEnd(node, match.index + match[0].length);
+        console.log("ID of cue 100: " + cues[100].id)
+        const paragraphs = Array.from(targetDiv.querySelectorAll('p'));
 
-                                    const rects = range.getClientRects();
-
-                                    for (let rect of rects) {
-                                        createHighlightOverlay(rect, contents);
-                                    }
-
-                                    // Update currentOffsetInNode
-                                    currentOffsetInNode = match.index + match[0].length;
-
-                                    // Return after highlighting
-                                    return;
-                                }
-                                // Reset offset for the next node
-                                currentOffsetInNode = 0;
-                            }
-                            // If we reach here, word not found
-                            //console.log(`Word "${word}" not found in content.`);
-                        }
-
-                        findNextWord();
+        //console.log(paragraphs.length);
+        // Normalization function
+        const normalize = (text) => {
+            return text
+                .toLowerCase()
+                // Handle all quote variants and apostrophes
+                .replace(/['‘’´`"“”«»„‟(){}[\]〈〉]/g, '')
+                // Replace all punctuation with spaces
+                .replace(/[.,!?;:–—‐‑‒−±§©®…]/g, ' ')
+                // Handle hyphenated words and dashes
+                .replace(/-+/g, ' ')
+                // Collapse whitespace
+                .replace(/\s+/g, ' ')
+                .trim();
+        };
+        // Prepare word sequence with original text and positions
+        const wordEntries = [];
+        paragraphs.forEach((p, paraIndex) => {
+            const parts = p.textContent.split(/[\s-\u2014]+/); // Splits on spaces, hyphens, and emdashes
+            parts.forEach((part, partIndex) => {
+                if (part) { // Ensures empty strings are not processed
+                    wordEntries.push({
+                        paraIndex,
+                        partIndex,
+                        original: part,
+                        normalized: normalize(part)
                     });
                 }
             });
-        });   
-    }
+        });
 
-    // Rough framework for annotations
-    let lastSelection = "";
-    var highlight = document.getElementById("highlight");
 
-    // Listen for selection changes
-    contents.document.addEventListener("selectionchange", () => {
-        const selection = contents.document.getSelection();
+        //console.log(wordEntries.length);
 
-        console.log(selection.toString())
+        // Two-pointer alignment with skip limits
+        let cuePointer = 0;
+        let wordPointer = 0;
+        const matches = new Map();
 
-        // Check if there's a valid selection with text
-        if (selection && selection.toString().trim().length > 0) {
-            lastSelection = selection;
-        }
-    });
+        //while (cuePointer < 800 && wordPointer < 700) {
+        while ((cuePointer < wordEntries.length * 2) && wordPointer < wordEntries.length) {
+            //console.log(normalize(cues[cuePointer].text));
+            const cueText = normalize(cues[cuePointer].text);
+            const wordEntry = wordEntries[wordPointer];
+            //console.log(`       Cue: ${cuePointer}-${cueText} <-> Word: ${wordPointer}-${wordEntry.original}`);
 
-    // Function to remove highlight
-    function removeHighlight(event) {
-        const highlight = event.target;
+            if (cueText === wordEntry.normalized) {
+                // Match found
+                matches.set(wordPointer, cuePointer);
+                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
 
-        // Ensure the clicked element is a highlight
-        if (highlight.classList.contains("custom-highlight")) {
-            const parent = highlight.parentNode;
-            while (highlight.firstChild) {
-                parent.insertBefore(highlight.firstChild, highlight);
+                // Move both pointers forward
+                cuePointer++;
+                wordPointer++;
+            } else {
+                cuePointer++;
             }
-            parent.removeChild(highlight);
         }
+        // Apply spans to matched words
+        paragraphs.forEach((p, paraIndex) => {
+            const parts = p.textContent.split(/(\s+)/);
+            let wordCounter = 1;
 
-        event.stopPropagation(); // Prevent any unintended propagation
-    }
-});
+            const newParts = parts.map(part => {
+                if (!/\S/.test(part)) return part; // Preserve whitespace
+
+                const entryIndex = wordEntries.findIndex(e =>
+                    e.paraIndex === paraIndex &&
+                    e.partIndex === wordCounter
+                );
+
+                wordCounter++;
+
+                if (entryIndex === -1 || !matches.has(entryIndex)) {
+                    return part;
+                }
+
+                const span = iframe.document.createElement('span');
+                span.id = `cue-${matches.get(entryIndex)}`;
+                span.textContent = part;
+                return span.outerHTML;
+            });
+
+            p.innerHTML = newParts.join('');
+        });
+        var old_word_highlights = [];
+        textTrack.addEventListener('cuechange', () => {
+            old_word_highlights.forEach(span => {
+                span.classList.remove('active');
+            });
+            old_word_highlights = [];
+            const activeCue = textTrack.activeCues[0];
+            if (activeCue) {
+                console.log(`Changing: ${activeCue.id}`);
+                const span = targetDiv.querySelector(`#${activeCue.id}`);
+                if (span) {
+                    if (span.previousElementSibling){
+                        span.previousElementSibling.classList.remove('active');
+                    }
+                    console.log("found span #:" + `${activeCue.id}`);
+                    span.classList.add('active'); // Add a class for styling
+                    old_word_highlights.push(span);
+                }
+            }
+        }); 
+    }    
 }
 
 // loop to update user progress every 5 minutes in the database
@@ -569,28 +479,6 @@ setTimeout(function() {
     setInterval(update_last_read_position, updateInterval)
 },updateInterval)
 
-
-// create a highlight overlay over word
-function createHighlightOverlay(rect, contents) {
-    const highlight = contents.document.createElement("div");
-    highlight.id = `highlight-${highlightIndex}`;
-    highlightIndex++;
-    
-    highlight.style.position = "absolute";
-    // These two lines throw a lot of errors about how "contents.document.defaultView is null" but if I catch them or change them things dont work? 🤷
-    highlight.style.left = `${rect.left + contents.document.defaultView.scrollX}px`;
-    highlight.style.top = `${rect.top + contents.document.defaultView.scrollY}px`;
-    //
-    highlight.style.width = `${rect.width}px`;
-    highlight.style.height = `${rect.height}px`;
-    highlight.style.backgroundColor = "rgba(173, 216, 230, 0.5)"; // Light blue with transparency
-    highlight.style.pointerEvents = "none"; // Allow click pass through
-    highlight.style.zIndex = "9999"; // Ensure its on top
-
-    contents.document.body.appendChild(highlight);
-
-    previousHighlights.push(highlight);
-}
 
 function update_last_read_position(){
 
