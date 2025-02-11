@@ -8,7 +8,7 @@ from django.views.decorators.http import require_GET
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage
+from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -18,6 +18,7 @@ from io import BytesIO
 from PIL import Image
 import os
 import json
+from math import floor
 
 
 # Create your views here.
@@ -27,17 +28,20 @@ def index(request):
     user = request.user
 
     books = get_books_with_progress_percentage(user)
-
+    convert_last_read_at_to_hours(books)
+ 
     # Get the most recent reads (keeping original added order)
     recently_read = books[:3]
-    
+
+
     # Reverse the order of recently added books (Show last added first)
     recently_added = books.order_by('-id')[:10]
-    
-    recent_release = books.order_by('-publication_date')[:10]
-    
-    user_settings = None
+    convert_last_read_at_to_hours(recently_added)  
 
+    recent_release = books.order_by('-publication_date')[:10]
+    convert_last_read_at_to_hours(recent_release)  
+
+    user_settings = None
 
     context = {
         'library': books,
@@ -72,6 +76,7 @@ def show_cover(request, bookId):
 def library(request):
 
     books = get_books_with_progress_percentage(request.user)
+    convert_last_read_at_to_hours(books)
     context ={
         'library': books,
         'title': 'Library - Wisparr',
@@ -130,6 +135,7 @@ def users(request):
 def content(request):
 
     books = get_books_with_progress_percentage(request.user)
+    convert_last_read_at_to_hours(books)
 
     context ={
         'title': 'Content Settings',
