@@ -16,6 +16,9 @@ var rendition = undefined;
 var audioDuration = undefined;
 var book = ePub(epubURL);
 var currentEOP = undefined;
+var eopCue = '';
+var next = document.getElementById("next");
+var prev = document.getElementById("prev");
 
 // Render book to veiwer div
 rendition = book.renderTo("viewer", {
@@ -34,13 +37,12 @@ rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
 
 // When the book is ready, define navigation gui and buttons
 book.ready.then(() => {
-    var next = document.getElementById("next");
+    fetchOrGenerateLocations(bookId);
     next.addEventListener("click", function (e) {
         book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
         e.preventDefault();
     }, false);
 
-    var prev = document.getElementById("prev");
     prev.addEventListener("click", function (e) {
         book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
         e.preventDefault();
@@ -63,8 +65,7 @@ book.ready.then(() => {
 
 // Hide Next/Prev if at beggining or end
 rendition.on("relocated", function (location) {
-    currentEOP = location.end.cfi;
-    console.log('Rendition relocated. New EOP: ' + currentEOP.toString());
+    updateEndOfPage(location);
     var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
     var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
 
@@ -81,6 +82,19 @@ rendition.on("relocated", function (location) {
     }
 
 });
+
+function updateEndOfPage(location) {
+    currentEOP = location.end.cfi;
+    const regex = /\[(cue-\d+)\]/;
+    let match = currentEOP.toString().match(regex);
+
+    if (match) {
+        const cueString = match[1];
+        console.log(cueString);
+        eopCue = cueString;
+        console.log('New EOP: ' + currentEOP.toString());
+    }
+}
 
 // One the navigation is loaded, make TOC
 book.loaded.navigation.then(function (toc) {
@@ -334,32 +348,36 @@ if (audio) {
             toast.classList.add('hidden');
         }, 3000);
     }
-    const track = audio.textTracks[0]; // there's only ever one track, presumably
     }
+
+
+    rendition.on('rendered', (rendition, iframe) => {
+        //updateEndOfPage(rendition.location);
+        console.log(currentEOP.toString());
+        console.log("lol, lmao");
+        const trackElement = document.getElementById('textTrack');
+        // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element. 
+        trackElement.track.mode = "hidden";
+
+        // Check if the track is already loaded
+        if (trackElement.readyState === 2) { // 2 = LOADED
+            processCues(trackElement.track, iframe);
+        } else {
+            // Listen for the 'load' event on the track element
+            trackElement.addEventListener('load', () => {
+                processCues(trackElement.track, iframe);
+            });
+        }
+    });
 }
 
-var book_window = undefined;
-rendition.on('rendered', (rendition, iframe) => {
-    console.log("lol, lmao");
-    const trackElement = document.getElementById('textTrack');
-    // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element. 
-    trackElement.track.mode = "hidden";
-
-    // Check if the track is already loaded
-    if (trackElement.readyState === 2) { // 2 = LOADED
-        processCues(trackElement.track, iframe);
-    } else {
-        // Listen for the 'load' event on the track element
-        trackElement.addEventListener('load', () => {
-            processCues(trackElement.track, iframe);
-        });
-    }
-});
 
 
-function processCues(textTrack, iframe) {
+async function processCues(textTrack, iframe) {
     if (textTrack && iframe) {
-        console.log('WebVTT track loaded. Cues:', textTrack.cues.length);
+        console.log('Cues Ready');
+
+        //console.log('WebVTT track loaded. Cues:', textTrack.cues.length);
         const targetDiv = iframe.document.querySelector('body');
         var cues = textTrack.cues;
 
@@ -406,11 +424,17 @@ function processCues(textTrack, iframe) {
 
         // Two-pointer alignment
         let cuePointer = vtt_location;
-        let wordPointer = 0;
-        const matches = new Map();
+        if (eopCue) {
+            console.log(eopCue.split('-')[0]);
+            console.log(eopCue.split('-')[1]);
+            var loadedCueSpans = eopCue.split('-')[1];
 
+            console.log('Last loaded span: ' + loadedCueSpans);    
+        }
+        let wordPointer = 0;
+        const matches = new Map();        
         //while (cuePointer < 800 && wordPointer < 700) {
-        while ((cuePointer < wordEntries.length * 2) && wordPointer < wordEntries.length) {
+        while ((cuePointer < wordEntries.length) && wordPointer < wordEntries.length) {
             //console.log(normalize(cues[cuePointer].text));
             const cueText = normalize(cues[cuePointer].text);
             const wordEntry = wordEntries[wordPointer];
@@ -463,45 +487,27 @@ function processCues(textTrack, iframe) {
             old_word_highlights = [];
             const activeCue = textTrack.activeCues[0];
             if (activeCue) {
-                console.log(`Changing: ${activeCue.id}`);
+                //console.log(`Cue: |${activeCue.id}| - EOP: |${eopCue}|`);
+                if (activeCue.id === eopCue) {
+                    console.log('MATCH - TURN PAGE!');              
+                    // Create a new button 'click' event
+                    var event = new Event('click');
+                    // Dispatch it.
+                    next.dispatchEvent(event);
+                    textTrack.removeCue(activeCue);
+                }
                 const span = targetDiv.querySelector(`#${activeCue.id}`);
                 if (span) {
-                    // Current CFI?
-                    console.log(book.locations.percentageFromCfi(currentEOP) * 100);
-                    var pageTurn = 0;
-                    if (pageTurn > 1) {
-                        book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-                    }
                     if (span.previousElementSibling){
                         span.previousElementSibling.classList.remove('active');
                     }
-                    console.log("found span #:" + `${activeCue.id}`);
+                    //console.log("found span #:" + `${activeCue.id}`);
                     span.classList.add('active'); // Add a class for styling
                     old_word_highlights.push(span);
                 }
             }
         }); 
     }    
-}
-
-async function compareCfiLocations(cfi1, cfi2) {
-    await book.locations.generate(1600);
-    const loc1 = book.locations.percentageFromCfi(cfi1);
-    const loc2 = book.locations.percentageFromCfi(cfi2);
-    console.log('loc1: ' + loc1 + 'loc2: ' + loc2);
-    if (loc1 === -1 || loc2 === -1) {
-        console.error('Locations not generated or CFIs not in the generated range');
-        return -1;
-    } else if (loc1 < loc2) {
-        console.log('cfi1 is behind cfi2');
-        return 0;
-    } else if (loc1 > loc2) {
-        console.log('cfi1 is ahead of cfi2');
-        return 2;
-    } else {
-        console.log('Both CFIs refer to the same location');
-        return 1;
-    }
 }
 
 // loop to update user progress every 5 minutes in the database
@@ -511,22 +517,23 @@ setTimeout(function() {
 },updateInterval)
 
 
-function update_last_read_position(){
+function update_last_read_position() {
 
     const last_read_data = new FormData();
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
     if (audio) {
         last_read_data.append('audio_location', audio.currentTime)
     } else {
-        last_read_data.append('audio_location', '0');    
+        last_read_data.append('audio_location', '0');
     }
-    // TODO: Update to current cue
     last_read_data.append('vtt_location', 0);
-    last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi: null);
+    last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi : null);
     last_read_data.append('progress_percentage', get_percentage_progress(audio, rendition))
     //send http request to update database
     navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
 }
+
+
 
 function getCSRFToken() {
     let cookieValue = null;
