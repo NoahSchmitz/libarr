@@ -63,8 +63,8 @@ book.ready.then(() => {
 
 // Hide Next/Prev if at beggining or end
 rendition.on("relocated", function (location) {
-    console.log('Rendition relocated. New EOP: ' + location.end.cfi.toString());
     currentEOP = location.end.cfi;
+    console.log('Rendition relocated. New EOP: ' + currentEOP.toString());
     var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
     var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
 
@@ -466,12 +466,10 @@ function processCues(textTrack, iframe) {
                 console.log(`Changing: ${activeCue.id}`);
                 const span = targetDiv.querySelector(`#${activeCue.id}`);
                 if (span) {
-                    const range = document.createRange();
-                    range.selectNode(span); // or range.selectNodeContents(span);
-                    var cfiString = new ePub.CFI(range);
-                    console.log(cfiString.toString());
-                    console.log(cfiString.compare(cfiString, currentEOP));
-                    if (cfiString.compare(cfiString, rendition.currentLocation().start.cfi) > -1) {
+                    // Current CFI?
+                    console.log(book.locations.percentageFromCfi(currentEOP) * 100);
+                    var pageTurn = 0;
+                    if (pageTurn > 1) {
                         book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
                     }
                     if (span.previousElementSibling){
@@ -484,6 +482,26 @@ function processCues(textTrack, iframe) {
             }
         }); 
     }    
+}
+
+async function compareCfiLocations(cfi1, cfi2) {
+    await book.locations.generate(1600);
+    const loc1 = book.locations.percentageFromCfi(cfi1);
+    const loc2 = book.locations.percentageFromCfi(cfi2);
+    console.log('loc1: ' + loc1 + 'loc2: ' + loc2);
+    if (loc1 === -1 || loc2 === -1) {
+        console.error('Locations not generated or CFIs not in the generated range');
+        return -1;
+    } else if (loc1 < loc2) {
+        console.log('cfi1 is behind cfi2');
+        return 0;
+    } else if (loc1 > loc2) {
+        console.log('cfi1 is ahead of cfi2');
+        return 2;
+    } else {
+        console.log('Both CFIs refer to the same location');
+        return 1;
+    }
 }
 
 // loop to update user progress every 5 minutes in the database
