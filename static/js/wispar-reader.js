@@ -4,17 +4,18 @@ var params = URLSearchParams && new URLSearchParams(document.location.search.sub
 var url = params && params.get("url") && decodeURIComponent(params.get("url"));
 var currentSectionIndex = (params && params.get("loc")) ? params.get("loc") : undefined;
 
-var medium = document.getElementsByName('medium')[0].content
-var audioLocationSeconds = document.getElementsByName('audio_location')[0].content
-var ebookLocationCFI = document.getElementsByName('ebook_location')[0].content
+var medium = document.getElementsByName('medium')[0].content;
+var audioLocationSeconds = document.getElementsByName('audio_location')[0].content;
+var ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
 // TODO: Initialize from DB
 var vtt_location = 0;
-var bookId = document.getElementsByName('book_id')[0].content
-var epubFilepath = document.getElementsByName('bookFilepath')[0].content
+var bookId = document.getElementsByName('book_id')[0].content;
+var epubFilepath = document.getElementsByName('bookFilepath')[0].content;
 var epubURL = '/books/ebooks/' + epubFilepath;
-var rendition = undefined
-var audioDuration = undefined
+var rendition = undefined;
+var audioDuration = undefined;
 var book = ePub(epubURL);
+var currentEOP = undefined;
 
 // Render book to veiwer div
 rendition = book.renderTo("viewer", {
@@ -63,7 +64,7 @@ book.ready.then(() => {
 // Hide Next/Prev if at beggining or end
 rendition.on("relocated", function (location) {
     console.log('Rendition relocated. New EOP: ' + location.end.cfi.toString());
-
+    currentEOP = location.end.cfi;
     var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
     var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
 
@@ -465,6 +466,14 @@ function processCues(textTrack, iframe) {
                 console.log(`Changing: ${activeCue.id}`);
                 const span = targetDiv.querySelector(`#${activeCue.id}`);
                 if (span) {
+                    const range = document.createRange();
+                    range.selectNode(span); // or range.selectNodeContents(span);
+                    var cfiString = new ePub.CFI(range);
+                    console.log(cfiString.toString());
+                    console.log(cfiString.compare(cfiString, currentEOP));
+                    if (cfiString.compare(cfiString, rendition.currentLocation().start.cfi) > -1) {
+                        book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+                    }
                     if (span.previousElementSibling){
                         span.previousElementSibling.classList.remove('active');
                     }
