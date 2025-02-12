@@ -1,8 +1,10 @@
+from math import floor
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, JsonResponse
-from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, FloatField, OuterRef, F
+from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F
 from django.db.models.functions import Coalesce
+from django.utils import timezone
 from mutagen.mp4 import MP4, MP4Info
 from ebooklib import epub
 from wispar import models
@@ -17,6 +19,7 @@ import magic
 import zipfile
 import tempfile
 import shutil
+from datetime import datetime
 
 def update_homescreen(recently_added_row, recent_releases_row, user):
     # Retrieve or create the PersonalSettings instance for the user
@@ -1107,17 +1110,37 @@ def update_or_create_last_read_bookmark(data):
         return False
     
 def get_books_with_progress_percentage(user):
-    bookmarks = models.TitleLocation.objects.filter(
+    percentages = models.TitleLocation.objects.filter(
         book_id=OuterRef('bookId'),
         bookmark_type='last_read_position',
         user=user
     ).values('progress_percentage')[:1]
 
+    last_read_datetimes = models.TitleLocation.objects.filter(
+        book_id=OuterRef('bookId'),
+        bookmark_type='last_read_position',
+        user=user
+    ).values('last_read_at')[:1]
+
     # Get the minimum id for each bookId
     book_ids = models.Book.objects.values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
 
-    
+    current_time = timezone.now()
+
     # Retrieve Book objects with these ids
-    return models.Book.objects.annotate(
-        progress_percentage=Coalesce(Subquery(bookmarks), 0)
+    books = models.Book.objects.annotate(
+        progress_percentage=Coalesce(Subquery(percentages), 0),
+        last_read_hours_at = Subquery(last_read_datetimes),
+        last_read_hours_ago = ExpressionWrapper(F('last_read_hours_at') - current_time, output_field=DurationField())
     ).filter(id__in=book_ids)
+
+    return books
+
+def convert_last_read_at_to_hours(books):
+     for book in books:
+        if book.last_read_hours_ago:
+            book.last_read_hours_ago = book.last_read_hours_ago.total_seconds() * -1
+            if book.last_read_hours_ago < 3600:
+                book.last_read_hours_ago = -1 # need a non falsey value for the template to render correctly
+            else:
+                book.last_read_hours_ago = floor(int(book.last_read_hours_ago) / 3600)
