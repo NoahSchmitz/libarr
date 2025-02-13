@@ -237,8 +237,11 @@ nav a {
 }
 
 h4 {
-    margin-top: 0;
-    margin-bottom: 0;
+    display: flex;
+    font-size: .75rem;
+    color: var(--text-or-stroke-color);
+    margin: 0;
+    margin-bottom: 1rem;
 }
 
 .search {
@@ -655,7 +658,7 @@ menu a:hover {
     max-height: 12rem;
 
     position: relative;
-    top: -2rem;
+    top: -1rem;
 
 }
 
