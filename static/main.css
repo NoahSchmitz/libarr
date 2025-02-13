@@ -13,20 +13,20 @@
 }
 
 /* Data theme which allows us to create different theme types */
-[data-theme="Midnight Eclipse"] {
-    --text-or-stroke-color: white;
+
+[data-theme="Classic Dark"] {
+    --text-or-stroke-color: rgb(163, 163, 163);
     --background-color: 0, 0, 0;
-    --secondary-color: rgb(78, 77, 77);
-    --linear-grad1: black;;
+    --secondary-color: rgb(41, 40, 40);
+    --linear-grad1: black;
     --linear-grad2: white;
 }
 
 [data-theme="Urban Fog"]{
-    --text-or-stroke-color: white;
-    --background-color: 103, 103, 103;
-    --secondary-color: rgb(74, 74, 74);
-    --linear-grad1: rgb(103, 103, 103);
-    --linear-grad2: rgb(74, 74, 74);
+    --text-or-stroke-color: rgb(163, 163, 163);
+    --background-color: 50, 50, 50;
+    --secondary-color: rgb(66, 66, 66);
+    --linear-grad1: rgb(50, 50, 50);
 }
 
 [data-theme="Paperwhite"] {
@@ -37,8 +37,10 @@
     --linear-grad2: white;
 }
 
+    /* Would prefer to have the text be pure white, but must setup injection 
+    of darkmode into epub first. Otherwise page turn ui is hidden*/
 [data-theme="Void Luminescence"] {
-    --text-or-stroke-color: white;
+    --text-or-stroke-color: rgb(212, 212, 212);
     --background-color: 0, 0, 0;
     --secondary-color: black;
     --linear-grad1: black;
@@ -47,7 +49,7 @@
 }
 
 [data-theme="Ocean Depths"]{
-    --text-or-stroke-color: white;
+    --text-or-stroke-color: rgb(183, 226, 255);
     --background-color:  49, 81, 150;
     --secondary-color: rgb(78, 101, 152);
     --linear-grad1: rgb(49, 81, 150);
@@ -55,7 +57,7 @@
 }
 
 [data-theme="Emerald Canopy"]{
-    --text-or-stroke-color: white;
+    --text-or-stroke-color:rgb(212, 255, 199);
     --background-color:  44, 110, 37;
     --secondary-color: rgb(34, 83, 28);
     --linear-grad1: rgb(44, 110, 37);
@@ -63,11 +65,11 @@
 }
 
 [data-theme="Twilight Bloom"]{
-    --text-or-stroke-color: white;
+    --text-or-stroke-color: rgb(245, 194, 255);
     --background-color:  123, 66, 129;
     --secondary-color: rgb(123, 103, 128);
-    --linear-grad2: rgb(166, 99, 173);
     --linear-grad1: rgb(123, 66, 129);
+    --linear-grad2: rgb(166, 99, 173);
 }
 
 [data-theme="Frosted Horizon"] {
