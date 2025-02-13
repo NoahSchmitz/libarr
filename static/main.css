@@ -1311,6 +1311,10 @@ input#books {
     max-width: 20rem;
 }
 
+input#books {
+    max-width: 20rem;
+}
+
 #content_upload {
     background-color: #4CAF50;
     color: #fff;
