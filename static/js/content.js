@@ -81,7 +81,17 @@ document.addEventListener("DOMContentLoaded", function () {
         
         deleteButtons.forEach(button => {
             button.addEventListener('click', function (e) {
-                deleteBook(bookId);
+                modal.style.display = 'none';
+                let confirmModal = document.getElementById("confirm-modal")
+                confirmModal.style.display = 'block';
+                let confirmed = document.getElementById("delete-confirm");
+                confirmed.addEventListener("click", function (e){
+                    deleteBook(bookId);
+                });
+                let cancel = document.getElementById('cancel-delete');
+                cancel.addEventListener("click", function (e) {
+                    closeAnyModal();
+                });
             });
         });
         cancelButtons.forEach(cbutton => {
