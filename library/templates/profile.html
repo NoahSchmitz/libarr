@@ -6,7 +6,10 @@
         <h2>Wispar Profile</h2>
         <div class="actionBox">
             <span>Currently logged in as {{ user }}.</span>
-            <button id="logout-button" href="/profile/logout/">Log out</button>
+            <form action="/profile/logout/">
+                <button id="logout-button" type="submit">Log out</button>
+            </form>
+
         </div>
     </main>
     </div>
