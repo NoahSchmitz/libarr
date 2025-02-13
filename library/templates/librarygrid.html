@@ -8,22 +8,21 @@
             <h3>{{ book.title|truncatechars:15 }}</h3>
             <p>{{ book.author|truncatechars:20 }}</p>
             <p>{{ book.progress_percentage|floatformat:"0"}}% Completed</p>
-            <div class="last-read-and-formats">
-                {% if book.last_read_hours_ago %}
-                    {% if book.last_read_hours_ago < 1 %}
-                        <p>last read &lt;1 hr ago</p>
-                    {% elif book.last_read_hours_ago >= 48 %}
-                        {% with book.last_read_hours_ago as num_hours %}
-                        <p>last read {{ num_hours|div:24|floatformat:"0" }} days ago</p>
-                        {% endwith %}
-                    {% elif book.last_read_hours_ago >= 24 %}
-                        <p>last read 1 day ago</p>
-                    {% else %}
-                        <p>last read {{ book.last_read_hours_ago }} hrs ago</p>
-                    {% endif %}
+            {% if book.last_read_hours_ago %}
+            {% if book.last_read_hours_ago < 1 %} <p>last read &lt;1 hr ago</p>
+                {% elif book.last_read_hours_ago >= 48 %}
+                {% with book.last_read_hours_ago as num_hours %}
+                <p>last read {{ num_hours|div:24|floatformat:"0" }} days ago</p>
+                {% endwith %}
+                {% elif book.last_read_hours_ago >= 24 %}
+                <p>last read 1 day ago</p>
                 {% else %}
-                    <p>Never opened</p>
+                <p>last read {{ book.last_read_hours_ago }} hrs ago</p>
                 {% endif %}
+                {% else %}
+                <p>Never opened</p>
+            {% endif %}
+            <div class="last-read-and-formats">
                 {% if book.linked_medium == True %}
                 <p>
                     <svg xmlns="http://www.w3.org/2000/svg" class="one-rem-icon" viewBox="0 0 24 24">

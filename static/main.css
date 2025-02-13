@@ -302,7 +302,7 @@ h1 {
 /*Page Title*/
 h2 {
     margin: 0rem;
-    /*margin-bottom: 1.2rem;*/
+    margin-bottom: 1rem;
     border-bottom: 1px solid var(--text-or-stroke-color);
 
     font-size: 1.5rem;
@@ -568,7 +568,7 @@ menu a:hover {
     align-items: center;
     justify-content: flex-end;
 
-    white-space: wrap;
+    /* white-space: wrap; */
     padding: .5rem;
 
     /* min-width: 10rem; */
@@ -599,7 +599,7 @@ menu a:hover {
     row-gap: 2.5rem;
 
     padding: 1rem;
-    padding-top: 4rem;
+    padding-top: 3rem;
 
     flex: 1 1 auto;
     /* Allows the div to grow and shrink based on content */
@@ -634,7 +634,7 @@ menu a:hover {
 
 
 .library-grid {
-    margin-top: 1rem;
+    /* margin-top: 1rem; */
     display: inline-flex;
     flex-wrap: wrap;
     gap: 1rem;
@@ -649,7 +649,7 @@ menu a:hover {
 }
 
 .rounded-rectangle img {
-    min-width: 5rem;
+    /* min-width: 5rem; */
     min-height: 10rem;
     box-shadow: 0 2px 4px black;
 
@@ -666,7 +666,7 @@ menu a:hover {
     font-size: .75rem;
     color: var(--text-or-stroke-color);
     margin: 0;
-    margin-bottom: 1rem;
+    margin-bottom: .5rem;
 }
 
 .last-read-and-formats {
