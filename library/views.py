@@ -31,7 +31,7 @@ def index(request):
     convert_last_read_at_to_hours(books)
  
     # Get the most recent reads (keeping original added order)
-    recently_read = books[:3]
+    recently_read = books[:10]
 
 
     # Reverse the order of recently added books (Show last added first)
