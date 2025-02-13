@@ -1361,3 +1361,13 @@ input[type='file'] {
 .drop-container.drag-active .drop-title {
     color: #222;
 }
+
+#loading {
+    font-size: 5rem;
+    background-color: rgba(var(--background-color), 0.75);
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    /* Translate -50%, -50% to center the modal on screen */
+    transform: translate(-50%, -50%);
+}

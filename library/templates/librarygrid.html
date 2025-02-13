@@ -2,7 +2,7 @@
 <div class="library-grid">
     {% load mathfilters %}
     {% for book in library %}
-    <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
+    <a href="/player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
         <img src="../books/cover/{{ book.bookId }}">
         <div class="book-details">
             <h3>{{ book.title|truncatechars:15 }}</h3>
