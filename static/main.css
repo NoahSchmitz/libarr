@@ -1113,10 +1113,6 @@ audio {
   }
 }
 
-#content_upload {
-    float: right;
-}
-
 #upload_link {
     padding: 5px;
     outline: 2px solid black;
@@ -1151,6 +1147,9 @@ audio {
     /* Translate -50%, -50% to center the modal on screen */
     transform: translate(-50%, -50%);
     width: 400px;
+    max-width: 95vw;
+    max-height: 95vh;
+    overflow-y: scroll;
     background-color: rgba(var(--background-color), 0.9);
     border-radius: 4px;
     padding: 20px;
@@ -1185,6 +1184,15 @@ audio {
     border-radius: 4px;
 }
 
+#confirm-deny {
+    display: flex;
+    justify-content: space-between;
+}
+
+#confirm-deny #delete-confirm {
+    margin-right: 0px;
+}
+
 input[type=file]::file-selector-button {
     margin-right: 20px;
     border: none;
@@ -1193,11 +1201,17 @@ input[type=file]::file-selector-button {
     border-radius: 4px;
     color: #fff;
     cursor: pointer;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
     transition: background .2s ease-in-out;
 }
 
 input[type=file]::file-selector-button:hover {
-    background: #0d45a5;
+    opacity: 0.9;
+}
+
+input[type=file]::file-selector-button:active {
+    opacity: 1.2;
+    box-shadow: none;
 }
 
 input#books {
@@ -1210,15 +1224,9 @@ input#books {
     transition: background .2s ease-in-out;
 }
 
-#content_upload:hover {
-    background-color: #459c48;
-    color: #fff;
-}
-
 input[type='file'] {
     color: var(--text-or-stroke-color);
 }
-
 
 /* Button styles */
 #logout-button {
@@ -1226,6 +1234,7 @@ input[type='file'] {
     border: none;
     cursor: pointer;
     border-radius: 4px;
+    background-color: #f44336;
 }
 
 /* Modal Button styles */
@@ -1235,18 +1244,13 @@ input[type='file'] {
     gap: 10px;
 }
 
-.buttons button {
+button {
     padding: 8px 16px;
     border: none;
     cursor: pointer;
     border-radius: 4px;
-}
-
-#content_upload {
-    padding: 8px 16px;
-    border: none;
-    cursor: pointer;
-    border-radius: 4px;
+    background-color: var(--secondary-color);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
 .buttons button[type="submit"] {
@@ -1254,8 +1258,13 @@ input[type='file'] {
     color: #fff;
 }
 
-.buttons button:hover {
+button:hover {
     opacity: 0.9;
+}
+
+button:active {
+    opacity: 1.2;
+    box-shadow: none;
 }
 
 /* The dimmed background overlay */
@@ -1273,7 +1282,7 @@ input[type='file'] {
 }
 
 /* Style for the Delete button */
-.buttons .delete {
+.delete {
     margin-right: auto;
     /* Pushes it to the left */
     background-color: #f44336;
@@ -1283,11 +1292,6 @@ input[type='file'] {
     border: none;
     border-radius: 4px;
     cursor: pointer;
-}
-
-.buttons .delete:hover {
-    opacity: 0.9;
-    /* Slight hover effect */
 }
 
 #edit-top-row {
