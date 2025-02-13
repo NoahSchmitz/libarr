@@ -670,7 +670,7 @@ menu a:hover {
 .last-read-and-formats {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
+    justify-content: flex-start;
 
     border: 0;
     border-top: var(--text-or-stroke-color);
