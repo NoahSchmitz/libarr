@@ -296,6 +296,7 @@ if (audio) {
     var sleepTimer = document.getElementById("sleep-timer-ui");
     var playerBar = document.getElementById("player-bar")
     var controlRow = document.getElementById("control-row");
+    var progressContainer = document.getElementById('progress-container');
 
     function collapse() {
         audioPlayer.style.display = "none";
@@ -303,7 +304,7 @@ if (audio) {
         collapseAudio.style.display = "none";
         expandAudio.style.display = "block";
         playerBar.style.backgroundColor = "transparent"
-        //playerBar.style.justifyContent = "flex-start"
+        progressContainer.style.display = "none"
     }
 
     function expand() {
@@ -312,7 +313,7 @@ if (audio) {
         expandAudio.style.display = "none";
         collapseAudio.style.display = "block";
         playerBar.style.backgroundColor = "rgba(var(--background-color), 0.75)"
-        //playerBar.style.justifyContent = "space-around"
+        progressContainer.style.display = "block"
     }
 
     collapseAudio.addEventListener("click", collapse);
@@ -383,7 +384,6 @@ if (audio) {
     }
 
     // Progress bar elements
-    const progressContainer = document.getElementById('progress-container');
     const progressBar = document.getElementById('progress-bar');
     const currentTimeDisplay = document.getElementById('current-time');
     const durationDisplay = document.getElementById('duration');

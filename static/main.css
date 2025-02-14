@@ -268,7 +268,7 @@ h4 {
     padding-left: 10px;
 }
 
-.search button {
+.search div {
     flex: 0 0 auto;
 
     padding: .5rem;
@@ -757,7 +757,7 @@ svg {
     height: 100%;
     justify-content: center;
     padding-top: 0px;
-    padding-bottom: 3rem;
+    padding-bottom: 3.5rem;
 }
 
 @media screen and (max-width: 600px) {
@@ -905,10 +905,12 @@ audio {
 }
 
 #progress-container {
-    width: 100%;
+    width: 70vw;
     height: 5px;
+    align-self: center;
     background-color: #ddd;
     margin-bottom: 1rem;
+    margin-top: 1rem;
     cursor: pointer;
     position: relative;
 }
@@ -937,8 +939,9 @@ audio {
     display: flex;
     flex-direction: column;
     position: fixed;
-    width: 92vw;
+    width: 70vw;
     bottom: 0rem;
+    align-self: center;
     background-color: rgba(var(--background-color), 0.75);
 }
 
