@@ -373,6 +373,36 @@ if (audio) {
                 processCues(trackElement.track, iframe);
             });
         }
+
+        if (rendition != undefined) {
+            rendition.hooks.content.register(function (contents) {
+                // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
+                const el = contents.document.documentElement;
+                if (el) {
+                    //Enable swipe gesture to flip a page
+                    let start;
+                    let end;
+
+                    el.addEventListener('touchstart', (event) => {
+                        start = event.changedTouches[0];
+                        console.log('Touch Event Start');
+                    });
+
+                    el.addEventListener('touchend', (event) => {
+                        console.log('Touch Event End');
+                        end = event.changedTouches[0];
+                        const bound = el.getBoundingClientRect();
+                        const hr = (end.screenX - start.screenX) / bound.width;
+                        const vr = Math.abs((end.screenY - start.screenY) / bound.height);
+                        console.log(`hr: ${hr}/.005, vr: ${vr}/.03`);
+                        //if (hr > 0.005 && vr > .015) return rendition.prev();
+                        //if (hr < -0.005 && vr > .015) return rendition.next();
+                        if (hr > 0.005 && vr > .005) return rendition.prev();
+                        if (hr < -0.005 && vr > .005) return rendition.next();
+                    });
+                }
+            });
+        }
     });
 }
 
