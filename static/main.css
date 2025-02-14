@@ -1018,7 +1018,7 @@ audio {
     align-self: center;
     background-color: #ddd;
     margin-bottom: 1rem;
-    margin-top: .5rem;
+    margin-top: 1rem;
     cursor: pointer;
     position: relative;
 }
@@ -1048,7 +1048,7 @@ audio {
     display: flex;
     flex-direction: column;
     position: fixed;
-    width: 80vw;
+    width: 70vw;
     bottom: 0rem;
     align-self: center;
     background-color: rgba(var(--background-color), 0.75);
