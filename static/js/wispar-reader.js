@@ -206,31 +206,31 @@ if (audio) {
             speedValue.textContent = speedControl.value + 'x';
         });
 
-        var collapseAudio = document.getElementById("collapse");
-        var expandAudio = document.getElementById("expand");
-        var audioPlayer = document.getElementById("audioplayer");
-        var sleepTimer = document.getElementById("sleep-timer-ui");
-        var playerBar = document.getElementById("player-bar");
-        var controlRow = document.getElementById("control-row");
+    var collapseAudio = document.getElementById("collapse");
+    var expandAudio = document.getElementById("expand");
+    var audioPlayer = document.getElementById("audioplayer");
+    var sleepTimer = document.getElementById("sleep-timer-ui");
+    var playerBar = document.getElementById("player-bar")
+    var controlRow = document.getElementById("control-row");
     var progressContainer = document.getElementById('progress-container');
 
-        function collapse() {
-            audioPlayer.style.display = "none";
-            sleepTimer.style.display = "none";
-            collapseAudio.style.display = "none";
-            expandAudio.style.display = "block";
-            playerBar.style.backgroundColor = "transparent"
-            progressContainer.style.display = "none"
-        }
+    function collapse() {
+        audioPlayer.style.display = "none";
+        sleepTimer.style.display = "none";
+        collapseAudio.style.display = "none";
+        expandAudio.style.display = "block";
+        playerBar.style.backgroundColor = "transparent"
+        progressContainer.style.display = "none"
+    }
 
-        function expand() {
-            audioPlayer.style.display = "flex";
-            sleepTimer.style.display = "flex";
-            expandAudio.style.display = "none";
-            collapseAudio.style.display = "block";
-            playerBar.style.backgroundColor = "rgba(var(--background-color), 0.75)"
-            progressContainer.style.display = "block"
-        }
+    function expand() {
+        audioPlayer.style.display = "flex";
+        sleepTimer.style.display = "flex";
+        expandAudio.style.display = "none";
+        collapseAudio.style.display = "block";
+        playerBar.style.backgroundColor = "rgba(var(--background-color), 0.75)"
+        progressContainer.style.display = "block"
+    }
 
         collapseAudio.addEventListener("click", collapse);
 
