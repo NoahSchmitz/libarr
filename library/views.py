@@ -179,24 +179,6 @@ def homepage(request):
         
 
         update_homescreen(recently_added_row, recent_releases_row, library_visible, user)
-    context ={
-        "themes": themes,
-        "user_perms": check_user_permissions(user),
-    }
-
-    try:
-        user_settings = models.PersonalSettings.objects.get_or_create(user=user)
-
-        print(f'Rec Add: {user_settings[0].recently_added_visible}')
-        print(f'Rec Rel: {user_settings[0].recent_releases_visible}')
-        print(f'Library: {user_settings[0].library_visible}')
-        context['display_recently_added'] = user_settings[0].recently_added_visible
-        context['display_recent_releases'] = user_settings[0].recent_releases_visible
-        context['library_visible'] = user_settings[0].library_visible
-    except Exception as e:
-        print(f'Error fetching user settings: {str(e)}')
-
-    return render(request, 'personal.html', context)
     return HttpResponse("Changed Homescreen!", status=200) 
 
 @login_required

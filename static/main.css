@@ -347,8 +347,7 @@ h1 {
 /*Page Title*/
 h2 {
     margin: 0rem;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid var(--text-or-stroke-color);
+    border-bottom: 1px solid var(--border-color);
 
     font-size: 1.5rem;
     color: var(--text-or-stroke-color);
@@ -438,6 +437,9 @@ body {
 
     background-color: var(--secondary-color);
     border-radius: var(--optional-radius);
+    border-color: var(--border-color);
+    border-style: solid;
+    border-width: 2px;
 
     color: var(--text-or-stroke-color);
 }
@@ -675,7 +677,7 @@ menu a:hover {
 
 
 .library-grid {
-    /* margin-top: 1rem; */
+    margin-top: 1rem;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 1rem;
@@ -698,7 +700,7 @@ menu a:hover {
     max-height: 12rem;
 
     position: relative;
-    top: -1rem;
+    top: -.5rem;
 
 }
 
