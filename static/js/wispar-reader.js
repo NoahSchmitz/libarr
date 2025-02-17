@@ -62,6 +62,7 @@ book.ready.then(() => {
 
     rendition.on("keyup", keyListener);
     document.addEventListener("keyup", keyListener, false);
+    //updateEndOfPage(location);
 })
 
 // Hide Next/Prev if at beggining or end
@@ -392,7 +393,7 @@ async function processCues(textTrack, iframe) {
         //console.log("ID of cue 100: " + cues[100].id)
         const paragraphs = Array.from(targetDiv.querySelectorAll('p'));
 
-        //console.log(paragraphs.length);
+        console.log(paragraphs.length);
         // Normalization function
         const normalize = (text) => {
             return text
@@ -442,18 +443,38 @@ async function processCues(textTrack, iframe) {
             //console.log(normalize(cues[cuePointer].text));
             const cueText = normalize(cues[cuePointer].text);
             const wordEntry = wordEntries[wordPointer];
-            //console.log(`       Cue: ${cuePointer}-${cueText} <-> Word: ${wordPointer}-${wordEntry.original}`);
+            console.log(`       Cue: ${cuePointer}-${cueText} <-> Word: ${wordPointer}-${wordEntry.original}`);
 
+            // Match found
             if (cueText === wordEntry.normalized) {
-                // Match found
                 matches.set(wordPointer, cuePointer);
-                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
+                console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
 
                 // Move both pointers forward
                 cuePointer++;
                 wordPointer++;
-            } else {
+            } 
+            // cue + 1 === word
+            else if (normalize(cues[cuePointer + 1].text) === wordEntry.normalized) {
+                matches.set(wordPointer, cuePointer);
+                console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
+
                 cuePointer++;
+                cuePointer++;
+                wordPointer++;
+            } 
+            // cue === word + 1
+            else if (cueText === wordEntries[wordPointer + 1].normalized) {
+                matches.set(wordPointer, cuePointer);
+                console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
+
+                cuePointer++;
+                wordPointer++;
+                wordPointer++;
+            } 
+            else {
+                cuePointer++;
+                wordPointer++;
             }
         }
         // Apply spans to matched words
@@ -505,7 +526,7 @@ async function processCues(textTrack, iframe) {
                     if (span.previousElementSibling){
                         span.previousElementSibling.classList.remove('active');
                     }
-                    //console.log("found span #:" + `${activeCue.id}`);
+                    console.log("found span #:" + `${activeCue.id}`);
                     span.classList.add('active'); // Add a class for styling
                     old_word_highlights.push(span);
                 }
