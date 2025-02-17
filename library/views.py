@@ -125,7 +125,6 @@ def personal(request):
         
 
         update_homescreen(recently_added_row, recent_releases_row, library_visible, user)
-        
     context ={
         "themes": themes,
         "user_perms": check_user_permissions(user),
