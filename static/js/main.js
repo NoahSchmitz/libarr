@@ -1,3 +1,65 @@
+var sidebarHidden = 'no';
+
+// Wait for the DOM to load
+document.addEventListener("DOMContentLoaded", function () {
+    // Set theme from local storage on page load
+    const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
+    try {
+        if (currentTheme) {
+            document.documentElement.setAttribute('data-theme', currentTheme);
+        }
+    }
+    catch (e) {
+        console.log(e);
+    }
+
+    // Control if the sidebar is hidden/small/large on page load
+    const sidebarSize = localStorage.getItem('sidebar-size') ? localStorage.getItem('sidebar-size') : false;
+    try {
+        sidebarHidden = sidebarSize;
+    }
+    catch (e) {
+        console.log(e);
+    }
+
+    if (sidebarHidden === 'yes') {
+        for (let index = 0; index < sidebarLabels.length; index++) {
+            const element = sidebarLabels[index];
+            element.style.display = 'none';
+        }
+        submenu.style.paddingLeft = '0rem';
+        menu.style.alignItems = 'center';
+        wLogo.style.display = 'flex';
+    } else {
+        for (let index = 0; index < sidebarLabels.length; index++) {
+            const element = sidebarLabels[index];
+            element.style.display = 'flex';
+        }
+        submenu.style.paddingLeft = '1.8rem';
+        menu.style.alignItems = 'flex-start';
+        wLogo.style.display = 'none';
+    }
+
+    // Initially hide sidebar on mobile
+    if (window.matchMedia("(max-width: 600px)").matches) {
+        if (sidebar) {
+            sidebar.style.display = "none";
+            sidebarHidden = 'yes';
+            localStorage.setItem('sidebar-size', sidebarHidden);
+        }
+        if (submenu) {
+            submenu.style.paddingLeft = '0rem';
+        }
+        if (wLogo) {
+            wLogo.style.display = 'flex';
+        }
+        for (let index = 0; index < sidebarLabels.length; index++) {
+            const element = sidebarLabels[index];
+            element.style.display = 'none';
+        }
+    } 
+});
+
 var toggleSidebar = document.getElementById("toggleSidebar");
 const sidebar = document.getElementById("sidebar");
 // Attach event listener to the button
@@ -5,23 +67,47 @@ if (toggleSidebar){
     toggleSidebar.addEventListener("click", toggleVisibility);
 }
 
-// Initially hide sidebar on mobile
-document.addEventListener("DOMContentLoaded", function () {
-    if (window.matchMedia("(max-width: 600px)").matches) {
-        if (sidebar) {
-            sidebar.style.display = "none";
-        }
-    }
-
-});
+var submenu = document.getElementById('submenu');
+var sidebarLabels = document.getElementsByClassName('sidebar-text');
+var wLogo = document.getElementById('W-logo');
+var menu = document.getElementById('sidebar-menu');
 
 // Function to toggle visibility
 function toggleVisibility() {
-    if (sidebar.style.display === "none") {
-        sidebar.style.display = "flex";
-    }
-    else {
-        sidebar.style.display = "none";
+    if (window.matchMedia("(max-width: 600px)").matches) {
+        //console.log('smallscreen');
+        if (sidebarHidden === 'yes') {
+            sidebar.style.display = "flex";
+            sidebarHidden = 'no';
+        }
+        else {
+            sidebar.style.display = "none";
+            sidebarHidden = 'yes';
+        }
+    } else {
+        //console.log('bigscreen');
+        if (sidebarHidden === 'yes') {
+            for (let index = 0; index < sidebarLabels.length; index++) {
+                const element = sidebarLabels[index];
+                element.style.display = 'flex';
+            }
+            sidebarHidden = 'no';
+            localStorage.setItem('sidebar-size', sidebarHidden);
+            submenu.style.paddingLeft = '1.8rem';
+            menu.style.alignItems = 'flex-start';
+            wLogo.style.display = 'none';
+        } else {
+            for (let index = 0; index < sidebarLabels.length; index++) {
+                const element = sidebarLabels[index];
+                element.style.display = 'none';
+            }
+            sidebarHidden = 'yes';
+            localStorage.setItem('sidebar-size', sidebarHidden);
+            submenu.style.paddingLeft = '0rem';
+            menu.style.alignItems = 'center';
+            wLogo.style.display = 'flex';
+
+        }
     }
 }
 
@@ -47,7 +133,7 @@ window.addEventListener('scroll', () => {
                 header.style.top = '-3.5rem';
             }
             if (sidebar) {
-                sidebar.style.top = '0rem';
+                sidebar.style.top = '1rem';
             }
             if (toc) {
                 toc.style.top = '0rem';
@@ -60,7 +146,7 @@ window.addEventListener('scroll', () => {
                 header.style.top = '0';
             }
             if (sidebar) {
-                sidebar.style.top = '2.8rem';
+                sidebar.style.top = '1rem';
             }
             if (toc) {
                 toc.style.top = '3rem';
@@ -70,18 +156,4 @@ window.addEventListener('scroll', () => {
     });
     scheduled = true;
   }
-});
-
-// Wait for the DOM to load
-document.addEventListener("DOMContentLoaded", function() {
-    // Set theme from local storage on page load
-    const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
-    try {
-        if (currentTheme) {
-            document.documentElement.setAttribute('data-theme', currentTheme);
-        }
-    }
-    catch (e) {
-        console.log(e);
-    }
 });
