@@ -98,6 +98,7 @@ def settings(request):
 @login_required
 def personal(request):
     themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite", "Void Luminescence", "Frosted Horizon", "Sunset Marina", "Skyline Mist", "Velvet Dusk", "Meadow Breeze", "Golden Ember", "Seafoam Serenity", "Desert Mirage", "Golden Harvest", "Stormy Harbor", "Charcoal Ember", "Sunlit Blush", "Autumn Fog"]
+    themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite", "Void Luminescence", "Frosted Horizon", "Sunset Marina", "Skyline Mist", "Velvet Dusk", "Meadow Breeze", "Golden Ember", "Seafoam Serenity", "Desert Mirage", "Golden Harvest", "Stormy Harbor", "Charcoal Ember", "Sunlit Blush", "Autumn Fog"]
     user = request.user
     if request.method == "POST":
         recently_added_row = request.POST.get('recently-added-visible')
@@ -121,7 +122,6 @@ def personal(request):
         
 
         update_homescreen(recently_added_row, recent_releases_row, library_visible, user)
-        
     context ={
         "themes": themes,
         "user_perms": check_user_permissions(user),
