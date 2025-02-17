@@ -33,7 +33,7 @@ DEBUG = bool(os.environ.get('DEBUG', default=1))
 
 
 
-ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost 127.0.0.1').split(' ')
+ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost 192.168.1.169 127.0.0.1').split(' ')
 
 MEDIA_ROOT = os.path.join(BASE_DIR / "volume/books/")
 MEDIA_URL = "books/"
