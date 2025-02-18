@@ -974,6 +974,7 @@ audio {
     width: 2rem;
     min-height: 2rem;
     height: 2rem;
+    color: var(--text-or-stroke-color);
 }
 
 .one-rem-icon {
