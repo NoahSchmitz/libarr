@@ -3,13 +3,42 @@
 :root {
     /* color-scheme: light dark; */
     --text-or-stroke-color: black;
+    --border-color: black;
     /* This line is done differently so the opacity can be changed elsewhere lol */
     --background-color: 255, 255, 255;
     --secondary-color: rgb(173, 171, 171);
     --linear-grad1: white;
     --linear-grad2: black;
     --optional-rnd-rect-border-color: rgba(0, 0, 0, 0);
+    --default-font: "Roboto Slab";
+    --optional-radius: 0px;
+    --drop-shadow-color: black;
+    --show-hide: block;
     overscroll-behavior: none;
+}
+
+[data-theme="Modern Light"] {
+    --text-or-stroke-color: #2c2c2c;
+    --border-color: transparent;
+    --background-color: 236, 239, 241;
+    --secondary-color:#90A4AE;
+    --default-font: "Helvetica";
+    --optional-radius: 1rem;
+    --linear-grad1:#ECEFF1;
+    --show-hide: none;
+    --drop-shadow-color: black;
+}
+
+[data-theme="Modern Dark"] {
+    --text-or-stroke-color: #c1cccc;
+    --border-color: transparent;
+    --background-color: 18, 18, 18;
+    --secondary-color: #1f1f1f;
+    --default-font: "Helvetica";
+    --optional-radius: 1rem;
+    --linear-grad1: #121212;
+    --show-hide: none;
+    --drop-shadow-color: transparent
 }
 
 /* Data theme which allows us to create different theme types */
@@ -74,6 +103,7 @@
 
 [data-theme="Frosted Horizon"] {
     --text-or-stroke-color: #051230;
+    --border-color: #051230;
     --background-color:  151, 172, 200;
     --secondary-color: #b6bfc1;
     --linear-grad1: #97acc8;
@@ -82,6 +112,7 @@
 
 [data-theme="Sunset Marina"] {
     --text-or-stroke-color: #eeb480;
+    --border-color: #eeb480;
     --background-color:  0, 91, 141;
     --secondary-color: #7c4226;
     --linear-grad1: #005b8d;
@@ -90,6 +121,7 @@
 
 [data-theme="Skyline Mist"] {
     --text-or-stroke-color: #064f6e;
+    --border-color: #064f6e;
     --background-color:  167, 212, 228;
     --secondary-color: #c2ae93;
     --linear-grad1: #a7d4e4;
@@ -98,6 +130,7 @@
 
 [data-theme="Velvet Dusk"] {
     --text-or-stroke-color: #b0b4c4;
+    --border-color:#b0b4c4;
     --background-color:  140, 76, 98;
     --secondary-color: #59256a;
     --linear-grad1: #8c4c62;
@@ -106,6 +139,7 @@
 
 [data-theme="Meadow Breeze"] {
     --text-or-stroke-color: #333941; /* Original light blue too light */
+    --border-color:#333941;
     --background-color:  150, 209, 170;
     --secondary-color: #8fa071;
     --linear-grad1: #96d1aa;
@@ -114,6 +148,7 @@
 
 [data-theme="Golden Ember"] {
     --text-or-stroke-color: #111314;
+    --border-color: #111314;
     --background-color:  235, 211, 162;
     --secondary-color: #d96629;
     --linear-grad1: #ebd3a2;
@@ -122,6 +157,7 @@
 
 [data-theme="Seafoam Serenity"] {
     --text-or-stroke-color: #34454c;
+    --border-color: #34454c;
     --background-color:  181, 222, 204;
     --secondary-color: #96d1aa;
     --linear-grad1: #b5decc;
@@ -130,6 +166,7 @@
 
 [data-theme="Desert Mirage"] {
     --text-or-stroke-color: #111314;
+    --border-color: #111314;
     --background-color:  180, 205, 194;
     --secondary-color: #a36752;
     --linear-grad1: #b4cdc2;
@@ -138,6 +175,7 @@
 
 [data-theme="Golden Harvest"] {
     --text-or-stroke-color: #051230;
+    --border-color: #051230;
     --background-color:  166, 161, 89;
     --secondary-color: #f68c50;
     --linear-grad1: #a6a159;
@@ -146,6 +184,7 @@
 
 [data-theme="Stormy Harbor"] {
     --text-or-stroke-color: #005b8d;
+    --border-color: #005b8d;
     --background-color:  112, 114, 124;
     --secondary-color: #b5b1d8;
     --linear-grad1: #70727c;
@@ -154,6 +193,7 @@
 
 [data-theme="Charcoal Ember"] {
     --text-or-stroke-color: #111314;
+    --border-color: #111314;
     --background-color:  182, 191, 193;
     --secondary-color: #a62c37;
     --linear-grad1: #b6bfc1;
@@ -162,6 +202,7 @@
 
 [data-theme="Sunlit Blush"] {
     --text-or-stroke-color: #a62c37;
+    --border-color: #a62c37;
     --background-color:  255, 239, 174;
     --secondary-color: #b6bfc1;
     --linear-grad1: #ffefae;
@@ -170,6 +211,7 @@
 
 [data-theme="Autumn Fog"] {
     --text-or-stroke-color: #253122;
+    --border-color: #253122;
     --background-color:  182, 191, 193;
     --secondary-color: #f3a257;
     --linear-grad1: #b6bfc1;
@@ -202,21 +244,19 @@ header {
     justify-content: center;
 
     /*width: 100%;*/
-
+    max-width: 90vw;
     margin: 0rem;
-    /* This negative margin is a bit of a hack to cover the unwanted border on the sidebar */
-    margin-left: -2px;
     padding-top: .25rem;
     padding-bottom: .25rem;
     padding-left: 0rem;
     padding-right: 1rem;
 
-    border-color: var(--text-or-stroke-color);
+    border-color: var(--border-color);
     border-style: solid;
-    border-width: 0px 0px 2px 0px;
+    border-width: 0px 0px 0px 0px;
 
     color: var(--text-or-stroke-color);
-    background-color: var(--secondary-color);
+    background-color: rgba(var(--background-color), .75);
 }
 
 header nav {
@@ -254,28 +294,29 @@ h4 {
     flex-grow: 1;
     justify-content: center;
     width: 100%;
+    min-height: 2rem;
 }
 
 .search input {
     flex: 1 1 auto;
     min-width: 0;
-    max-width: 50vw;
+    max-width: 70vw;
 
-    border-color: var(--secondary-color);
+    border-color: var(--border-color);
     border-width: 1px;
     border-style: solid;
     border-radius: 20px;
     padding-left: 10px;
 }
 
-.search div {
-    flex: 0 0 auto;
-
+.search #search-button {
+    position: relative;
     padding: .5rem;
     margin: 0;
 
     min-height: 100%;
-    min-width: 2rem;
+    min-width: 1.5rem;
+    left: -3rem;
 
     background: none;
     border: none;
@@ -305,8 +346,7 @@ h1 {
 /*Page Title*/
 h2 {
     margin: 0rem;
-    margin-bottom: 1rem;
-    border-bottom: 1px solid var(--text-or-stroke-color);
+    border-bottom: 1px solid var(--border-color);
 
     font-size: 1.5rem;
     color: var(--text-or-stroke-color);
@@ -379,8 +419,9 @@ body {
     padding: 0rem;
     min-height: 100vh;
     width: 100%;
+    background-color: rgba(var(--background-color), 1.0);
 
-    font-family: "Roboto Slab", system-ui;
+    font-family: var(--default-font), system-ui;
     line-height: 1;
 }
 
@@ -394,7 +435,7 @@ body {
     padding: 1rem;
 
     background-color: var(--secondary-color);
-    border-color: var(--text-or-stroke-color);
+    border-color: var(--border-color);
     border-style: solid;
     border-width: 2px;
 
@@ -411,13 +452,13 @@ body {
     justify-content: center;
     
     padding: 0rem;
+    padding-top: 1rem;
     height: 100%;
     width: 100%;
 
-    border-color: var(--text-or-stroke-color);
+    border-color: var(--border-color);
     border-style: solid;
     border-width: 0px 0px 0px 0px;
-
     background-color: rgba(var(--background-color), 1.0);
 }
 
@@ -442,31 +483,29 @@ main {
 }
 
 #sidebar {
+    position: sticky;
     display: flex;
     flex-direction: column;
-    padding-left: 1rem;
-    padding-right: 1rem;
-
-    min-height: 100%;
-    width: auto;
+    padding-left: .5rem;
+    padding-right: .5rem;
+    border-radius: var(--optional-radius);
+    height: 97vh;
+    width: 55px;
     min-width: fit-content;
     max-width: 5vw;
     background-color: var(--secondary-color);
-
+    margin-right: .1rem;
+    margin-top: 1rem;
+    margin-left: 1rem;
     color: var(--text-or-stroke-color);
 }
 
-/* This is the right hand border of the sidebar, somewhat hacky, but is visually cohesive with the header */
-#sidebar::after {
-    position: sticky;
-    content: "";
-    width: 2px; /* Thickness of the border */
-    height: 100%;
-    background-color: var(--text-or-stroke-color);
-    align-self: end;
-    top: 2.65rem;
-    margin-right: -1rem;
-    margin-top: -14rem;
+@media screen and (max-width: 600px) {
+    #sidebar {
+       min-width: 30px;
+        max-width: 10vw;
+    }
+
 }
 
 .sidebar-content {
@@ -478,35 +517,19 @@ main {
 #W-logo {
     display: none;
     justify-content: center;
+    margin-top: .5rem;
+    margin-bottom: .5rem;
 }
 
 @media screen and (max-width: 1000px) {
     #sidebar {
         display: none;
-        position: fixed;
-        top: 2.8rem;
         z-index: 2;
-
-        padding-left: 1rem;
-        padding-right: 1rem;
-    
-        border: 2px solid var(--text-or-stroke-color);
-
-        min-height: 100%;
-        width: auto;
-        /*min-width: fit-content;
-        /*max-width: 5vw;*/
-        background-color: var(--secondary-color);
-    
-        color: var(--text-or-stroke-color);
     }
-
-/*     .sidebar-text {
-        display: none;
-    }
-    #W-logo {
-        display: flex;
-    } */
+}
+.sidebar-text {
+    font-weight: bold;
+    margin-left: .25rem;
 }
 
 menu {
@@ -521,7 +544,7 @@ menu {
 
     list-style: none;
 
-    border-color: var(--text-or-stroke-color);
+    border-color: var(--border-color);
     border-style: solid;
     border-width: 1px 0px 1px 0px;
 }
@@ -542,26 +565,40 @@ menu a:hover {
     text-decoration: underline solid var(--text-or-stroke-color);
 }
 
-#sidebar-settings .submenu {
-    display: none;
+#sidebar-settings {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
 
+#sidebar-settings a {
+    align-items: center;
+
+}
+#submenu {
+    display: none;
+    
+    margin-top: 1rem;
     position: relative;
 
     list-style: none;
-
-    margin-top: 1rem;
-    padding-left: 1.8rem;
 }
 
-#sidebar-settings:hover .submenu {
+#submenu li a {
+    font-size: .8rem;
+}
+
+#sidebar-settings:hover #submenu {
     display: flex;
     flex-direction: column;
+    align-content: end;
     gap: 1rem;
 }
 
 .page-content {
     display: flex;
     flex-direction: column;
+    margin-top: 1rem;
     width: 100%;
 }
 
@@ -580,8 +617,8 @@ menu a:hover {
     max-height: 15rem;
     background-color: var(--secondary-color);
 
-    border-radius: 20px;
-    box-shadow: 0 2px 4px black;
+    border-radius: var(--optional-radius);
+    box-shadow: 0 2px 4px var(--drop-shadow-color);
     text-decoration: none;
 
     border: 2px solid var(--optional-rnd-rect-border-color);
@@ -637,7 +674,7 @@ menu a:hover {
 
 
 .library-grid {
-    /* margin-top: 1rem; */
+    margin-top: 1rem;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 1rem;
@@ -660,7 +697,7 @@ menu a:hover {
     max-height: 12rem;
 
     position: relative;
-    top: -1rem;
+    top: -.5rem;
 
 }
 
@@ -678,7 +715,7 @@ menu a:hover {
     justify-content: flex-start;
 
     border: 0;
-    border-top: var(--text-or-stroke-color);
+    border-top: var(--border-color);
     border-top-width: 1px;
     border-style: solid;
 
@@ -691,7 +728,7 @@ menu a:hover {
     min-height: 300vh;
 
     border: 0;
-    border-left: var(--text-or-stroke-color);
+    border-left: var(--border-color);
     border-left-width: 2px;
     border-style: solid;
 }
@@ -709,7 +746,7 @@ menu a:hover {
     border: none;
     padding: 0;
     margin: 0;
-    margin-left: .25rem;
+    margin-left: .5rem;
 }
 
 svg {
@@ -723,17 +760,11 @@ svg {
     flex-wrap: nowrap;
 }
 
-.svg-icon-text>svg {
+.svg-icon-text > svg {
     min-width: 1.5rem;
     min-height: 1.5rem;
     max-width: 1.5rem;
     max-height: 1.5rem;
-
-    margin-right: .25rem;
-}
-
-#profile {
-    margin-right: 1rem;
 }
 
 .arrow {
@@ -753,7 +784,6 @@ svg {
 }
 
 #reader-row {
-    border-left: 2px solid var(--secondary-color);
     height: 100%;
     justify-content: center;
     padding-top: 0px;
@@ -775,9 +805,51 @@ svg {
     padding-left: 3rem;
     padding-right: 3rem;
 }
+.custom-select {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+select {
+    /* Remove default styling in most browsers */
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    min-width: 80vw;
+    max-width: 90vw;
+    /* Base styles */
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-radius: var(--optional-radius);
+
+    padding: 10px 38px 10px 12px;
+    /* extra right padding for the arrow */
+    cursor: pointer;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 0L5 6L10 0H0Z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    /* adjust horizontally as needed */
+    background-size: 1rem auto;
+    margin-bottom: .25rem;
+}
+
+select:focus {
+    outline: none;
+    border-color: #66afe9;
+    box-shadow: 0 0 4px rgba(102, 175, 233, 0.6);
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
+}
+
+.settings-form select {
+    min-width: 5rem;
+    max-width: 10rem;
+}
+
 
 #viewer {
     height: 100%;
+    background-color: white;
 }
 
 #audioplayer {
