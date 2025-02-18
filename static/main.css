@@ -1012,7 +1012,7 @@ audio {
     align-self: center;
     background-color: #ddd;
     margin-bottom: 1rem;
-    margin-top: 1rem;
+    margin-top: .5rem;
     cursor: pointer;
     position: relative;
 }
