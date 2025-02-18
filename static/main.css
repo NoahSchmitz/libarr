@@ -927,6 +927,7 @@ audio {
 
 #volume-ui input, #speed-ui input, #sleep-timer-ui input {
     cursor: pointer;
+    color: var(--text-or-stroke-color);
 }
 
 #volume-ui:hover span,
@@ -1018,7 +1019,7 @@ audio {
     align-self: center;
     background-color: #ddd;
     margin-bottom: 1rem;
-    margin-top: 1rem;
+    margin-top: .5rem;
     cursor: pointer;
     position: relative;
 }
