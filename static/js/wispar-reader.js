@@ -456,111 +456,137 @@ var currentOffsetInNode = 0;
 
 if (rendition != undefined) {
     rendition.hooks.content.register(function (contents) {
-    // Wisparsyncing logic
-    // Function to get all text nodes under an element
-    function getTextNodesUnder(el) {
-        var n, a = [], walk = contents.document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
-        while (n = walk.nextNode()) a.push(n);
-        return a;
-    }
+        // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
+        const el = contents.document.documentElement;
+        if (el) {
+            //Enable swipe gesture to flip a page
+            let start;
+            let end;
 
-    // Populate textNodes when content is loaded
-    textNodes = getTextNodesUnder(contents.document.body);
-    currentTextNodeIndex = 0;
-    currentOffsetInNode = 0;
-
-    if (track) {
-        track.addEventListener('cuechange', () => {
-            // Clear previous highlights
-            previousHighlights.forEach((highlight) => {
-                if (highlight && highlight.parentNode) {
-                    highlight.parentNode.removeChild(highlight);
-                    //console.log(`Removed highlight with id: ${highlight.id}`);
-                }
+            el.addEventListener('touchstart', (event) => {
+                start = event.changedTouches[0];
+                console.log('Touch Event Start');
             });
-            previousHighlights = []; // Reset after clearing
 
-            // Wait for DOM to repaint
-            requestAnimationFrame(() => {
-                // If there are active cues - apply new highlights
-                const activeCues = track.activeCues;
-                if (activeCues && activeCues.length > 0) {
-                    Array.from(activeCues).forEach((cue) => {
-                        let word = cue.text;
-                        let wordKey = word.toLowerCase(); // Use lowercase for consistency
+            el.addEventListener('touchend', (event) => {
+                console.log('Touch Event End');
+                end = event.changedTouches[0];
+                const bound = el.getBoundingClientRect();
+                const hr = (end.screenX - start.screenX) / bound.width;
+                const vr = Math.abs((end.screenY - start.screenY) / bound.height);
+                console.log(`hr: ${hr}/.005, vr: ${vr}/.03`);
+                //if (hr > 0.005 && vr > .015) return rendition.prev();
+                //if (hr < -0.005 && vr > .015) return rendition.next();
+                if (hr > 0.005 && vr > .005) return rendition.prev();
+                if (hr < -0.005 && vr > .005) return rendition.next();
+            }); 
+        }
+    
+        // Wisparsyncing logic
+        // Function to get all text nodes under an element
+        function getTextNodesUnder(el) {
+            var n, a = [], walk = contents.document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+            while (n = walk.nextNode()) a.push(n);
+            return a;
+        }
 
-                        function findNextWord() {
-                            // Iterate over text nodes starting from currentTextNodeIndex
-                            for (; currentTextNodeIndex < textNodes.length; currentTextNodeIndex++) {
-                                let node = textNodes[currentTextNodeIndex];
-                                let text = node.nodeValue;
-                                let regex = new RegExp(`\\b${wordKey}\\b`, 'gi');
-                                regex.lastIndex = currentOffsetInNode;
-                                let match = regex.exec(text);
-                                if (match) {
-                                    // Create range for the match
-                                    const range = contents.document.createRange();
-                                    range.setStart(node, match.index);
-                                    range.setEnd(node, match.index + match[0].length);
+        // Populate textNodes when content is loaded
+        textNodes = getTextNodesUnder(contents.document.body);
+        currentTextNodeIndex = 0;
+        currentOffsetInNode = 0;
 
-                                    const rects = range.getClientRects();
+        if (track) {
+            track.addEventListener('cuechange', () => {
+                // Clear previous highlights
+                previousHighlights.forEach((highlight) => {
+                    if (highlight && highlight.parentNode) {
+                        highlight.parentNode.removeChild(highlight);
+                        //console.log(`Removed highlight with id: ${highlight.id}`);
+                    }
+                });
+                previousHighlights = []; // Reset after clearing
 
-                                    for (let rect of rects) {
-                                        createHighlightOverlay(rect, contents);
+                // Wait for DOM to repaint
+                requestAnimationFrame(() => {
+                    // If there are active cues - apply new highlights
+                    const activeCues = track.activeCues;
+                    if (activeCues && activeCues.length > 0) {
+                        Array.from(activeCues).forEach((cue) => {
+                            let word = cue.text;
+                            let wordKey = word.toLowerCase(); // Use lowercase for consistency
+
+                            function findNextWord() {
+                                // Iterate over text nodes starting from currentTextNodeIndex
+                                for (; currentTextNodeIndex < textNodes.length; currentTextNodeIndex++) {
+                                    let node = textNodes[currentTextNodeIndex];
+                                    let text = node.nodeValue;
+                                    let regex = new RegExp(`\\b${wordKey}\\b`, 'gi');
+                                    regex.lastIndex = currentOffsetInNode;
+                                    let match = regex.exec(text);
+                                    if (match) {
+                                        // Create range for the match
+                                        const range = contents.document.createRange();
+                                        range.setStart(node, match.index);
+                                        range.setEnd(node, match.index + match[0].length);
+
+                                        const rects = range.getClientRects();
+
+                                        for (let rect of rects) {
+                                            createHighlightOverlay(rect, contents);
+                                        }
+
+                                        // Update currentOffsetInNode
+                                        currentOffsetInNode = match.index + match[0].length;
+
+                                        // Return after highlighting
+                                        return;
                                     }
-
-                                    // Update currentOffsetInNode
-                                    currentOffsetInNode = match.index + match[0].length;
-
-                                    // Return after highlighting
-                                    return;
+                                    // Reset offset for the next node
+                                    currentOffsetInNode = 0;
                                 }
-                                // Reset offset for the next node
-                                currentOffsetInNode = 0;
+                                // If we reach here, word not found
+                                //console.log(`Word "${word}" not found in content.`);
                             }
-                            // If we reach here, word not found
-                            //console.log(`Word "${word}" not found in content.`);
-                        }
 
-                        findNextWord();
-                    });
+                            findNextWord();
+                        });
+                    }
+                });
+            });   
+        }
+
+        // Rough framework for annotations
+        let lastSelection = "";
+        var highlight = document.getElementById("highlight");
+
+        // Listen for selection changes
+        contents.document.addEventListener("selectionchange", () => {
+            const selection = contents.document.getSelection();
+
+            console.log(selection.toString())
+
+            // Check if there's a valid selection with text
+            if (selection && selection.toString().trim().length > 0) {
+                lastSelection = selection;
+            }
+        });
+
+        // Function to remove highlight
+        function removeHighlight(event) {
+            const highlight = event.target;
+
+            // Ensure the clicked element is a highlight
+            if (highlight.classList.contains("custom-highlight")) {
+                const parent = highlight.parentNode;
+                while (highlight.firstChild) {
+                    parent.insertBefore(highlight.firstChild, highlight);
                 }
-            });
-        });   
-    }
+                parent.removeChild(highlight);
+            }
 
-    // Rough framework for annotations
-    let lastSelection = "";
-    var highlight = document.getElementById("highlight");
-
-    // Listen for selection changes
-    contents.document.addEventListener("selectionchange", () => {
-        const selection = contents.document.getSelection();
-
-        console.log(selection.toString())
-
-        // Check if there's a valid selection with text
-        if (selection && selection.toString().trim().length > 0) {
-            lastSelection = selection;
+            event.stopPropagation(); // Prevent any unintended propagation
         }
     });
-
-    // Function to remove highlight
-    function removeHighlight(event) {
-        const highlight = event.target;
-
-        // Ensure the clicked element is a highlight
-        if (highlight.classList.contains("custom-highlight")) {
-            const parent = highlight.parentNode;
-            while (highlight.firstChild) {
-                parent.insertBefore(highlight.firstChild, highlight);
-            }
-            parent.removeChild(highlight);
-        }
-
-        event.stopPropagation(); // Prevent any unintended propagation
-    }
-});
 }
 
 // loop to update user progress every 5 minutes in the database
