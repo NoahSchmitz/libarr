@@ -894,17 +894,23 @@ audio {
     align-items: center;
 }
 
+#speed-ui {
+    padding-left: 4rem;
+}
+
 #volume-ui span,
 #volume-ui input {
     visibility: hidden;
     opacity: 0;
     transition: opacity 0.3s ease;
+    color: var(--text-or-stroke-color);
 }
 
 #volume-ui:hover span,
 #volume-ui:hover input {
     visibility: visible;
     opacity: 1;
+    color: var(--text-or-stroke-color);
 }
 
 #speed-ui span,
@@ -912,6 +918,7 @@ audio {
     visibility: hidden;
     opacity: 0;
     transition: opacity 0.3s ease;
+    color: var(--text-or-stroke-color);
 }
 
 #speed-ui:hover span,
@@ -931,11 +938,13 @@ audio {
     visibility: hidden;
     opacity: 0;
     transition: opacity 0.3s ease;
-    max-width: 1rem;
+    align-content: center;
+    padding-right: .1rem;
 }
 
 #sleep-timer-ui input, #speed-ui input, #volume-ui input {
     max-width: 4rem;
+    align-content: center;
 }
 
 #sleep-timer-ui:hover label,
@@ -982,7 +991,7 @@ audio {
     align-self: center;
     background-color: #ddd;
     margin-bottom: 1rem;
-    margin-top: 1rem;
+    margin-top: .5rem;
     cursor: pointer;
     position: relative;
 }
@@ -1005,6 +1014,7 @@ audio {
 
 #control-row {
     display: flex;
+    padding-top: .5rem;
 }
 
 #player-bar {
