@@ -431,6 +431,16 @@ def register(request):
     }
     return render(request, "register.html", context)
 
+@login_required
+def profile(request):
+    title = 'Profile: ' + request.user.username
+    context = {
+        "user": request.user,
+        "title": title,
+        'user_perms': check_user_permissions(request.user)
+    }
+    return render(request, 'profile.html', context)
+
 def logout_form(request):
     logout(request)
     return redirect("/profile/login/")
