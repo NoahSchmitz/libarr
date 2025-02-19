@@ -1049,7 +1049,7 @@ audio {
     display: flex;
     flex-direction: column;
     position: fixed;
-    width: 70vw;
+    width: 80vw;
     bottom: 0rem;
     align-self: center;
     background-color: rgba(var(--background-color), 0.75);
