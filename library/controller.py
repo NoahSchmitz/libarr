@@ -2,7 +2,7 @@ from math import floor
 from django.core.files.storage import default_storage
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, JsonResponse
-from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F
+from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 from mutagen.mp4 import MP4, MP4Info
@@ -1109,7 +1109,7 @@ def update_or_create_last_read_bookmark(data):
         print("Error updating or creating bookmark: ", e)
         return False
     
-def get_books_with_progress_percentage(user):
+def get_books_with_progress_percentage(user, search_string = None):
     percentages = models.TitleLocation.objects.filter(
         book_id=OuterRef('bookId'),
         bookmark_type='last_read_position',
@@ -1128,11 +1128,20 @@ def get_books_with_progress_percentage(user):
     current_time = timezone.now()
 
     # Retrieve Book objects with these ids
-    books = models.Book.objects.annotate(
-        progress_percentage=Coalesce(Subquery(percentages), 0),
-        last_read_hours_at = Subquery(last_read_datetimes),
-        last_read_hours_ago = ExpressionWrapper(F('last_read_hours_at') - current_time, output_field=DurationField())
-    ).filter(id__in=book_ids)
+    if search_string:
+        books = models.Book.objects.annotate(
+            progress_percentage=Coalesce(Subquery(percentages), 0),
+            last_read_hours_at = Subquery(last_read_datetimes),
+            last_read_hours_ago = ExpressionWrapper(F('last_read_hours_at') - current_time, output_field=DurationField())
+        ).filter(Q(title__icontains=search_string) | Q(author__icontains=search_string),
+                 id__in=book_ids
+                 )
+    else:
+        books = models.Book.objects.annotate(
+            progress_percentage=Coalesce(Subquery(percentages), 0),
+            last_read_hours_at = Subquery(last_read_datetimes),
+            last_read_hours_ago = ExpressionWrapper(F('last_read_hours_at') - current_time, output_field=DurationField())
+        ).filter(id__in=book_ids)
 
     return books
 
