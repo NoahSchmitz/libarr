@@ -46,9 +46,6 @@ class Book(models.Model):
     # meta options to ensure table name and constraint
     class Meta:
         db_table = 'books'
-        #constraints = [
-        #    models.UniqueConstraint(fields=('bookId', 'isbn'), name='book_constraint')
-        #]
 
     def __str__(self):
         return f"{self.title} by {self.author} as an {self.medium}"

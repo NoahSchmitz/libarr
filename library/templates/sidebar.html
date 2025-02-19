@@ -81,8 +81,12 @@
             </li>
             <ul id="submenu">
                 <li><a href="/personal">Personal</a></li>
+                {% if user_perms.is_superuser or user_perms.can_change_permission%}
                 <li><a href="/users">Users</a></li>
+                {% endif %}
+                {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %}
                 <li><a href="/content">Content</a></li>
+                {% endif %}
             </ul>
             </div>
         </menu>

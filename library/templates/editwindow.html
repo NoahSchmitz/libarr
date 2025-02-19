@@ -33,7 +33,9 @@
             <input hidden="True" type="number" id="bookId" name="bookId" value="{{ book.bookId }}"/>
             <!-- Buttons -->
             <div class="buttons">
+                {% if user_perms.is_superuser or user_perms.can_delete_books %}
                 <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
+                {% endif %}
                 <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
                 <button type="submit">Save</button>
             </div>

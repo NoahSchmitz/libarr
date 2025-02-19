@@ -11,6 +11,7 @@
                     </h2>
                 </div>
                 <output>{{ error_message }}</output>
+                {% if user_perms.is_superuser or user_perms.can_add_books %}
                 <form action="" id="asyncForm" method="POST" enctype="multipart/form-data">
                     {% csrf_token %}
                     <label for="books" class="drop-container" id="dropcontainer">
@@ -20,7 +21,7 @@
                         <button id="content_upload">Upload</button>
                     </label>
                 </form>
-                
+                {% endif %}
                 <div id="book_settings_content">
                     
                     <h3>Click on any library book to edit it.</h3>
