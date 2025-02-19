@@ -91,6 +91,7 @@ function toggleVisibility() {
                 const element = sidebarLabels[index];
                 element.style.display = 'flex';
             }
+            sidebar.style.display = "flex";
             sidebarHidden = 'no';
             localStorage.setItem('sidebar-size', sidebarHidden);
             submenu.style.paddingLeft = '1.8rem';

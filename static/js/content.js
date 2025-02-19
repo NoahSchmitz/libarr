@@ -2,6 +2,8 @@
 document.addEventListener("DOMContentLoaded", function () {
     // Find the form by its ID
     const form = document.getElementById("asyncForm");
+    const dropContainer = document.getElementById("dropcontainer");
+    var uploadText = document.getElementById('drop-title');
 
     // Check if the form exists
     if (form) {
@@ -19,12 +21,13 @@ document.addEventListener("DOMContentLoaded", function () {
             event.preventDefault(); // Prevent the default form submission
 
             const formData = new FormData(form);
-
             // Disable all input and button elements within the form
             inputsAndButtons.forEach(function (element) {
                 element.disabled = true;
+                element.style.display = 'none';
             });
 
+            uploadText.innerText = "Uploading, Please Wait..."
             // Send the form data using the Fetch API
             fetch(form.action, {
                 method: "POST",
@@ -32,10 +35,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 credentials: 'include', // Include cookies if needed (e.g., for CSRF tokens)
             })
                 .then(function (data) {
-                    form.before = "<p>Upload succeeded</p>";
-                    inputsAndButtons.forEach(function (element) {
-                        element.disabled = false;
-                    });
                     window.location.reload();
                 })
                 .catch(function (error) {
@@ -223,10 +222,8 @@ document.addEventListener("DOMContentLoaded", function () {
         console.error("Metadata Form not found.");
     }
     // Sourced this from here:  nikitahl.com/custom-styled-input-type-file
-    const dropContainer = document.getElementById("dropcontainer");
-
     if (dropContainer) {
-        const dropContainerChildren = dropContainer.querySelectorAll('*')
+        const dropContainerChildren = dropContainer.querySelectorAll('*');
         const fileInput = document.getElementById("books");
         dropContainer.addEventListener("dragover", (e) => {
             // prevent default to allow drop

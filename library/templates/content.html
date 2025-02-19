@@ -15,7 +15,7 @@
                 <form action="" id="asyncForm" method="POST" enctype="multipart/form-data">
                     {% csrf_token %}
                     <label for="books" class="drop-container" id="dropcontainer">
-                        <span class="drop-title">Drop files here</span>
+                        <span id="drop-title">Drop files here</span>
                         or
                         <input type="file" id="books" name="books" multiple>
                         <button id="content_upload">Upload</button>
