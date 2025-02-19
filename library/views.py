@@ -58,7 +58,6 @@ def index(request):
         context['display_recently_added'] = user_settings[0].recently_added_visible
         context['display_recent_releases'] = user_settings[0].recent_releases_visible
         context['library_visible'] = user_settings[0].library_visible
-        context['library_visible'] = user_settings[0].library_visible
     except Exception as e:
         # Log error but still return the template
         print(f'Error fetching user settings: {str(e)}')
