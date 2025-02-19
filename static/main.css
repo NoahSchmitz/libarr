@@ -1288,13 +1288,13 @@ audio {
 
 input[type=file]::file-selector-button {
     margin-right: 20px;
-    border: none;
     background: #084cdf;
     padding: 8px 16px;
     border-radius: 4px;
-    color: #fff;
+    color: white;
     cursor: pointer;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    border-color: var(--optional-rnd-rect-border-color);
     transition: background .2s ease-in-out;
 }
 
@@ -1313,8 +1313,8 @@ input#books {
 
 #content_upload {
     background-color: #4CAF50;
-    color: #fff;
     transition: background .2s ease-in-out;
+    color: white;
 }
 
 input[type='file'] {
@@ -1343,12 +1343,16 @@ button {
     cursor: pointer;
     border-radius: 4px;
     background-color: var(--secondary-color);
+    color: var(--text-or-stroke-color);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    border-style: solid;
+    border-width: 1px;
+    border-color: var(--optional-rnd-rect-border-color);
 }
 
 .buttons button[type="submit"] {
     background-color: #4CAF50;
-    color: #fff;
+    color: white;
 }
 
 button:hover {
@@ -1379,8 +1383,7 @@ button:active {
     margin-right: auto;
     /* Pushes it to the left */
     background-color: #f44336;
-    /* Red background */
-    color: #fff;
+    color: white;
     padding: 8px 16px;
     border: none;
     border-radius: 4px;
