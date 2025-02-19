@@ -1346,6 +1346,7 @@ input[type=file]::file-selector-button {
     color: white;
     cursor: pointer;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    border-color: var(--optional-rnd-rect-border-color);
     transition: background .2s ease-in-out;
 }
 
@@ -1361,6 +1362,7 @@ input[type=file]::file-selector-button:active {
 #content_upload {
     background-color: #4CAF50;
     transition: background .2s ease-in-out;
+    color: white;
 }
 
 input[type='file'] {
