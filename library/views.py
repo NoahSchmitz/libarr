@@ -8,7 +8,7 @@ from django.views.decorators.http import require_GET
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours
+from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -49,6 +49,7 @@ def index(request):
         'recently_added': recently_added,
         'recent_release': recent_release,
         'title': 'Wisparr',
+        'user_perms': check_user_permissions(user)
     }
     
     try:
@@ -80,6 +81,7 @@ def library(request):
     context ={
         'library': books,
         'title': 'Library - Wisparr',
+        'user_perms': check_user_permissions(request.user)
     }
     return render(request, 'library.html', context)
 
@@ -87,6 +89,7 @@ def library(request):
 def settings(request):
     context ={
         'title': 'Settings - Wisparr',
+        'user_perms': check_user_permissions(request.user)
     }
     return render(request, 'settings.html', context)
 
@@ -109,6 +112,7 @@ def personal(request):
         update_homescreen(recently_added_row, recent_releases_row, user)
     context ={
         "themes": themes,
+        "user_perms": check_user_permissions(user),
     }
 
     try:
@@ -127,6 +131,7 @@ def personal(request):
 def users(request):
     context ={
         'title': 'User Settings',
+        'user_perms': check_user_permissions(request.user)
     }
     return render(request, 'users.html', context)
 
@@ -138,7 +143,8 @@ def content(request):
 
     context ={
         'title': 'Content Settings',
-        'library': books
+        'library': books,
+        'user_perms': check_user_permissions(request.user)
     }
 
     if request.method == "POST":
@@ -231,7 +237,8 @@ def player(request, book_id):
             'book_id': book_id,
             'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it and converts 00:00:00 to midnight
             'ebook_location': last_place_read.text_location if last_place_read else None,
-            'vtt_location': last_place_read.vtt_location if last_place_read else None
+            'vtt_location': last_place_read.vtt_location if last_place_read else None,
+            'user_perms': check_user_permissions(request.user)
         }
         return render(request, 'player.html', context)
     else:
@@ -337,6 +344,7 @@ def profile(request):
     context = {
         "user": request.user,
         "title": title,
+        'user_perms': check_user_permissions(request.user)
     }
     return render(request, 'profile.html', context)
 

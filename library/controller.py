@@ -1153,3 +1153,14 @@ def convert_last_read_at_to_hours(books):
                 book.last_read_hours_ago = -1 # need a non falsey value for the template to render correctly
             else:
                 book.last_read_hours_ago = floor(int(book.last_read_hours_ago) / 3600)
+
+def check_user_permissions(user):
+
+    return_user = {
+        'can_delete_books': user.has_perm('wispar.delete_book'),
+        'can_add_books': user.has_perm('wispar.add_book'),
+        'can_change_permission': user.has_perm('auth.change_permission'),
+        'is_superuser': user.is_superuser
+    }
+
+    return return_user
