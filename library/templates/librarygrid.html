@@ -1,4 +1,8 @@
+{% if is_search_query %}
+<h2>Search Results</h2>
+{% else %}
 <h2>Library</h2>
+{% endif %}
 <div class="library-grid">
     {% load mathfilters %}
     {% for book in library %}
