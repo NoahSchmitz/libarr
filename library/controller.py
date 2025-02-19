@@ -21,13 +21,14 @@ import tempfile
 import shutil
 from datetime import datetime
 
-def update_homescreen(recently_added_row, recent_releases_row, user):
+def update_homescreen(recently_added_row, recent_releases_row, library_visible, user):
     # Retrieve or create the PersonalSettings instance for the user
     user_settings, created = models.PersonalSettings.objects.get_or_create(user=user)
     
     # Update the visibility settings
     user_settings.recently_added_visible = str(recently_added_row)
     user_settings.recent_releases_visible = str(recent_releases_row)
+    user_settings.library_visible = str(library_visible)
 
     # Save the changes to the database
     user_settings.save()

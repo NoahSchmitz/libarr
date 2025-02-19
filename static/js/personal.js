@@ -1,6 +1,7 @@
 
 let recentAddCheck = document.getElementById('recently-added-visible');
 let recentRel = document.getElementById('recent-releases-visible');
+let libraryVisible = document.getElementById('library-visible');
 let username = document.getElementById('user_name').value;
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -17,6 +18,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Home Screen Settings
     recentAddCheck.addEventListener('click', () => updateHomeScreenRows());
     recentRel.addEventListener('click', () => updateHomeScreenRows());
+    libraryVisible.addEventListener('click', () => updateHomeScreenRows());
 });
 
 function updateHomeScreenRows() {
