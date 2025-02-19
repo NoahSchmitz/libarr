@@ -39,5 +39,6 @@ urlpatterns = [
     path('books/audiobooks/<str:filename>/', views.serve_audiobook),
     path('books/vtt/<str:filename>/', views.serve_vtt),
     path('books/progress/<int:book_id>/', views.update_last_read_progress),
-    path('books/locations/<int:book_id>/', views.save_locations_json)
+    path('books/locations/<int:book_id>/', views.save_locations_json),
+    path('library/search/', views.search_library)
 ]

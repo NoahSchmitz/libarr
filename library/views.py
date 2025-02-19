@@ -424,3 +424,16 @@ def save_locations_json(request, book_id):
         except Exception as e:
             print("failed to save locations json: ", e)
             return HttpResponse(status=500)
+        
+
+@login_required
+def search_library(request):
+    search_string = request.POST.get('search_input')
+    found_books = get_books_with_progress_percentage(request.user, search_string)
+    convert_last_read_at_to_hours(found_books)
+    context = {
+        'library': found_books,
+        'is_search_query': True
+    }
+
+    return render(request, 'search_results.html', context)
