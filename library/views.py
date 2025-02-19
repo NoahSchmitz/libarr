@@ -55,12 +55,14 @@ def index(request):
         user_settings = models.PersonalSettings.objects.get_or_create(user=user)
         context['display_recently_added'] = user_settings[0].recently_added_visible
         context['display_recent_releases'] = user_settings[0].recent_releases_visible
+        context['library_visible'] = user_settings[0].library_visible
     except Exception as e:
         # Log error but still return the template
         print(f'Error fetching user settings: {str(e)}')
         # Set default values if there's an error
         context['display_recently_added'] = True
         context['display_recent_releases'] = True
+        context['library_visible'] = True
 
     return render(request, 'index.html', context)
 
@@ -97,6 +99,8 @@ def personal(request):
     if request.method == "POST":
         recently_added_row = request.POST.get('recently-added-visible')
         recent_releases_row = request.POST.get('recent-releases-visible')
+        library_visible = request.POST.get('library-visible')
+
         if recently_added_row == 'on':
             recently_added_row = True
         else:
@@ -106,7 +110,15 @@ def personal(request):
             recent_releases_row = True
         else:
             recent_releases_row = False
-        update_homescreen(recently_added_row, recent_releases_row, user)
+        
+        if library_visible == 'on':
+            library_visible = True
+        else:
+            library_visible = False
+        
+
+        update_homescreen(recently_added_row, recent_releases_row, library_visible, user)
+        
     context ={
         "themes": themes,
     }
@@ -116,8 +128,10 @@ def personal(request):
 
         print(f'Rec Add: {user_settings[0].recently_added_visible}')
         print(f'Rec Rel: {user_settings[0].recent_releases_visible}')
+        print(f'Library: {user_settings[0].library_visible}')
         context['display_recently_added'] = user_settings[0].recently_added_visible
         context['display_recent_releases'] = user_settings[0].recent_releases_visible
+        context['library_visible'] = user_settings[0].library_visible
     except Exception as e:
         print(f'Error fetching user settings: {str(e)}')
 

@@ -23,6 +23,7 @@ class PersonalSettings(models.Model):
     theme = models.CharField(max_length=255)
     recently_added_visible = models.BooleanField(default=True)
     recent_releases_visible = models.BooleanField(default=True)
+    library_visible = models.BooleanField(default=True)
 
     class Meta:
         db_table = 'personalsettings'
