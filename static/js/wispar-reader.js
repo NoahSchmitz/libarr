@@ -62,7 +62,6 @@ book.ready.then(() => {
 
     rendition.on("keyup", keyListener);
     document.addEventListener("keyup", keyListener, false);
-    updateEndOfPage(location);
 })
 
 // Hide Next/Prev if at beggining or end
@@ -301,7 +300,6 @@ if (audio) {
         }
 
     // Progress bar elements
-    const progressContainer = document.getElementById('progress-container');
     const progressBar = document.getElementById('progress-bar');
     const currentTimeDisplay = document.getElementById('current-time');
     const durationDisplay = document.getElementById('duration');
@@ -565,6 +563,9 @@ async function processCues(textTrack, iframe) {
         }); 
     }
     console.log('Done Proccessing Cues...');
+    if (rendition) {
+        updateEndOfPage(rendition.currentLocation());
+    }
 }
 
 // loop to update user progress every 5 minutes in the database
