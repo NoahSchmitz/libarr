@@ -775,6 +775,11 @@ svg {
     font-size: 5rem;
     text-decoration: none;
     color: var(--text-or-stroke-color);
+    opacity: .5;
+}
+
+.arrow:hover {
+    opacity: 1;
 }
 
 @media screen and (max-width: 600px) {
@@ -908,6 +913,10 @@ audio {
     color: var(--text-or-stroke-color);
 }
 
+#volume-ui input, #speed-ui input, #sleep-timer-ui input {
+    cursor: pointer;
+}
+
 #volume-ui:hover span,
 #volume-ui:hover input {
     visibility: visible;
@@ -957,7 +966,9 @@ audio {
 
 #sleep-timer,
 #pause,
-#play {
+#play,
+#fastforward,
+#rewind {
     cursor: pointer;
     border: none;
     background-color: transparent;
@@ -977,6 +988,7 @@ audio {
     min-height: 2rem;
     height: 2rem;
     color: var(--text-or-stroke-color);
+    
 }
 
 .one-rem-icon {
