@@ -16,7 +16,7 @@ from nltk.corpus import stopwords
 # https://pytorch.org/audio/stable/generated/torchaudio.pipelines.MMS_FA.html
 from torchaudio.pipelines import MMS_FA as bundle # Get pretrained multi-language model
 
-
+#TODO: Use os.path.splitext(book_file)
 #TODO: Check channel data for emissions (what if different left and right channel?)
 '''
 ForceAlignment - stores functions used to align text to audio
@@ -49,7 +49,8 @@ class ForcedAlignment:
             emissions_save_file = preprocessing_audio_file_path_prefix + "emissions.cache"
             waveform_size_save_file = preprocessing_audio_file_path_prefix + "waveformsize.cache"
             if os.path.exists(emissions_save_file) and not os.path.exists(waveform_size_save_file):
-                waveform, _ = torchaudio.load(audio_file_path).to(ForcedAlignment.device)  # has ffmpeg and Sox system calls built-in
+                waveform, sample_rate = torchaudio.load(audio_file_path) # has ffmpeg and Sox system calls built-in
+                waveform = waveform.to(ForcedAlignment.device)
                 if sample_rate != bundle.sample_rate:
                     waveform = torchaudio.functional.resample(waveform,sample_rate,bundle.sample_rate)
         
@@ -309,7 +310,7 @@ class ForcedAlignment:
         chapters = ForcedAlignment.split_audiobook_to_chapters(audio_file_path)
         
         transcripts_by_chapter = ForcedAlignment.remove_transcript_header(transcripts_by_chapter)
-        if len(transcripts_by_chapter) == 1 and chapters != 1:
+        if len(transcripts_by_chapter) == 1 and len(chapters) != 1:
             print ("Epub lacks chapter encodings")
             for chapter in chapters:
                 ForcedAlignment.remove_preprocessed_audio_file_path(chapter[0])
@@ -341,8 +342,9 @@ class ForcedAlignment:
             
                     confidence = sum([result[3] for result in offset_results])/len(offset_results)
                     confidence_search_values[chapter_search_index,confidence_index] = confidence 
-                except:
+                except Exception as e:
                     print("Cannot align chapter. Assume 0 confidence")
+                    print(e)
         
         confidence_search_values = torch.mean(confidence_search_values,dim=0)
         offset = confidence_index_to_offset(torch.argmax(confidence_search_values))
