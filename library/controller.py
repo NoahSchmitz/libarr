@@ -21,6 +21,10 @@ import tempfile
 import shutil
 from datetime import datetime
 
+import sys
+sys.path.append("alignment")
+import forced_alignment_worker #type: ignore
+
 def update_homescreen(recently_added_row, recent_releases_row, library_visible, user):
     # Retrieve or create the PersonalSettings instance for the user
     user_settings, created = models.PersonalSettings.objects.get_or_create(user=user)
@@ -442,6 +446,9 @@ def upload_and_save_book(book_file):
     # We can also potentially expand the max char size for file names
     #book_file.name = (file_root[:80] + file_ext) if len(file_root) > 80 else file_root + file_ext
     book_file.name = file_root+file_ext
+    
+    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+    print(f'Current Highest bookId: {highest_bookid}')
 
     print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
@@ -516,6 +523,7 @@ def upload_and_save_book(book_file):
         file_path = default_storage.path(saved_book.filefield.name)
         audio = MP4(file_path)
         
+        forced_alignment_worker.cache_audiobook(file_path)
         metadata = {
             'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
             'author': audio.tags.get('\xa9ART', ['Unknown'])[0],
@@ -539,7 +547,7 @@ def upload_and_save_book(book_file):
             'language': "Unknown",
             'filepath': "Unknown",
         }
-    new_book_id = get_book_id(metadata['title'],metadata['author'])
+    new_book_id = highest_bookid + 1
     print("New Book ID: ", new_book_id)
     saved_book.bookId = new_book_id
     saved_book.title = metadata['title']
@@ -556,7 +564,7 @@ def upload_and_save_book(book_file):
         metadata['filepath'] = saved_book.filefield
         if saved_book.medium == "ebook":
             metadata = fix_missing_metadata(metadata)
-        new_book_id = get_book_id(metadata['title'],metadata['author'])
+        new_book_id = highest_bookid + 1
         print("Corrected New Book ID: ", new_book_id)
         saved_book.title = metadata['title']
         saved_book.author = metadata['author']
@@ -566,16 +574,9 @@ def upload_and_save_book(book_file):
         saved_book.save()
     except Exception as e:
         print("Exception while updating metadata: ", e)
-    # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
-    new_book_medium_count = models.Book.objects.filter(bookId=new_book_id).count()
-    if saved_book.medium == "ebook":
-        new_book_medium_count = models.Book.objects.filter(bookId=new_book_id, medium='audiobook').count()
-        if new_book_medium_count > 0:
-            models.Book.objects.filter(bookId=new_book_id).update(linked_medium=True)
-    elif saved_book.medium == "audiobook":
-        new_book_medium_count = models.Book.objects.filter(bookId=new_book_id, medium='ebook').count()
-        if new_book_medium_count > 0:
-            models.Book.objects.filter(bookId=new_book_id).update(linked_medium=True)
+
+    forced_alignment_worker.attempt_merge(models.Book.objects,default_storage,saved_book)
+    
 
 """
 Remove spaces and dashes from the ISBN.
@@ -670,50 +671,6 @@ def validate_isbn(isbn):
         print("Not a 10 or 13 digit number")
     return False
 
-"""
-Returns a ID number unique to Wispar instance
-TODO: Check if this book/title exists in another medium, if so, give same bookId
-- Implementation looks for near matches
-Args:
-    title_needing_id : title of the newly uploaded media 
-    author_of_media  : author of the newly uploaded media
-Returns:
-    int ID that is one higher than any previous ID if media doesn't already have an ID in another format, else returns format of ID 
-"""
-def get_book_id(title_needing_id, author_of_media):
-    print(f'Looking for ID for "{title_needing_id}"')
-    
-    # Strip whitespace from the input title
-    title_needing_id = title_needing_id.strip()
-    
-    # Print all titles in the database for comparison
-    all_titles = models.Book.objects.values_list('title', flat=True)
-    #print("Database titles:")
-    #for t in all_titles:
-    #    print(f'"{t}"')
-
-
-    #find an existing bookid with a title and author closest to the new title and author 
-    book_id = None
-    difference_tolerance = 5
-    best_diff = float('inf')
-    book_id_and_titles = models.Book.objects.exclude(bookId=1).values_list('bookId', 'title', 'author')
-    for bookId, title,author in book_id_and_titles:
-        diff = calculate_difference(title_needing_id,title,author_of_media, author)
-        best_diff = min(best_diff,diff)
-        # switch choice if a better match is found and is within tolerance
-        if diff <= difference_tolerance and diff == best_diff:
-            book_id = bookId
-
-
-    if book_id:
-        print(f'Returning Matching Book ID: {book_id}')
-        return book_id
-    
-    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
-    print(f'Current Highest bookId: {highest_bookid}')
-    return (highest_bookid) + 1
-
 def delete_book(bookId):
     try:
         book_to_delete = models.Book.objects.filter(bookId=bookId)
@@ -737,31 +694,6 @@ def update_theme(theme, user):
         
     except Exception as e:
         return False
-
-"""
-Takes in a pair of titles and authors for a given media (ebook, audiobook) and returns the sum of 
-the Levenshtein edit distance for a normalized string representation of the title and, if given, the author. 
-Args:
-    title1: title of the media
-    title2: title of the media to compare (can be Unknown)
-    author1: author of the media
-    author2: author of the media to compare (can be Unknown)
-Returns:
-    int ID that is the added edit distance between parameters 
-"""
-def calculate_difference(title1 :str, title2: str, author1:str, author2:str)->int:
-    # set to lowercase and remove any characters from string that are not in alphabet of accepted characters
-    normalize = lambda strin : "".join([ (char if char.isalpha() else "")  for char in strin.lower()])
-    total_diff = 0
-    total_diff += edit_distance(normalize(title1),normalize(title2))
-    
-    if author1 and author2 and author1 != "Unknown" and author2 != "Unknown":
-        total_diff += edit_distance(normalize(author1),normalize(author2))
-    else:
-        #unknown author tax to prevent similar but irrelevant titles from auto-matching
-        total_diff +=4
-
-    return total_diff
 
 """
 Prioritize Google Books api results by ratings or ratingsCount, first result is often "low quality" 
