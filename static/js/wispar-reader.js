@@ -62,7 +62,7 @@ book.ready.then(() => {
 
     rendition.on("keyup", keyListener);
     document.addEventListener("keyup", keyListener, false);
-    //updateEndOfPage(location);
+    updateEndOfPage(location);
 })
 
 // Hide Next/Prev if at beggining or end
@@ -474,12 +474,12 @@ async function processCues(textTrack, iframe) {
             //console.log(normalize(cues[cuePointer].text));
             const cueText = normalize(cues[cuePointer].text);
             const wordEntry = wordEntries[wordPointer];
-            console.log(`       Cue: ${cuePointer}-${cueText} <-> Word: ${wordPointer}-${wordEntry.original}`);
+            //console.log(`       Cue: ${cuePointer}-${cueText} <-> Word: ${wordPointer}-${wordEntry.original}`);
 
             // Match found
             if (cueText === wordEntry.normalized) {
                 matches.set(wordPointer, cuePointer);
-                console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
+                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
 
                 // Move both pointers forward
                 cuePointer++;
@@ -488,7 +488,7 @@ async function processCues(textTrack, iframe) {
             // cue + 1 === word
             else if (normalize(cues[cuePointer + 1].text) === wordEntry.normalized) {
                 matches.set(wordPointer, cuePointer);
-                console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
+                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
 
                 cuePointer++;
                 cuePointer++;
@@ -497,7 +497,7 @@ async function processCues(textTrack, iframe) {
             // cue === word + 1
             else if (cueText === wordEntries[wordPointer + 1].normalized) {
                 matches.set(wordPointer, cuePointer);
-                console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
+                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
 
                 cuePointer++;
                 wordPointer++;
