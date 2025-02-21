@@ -276,6 +276,23 @@ if (audio) {
         audio.pause();
     }
 
+    // Fast Forward and Rewind functionality
+    const rewindButton = document.getElementById("rewind");
+    const fastForwardButton = document.getElementById("fastforward");
+
+    rewindButton.addEventListener("click", function (e) {
+    // Move back 10 seconds, but not below 0.
+    audio.currentTime = Math.max(0, audio.currentTime - 10);
+    e.preventDefault();
+    });
+
+    fastForwardButton.addEventListener("click", function (e) {
+    // Move forward 30 seconds, but not past the audio duration.
+    audio.currentTime = Math.min(audio.duration, audio.currentTime + 30);
+    e.preventDefault();
+    });
+
+
     const volumeControl = document.getElementById("volumeControl");
     const volumeValue = document.getElementById("volumeValue");
     volumeControl.addEventListener("input", function () {
