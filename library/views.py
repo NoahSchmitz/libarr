@@ -8,7 +8,8 @@ from django.views.decorators.http import require_GET
 from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions
+from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
+      update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -97,7 +98,9 @@ def settings(request):
 
 @login_required
 def personal(request):
-    themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite", "Void Luminescence", "Frosted Horizon", "Sunset Marina", "Skyline Mist", "Velvet Dusk", "Meadow Breeze", "Golden Ember", "Seafoam Serenity", "Desert Mirage", "Golden Harvest", "Stormy Harbor", "Charcoal Ember", "Sunlit Blush", "Autumn Fog"]
+    themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite", 
+              "Void Luminescence", "Frosted Horizon", "Sunset Marina", "Skyline Mist", "Velvet Dusk", "Meadow Breeze", "Golden Ember", "Seafoam Serenity", 
+              "Desert Mirage", "Golden Harvest", "Stormy Harbor", "Charcoal Ember", "Sunlit Blush", "Autumn Fog"]
     user = request.user
     if request.method == "POST":
         recently_added_row = request.POST.get('recently-added-visible')
@@ -143,9 +146,11 @@ def personal(request):
 
 @login_required
 def users(request):
+    all_users = User.objects.values()
     context ={
         'title': 'User Settings',
-        'user_perms': check_user_permissions(request.user)
+        'user_perms': check_user_permissions(request.user),
+        'users': all_users
     }
     return render(request, 'users.html', context)
 
@@ -249,7 +254,8 @@ def player(request, book_id):
             'medium': curr_ebook.medium,
             'book_filepath': curr_ebook.filefield.name,
             'book_id': book_id,
-            'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it and converts 00:00:00 to midnight
+            'audio_location': str(last_place_read.audio_location) if last_place_read else None, 
+            #convert time to string otherwise javascript butchers it and converts 00:00:00 to midnight
             'ebook_location': last_place_read.text_location if last_place_read else None,
             'vtt_location': last_place_read.vtt_location if last_place_read else None,
             'user_perms': check_user_permissions(request.user)
