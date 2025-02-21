@@ -8,6 +8,10 @@ function makeTableSortable(table) {
         header.setAttribute("aria-sort", "none");
 
         header.addEventListener("click", function () {
+<<<<<<< HEAD
+=======
+            console.log("click???");
+>>>>>>> cf8a3fc (Added Frontend User Elements)
             const clickedHeader = this;
             // Get the index of the clicked header within its parent row.
             const parentRow = clickedHeader.parentElement;
@@ -62,6 +66,7 @@ function makeTableSortable(table) {
 document.querySelectorAll(".sortable").forEach(table => {
     makeTableSortable(table);
 });
+<<<<<<< HEAD
 
 const group_selector = document.getElementById("select-role")
 const delete_button = document.getElementById('delete-role-button')
@@ -145,3 +150,5 @@ new_role_name_input.onkeyup = function() {
     new_role_button.disabled = (input_length < 2 || input_length > 30)
     console.log("new role button: ", new_role_button.disabled)
 }
+=======
+>>>>>>> cf8a3fc (Added Frontend User Elements)
