@@ -848,6 +848,12 @@ select:focus {
     background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
 }
 
+#select-role {
+    min-width: auto;
+    max-width: none;
+    width: 100%;
+}
+
 .settings-form select {
     min-width: 5rem;
     max-width: 10rem;
@@ -1093,14 +1099,14 @@ audio {
 
 .settings-header-inner {
     position: sticky;
-    padding: 12px 16px 8px;
-    margin: -16px -16px 0;
+    padding: 1rem 1rem .5rem;
+    margin: -1rem -1rem 0;
 }
 
 .settings-block {
     
-    border-radius: 15px;
-    margin: 20px;
+    border-radius: var(--optional-radius);
+    margin: 2rem;
     background-color: var(--secondary-color);
 }
 
@@ -1120,17 +1126,16 @@ audio {
 }
 
 .roles-header {
-    padding: 20px;
-    font-size: 20px;
+    padding: 1rem;
+    font-size: 1rem;
 }
 
 .container {
     display: block;
     position: relative;
-    padding-left: 35px;
-    margin-bottom: 12px;
+    padding-left: 2rem;
+    margin-bottom: 1rem;
     cursor: pointer;
-    font-size: 18px;
     -webkit-user-select: none;
     -moz-user-select: none;
     -ms-user-select: none;
@@ -1151,8 +1156,8 @@ audio {
     position: absolute;
     top: 0;
     left: 0;
-    height: 20px;
-    width: 20px;
+    height: 1.5rem;
+    width: 1.5rem;
     background-color: #eee;
 }
   
@@ -1203,6 +1208,15 @@ audio {
 .block-right {
     float: right;
     width: 20%;
+}
+
+.block-right button.delete {
+    margin-left: 1rem;
+    margin-bottom: 1rem;
+}
+
+.block-right button.new-role {
+    margin-right: auto;
 }
 
 @media (max-width: 1100px) {
@@ -1480,6 +1494,19 @@ button:active {
 
 .drop-container.drag-active .drop-title {
     color: #222;
+}
+
+th, td {
+    border-right: 1px solid rgba(var(--background-color), 1);
+
+}
+
+th {
+    text-align: left;
+}
+
+table {
+    width: 100%;
 }
 
 #loading {
