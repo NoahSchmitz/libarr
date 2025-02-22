@@ -1,26 +1,28 @@
 {% extends 'header.html' %}
 
 {% block content %}
-<div class="overlay" id="overlay"><div id="loading">Please Wait While The Syncing Loads...</div></div>
-<meta name="bookFilepath" content="{{ book_filepath }}"/>
-<meta name="book_id" content="{{ book_id }}"/>
-<meta name="medium" content="{{ medium }}">
-<meta name="audio_location" content="{{ audio_location }}"/>
-<meta name="vtt_location" content="{{ vtt_location }}"/>
-<meta name="ebook_location" content="{{ ebook_location }}"/>
-<div class="custom-select">
-<select id="toc"></select>
-</div>
-<span id="reader-row" class="library-row">
+  <div class="overlay" id="overlay"><div id="loading">Please Wait While The Syncing Loads...</div></div>
+  <meta name="bookFilepath" content="{{ book_filepath }}" />
+  <meta name="book_id" content="{{ book_id }}" />
+  <meta name="medium" content="{{ medium }}" />
+  <meta name="audio_location" content="{{ audio_location }}" />
+  <meta name="vtt_location" content="{{ vtt_location }}" />
+  <meta name="ebook_location" content="{{ ebook_location }}" />
+  <div class="custom-select">
+    <select id="toc" value='Bookmarks'></select><select id="bookmarks">
+        <option value="Bookmarks" selected >Bookmarks</option>
+    </select> 
+  </div>
+  <span id="reader-row" class="library-row">
     <a id="prev" class="unselectable arrow" href="#prev">‹</a>
     <main id="viewer" class="spreads"></main>
     <a id="next" class="unselectable arrow" href="#next">›</a>
     <div id="end-of-chapter-spacer"></div>
-</span>
-{% if audiobook != None %}
-    {% include "audioplayer.html" %}
-{% endif %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
-<script type="module" src="/static/js/epub.min.js"></script>
-<script type="module" src="/static/js/wispar-reader.js"></script>
+  </span>
+  {% if audiobook != None %}
+    {% include 'audioplayer.html' %}
+  {% endif %}
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
+  <script type="module" src="/static/js/epub.min.js"></script>
+  <script type="module" src="/static/js/wispar-reader.js"></script>
 {% endblock %}
