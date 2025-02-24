@@ -128,7 +128,7 @@ def attempt_merge(saved_book):
         else:
             print(f"skipping {saved_book.title} and {title}")
 
-    confidence_match_threshold = 0.80
+    confidence_match_threshold = ForcedAlignment.confidence_match_threshold
     medium_calculated_index = 0
     match_found = False
     best_guess = (None,float("-inf"))

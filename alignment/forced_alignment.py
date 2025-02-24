@@ -21,6 +21,8 @@ from torchaudio.pipelines import MMS_FA as bundle # Get pretrained multi-languag
 ForceAlignment - stores functions used to align text to audio
 '''
 class ForcedAlignment:
+    confidence_match_threshold = 0.80
+
     # Reference Material November 11, 2024 - https://pytorch.org/audio/main/tutorials/forced_alignment_tutorial.html
     #                                      - https://pytorch.org/audio/stable/tutorials/forced_alignment_for_multilingual_data_tutorial.html
     #                    January  20, 2025 - https://pytorch.org/audio/stable/tutorials/speech_recognition_pipeline_tutorial.html
@@ -382,7 +384,7 @@ class ForcedAlignment:
             time_offset += seconds_start
         
         average_confidence,vtt_text = ForcedAlignment.gen_VTT_txt("","",processed_results)
-        
+
         return average_confidence, vtt_text
 
     '''
