@@ -124,6 +124,13 @@ def library(request):
     }
     return render(request, 'library.html', context)
 
+@login_required
+def settings(request):
+    context ={
+        'title': 'Settings - Wisparr',
+        'user_perms': check_user_permissions(request.user)
+    }
+    return render(request, 'settings.html', context)
 
 @login_required
 def personal(request):
@@ -154,10 +161,7 @@ def personal(request):
 
 
 @login_required
-def personal(request):
-    themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite", 
-              "Void Luminescence", "Frosted Horizon", "Sunset Marina", "Skyline Mist", "Velvet Dusk", "Meadow Breeze", "Golden Ember", "Seafoam Serenity", 
-              "Desert Mirage", "Golden Harvest", "Stormy Harbor", "Charcoal Ember", "Sunlit Blush", "Autumn Fog"]
+def homepage(request):
     user = request.user
     if request.method == "POST":
         print(request)
@@ -433,16 +437,6 @@ def register(request):
         "register_error": register_error
     }
     return render(request, "register.html", context)
-
-@login_required
-def profile(request):
-    title = 'Profile: ' + request.user.username
-    context = {
-        "user": request.user,
-        "title": title,
-        'user_perms': check_user_permissions(request.user)
-    }
-    return render(request, 'profile.html', context)
 
 def logout_form(request):
     logout(request)
