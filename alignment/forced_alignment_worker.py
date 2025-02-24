@@ -142,7 +142,7 @@ def attempt_merge(saved_book):
         else:
             medium_calculated_index += 1
     if saved_book.linked_medium:
-        unlink_book(saved_book.book_id)
+        unlink_book(saved_book.bookId)
 
     if match_found:
         new_book_id = mediums_calculated[best_guess[0]][0]
