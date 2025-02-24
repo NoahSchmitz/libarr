@@ -24,6 +24,7 @@ class PersonalSettings(models.Model):
     recently_added_visible = models.BooleanField(default=True)
     recent_releases_visible = models.BooleanField(default=True)
     library_visible = models.BooleanField(default=True)
+    curved_radius = models.BooleanField(default=True) 
 
     class Meta:
         db_table = 'personalsettings'
