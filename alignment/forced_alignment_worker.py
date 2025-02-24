@@ -163,7 +163,7 @@ def attempt_merge(saved_book):
         link_books(saved_book,new_book_id)
     else:
         if saved_book.linked_medium:
-            unlink_book(saved_book.book_id)
+            unlink_book(saved_book.bookId)
 
 """
 calculate_difference - Takes in a pair of titles and authors for a given media (ebook, audiobook) and returns the sum of 
@@ -229,4 +229,4 @@ def unlink_book(book_id):
             continue
         else:
             highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
-            models.Book.objects.filter(id=element_id).update(book_id=highest_bookid)
+            models.Book.objects.filter(id=element_id).update(bookId=highest_bookid)
