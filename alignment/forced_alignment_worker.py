@@ -92,8 +92,14 @@ cache_audiobook - caches emissions an audiobook for forced alignment processes
 def cache_audiobook(book_path):
     chapters = ForcedAlignment.split_audiobook_to_chapters(book_path)
     for chapter in chapters:
-        add_job_to_queue(ForcedAlignment.get_emmissions_from_audio,(chapter[0],))
+        add_job_to_queue(process_audio,(chapter[0],))
         add_job_to_queue(ForcedAlignment.remove_preprocessed_audio_file_path,(chapter[0],))
+
+'''process_audio - wrapper for ForcedAlignment.get_emmissions_from_audio to discard output for use in job queue. intended for caching audiobooks
+    Args:
+    chapter - path to audiofile to process'''
+def process_audio(chapter):
+    ForcedAlignment.get_emmissions_from_audio(chapter)
 
 """
 attempt_merge - takes in a newly uploaded book and tries to match it with other books in library for forced alignment

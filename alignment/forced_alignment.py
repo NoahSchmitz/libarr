@@ -2,7 +2,6 @@ import torch
 import torchaudio
 import os
 from typing import List
-#from typing import Dict
 from ffmpeg import FFmpeg
 from pathlib import Path
 import uroman
@@ -461,22 +460,36 @@ class ForcedAlignment:
         float representing average confidence across all words in transcript 
     '''
     def gen_VTT_file(in_audio_file_path : str, in_transcript_file_path : str, out_vtt_file_path = "output.vtt", out_confidence_append_file_path = None, results = None):
+        confidence, vtt_text = ForcedAlignment.gen_VTT_txt(in_audio_file_path,in_transcript_file_path)
+
+        with open(out_vtt_file_path, 'w') as f_out:
+            f_out.write(vtt_text)
+        
+        return confidence
+
+    '''
+    gen_VTT_txt - creates a VTT file given an audio file and a transcript
+    Args:
+        in_audio_file_path - the path to the audio
+        in_transcript_file_path - the path to the transcript
+        results - results from alignment already done that need a VTT. If set, will override two parameters 
+    Returns:
+        float representing average confidence across all words in transcript, vtt text
+    '''
+    def gen_VTT_txt(in_audio_file_path : str, in_transcript_file_path : str, results = None):
         if results is None:
             results = ForcedAlignment.get_time_stamps(in_audio_file_path,in_transcript_file_path)
-        
-        with open(out_vtt_file_path, 'w') as f_out:
-            f_out.write('WEBVTT\n\n')
-            for result in results:
-                word = result[0]
-                start_time = result[1]
-                end_time = result[2]
-                formatted_start = ForcedAlignment.format_time(start_time)
-                formatted_end = ForcedAlignment.format_time(end_time)
-                f_out.write(f"{formatted_start} --> {formatted_end}\n")
-                f_out.write(f"{word}\n\n")
+        vtt_text_list =[]
+        vtt_text_list.append('WEBVTT\n\n')
+        for result in results:
+            word = result[0]
+            start_time = result[1]
+            end_time = result[2]
+            formatted_start = ForcedAlignment.format_time(start_time)
+            formatted_end = ForcedAlignment.format_time(end_time)
+            vtt_text_list.append(f"{formatted_start} --> {formatted_end}\n")
+            vtt_text_list.append(f"{word}\n\n")
         
         average_confidence = sum([result[3] for result in results])/len(results)
-        if out_confidence_append_file_path is not None:
-            with open(out_confidence_append_file_path, 'a') as f_out:
-                f_out.write(f"audiobook: `{in_audio_file_path}`, ebook: `{in_transcript_file_path}`, average confidence `{average_confidence}`\n")
-        return average_confidence
+        vtt_text = "".join(vtt_text_list)
+        return average_confidence, vtt_text
