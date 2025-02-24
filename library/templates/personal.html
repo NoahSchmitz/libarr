@@ -1,8 +1,16 @@
 {% extends 'header.html' %}
 
 {% block content %}
-<div class=centermain>
+<div class="centermain">
     <main>
+        <h2>Wispar Profile</h2>
+        <div class="actionBox">
+            <span>Currently logged in as {{ user }}.</span>
+            <form action="/profile/logout/">
+                <button id="logout-button" type="submit">Log out</button>
+            </form>
+
+        </div>
         <h2>Settings</h2>
         <div class="settings-block">
             <div class="settings-block-inner">
@@ -30,6 +38,19 @@
                     </form>
                 </div>
                 <div class="settings-form">
+                    <label class="settings-header-label" for="radius">UI Style:</label>
+                    
+                    <form id="radius" name="radius" enctype="multipart/form-data" action="/personal/radius" method="POST">
+                        {% csrf_token %}
+                        <div>
+                            <input type="radio" id="square" name="radius" value="square">
+                            <label for="square">Squared</label>
+                            <input type="radio" id="round" name="radius" value="round">
+                            <label for="round">Rounded</label>
+                        </div>                        
+                    </form>
+                </div>
+                <div class="settings-form">
                     <label for="interface-font">Interface Font:</label>
                     <select name="interface-font-select" id="interface-font-select">
                         <option value="bakersville">Bakersville</option>
@@ -41,7 +62,7 @@
                     <h2>Home Screen</h2>
                 </div>
                 <div class="settings-form">
-                    <form name="home-screen" id="home-screen" enctype="multipart/form-data" action="/personal/" method="POST">
+                    <form name="home-screen" id="home-screen" enctype="multipart/form-data" action="/personal/homepage" method="POST">
                         {% csrf_token %}
                         <div>
                             <input type="checkbox" id="recently-added-visible" name="recently-added-visible" {{ display_recently_added |yesno:"checked," }}>
