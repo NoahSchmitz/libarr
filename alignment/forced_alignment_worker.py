@@ -131,10 +131,9 @@ def attempt_merge(saved_book):
     confidence_match_threshold = 0.80
     medium_calculated_index = 0
     match_found = False
-    best_guess = (-1,float("-inf"))
+    best_guess = (None,float("-inf"),None)
     for medium in mediums_calculated:
         confidence_score = medium[5]
-        vtt = medium[6]
         if confidence_match_threshold < confidence_score:
             match_found = True
             if best_guess[1] < confidence_score:
@@ -146,7 +145,7 @@ def attempt_merge(saved_book):
 
     if match_found:
         new_book_id = mediums_calculated[best_guess[0]][0]
-        vtt = mediums_calculated[best_guess[0]][2]
+        vtt = mediums_calculated[best_guess[0]][6]
 
         new_medium_file_path = default_storage.path(mediums_calculated[best_guess[0]][4])
         # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
