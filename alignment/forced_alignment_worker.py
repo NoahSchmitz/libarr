@@ -131,13 +131,13 @@ def attempt_merge(saved_book):
     confidence_match_threshold = 0.80
     medium_calculated_index = 0
     match_found = False
-    best_guess = (None,float("-inf"),None)
+    best_guess = (None,float("-inf"))
     for medium in mediums_calculated:
         confidence_score = medium[5]
         if confidence_match_threshold < confidence_score:
             match_found = True
             if best_guess[1] < confidence_score:
-                best_guess = (medium_calculated_index,confidence_score,vtt)
+                best_guess = (medium_calculated_index,confidence_score)
         else:
             medium_calculated_index += 1
     if saved_book.linked_medium:
