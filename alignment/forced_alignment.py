@@ -460,10 +460,14 @@ class ForcedAlignment:
         float representing average confidence across all words in transcript 
     '''
     def gen_VTT_file(in_audio_file_path : str, in_transcript_file_path : str, out_vtt_file_path = "output.vtt", out_confidence_append_file_path = None, results = None):
-        confidence, vtt_text = ForcedAlignment.gen_VTT_txt(in_audio_file_path,in_transcript_file_path)
+        confidence, vtt_text = ForcedAlignment.gen_VTT_txt(in_audio_file_path,in_transcript_file_path, results)
 
         with open(out_vtt_file_path, 'w') as f_out:
             f_out.write(vtt_text)
+
+        if out_confidence_append_file_path is not None:
+            with open(out_confidence_append_file_path, 'a') as f_out:
+                f_out.write(f"audiobook: `{in_audio_file_path}`, ebook: `{in_transcript_file_path}`, average confidence `{confidence}`\n")
         
         return confidence
 
