@@ -117,12 +117,12 @@ def attempt_merge(saved_book):
         if diff <= difference_tolerance:
             if saved_book.medium == "ebook" and medium == "audiobook":
                 print(f"attempting matches for {saved_book.title} and {title}")
-                confidence_score = ForcedAlignment.gen_VTT_by_chapter(default_storage.path(filefield),default_storage.path(saved_book.filefield.name))
-                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score))
+                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_chapter(default_storage.path(filefield),default_storage.path(saved_book.filefield.name))
+                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text))
             elif saved_book.medium == "audiobook" and medium == "ebook":
                 print(f"attempting matches for {saved_book.title} and {title}")
-                confidence_score = ForcedAlignment.gen_VTT_by_chapter(default_storage.path(saved_book.filefield.name),default_storage.path(filefield))
-                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score))
+                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_chapter(default_storage.path(saved_book.filefield.name),default_storage.path(filefield))
+                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text))
             else:
                 print(f"skipping {saved_book.title} and {title} same format")    
         else:
@@ -134,30 +134,31 @@ def attempt_merge(saved_book):
     best_guess = (-1,float("-inf"))
     for medium in mediums_calculated:
         confidence_score = medium[5]
+        vtt = medium[6]
         if confidence_match_threshold < confidence_score:
             match_found = True
             if best_guess[1] < confidence_score:
-                best_guess = (medium_calculated_index,confidence_score)
+                best_guess = (medium_calculated_index,confidence_score,vtt)
         else:
             medium_calculated_index += 1
-    #uncomment when in memory vtt saving/caching is implemented
-    #if saved_book.linked_medium:
-    #    unlink_book(saved_book.book_id)
+    if saved_book.linked_medium:
+        unlink_book(saved_book.book_id)
+
     if match_found:
         new_book_id = mediums_calculated[best_guess[0]][0]
+        vtt = mediums_calculated[best_guess[0]][2]
 
         new_medium_file_path = default_storage.path(mediums_calculated[best_guess[0]][4])
         # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
         if saved_book.medium == "ebook":
             file_root, file_ext = os.path.splitext(default_storage.path(saved_book.filefield.name))
-            vtt_save_file = str(file_root) + ".vtt"
-            print("vtt_save_file",vtt_save_file)
-            ForcedAlignment.gen_VTT_by_chapter(new_medium_file_path,default_storage.path(saved_book.filefield.name), vtt_save_file)
+            vtt_save_file_path = str(file_root) + ".vtt"
+            ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
         
         elif saved_book.medium == "audiobook":
             file_root, file_ext = os.path.splitext(new_medium_file_path)
-            vtt_save_file = str(file_root) + ".vtt"
-            ForcedAlignment.gen_VTT_by_chapter(default_storage.path(saved_book.filefield.name), new_medium_file_path, vtt_save_file)
+            vtt_save_file_path = str(file_root) + ".vtt"
+            ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
         
         link_books(saved_book,new_book_id)
     else:
@@ -194,6 +195,7 @@ Args:
     """
 def link_books(saved_book, new_book_id):
         saved_book.bookId = new_book_id
+        saved_book.linked_medium=True
         saved_book.save()
         mediums_updated = models.Book.objects.filter(bookId=new_book_id).update(linked_medium=True)
         if mediums_updated != 2:
