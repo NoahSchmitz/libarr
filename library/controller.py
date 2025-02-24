@@ -436,20 +436,14 @@ def is_epub(file_content):
 
 """
 Upload file and save new book object:
-TODO: Determine if we should trim lengths here, or increase max size in db model
 Args:
     book_file (epub): new book to be added
 Returns:
 """
 def upload_and_save_book(book_file):
     file_root, file_ext = os.path.splitext(book_file.name)
-    # We can also potentially expand the max char size for file names
-    #book_file.name = (file_root[:80] + file_ext) if len(file_root) > 80 else file_root + file_ext
     book_file.name = file_root+file_ext
     
-    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
-    print(f'Current Highest bookId: {highest_bookid}')
-
     print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
     print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
@@ -523,7 +517,7 @@ def upload_and_save_book(book_file):
         file_path = default_storage.path(saved_book.filefield.name)
         audio = MP4(file_path)
         
-        forced_alignment_worker.cache_audiobook(file_path)
+        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.cache_audiobook,(file_path,))
         metadata = {
             'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
             'author': audio.tags.get('\xa9ART', ['Unknown'])[0],
@@ -547,14 +541,12 @@ def upload_and_save_book(book_file):
             'language': "Unknown",
             'filepath': "Unknown",
         }
-    new_book_id = highest_bookid + 1
-    print("New Book ID: ", new_book_id)
-    saved_book.bookId = new_book_id
     saved_book.title = metadata['title']
     saved_book.author = metadata['author']
     saved_book.isbn = metadata['identifier']
     saved_book.publication_date = metadata["publication_date"]
     saved_book.language = metadata['language']
+    saved_book.bookId = get_book_id(saved_book)
 
     saved_book.save()
 
@@ -564,19 +556,58 @@ def upload_and_save_book(book_file):
         metadata['filepath'] = saved_book.filefield
         if saved_book.medium == "ebook":
             metadata = fix_missing_metadata(metadata)
-        new_book_id = highest_bookid + 1
         print("Corrected New Book ID: ", new_book_id)
         saved_book.title = metadata['title']
         saved_book.author = metadata['author']
         saved_book.isbn = metadata['identifier']
         saved_book.publication_date = metadata["publication_date"]
         saved_book.language = metadata['language']
+        new_book_id = get_book_id(saved_book)
         saved_book.save()
     except Exception as e:
         print("Exception while updating metadata: ", e)
 
-    forced_alignment_worker.attempt_merge(models.Book.objects,default_storage,saved_book)
+    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book,))
     
+"""
+Returns a ID number unique to Wispar instance
+- Implementation looks for exact matches
+Args:
+    saved_book : book object with metadata contining a valid title and author
+Returns:
+    int ID that is one higher than any previous ID if media doesn't already have an ID in another format, else returns format of ID 
+"""
+def get_book_id(saved_book):
+    title_needing_id = saved_book.title.strip()
+    author_of_media = saved_book.author.strip()
+
+    #find an existing bookid with a title and author closest to the new title and author 
+    book_id = None
+    is_linked = False
+    book_id_and_titles = models.Book.objects.exclude(bookId=1).values_list('bookId', 'title', 'author', 'medium', 'linked_medium')
+    for bookId, title, author, medium ,linked in book_id_and_titles:
+        #skip if book is same medium
+        if medium == saved_book.medium:
+            continue
+
+        diff = forced_alignment_worker.calculate_difference(title_needing_id,title,author_of_media, author)
+        #Force match on exact pairing
+        if diff == 0:
+            book_id = bookId
+            is_linked = linked
+            break
+
+    if book_id:
+        if is_linked:
+            forced_alignment_worker.unlink_book(book_id)
+
+        forced_alignment_worker.link_books(saved_book, book_id)
+        
+        return book_id
+    
+    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+    return (highest_bookid) + 1
+
 
 """
 Remove spaces and dashes from the ISBN.
