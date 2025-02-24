@@ -20,6 +20,7 @@ services:
     command: >
         bash -c "python manage.py migrate
         && python manage.py collectstatic --no-input
+        && python manage.py createsuperuser --no-input || :
         && gunicorn wispar.wsgi:application --bind 0.0.0.0:8000"
 
     volumes: 
@@ -38,6 +39,9 @@ services:
       DATABASE_PASSWORD: ${DB_PASSWORD}
       DB_HOST: ${DB_HOST}
       DB_PORT: 3306
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL}
     env_file:
      - .env
 
