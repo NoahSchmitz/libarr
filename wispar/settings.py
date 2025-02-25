@@ -33,7 +33,7 @@ DEBUG = bool(os.environ.get('DEBUG', default=1))
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS').split(' ')
+ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', "*").split(' ')
 
 MEDIA_ROOT = os.path.join(BASE_DIR / "volume/books/")
 MEDIA_URL = "books/"
@@ -101,7 +101,7 @@ DATABASES = {
     }
 }
 
-CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS").split(" ")
+CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS", "http://localhost").split(" ")
 
 
 # Password validation
