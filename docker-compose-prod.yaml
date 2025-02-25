@@ -2,6 +2,7 @@ services:
   db:
     image: mariadb:10.11
     container_name: mariadb-prod-container
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_bin
     environment:
       #data pulled from the env file
       MARIADB_DATABASE: ${DB_NAME}
@@ -13,6 +14,8 @@ services:
       - mariadb_volume:/var/lib/mysql
     env_file:
     - .env
+    restart: unless-stopped
+
 
   wispar:
     build:
