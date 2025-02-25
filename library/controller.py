@@ -447,9 +447,6 @@ def upload_and_save_book(book_file):
     #book_file.name = (file_root[:80] + file_ext) if len(file_root) > 80 else file_root + file_ext
     book_file.name = file_root+file_ext
     
-    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
-    print(f'Current Highest bookId: {highest_bookid}')
-
     print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
     print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
@@ -467,6 +464,9 @@ def upload_and_save_book(book_file):
     new_book.save()
     print("Initial Save")
     saved_book = models.Book.objects.get(bookId='1')
+
+    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+    print(f'Current Highest bookId: {highest_bookid}')
 
     if saved_book.medium == "ebook":
         try:
@@ -574,6 +574,7 @@ def upload_and_save_book(book_file):
         saved_book.save()
     except Exception as e:
         print("Exception while updating metadata: ", e)
+        
 
     forced_alignment_worker.attempt_merge(models.Book.objects,default_storage,saved_book)
     
