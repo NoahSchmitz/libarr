@@ -13,6 +13,16 @@ document.addEventListener("DOMContentLoaded", function () {
         console.log(e);
     }
 
+    var rounded_corners = document.getElementsByName('rounded_corners')[0].content
+    if (rounded_corners) {
+        if (rounded_corners === 'True') {
+            document.documentElement.style.setProperty('--optional-radius', '1rem');
+        }
+        else {
+            document.documentElement.style.setProperty('--optional-radius', '0rem');
+        }
+    }
+
     // Control if the sidebar is hidden/small/large on page load
     const sidebarSize = localStorage.getItem('sidebar-size') ? localStorage.getItem('sidebar-size') : false;
     try {
