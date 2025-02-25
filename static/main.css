@@ -293,20 +293,19 @@ h4 {
     flex-wrap: nowrap;
     flex-grow: 1;
     justify-content: center;
-    width: 100%;
+    width: 75vw;
     min-height: 2rem;
 }
 
 .search input {
-    flex: 1 1 auto;
-    min-width: 0;
-    max-width: 70vw;
+    min-width: 75vw;
 
     border-color: var(--border-color);
     border-width: 1px;
     border-style: solid;
     border-radius: 20px;
     padding-left: 10px;
+    margin-left: 1rem;
 }
 
 .search #search-button {
@@ -812,17 +811,22 @@ svg {
     padding-right: 3rem;
 }
 .custom-select {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    /* Not sure This is the best approach, but it looks best so far*/
+    margin-left: 9%;
+    margin-right: 10%
 }
+
+.custom-select select {
+    width: 50%;
+}
+
+
 select {
     /* Remove default styling in most browsers */
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    min-width: 80vw;
-    max-width: 90vw;
+
     /* Base styles */
     background-color: #fff;
     border: 1px solid #ccc;
