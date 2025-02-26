@@ -524,7 +524,8 @@ def search_library(request):
     convert_last_read_at_to_hours(found_books)
     context = {
         'library': found_books,
-        'is_search_query': True
+        'is_search_query': True,
+        'user_perms': check_user_permissions(request.user)
     }
 
     return render(request, 'search_results.html', context)
