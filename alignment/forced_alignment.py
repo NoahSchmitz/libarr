@@ -455,7 +455,7 @@ class ForcedAlignment:
     gen_VTT_file - creates a VTT file given an audio file and a transcript
     Args:
         vtt_text - text to be written to the vtt file
-        out_vtt_file_path (optional) - the path to write the VTT file to. Defaults to 'local directory/output.vtt'
+        out_vtt_file_path - the path to write the VTT file to. Defaults to 'local directory/output.vtt'
     '''
     def write_VTT_file(vtt_text: str, out_vtt_file_path):
 
