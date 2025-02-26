@@ -91,7 +91,6 @@ function updateEndOfPage(location) {
 
     if (match) {
         const cueString = match[1];
-        console.log(cueString);
         eopCue = cueString;
         console.log('New EOP: ' + currentEOP.toString());
     }
@@ -375,7 +374,7 @@ if (audio) {
 
 
     rendition.on('rendered', (rendition, iframe) => {
-        console.log("lol, lmao");
+        console.log("Rendition loaded, awaiting audio/vtt");
         // Check if the track is already loaded
         if (trackElement.readyState === 2) { // 2 = LOADED
             overlay.style.display = 'none';
@@ -428,7 +427,6 @@ async function processCues(textTrack, iframe) {
     if (textTrack && iframe) {
         console.log('Cues Ready');
 
-        //console.log('WebVTT track loaded. Cues:', textTrack.cues.length);
         const targetDiv = iframe.document.querySelector('body');
         var cues = textTrack.cues;
 
@@ -436,10 +434,8 @@ async function processCues(textTrack, iframe) {
             cue.id = `cue-${index}`; // Add custom ID property
         });
 
-        //console.log("ID of cue 100: " + cues[100].id)
         const paragraphs = Array.from(targetDiv.querySelectorAll('p'));
 
-        console.log(paragraphs.length);
         // Normalization function
         const normalize = (text) => {
             return text
@@ -454,32 +450,32 @@ async function processCues(textTrack, iframe) {
                 .replace(/\s+/g, ' ')
                 .trim();
         };
+
         // Prepare word sequence with original text and positions
         const wordEntries = [];
         paragraphs.forEach((p, paraIndex) => {
-            const parts = p.textContent.split(/[\s-\u2014]+/); // Splits on spaces, hyphens, and emdashes
+            const parts = p.textContent.split(/[\s-\u2014]+/); // Splits on spaces, hyphens, and em dashes
             parts.forEach((part, partIndex) => {
                 if (part) { // Ensures empty strings are not processed
+                    const normalizedPart = normalize(part);
+                    // Skip the word if it's an asterisk (*)
+                    if (normalizedPart === "*") return;
                     wordEntries.push({
                         paraIndex,
                         partIndex,
                         original: part,
-                        normalized: normalize(part)
+                        normalized: normalizedPart
                     });
                 }
             });
         });
-
-
+        
         //console.log(wordEntries.length);
 
         // Two-pointer alignment
         let cuePointer = vtt_location;
         if (eopCue) {
-            console.log(eopCue.split('-')[0]);
-            console.log(eopCue.split('-')[1]);
             var loadedCueSpans = eopCue.split('-')[1];
-
             console.log('Last loaded span: ' + loadedCueSpans);    
         }
         let wordPointer = 0;
@@ -489,6 +485,7 @@ async function processCues(textTrack, iframe) {
             //console.log(normalize(cues[cuePointer].text));
             const cueText = normalize(cues[cuePointer].text);
             const wordEntry = wordEntries[wordPointer];
+            let skippedCues = 0;
             //console.log(`       Cue: ${cuePointer}-${cueText} <-> Word: ${wordPointer}-${wordEntry.original}`);
 
             // Match found
@@ -520,7 +517,13 @@ async function processCues(textTrack, iframe) {
             } 
             else {
                 cuePointer++;
-                wordPointer++;
+                skippedCues++;
+
+                if (skippedCues > 10) {
+                    console.log('Ten Cues skipped resetting pointers...')
+                    cuePointer = cuePointer - 10;
+                    wordPointer++;
+                }
             }
         }
         // Apply spans to matched words
@@ -572,7 +575,7 @@ async function processCues(textTrack, iframe) {
                     if (span.previousElementSibling){
                         span.previousElementSibling.classList.remove('active');
                     }
-                    console.log("found span #:" + `${activeCue.id}`);
+                    //console.log("found span #:" + `${activeCue.id}`);
                     span.classList.add('active'); // Add a class for styling
                     old_word_highlights.push(span);
                 }
