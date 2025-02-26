@@ -293,20 +293,19 @@ h4 {
     flex-wrap: nowrap;
     flex-grow: 1;
     justify-content: center;
-    width: 100%;
+    width: 75vw;
     min-height: 2rem;
 }
 
 .search input {
-    flex: 1 1 auto;
-    min-width: 0;
-    max-width: 70vw;
+    min-width: 75vw;
 
     border-color: var(--border-color);
     border-width: 1px;
     border-style: solid;
     border-radius: 20px;
     padding-left: 10px;
+    margin-left: 1rem;
 }
 
 .search #search-button {
@@ -433,13 +432,11 @@ body {
     justify-content: space-between;
     align-items: center;
 
-    margin-top: 1rem;
+    margin: 1rem;
     padding: 1rem;
 
     background-color: var(--secondary-color);
-    border-color: var(--border-color);
-    border-style: solid;
-    border-width: 2px;
+    border-radius: var(--optional-radius);
 
     color: var(--text-or-stroke-color);
 }
@@ -571,6 +568,7 @@ menu a:hover {
     display: flex;
     flex-direction: column;
     align-items: center;
+    padding-bottom: 1rem;
 }
 
 #sidebar-settings a {
@@ -813,17 +811,22 @@ svg {
     padding-right: 3rem;
 }
 .custom-select {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
+    /* Not sure This is the best approach, but it looks best so far*/
+    margin-left: 9%;
+    margin-right: 10%
 }
+
+.custom-select select {
+    width: 50%;
+}
+
+
 select {
     /* Remove default styling in most browsers */
     appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-    min-width: 80vw;
-    max-width: 90vw;
+
     /* Base styles */
     background-color: #fff;
     border: 1px solid #ccc;
@@ -1106,7 +1109,7 @@ audio {
 .settings-block {
     
     border-radius: var(--optional-radius);
-    margin: 2rem;
+    margin: 1rem;
     background-color: var(--secondary-color);
 }
 
@@ -1211,12 +1214,31 @@ audio {
 }
 
 .block-right button.delete {
+    display: unset;
     margin-left: 1rem;
     margin-bottom: 1rem;
 }
 
+.block-right button.delete-hidden {
+    display: none
+}
+
 .block-right button.new-role {
     margin-right: auto;
+    margin-bottom: 1rem;
+    margin-left: 1rem;
+}
+
+.block-right button.new-role-hidden {
+    display: none;
+}
+.block-right button.edit-role {
+    margin-right: auto;
+    margin-bottom: 1rem;
+}
+
+.block-right button.edit-role-hidden {
+    display: none;
 }
 
 @media (max-width: 1100px) {
@@ -1504,3 +1526,14 @@ th {
 table {
     width: 100%;
 }
+
+.hidden_new_group_name_input {
+    display: none;
+}
+
+.visible_new_group_name_input {
+    display: inline;
+    margin: 1rem 0;
+    
+}
+

@@ -9,7 +9,8 @@ from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
 from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
-      update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions
+      update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
+      get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -50,7 +51,8 @@ def index(request):
         'recently_added': recently_added,
         'recent_release': recent_release,
         'title': 'Wisparr',
-        'user_perms': check_user_permissions(user)
+        'user_perms': check_user_permissions(user),
+        'rounded_corners': determine_corners(user),
     }
     
     try:
@@ -69,6 +71,39 @@ def index(request):
     return render(request, 'index.html', context)
 
 @login_required
+def radius(request):
+    corner_style = request.POST.get('radius')
+        # Retrieve or create the PersonalSettings instance for the user
+    user_settings, created = models.PersonalSettings.objects.get_or_create(user=request.user)
+
+    #print(f'corner style: {corner_style}')
+    if corner_style == 'square':
+        # Update the visibility settings
+        user_settings.curved_radius = False
+        # Save the changes to the database
+        user_settings.save()
+        #print('Square Corners!')
+    else:
+        # Update the visibility settings
+        user_settings.curved_radius = True
+        # Save the changes to the database
+        user_settings.save()
+        #print('Rounded Corners')
+
+    return HttpResponse("Changed radius!", status=200) 
+
+def determine_corners(user):
+    user_settings = None
+    try:
+        user_settings = models.PersonalSettings.objects.get_or_create(user=user)
+        return user_settings[0].curved_radius
+    except Exception as e:
+        # Log error but still return the template
+        #print(f'Error fetching user settings: {str(e)}')
+        # Set default values if there's an error
+        return True
+
+@login_required
 def get_covers(request, bookId):
     return get_cover_options(bookId)
 
@@ -84,17 +119,11 @@ def library(request):
     context ={
         'library': books,
         'title': 'Library - Wisparr',
-        'user_perms': check_user_permissions(request.user)
+        'user_perms': check_user_permissions(request.user),
+        'rounded_corners': determine_corners(request.user),
     }
     return render(request, 'library.html', context)
 
-@login_required
-def settings(request):
-    context ={
-        'title': 'Settings - Wisparr',
-        'user_perms': check_user_permissions(request.user)
-    }
-    return render(request, 'settings.html', context)
 
 @login_required
 def personal(request):
@@ -102,7 +131,33 @@ def personal(request):
               "Void Luminescence", "Frosted Horizon", "Sunset Marina", "Skyline Mist", "Velvet Dusk", "Meadow Breeze", "Golden Ember", "Seafoam Serenity", 
               "Desert Mirage", "Golden Harvest", "Stormy Harbor", "Charcoal Ember", "Sunlit Blush", "Autumn Fog"]
     user = request.user
+        
+    context ={
+        "themes": themes,
+        "user_perms": check_user_permissions(user),
+        'rounded_corners': determine_corners(request.user),
+    }
+
+    try:
+        user_settings = models.PersonalSettings.objects.get_or_create(user=user)
+
+        print(f'Rec Add: {user_settings[0].recently_added_visible}')
+        print(f'Rec Rel: {user_settings[0].recent_releases_visible}')
+        print(f'Library: {user_settings[0].library_visible}')
+        context['display_recently_added'] = user_settings[0].recently_added_visible
+        context['display_recent_releases'] = user_settings[0].recent_releases_visible
+        context['library_visible'] = user_settings[0].library_visible
+    except Exception as e:
+        print(f'Error fetching user settings: {str(e)}')
+
+    return render(request, 'personal.html', context)
+
+
+@login_required
+def homepage(request):
+    user = request.user
     if request.method == "POST":
+        print(request)
         recently_added_row = request.POST.get('recently-added-visible')
         recent_releases_row = request.POST.get('recent-releases-visible')
         library_visible = request.POST.get('library-visible')
@@ -124,35 +179,45 @@ def personal(request):
         
 
         update_homescreen(recently_added_row, recent_releases_row, library_visible, user)
-        
-    context ={
-        "themes": themes,
-        "user_perms": check_user_permissions(user),
-    }
-
-    try:
-        user_settings = models.PersonalSettings.objects.get_or_create(user=user)
-
-        print(f'Rec Add: {user_settings[0].recently_added_visible}')
-        print(f'Rec Rel: {user_settings[0].recent_releases_visible}')
-        print(f'Library: {user_settings[0].library_visible}')
-        context['display_recently_added'] = user_settings[0].recently_added_visible
-        context['display_recent_releases'] = user_settings[0].recent_releases_visible
-        context['library_visible'] = user_settings[0].library_visible
-    except Exception as e:
-        print(f'Error fetching user settings: {str(e)}')
-
-    return render(request, 'personal.html', context)
+    return HttpResponse("Changed Homescreen!", status=200) 
 
 @login_required
 def users(request):
-    all_users = User.objects.values()
-    context ={
-        'title': 'User Settings',
-        'user_perms': check_user_permissions(request.user),
-        'users': all_users
-    }
-    return render(request, 'users.html', context)
+    context = {}
+    if (request.method == "GET"):
+        all_users = get_users_and_groups()
+
+        groups_and_permissions = get_groups_and_group_permissions()
+
+        context ={
+            'title': 'User Settings',
+            'user_perms': check_user_permissions(request.user),
+            'users': all_users,
+            'groups_list': [group for group in groups_and_permissions],
+            'groups_dict_json': json.dumps(groups_and_permissions)
+        }
+
+        return render(request, 'users.html', context)
+    elif (request.method == "POST"):
+        request_dict = request.POST
+        try:
+            if('new-role-button' in request_dict):
+                create_new_perms_role(request_dict)
+            elif('delete-button' in request_dict):
+                delete_perms_role(request_dict)
+            elif('edit-role-button' in request_dict):
+                edit_perms_role(request_dict)
+            elif('change-roles-button' in request_dict):
+                edit_user_roles(request_dict)
+            return redirect('/users/')
+        except Exception as e:
+            print(e)
+            if 'Duplicate entry' in str(e):
+                context["error_message"] = "A group with that name already exists, please try a different name."
+            else:
+                context["error_message"] = str(e)
+            return render(request, 'users.html', context)
+
 
 @login_required
 def content(request):
@@ -163,7 +228,8 @@ def content(request):
     context ={
         'title': 'Content Settings',
         'library': books,
-        'user_perms': check_user_permissions(request.user)
+        'user_perms': check_user_permissions(request.user),
+        'rounded_corners': determine_corners(request.user),
     }
 
     if request.method == "POST":
@@ -258,7 +324,8 @@ def player(request, book_id):
             #convert time to string otherwise javascript butchers it and converts 00:00:00 to midnight
             'ebook_location': last_place_read.text_location if last_place_read else None,
             'vtt_location': last_place_read.vtt_location if last_place_read else None,
-            'user_perms': check_user_permissions(request.user)
+            'user_perms': check_user_permissions(request.user),
+            'rounded_corners': determine_corners(request.user)
         }
         return render(request, 'player.html', context)
     else:
@@ -272,7 +339,9 @@ def player(request, book_id):
                 'book_id': book_id,
                 'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it
                 'ebook_location': last_place_read.text_location if last_place_read else None,
-                'vtt_location': last_place_read.vtt_location if last_place_read else None
+                'vtt_location': last_place_read.vtt_location if last_place_read else None,
+                'user_perms': check_user_permissions(request.user),
+                'rounded_corners': determine_corners(request.user)
             }
             return render(request, 'player.html', context)
         if curr_audiobook:
@@ -284,7 +353,9 @@ def player(request, book_id):
                 'book_id': book_id,
                 'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it
                 'ebook_location': last_place_read.text_location if last_place_read else None,
-                'vtt_location': last_place_read.vtt_location if last_place_read else None
+                'vtt_location': last_place_read.vtt_location if last_place_read else None,
+                'user_perms': check_user_permissions(request.user),
+                'rounded_corners': determine_corners(request.user)
             }
         missing_media = []
         if not curr_ebook:
@@ -316,7 +387,7 @@ def theme(request):
 
 def login_form(request):
     login_error = ""
-    next_url = request.GET.get('next', '/profile/')
+    next_url = request.GET.get('next', '/')
     if request.method == "POST":
         username = request.POST.get('username')
         password = request.POST.get('password')
@@ -344,7 +415,9 @@ def register(request):
         username = request.POST.get('username')
         password = request.POST.get('password')
         try:
-            User.objects.create_user(username,password=password)
+            new_user = User.objects.create_user(username,password=password)
+            basic_reader_group = Group.objects.get_or_create(name="Basic Reader")[0]
+            basic_reader_group.user_set.add(new_user)
             return redirect("/login/")
         except Exception as e:
             print(f"Error creating user: {e}")
@@ -357,16 +430,6 @@ def register(request):
         "register_error": register_error
     }
     return render(request, "register.html", context)
-
-@login_required
-def profile(request):
-    title = 'Profile: ' + request.user.username
-    context = {
-        "user": request.user,
-        "title": title,
-        'user_perms': check_user_permissions(request.user)
-    }
-    return render(request, 'profile.html', context)
 
 def logout_form(request):
     logout(request)
@@ -461,7 +524,20 @@ def search_library(request):
     convert_last_read_at_to_hours(found_books)
     context = {
         'library': found_books,
-        'is_search_query': True
+        'is_search_query': True,
+        'user_perms': check_user_permissions(request.user)
     }
 
     return render(request, 'search_results.html', context)
+
+@login_required
+def add_user_group(request):
+    context = {}
+    try:
+        if request.method == "POST":
+            create_new_perms_role(request.POST)
+            return redirect('/users/')
+    except Exception as e:
+        print(e)
+        context["error_message"] = str(e)
+        return render(request, 'users.html', context)
