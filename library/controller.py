@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q
 from django.db.models.functions import Coalesce
+from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
 from mutagen.mp4 import MP4, MP4Info
 from ebooklib import epub
@@ -20,6 +21,7 @@ import zipfile
 import tempfile
 import shutil
 from datetime import datetime
+from django.contrib.contenttypes.models import ContentType
 
 import sys
 sys.path.append("alignment")
@@ -1098,3 +1100,87 @@ def check_user_permissions(user):
     }
 
     return return_user
+
+def get_groups_and_group_permissions():
+    groups = Group.objects.all()
+    group_dict = {}
+    for group in groups:
+        permission_list = []
+        for permission in group.permissions.all():
+            permission_list.append(permission.codename)
+        group_dict[group.name] = permission_list
+
+    return group_dict
+
+
+def create_new_perms_role(perms_data):
+    new_group = Group(
+        name=perms_data['new_group_name_input']
+    )
+    new_group.save()
+    wispar_book_content_type = ContentType.objects.get_for_model(models.Book)
+    auth_content_type = ContentType.objects.get_for_model(Permission)
+    # user_content_type = ContentType.objects.get_for_model(User)
+    if ('add_content_check' in perms_data):
+        add_book_permission = Permission.objects.get(codename="add_book", content_type= wispar_book_content_type)
+        new_group.permissions.add(add_book_permission)
+    if ('remove_content_check' in perms_data):
+        delete_book_permission = Permission.objects.get(codename="delete_book", content_type= wispar_book_content_type)
+        new_group.permissions.add(delete_book_permission)
+    if ('manage_perms_check' in perms_data):
+        manage_perms_permission = Permission.objects.get(codename="change_permission", content_type= auth_content_type)
+        new_group.permissions.add(manage_perms_permission)
+    # if ('remove_users_check' in perms_data):
+    #     remove_user_permission = Permission.objects.get(codename='delete_user', content_type=user_content_type)
+    #     new_group.permissions.add(remove_user_permission)
+    new_group.save()
+
+def delete_perms_role(perms_data):
+    group_to_delete = Group.objects.get(name=perms_data['select-role'])
+    group_to_delete.delete()
+
+def edit_perms_role(perms_data):
+    group_to_edit = Group.objects.get(name=perms_data['select-role'])
+    group_to_edit.permissions.clear() # delete all permissions for this group
+
+    can_add_books ='add_content_check' in perms_data
+    can_remove_books = 'remove_content_check' in perms_data
+    can_manage_perms = 'manage_perms_check' in perms_data
+    # can_remove_user = 'remove_users_check' in perms_data
+
+    wispar_book_content_type = ContentType.objects.get_for_model(models.Book)
+    auth_content_type = ContentType.objects.get_for_model(Permission)
+    # user_content_type = ContentType.objects.get_for_model(User)
+
+    if can_add_books:
+        group_to_edit.permissions.add(Permission.objects.get(codename="add_book", content_type=wispar_book_content_type))
+    if can_remove_books:
+        group_to_edit.permissions.add(Permission.objects.get(codename="delete_book", content_type=wispar_book_content_type))
+    if can_manage_perms:
+        group_to_edit.permissions.add(Permission.objects.get(codename="change_permission", content_type=auth_content_type))
+    # if can_remove_user:
+    #     group_to_edit.permissions.add(Permission.objects.get(codename="delete_user", content_type=user_content_type))
+
+    group_to_edit.save()
+
+def get_users_and_groups():
+    users_with_group = User.objects.all().annotate(
+        group_name=Subquery(
+            Group.objects.filter(user__id=OuterRef('pk')).values('name')[:1]
+        )
+    )
+
+    return users_with_group
+
+def edit_user_roles(perms_data):
+    users_with_group = get_users_and_groups()
+
+    for user in users_with_group:
+        element_name = f'{user.username}-select-role'
+        if element_name in perms_data and perms_data[element_name] != user.group_name:
+            user.groups.clear()
+            new_group = Group.objects.get(name=perms_data[element_name])
+            new_group.user_set.add(user)
+            new_group.save()
+            user.save()
+
