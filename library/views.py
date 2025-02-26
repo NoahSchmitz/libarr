@@ -124,13 +124,6 @@ def library(request):
     }
     return render(request, 'library.html', context)
 
-@login_required
-def settings(request):
-    context ={
-        'title': 'Settings - Wisparr',
-        'user_perms': check_user_permissions(request.user)
-    }
-    return render(request, 'settings.html', context)
 
 @login_required
 def personal(request):

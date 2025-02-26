@@ -5,9 +5,13 @@ from forced_alignment import ForcedAlignment
 import queue
 from nltk import edit_distance
 from pathlib import Path
+from django.db.models import Max
+from wispar import models
+from django.core.files.storage import default_storage
+import os
 
 job_queue = queue.Queue()
-result_queue = queue.Queue()
+
 #TODO: Add server cleanup upon sudden shutdown and restart
 '''start_worker - starts a worker thread and two watchdog threads'''
 def start_worker():
@@ -15,9 +19,6 @@ def start_worker():
     while not job_queue.empty():
         job_queue.get_nowait()
         job_queue.task_done()
-    while not result_queue.empty():
-        result_queue.get_nowait()
-        result_queue.task_done()
 
     threads = set()
     thread_set_lock = threading.Lock()
@@ -35,14 +36,13 @@ def worker():
     print("worker started")
     while True:
         try:
-            store_results, job, *args = job_queue.get()
+            job, *args = job_queue.get()
             result = job(*args)
+            if result != None:
+                print(f"Worker {job}({args}) returned {result}. Results will not be handled")
         except Exception as e:
-            result = None
             print("Worker Thread Exception:", e)
         finally:
-            if store_results:
-                result_queue.put(result)
             job_queue.task_done()
 
 '''watchdog - restarts threads that die unexpectedly
@@ -81,8 +81,8 @@ def watchdog(threads,thread_set_lock):
         function - function to be added to the job queue
         args - parameters to be passed into the function  
 '''
-def add_job_to_queue(store_results, function, args):
-    job_queue.put((store_results,function,*args))
+def add_job_to_queue(function, args):
+    job_queue.put((function,*args))
 
 '''
 cache_audiobook - caches emissions an audiobook for forced alignment processes
@@ -90,104 +90,79 @@ cache_audiobook - caches emissions an audiobook for forced alignment processes
         book_path - Path to the audiobook to be processes
 '''
 def cache_audiobook(book_path):
-    add_job_to_queue(True,ForcedAlignment.split_audiobook_to_chapters,(book_path,))
-    add_job_to_queue(False,cache_audiobook_chapters,())
-
-#'''
-#print_result - prints the next result in the results queue
-#'''
-#def print_result():
-#    print("result: ",result_queue.get_nowait())
-#    result_queue.task_done()
-
-'''
-cache_audiobook_chapters - takes the list of chapters off of the results queue (assumption) and processes them to generate the cached emissions
-'''
-def cache_audiobook_chapters():
-    chapters = result_queue.get_nowait()
+    chapters = ForcedAlignment.split_audiobook_to_chapters(book_path)
     for chapter in chapters:
-        add_job_to_queue(False,ForcedAlignment.get_emmissions_from_audio,(chapter[0],))
-        add_job_to_queue(False,ForcedAlignment.remove_preprocessed_audio_file_path,(chapter[0],))
-    
-    result_queue.task_done()
+        add_job_to_queue(process_audio,(chapter[0],))
+        add_job_to_queue(ForcedAlignment.remove_preprocessed_audio_file_path,(chapter[0],))
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
-vtt_directory = str(Path(__file__).resolve().parent.parent/"tests/vtt_out")+"/"
+'''process_audio - wrapper for ForcedAlignment.get_emmissions_from_audio to discard output for use in job queue. intended for caching audiobooks
+    Args:
+    chapter - path to audiofile to process'''
+def process_audio(chapter):
+    ForcedAlignment.get_emmissions_from_audio(chapter)
 
 """
 attempt_merge - takes in a newly uploaded book and tries to match it with other books in library for forced alignment
 Args:
-    models_book_objects : the model containing books objects, used to interface with database 
-    default_storage : object used to map file paths to their absolute file paths
     saved_book : book object that was just uploaded
 """
-def attempt_merge(models_book_objects, default_storage, saved_book):
+def attempt_merge(saved_book):
     difference_tolerance = 15
-    book_values_from_db = models_book_objects.exclude(bookId=1).values_list('bookId', 'title', 'author','medium','filefield')
+    book_values_from_db = models.Book.objects.exclude(bookId=1).values_list('bookId', 'title', 'author', 'medium', 'filefield')
     mediums_calculated = []
+
     for bookId, title, author, medium, filefield in book_values_from_db:
-        #TODO: if linked, skip
         diff = calculate_difference(saved_book.title,title,saved_book.author, author)
         # switch choice if a better match is found and is within tolerance
         if diff <= difference_tolerance:
-            mediums_calculated.append((bookId, title, author, medium, filefield))
             if saved_book.medium == "ebook" and medium == "audiobook":
                 print(f"attempting matches for {saved_book.title} and {title}")
-                add_job_to_queue(True,ForcedAlignment.gen_VTT_by_chapter,(default_storage.path(filefield),default_storage.path(saved_book.filefield.name)))
+                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_chapter(default_storage.path(filefield),default_storage.path(saved_book.filefield.name))
+                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text))
             elif saved_book.medium == "audiobook" and medium == "ebook":
                 print(f"attempting matches for {saved_book.title} and {title}")
-                add_job_to_queue(True,ForcedAlignment.gen_VTT_by_chapter,(default_storage.path(saved_book.filefield.name),default_storage.path(filefield)))
+                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_chapter(default_storage.path(saved_book.filefield.name),default_storage.path(filefield))
+                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text))
             else:
                 print(f"skipping {saved_book.title} and {title} same format")    
         else:
             print(f"skipping {saved_book.title} and {title}")
-    add_job_to_queue(False,process_results_of_attempted_merge,(models_book_objects, default_storage, saved_book, mediums_calculated))
-    
 
-"""
-process_results_of_attempted_merge - takes the results from attempt_merge and checks to see if a match for the uploaded book is present. If present, it then updates the database accordingly
-Args:
-    models_book_objects : the model containing books objects, used to interface with database 
-    default_storage : object used to map file paths to their absolute file paths
-    saved_book : book object that was just uploaded
-    mediums_calculated : List containing the details objects that pairing confidence score were generated for in attempt_merge
-"""
-def process_results_of_attempted_merge(models_book_objects, default_storage, saved_book, mediums_calculated):
-    confidence_match_threshold = 0.80
+    confidence_match_threshold = ForcedAlignment.confidence_match_threshold
     medium_calculated_index = 0
     match_found = False
-    best_guess = (-1,float("-inf"))
-    while result_queue.qsize() > 0:
-        confidence_score = result_queue.get_nowait()
-        result_queue.task_done()
+    best_guess = (None,float("-inf"))
+    for medium in mediums_calculated:
+        confidence_score = medium[5]
         if confidence_match_threshold < confidence_score:
             match_found = True
             if best_guess[1] < confidence_score:
                 best_guess = (medium_calculated_index,confidence_score)
         else:
             medium_calculated_index += 1
+    if saved_book.linked_medium:
+        unlink_book(saved_book.bookId)
 
     if match_found:
         new_book_id = mediums_calculated[best_guess[0]][0]
-        saved_book.bookId = new_book_id
-        #TODO:  change to epub name snatching
-        vtt_save_file = vtt_directory + str(saved_book.bookId) + saved_book.title + ".vtt"
-        
+        vtt = mediums_calculated[best_guess[0]][6]
+
         new_medium_file_path = default_storage.path(mediums_calculated[best_guess[0]][4])
         # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
         if saved_book.medium == "ebook":
-            new_book_medium_count = models_book_objects.filter(bookId=new_book_id, medium='audiobook').count()
-            if new_book_medium_count > 0:
-                ForcedAlignment.gen_VTT_by_chapter(new_medium_file_path,default_storage.path(saved_book.filefield.name), vtt_save_file)
-                models_book_objects.filter(bookId=new_book_id).update(linked_medium=True)
+            file_root, file_ext = os.path.splitext(default_storage.path(saved_book.filefield.name))
+            vtt_save_file_path = str(file_root) + ".vtt"
+            ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
         
         elif saved_book.medium == "audiobook":
-            new_book_medium_count = models_book_objects.filter(bookId=new_book_id, medium='ebook').count()
-            if new_book_medium_count > 0:
-                ForcedAlignment.gen_VTT_by_chapter(default_storage.path(saved_book.filefield.name), new_medium_file_path, vtt_save_file)
-                models_book_objects.filter(bookId=new_book_id).update(linked_medium=True)
+            file_root, file_ext = os.path.splitext(new_medium_file_path)
+            vtt_save_file_path = str(file_root) + ".vtt"
+            ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
         
-        saved_book.save()
+        link_books(saved_book,new_book_id)
+    else:
+        if saved_book.linked_medium:
+            unlink_book(saved_book.bookId)
 
 """
 calculate_difference - Takes in a pair of titles and authors for a given media (ebook, audiobook) and returns the sum of 
@@ -210,3 +185,47 @@ def calculate_difference(title1 :str, title2: str, author1:str, author2:str)->in
         total_diff += edit_distance(normalize(author1),normalize(author2))
 
     return total_diff
+
+"""
+link_books - Takes in a save_book and links it to an existing book_id
+Args:
+    saved_book: book to be linked to new_book_id
+    new_book_id: book_id of existing medium to link the saved_book to
+    """
+def link_books(saved_book, new_book_id):
+        saved_book.bookId = new_book_id
+        saved_book.linked_medium=True
+        saved_book.save()
+        mediums_updated = models.Book.objects.filter(bookId=new_book_id).update(linked_medium=True)
+        if mediums_updated != 2:
+            print(f"Unexpected case when linking books. Encountered {mediums_updated} instead of 2. New book_id is {new_book_id}")
+
+"""
+unlink_book - Takes in a book_id and unlinks all mediums associated with given book_id
+Args:
+    book_id: book_id of mediums to be unlinked
+"""
+def unlink_book(book_id):
+    #Mark all books with book_id unlinked
+    num_of_fields_updated = models.Book.objects.filter(bookId=book_id).update(linked_medium=False)
+    if num_of_fields_updated != 2:
+        print(f"Unexpected case when unlinking books. Encountered {num_of_fields_updated} instead of 2. Old book_id is {book_id}")
+    
+    #Renumber the newly unlinked mediums, leaving only one element with the original book_id 
+    keep_id = True
+    book_values_from_db = models.Book.objects.filter(bookId=book_id).values_list('id', 'medium', 'filefield')
+    for element_id , medium, filefield in book_values_from_db:
+        if medium == "ebook":
+            file_root, file_ext = os.path.splitext(filefield)
+            vtt_save_file = str(file_root) + ".vtt"
+            try:
+                os.remove(vtt_save_file)
+            except FileNotFoundError:
+                #no vtt to remove. Can happen when when books with identical name and author fail to align 
+                pass
+        if keep_id:
+            keep_id = False
+            continue
+        else:
+            highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+            models.Book.objects.filter(id=element_id).update(bookId=highest_bookid)

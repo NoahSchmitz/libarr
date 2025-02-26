@@ -437,9 +437,6 @@ body {
 
     background-color: var(--secondary-color);
     border-radius: var(--optional-radius);
-    border-color: var(--border-color);
-    border-style: solid;
-    border-width: 2px;
 
     color: var(--text-or-stroke-color);
 }
@@ -927,7 +924,6 @@ audio {
 
 #volume-ui input, #speed-ui input, #sleep-timer-ui input {
     cursor: pointer;
-    color: var(--text-or-stroke-color);
 }
 
 #volume-ui:hover span,
@@ -1357,6 +1353,10 @@ input[type=file]::file-selector-button:hover {
 input[type=file]::file-selector-button:active {
     opacity: 1.2;
     box-shadow: none;
+}
+
+input#books {
+    max-width: 20rem;
 }
 
 #content_upload {

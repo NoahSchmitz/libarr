@@ -145,4 +145,3 @@ new_role_name_input.onkeyup = function() {
     new_role_button.disabled = (input_length < 2 || input_length > 30)
     console.log("new role button: ", new_role_button.disabled)
 }
-
