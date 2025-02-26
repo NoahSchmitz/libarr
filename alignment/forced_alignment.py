@@ -452,10 +452,10 @@ class ForcedAlignment:
         return f"{hours:02d}:{minutes:02d}:{int(secs):02d}.{milliseconds:03d}"
 
     '''
-    gen_VTT_file - creates a VTT file given an audio file and a transcript
+    gen_VTT_file - creates a VTT file given an audio file and a transcript. Is a wrapper that writes text to a given file path 
     Args:
         vtt_text - text to be written to the vtt file
-        out_vtt_file_path - the path to write the VTT file to. Defaults to 'local directory/output.vtt'
+        out_vtt_file_path - the path to write the VTT file to
     '''
     def write_VTT_file(vtt_text: str, out_vtt_file_path):
 
