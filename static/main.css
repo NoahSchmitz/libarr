@@ -1214,12 +1214,31 @@ audio {
 }
 
 .block-right button.delete {
+    display: unset;
     margin-left: 1rem;
     margin-bottom: 1rem;
 }
 
+.block-right button.delete-hidden {
+    display: none
+}
+
 .block-right button.new-role {
     margin-right: auto;
+    margin-bottom: 1rem;
+    margin-left: 1rem;
+}
+
+.block-right button.new-role-hidden {
+    display: none;
+}
+.block-right button.edit-role {
+    margin-right: auto;
+    margin-bottom: 1rem;
+}
+
+.block-right button.edit-role-hidden {
+    display: none;
 }
 
 @media (max-width: 1100px) {
@@ -1508,6 +1527,18 @@ th {
 table {
     width: 100%;
 }
+
+.hidden_new_group_name_input {
+    display: none;
+}
+
+.visible_new_group_name_input {
+    display: inline;
+    margin: 1rem 0;
+    
+}
+
+
 
 #loading {
     font-size: 5rem;

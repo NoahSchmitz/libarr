@@ -9,7 +9,8 @@ from .forms import UploadFileForm
 from wispar import models
 from wispar.settings import MEDIA_ROOT
 from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
-      update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions
+      update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
+      get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -200,14 +201,41 @@ def homepage(request):
 
 @login_required
 def users(request):
-    all_users = User.objects.values()
-    context ={
-        'title': 'User Settings',
-        'user_perms': check_user_permissions(request.user),
-        'rounded_corners': determine_corners(request.user),
-        'users': all_users
-    }
-    return render(request, 'users.html', context)
+    context = {}
+    if (request.method == "GET"):
+        all_users = get_users_and_groups()
+
+        groups_and_permissions = get_groups_and_group_permissions()
+
+        context ={
+            'title': 'User Settings',
+            'user_perms': check_user_permissions(request.user),
+            'users': all_users,
+            'groups_list': [group for group in groups_and_permissions],
+            'groups_dict_json': json.dumps(groups_and_permissions)
+        }
+
+        return render(request, 'users.html', context)
+    elif (request.method == "POST"):
+        request_dict = request.POST
+        try:
+            if('new-role-button' in request_dict):
+                create_new_perms_role(request_dict)
+            elif('delete-button' in request_dict):
+                delete_perms_role(request_dict)
+            elif('edit-role-button' in request_dict):
+                edit_perms_role(request_dict)
+            elif('change-roles-button' in request_dict):
+                edit_user_roles(request_dict)
+            return redirect('/users/')
+        except Exception as e:
+            print(e)
+            if 'Duplicate entry' in str(e):
+                context["error_message"] = "A group with that name already exists, please try a different name."
+            else:
+                context["error_message"] = str(e)
+            return render(request, 'users.html', context)
+
 
 @login_required
 def content(request):
@@ -405,7 +433,9 @@ def register(request):
         username = request.POST.get('username')
         password = request.POST.get('password')
         try:
-            User.objects.create_user(username,password=password)
+            new_user = User.objects.create_user(username,password=password)
+            basic_reader_group = Group.objects.get_or_create(name="Basic Reader")[0]
+            basic_reader_group.user_set.add(new_user)
             return redirect("/login/")
         except Exception as e:
             print(f"Error creating user: {e}")
@@ -516,3 +546,15 @@ def search_library(request):
     }
 
     return render(request, 'search_results.html', context)
+
+@login_required
+def add_user_group(request):
+    context = {}
+    try:
+        if request.method == "POST":
+            create_new_perms_role(request.POST)
+            return redirect('/users/')
+    except Exception as e:
+        print(e)
+        context["error_message"] = str(e)
+        return render(request, 'users.html', context)
