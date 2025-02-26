@@ -26,7 +26,7 @@
                                         <td>{{ user.username }}</td>
                                         <td>
                                             <select class="custom-select" name="{{ user.username }}-select-role" id="{{ user.username}}-select-role">
-                                                <option value="{{ user.group_name }}""> {{ user.group_name }}</option>
+                                                <option value="{{ user.group_name }}"> {{ user.group_name }}</option>
                                                 {% for group_name in groups_list %}
                                                 {% if group_name != user.group_name %}
                                                 <option value="{{ group_name }}">{{ group_name }}</option>
@@ -52,7 +52,7 @@
                             <h2>Role:</h2>
                         </div>
                         <select class="custom-select" name="select-role" id="select-role">
-                            <option value="">--Please choose a permission group--</option>
+                            <option value="">--Choose a Role--</option>
                             <option value="createNewGroup">Create a new group</option>
                             {% for group_name in groups_list %}
                             <option value="{{ group_name }}">{{ group_name }}</option>
@@ -92,8 +92,8 @@
                         </div>
                         <div class="role-btns">
                             <button class="delete-hidden" id="delete-role-button" name="delete-button" value="delete-role">Delete Role</button>
-                            <button class='new-role-hidden' id="new-role-button" name="new-role-button" value="new-role">Make New Role</button>  
-                            <button class='edit-role-hidden' id="edit-role-button" name="edit-role-button" value="edit-role">Submit Changes</button>
+                            <button class='new-role-hidden' id="new-role-button" name="new-role-button" type='submit' value="new-role">Make New Role</button>  
+                            <button class='edit-role-hidden' id="edit-role-button" name="edit-role-button" type='submit' value="edit-role">Submit Changes</button>
                         </div>
                 </form>
             </div>
