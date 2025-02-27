@@ -602,10 +602,8 @@ def get_book_id(saved_book):
 
     if book_id:
         if is_linked:
-            forced_alignment_worker.unlink_book(book_id)
-
-        forced_alignment_worker.link_books(saved_book, book_id)
-        
+            forced_alignment_worker.unlink_book(book_id, models.Book.objects, Max)
+        forced_alignment_worker.link_books(saved_book, book_id, models.Book.objects)
         return book_id
     
     highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']

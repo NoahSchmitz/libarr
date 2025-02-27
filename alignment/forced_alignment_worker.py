@@ -155,7 +155,7 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
             vtt_save_file_path = str(file_root) + ".vtt"
             ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
         
-        link_books(saved_book,new_book_id)
+        link_books(saved_book, new_book_id, models_books_objects)
     else:
         if saved_book.linked_medium:
 
