@@ -31,6 +31,7 @@ urlpatterns = [
     path("personal/theme", views.theme),
     path("personal/homepage", views.homepage),
     path("personal/radius", views.radius),
+    path("personal/uifont", views.ui_font),
     path("users/", views.users),
     path("content/", views.content),
     path('books/cover/<int:bookId>', views.show_cover),

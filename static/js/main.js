@@ -13,6 +13,11 @@ document.addEventListener("DOMContentLoaded", function () {
         console.log(e);
     }
 
+    let uiFont = document.getElementById('ui-font').content;
+    if (uiFont) {
+        document.documentElement.style.setProperty('--default-font', uiFont);
+    }
+
     var rounded_corners = document.getElementsByName('rounded_corners')[0].content
     if (rounded_corners) {
         if (rounded_corners === 'True') {
