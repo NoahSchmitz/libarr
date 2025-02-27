@@ -852,9 +852,7 @@ select:focus {
 }
 
 #select-role {
-    min-width: auto;
-    max-width: none;
-    width: 100%;
+    max-width: 80%;
 }
 
 .settings-form select {
@@ -1241,6 +1239,12 @@ audio {
     display: none;
 }
 
+.role-btns {
+    display: flex;
+    margin-right: 1rem;
+    gap: .5rem;
+}
+
 @media (max-width: 1100px) {
   .block-left {
       width: 100% !important;
@@ -1398,7 +1402,7 @@ button {
     border-color: var(--optional-rnd-rect-border-color);
 }
 
-.buttons button[type="submit"] {
+button[type="submit"] {
     background-color: #4CAF50;
     color: white;
 }
@@ -1525,6 +1529,7 @@ th {
 
 table {
     width: 100%;
+    color: var(--text-or-stroke-color);
 }
 
 .hidden_new_group_name_input {
