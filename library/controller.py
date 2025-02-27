@@ -464,6 +464,9 @@ def upload_and_save_book(book_file):
     print("Initial Save")
     saved_book = models.Book.objects.get(bookId='1')
 
+    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+    print(f'Current Highest bookId: {highest_bookid}')
+
     if saved_book.medium == "ebook":
         try:
             print(f'Loading Book at: {saved_book.filefield.path}')
