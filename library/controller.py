@@ -570,7 +570,7 @@ def upload_and_save_book(book_file):
         print("Exception while updating metadata: ", e)
         
 
-    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book,))
+    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
     
 """
 Returns a ID number unique to Wispar instance
