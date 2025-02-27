@@ -7,6 +7,7 @@
         <h2>Register your account</h2>
         <output>{{ register_error }}</output>
         <form action="/profile/register/" method="POST">
+            {% csrf_token %}
             <div class="row">
                 <label>Username:</label>
                 <input type="text" name="username" id="register_username" autofocus required>
@@ -30,8 +31,6 @@
             <div class="center">
                 <button id="registerUserButton" type="submit" value="Submit" disabled="true">Register User</button>
             </div>
-  
-            {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
         </form>
     <script type="module" src="/static/js/register.js"></script>

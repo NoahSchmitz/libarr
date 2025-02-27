@@ -2,7 +2,6 @@ import torch
 import torchaudio
 import os
 from typing import List
-#from typing import Dict
 from ffmpeg import FFmpeg
 from pathlib import Path
 import uroman
@@ -22,6 +21,8 @@ from torchaudio.pipelines import MMS_FA as bundle # Get pretrained multi-languag
 ForceAlignment - stores functions used to align text to audio
 '''
 class ForcedAlignment:
+    confidence_match_threshold = 0.80
+
     # Reference Material November 11, 2024 - https://pytorch.org/audio/main/tutorials/forced_alignment_tutorial.html
     #                                      - https://pytorch.org/audio/stable/tutorials/forced_alignment_for_multilingual_data_tutorial.html
     #                    January  20, 2025 - https://pytorch.org/audio/stable/tutorials/speech_recognition_pipeline_tutorial.html
@@ -296,16 +297,16 @@ class ForcedAlignment:
         return output
 
     '''
-    gen_VTT_by_chapter - creates a VTT file given an m4b audio file and an epub
+    gen_VTT_by_chapter - creates a VTT text given an m4b audio file and an epub
     Args:
         in_audio_file_path - the path to the audio
         in_transcript_file_path - the path to the transcript
-        out_vtt_file_path (optional) - the path to write the VTT file to. Defaults to 'local directory/output.vtt'
-        out_confidence_append_file_path (optional) - the path to write a confidence record to. Defaults to no behavior
     Returns:
-        float representing average confidence across all words in transcript
+        tuple of 
+            (float representing average confidence across all words in transcript,
+            text to be written to a vtt file)
     '''
-    def gen_VTT_by_chapter(audio_file_path : str, transcript_file_path : str, out_vtt_file_path = "output.vtt", out_confidence_append_file_path = None):
+    def gen_VTT_by_chapter(audio_file_path : str, transcript_file_path : str):
         transcripts_by_chapter :List[str] = epub2txt(filepath= transcript_file_path,clean=True,outputlist=True)
         chapters = ForcedAlignment.split_audiobook_to_chapters(audio_file_path)
         
@@ -382,9 +383,9 @@ class ForcedAlignment:
                 processed_results.append((word,seconds_start,seconds_end,score))
             time_offset += seconds_start
         
-        average_confidence = ForcedAlignment.gen_VTT_file(audio_file_path,transcript_file_path,out_vtt_file_path,out_confidence_append_file_path,processed_results)
-        
-        return average_confidence
+        average_confidence,vtt_text = ForcedAlignment.gen_VTT_txt("","",processed_results)
+
+        return average_confidence, vtt_text
 
     '''
     get_time_stamps - takes in an file path for audio and a file path for text storing the transcript 
@@ -451,32 +452,39 @@ class ForcedAlignment:
         return f"{hours:02d}:{minutes:02d}:{int(secs):02d}.{milliseconds:03d}"
 
     '''
-    gen_VTT_file - creates a VTT file given an audio file and a transcript
+    write_VTT_file - creates a VTT file given an audio file and a transcript. Is a wrapper that writes text to a given file path 
+    Args:
+        vtt_text - text to be written to the vtt file
+        out_vtt_file_path - the path to write the VTT file to
+    '''
+    def write_VTT_file(vtt_text: str, out_vtt_file_path):
+
+        with open(out_vtt_file_path, 'w') as f_out:
+            f_out.write(vtt_text)
+
+    '''
+    gen_VTT_txt - creates a VTT file given an audio file and a transcript
     Args:
         in_audio_file_path - the path to the audio
         in_transcript_file_path - the path to the transcript
-        out_vtt_file_path (optional) - the path to write the VTT file to. Defaults to 'local directory/output.vtt'
-        out_confidence_append_file_path (optional) - the path to write a confidence record to. Defaults to no behavior
+        results - results from alignment already done that need a VTT. If set, will override two parameters 
     Returns:
-        float representing average confidence across all words in transcript 
+        float representing average confidence across all words in transcript, vtt text
     '''
-    def gen_VTT_file(in_audio_file_path : str, in_transcript_file_path : str, out_vtt_file_path = "output.vtt", out_confidence_append_file_path = None, results = None):
+    def gen_VTT_txt(in_audio_file_path : str, in_transcript_file_path : str, results = None):
         if results is None:
             results = ForcedAlignment.get_time_stamps(in_audio_file_path,in_transcript_file_path)
-        
-        with open(out_vtt_file_path, 'w') as f_out:
-            f_out.write('WEBVTT\n\n')
-            for result in results:
-                word = result[0]
-                start_time = result[1]
-                end_time = result[2]
-                formatted_start = ForcedAlignment.format_time(start_time)
-                formatted_end = ForcedAlignment.format_time(end_time)
-                f_out.write(f"{formatted_start} --> {formatted_end}\n")
-                f_out.write(f"{word}\n\n")
+        vtt_text_list =[]
+        vtt_text_list.append('WEBVTT\n\n')
+        for result in results:
+            word = result[0]
+            start_time = result[1]
+            end_time = result[2]
+            formatted_start = ForcedAlignment.format_time(start_time)
+            formatted_end = ForcedAlignment.format_time(end_time)
+            vtt_text_list.append(f"{formatted_start} --> {formatted_end}\n")
+            vtt_text_list.append(f"{word}\n\n")
         
         average_confidence = sum([result[3] for result in results])/len(results)
-        if out_confidence_append_file_path is not None:
-            with open(out_confidence_append_file_path, 'a') as f_out:
-                f_out.write(f"audiobook: `{in_audio_file_path}`, ebook: `{in_transcript_file_path}`, average confidence `{average_confidence}`\n")
-        return average_confidence
+        vtt_text = "".join(vtt_text_list)
+        return average_confidence, vtt_text

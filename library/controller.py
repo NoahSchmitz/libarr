@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q
 from django.db.models.functions import Coalesce
+from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
 from mutagen.mp4 import MP4, MP4Info
 from ebooklib import epub
@@ -20,6 +21,7 @@ import zipfile
 import tempfile
 import shutil
 from datetime import datetime
+from django.contrib.contenttypes.models import ContentType
 
 import sys
 sys.path.append("alignment")
@@ -436,15 +438,12 @@ def is_epub(file_content):
 
 """
 Upload file and save new book object:
-TODO: Determine if we should trim lengths here, or increase max size in db model
 Args:
     book_file (epub): new book to be added
 Returns:
 """
 def upload_and_save_book(book_file):
     file_root, file_ext = os.path.splitext(book_file.name)
-    # We can also potentially expand the max char size for file names
-    #book_file.name = (file_root[:80] + file_ext) if len(file_root) > 80 else file_root + file_ext
     book_file.name = file_root+file_ext
     
     print(f'Identifying Filetype')
@@ -464,9 +463,6 @@ def upload_and_save_book(book_file):
     new_book.save()
     print("Initial Save")
     saved_book = models.Book.objects.get(bookId='1')
-
-    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
-    print(f'Current Highest bookId: {highest_bookid}')
 
     if saved_book.medium == "ebook":
         try:
@@ -523,7 +519,7 @@ def upload_and_save_book(book_file):
         file_path = default_storage.path(saved_book.filefield.name)
         audio = MP4(file_path)
         
-        forced_alignment_worker.cache_audiobook(file_path)
+        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.cache_audiobook,(file_path,))
         metadata = {
             'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
             'author': audio.tags.get('\xa9ART', ['Unknown'])[0],
@@ -547,14 +543,12 @@ def upload_and_save_book(book_file):
             'language': "Unknown",
             'filepath': "Unknown",
         }
-    new_book_id = highest_bookid + 1
-    print("New Book ID: ", new_book_id)
-    saved_book.bookId = new_book_id
     saved_book.title = metadata['title']
     saved_book.author = metadata['author']
     saved_book.isbn = metadata['identifier']
     saved_book.publication_date = metadata["publication_date"]
     saved_book.language = metadata['language']
+    saved_book.bookId = get_book_id(saved_book)
 
     saved_book.save()
 
@@ -564,20 +558,59 @@ def upload_and_save_book(book_file):
         metadata['filepath'] = saved_book.filefield
         if saved_book.medium == "ebook":
             metadata = fix_missing_metadata(metadata)
-        new_book_id = highest_bookid + 1
         print("Corrected New Book ID: ", new_book_id)
         saved_book.title = metadata['title']
         saved_book.author = metadata['author']
         saved_book.isbn = metadata['identifier']
         saved_book.publication_date = metadata["publication_date"]
         saved_book.language = metadata['language']
+        new_book_id = get_book_id(saved_book)
         saved_book.save()
     except Exception as e:
         print("Exception while updating metadata: ", e)
         
 
-    forced_alignment_worker.attempt_merge(models.Book.objects,default_storage,saved_book)
+    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book,))
     
+"""
+Returns a ID number unique to Wispar instance
+- Implementation looks for exact matches
+Args:
+    saved_book : book object with metadata contining a valid title and author
+Returns:
+    int ID that is one higher than any previous ID if media doesn't already have an ID in another format, else returns format of ID 
+"""
+def get_book_id(saved_book):
+    title_needing_id = saved_book.title.strip()
+    author_of_media = saved_book.author.strip()
+
+    #find an existing bookid with a title and author closest to the new title and author 
+    book_id = None
+    is_linked = False
+    book_id_and_titles = models.Book.objects.exclude(bookId=1).values_list('bookId', 'title', 'author', 'medium', 'linked_medium')
+    for bookId, title, author, medium ,linked in book_id_and_titles:
+        #skip if book is same medium
+        if medium == saved_book.medium:
+            continue
+
+        diff = forced_alignment_worker.calculate_difference(title_needing_id,title,author_of_media, author)
+        #Force match on exact pairing
+        if diff == 0:
+            book_id = bookId
+            is_linked = linked
+            break
+
+    if book_id:
+        if is_linked:
+            forced_alignment_worker.unlink_book(book_id)
+
+        forced_alignment_worker.link_books(saved_book, book_id)
+        
+        return book_id
+    
+    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+    return (highest_bookid) + 1
+
 
 """
 Remove spaces and dashes from the ISBN.
@@ -1098,3 +1131,87 @@ def check_user_permissions(user):
     }
 
     return return_user
+
+def get_groups_and_group_permissions():
+    groups = Group.objects.all()
+    group_dict = {}
+    for group in groups:
+        permission_list = []
+        for permission in group.permissions.all():
+            permission_list.append(permission.codename)
+        group_dict[group.name] = permission_list
+
+    return group_dict
+
+
+def create_new_perms_role(perms_data):
+    new_group = Group(
+        name=perms_data['new_group_name_input']
+    )
+    new_group.save()
+    wispar_book_content_type = ContentType.objects.get_for_model(models.Book)
+    auth_content_type = ContentType.objects.get_for_model(Permission)
+    # user_content_type = ContentType.objects.get_for_model(User)
+    if ('add_content_check' in perms_data):
+        add_book_permission = Permission.objects.get(codename="add_book", content_type= wispar_book_content_type)
+        new_group.permissions.add(add_book_permission)
+    if ('remove_content_check' in perms_data):
+        delete_book_permission = Permission.objects.get(codename="delete_book", content_type= wispar_book_content_type)
+        new_group.permissions.add(delete_book_permission)
+    if ('manage_perms_check' in perms_data):
+        manage_perms_permission = Permission.objects.get(codename="change_permission", content_type= auth_content_type)
+        new_group.permissions.add(manage_perms_permission)
+    # if ('remove_users_check' in perms_data):
+    #     remove_user_permission = Permission.objects.get(codename='delete_user', content_type=user_content_type)
+    #     new_group.permissions.add(remove_user_permission)
+    new_group.save()
+
+def delete_perms_role(perms_data):
+    group_to_delete = Group.objects.get(name=perms_data['select-role'])
+    group_to_delete.delete()
+
+def edit_perms_role(perms_data):
+    group_to_edit = Group.objects.get(name=perms_data['select-role'])
+    group_to_edit.permissions.clear() # delete all permissions for this group
+
+    can_add_books ='add_content_check' in perms_data
+    can_remove_books = 'remove_content_check' in perms_data
+    can_manage_perms = 'manage_perms_check' in perms_data
+    # can_remove_user = 'remove_users_check' in perms_data
+
+    wispar_book_content_type = ContentType.objects.get_for_model(models.Book)
+    auth_content_type = ContentType.objects.get_for_model(Permission)
+    # user_content_type = ContentType.objects.get_for_model(User)
+
+    if can_add_books:
+        group_to_edit.permissions.add(Permission.objects.get(codename="add_book", content_type=wispar_book_content_type))
+    if can_remove_books:
+        group_to_edit.permissions.add(Permission.objects.get(codename="delete_book", content_type=wispar_book_content_type))
+    if can_manage_perms:
+        group_to_edit.permissions.add(Permission.objects.get(codename="change_permission", content_type=auth_content_type))
+    # if can_remove_user:
+    #     group_to_edit.permissions.add(Permission.objects.get(codename="delete_user", content_type=user_content_type))
+
+    group_to_edit.save()
+
+def get_users_and_groups():
+    users_with_group = User.objects.all().annotate(
+        group_name=Subquery(
+            Group.objects.filter(user__id=OuterRef('pk')).values('name')[:1]
+        )
+    )
+
+    return users_with_group
+
+def edit_user_roles(perms_data):
+    users_with_group = get_users_and_groups()
+
+    for user in users_with_group:
+        element_name = f'{user.username}-select-role'
+        if element_name in perms_data and perms_data[element_name] != user.group_name:
+            user.groups.clear()
+            new_group = Group.objects.get(name=perms_data[element_name])
+            new_group.user_set.add(user)
+            new_group.save()
+            user.save()
+
