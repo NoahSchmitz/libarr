@@ -1168,6 +1168,12 @@ def create_new_perms_role(perms_data):
 
 def delete_perms_role(perms_data):
     group_to_delete = Group.objects.get(name=perms_data['select-role'])
+
+    users_to_reassign = group_to_delete.user_set.all()
+    basic_group = Group.objects.get_or_create(name="Basic Reader")[0]
+
+    for user in users_to_reassign:
+        basic_group.user_set.add(user)
     group_to_delete.delete()
 
 def edit_perms_role(perms_data):
