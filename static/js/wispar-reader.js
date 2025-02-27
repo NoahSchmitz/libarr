@@ -66,6 +66,7 @@ book.ready.then(() => {
 
 // Hide Next/Prev if at beggining or end
 rendition.on("relocated", function (location) {
+    console.log('RELOCATED');
     updateEndOfPage(location);
     var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
     var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
@@ -86,13 +87,16 @@ rendition.on("relocated", function (location) {
 
 function updateEndOfPage(location) {
     currentEOP = location.end.cfi;
+    console.log('Updating EOP: ', currentEOP.toString());
     const regex = /\[(cue-\d+)\]/;
     let match = currentEOP.toString().match(regex);
 
     if (match) {
         const cueString = match[1];
         eopCue = cueString;
-        console.log('New EOP: ' + currentEOP.toString());
+        console.log('New EOP: ' + cueString);
+    } else {
+        eopCue = `cue-${(Number(eopCue.split('-')[1]) + 332)}`;
     }
 }
 
@@ -159,9 +163,11 @@ if (audio) {
         var play = document.getElementById("play");
         var pause = document.getElementById("pause");
         var playing = false;
-
-        audio.currentTime = audioLocationSeconds !== "None" ? audioLocationSeconds : 0
-
+        if (audioLocationSeconds) {
+            audio.currentTime = audioLocationSeconds !== "None" ? audioLocationSeconds : 0
+            console.log(audioLocationSeconds);    
+        }
+        
         play.addEventListener("click", function (e) {
             play.style.display = "none";
             pause.style.display = "block";
@@ -429,7 +435,7 @@ async function processCues(textTrack, iframe) {
 
         const targetDiv = iframe.document.querySelector('body');
         var cues = textTrack.cues;
-
+        console.log("Number oof Cues: ", cues.length);
         Array.from(cues).forEach((cue, index) => {
             cue.id = `cue-${index}`; // Add custom ID property
         });
@@ -481,7 +487,7 @@ async function processCues(textTrack, iframe) {
         let wordPointer = 0;
         const matches = new Map();        
         //while (cuePointer < 800 && wordPointer < 700) {
-        while ((cuePointer < wordEntries.length) && wordPointer < wordEntries.length) {
+        while ((cuePointer < cues.length) && wordPointer < wordEntries.length) {
             //console.log(normalize(cues[cuePointer].text));
             const cueText = normalize(cues[cuePointer].text);
             const wordEntry = wordEntries[wordPointer];
@@ -561,13 +567,17 @@ async function processCues(textTrack, iframe) {
             old_word_highlights = [];
             const activeCue = textTrack.activeCues[0];
             if (activeCue) {
-                //console.log(`Cue: |${activeCue.id}| - EOP: |${eopCue}|`);
+                console.log(`Cue: |${activeCue.id}| - EOP: |${eopCue}|`);
                 if (activeCue.id === eopCue) {
                     console.log('MATCH - TURN PAGE!');              
+                    
+                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+
                     // Create a new button 'click' event
-                    var event = new Event('click');
+                    //var event = new Event('click');
                     // Dispatch it.
-                    next.dispatchEvent(event);
+                    //next.dispatchEvent(event);
+                    
                     textTrack.removeCue(activeCue);
                 }
                 const span = targetDiv.querySelector(`#${activeCue.id}`);
