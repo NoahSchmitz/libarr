@@ -573,7 +573,7 @@ def upload_and_save_book(book_file):
         print("Exception while updating metadata: ", e)
         
 
-    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book,))
+    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
     
 """
 Returns a ID number unique to Wispar instance
@@ -605,10 +605,8 @@ def get_book_id(saved_book):
 
     if book_id:
         if is_linked:
-            forced_alignment_worker.unlink_book(book_id)
-
-        forced_alignment_worker.link_books(saved_book, book_id)
-        
+            forced_alignment_worker.unlink_book(book_id, models.Book.objects, Max)
+        forced_alignment_worker.link_books(saved_book, book_id, models.Book.objects)
         return book_id
     
     highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
