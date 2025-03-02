@@ -23,6 +23,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 FROM python:3.12
 
+RUN apt-get -y update
+RUN apt-get -y upgrade
+RUN apt-get install -y ffmpeg
+
 RUN useradd -m -r appuser && \
     mkdir /app&& \
     mkdir /app/volume&& \

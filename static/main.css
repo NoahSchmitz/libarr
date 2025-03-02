@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Roboto+Slab:wght@100..900&display=swap');
+
 :root {
     /* color-scheme: light dark; */
     --text-or-stroke-color: black;
@@ -20,7 +22,7 @@
     --border-color: transparent;
     --background-color: 236, 239, 241;
     --secondary-color:#90A4AE;
-    --default-font: "Inter";
+    --default-font: "Helvetica";
     --optional-radius: 1rem;
     --linear-grad1:#ECEFF1;
     --show-hide: none;
@@ -32,7 +34,7 @@
     --border-color: transparent;
     --background-color: 18, 18, 18;
     --secondary-color: #1f1f1f;
-    --default-font: "Inter";
+    --default-font: "Helvetica";
     --optional-radius: 1rem;
     --linear-grad1: #121212;
     --show-hide: none;
@@ -850,7 +852,9 @@ select:focus {
 }
 
 #select-role {
-    max-width: 80%;
+    min-width: auto;
+    max-width: none;
+    width: 100%;
 }
 
 .settings-form select {
@@ -1237,12 +1241,6 @@ audio {
     display: none;
 }
 
-.role-btns {
-    display: flex;
-    margin-right: 1rem;
-    gap: .5rem;
-}
-
 @media (max-width: 1100px) {
   .block-left {
       width: 100% !important;
@@ -1400,7 +1398,7 @@ button {
     border-color: var(--optional-rnd-rect-border-color);
 }
 
-button[type="submit"] {
+.buttons button[type="submit"] {
     background-color: #4CAF50;
     color: white;
 }
@@ -1527,7 +1525,6 @@ th {
 
 table {
     width: 100%;
-    color: var(--text-or-stroke-color);
 }
 
 .hidden_new_group_name_input {
@@ -1540,14 +1537,3 @@ table {
     
 }
 
-
-
-#loading {
-    font-size: 5rem;
-    background-color: rgba(var(--background-color), 0.75);
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    /* Translate -50%, -50% to center the modal on screen */
-    transform: translate(-50%, -50%);
-}

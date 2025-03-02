@@ -4,124 +4,210 @@ var params = URLSearchParams && new URLSearchParams(document.location.search.sub
 var url = params && params.get("url") && decodeURIComponent(params.get("url"));
 var currentSectionIndex = (params && params.get("loc")) ? params.get("loc") : undefined;
 
-var medium = document.getElementsByName('medium')[0].content;
-var audioLocationSeconds = document.getElementsByName('audio_location')[0].content;
-var ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
-// TODO: Initialize from DB
-var vtt_location = 0;
-var bookId = document.getElementsByName('book_id')[0].content;
-var epubFilepath = document.getElementsByName('bookFilepath')[0].content;
-var epubURL = '/books/ebooks/' + epubFilepath;
-var rendition = undefined;
-var audioDuration = undefined;
-var book = ePub(epubURL);
-var currentEOP = undefined;
-var eopCue = '';
-var next = document.getElementById("next");
-var prev = document.getElementById("prev");
-const overlay = document.getElementById('overlay');
+var medium = document.getElementsByName('medium')[0].content
+var audioLocationSeconds = document.getElementsByName('audio_location')[0].content
+var ebookLocationCFI = document.getElementsByName('ebook_location')[0].content
+var bookId = document.getElementsByName('book_id')[0].content
+var rendition = undefined
+var audioDuration = undefined
+var book = undefined
 
-// Render book to veiwer div
-rendition = book.renderTo("viewer", {
-    width: "100%",
-    height: "100%",
-    spread: "always",
-});
+if (medium === 'ebook') {
+    var epubFilepath = document.getElementsByName('bookFilepath')[0].content
+    var epubURL = '/books/ebooks/' + epubFilepath;
+    book = ePub(epubURL);
 
-rendition.themes.default({
-    '.active': {
-        'background-color': 'lightblue'
-    },
-});
-rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
+    book.ready.then(function() {
+        fetchOrGenerateLocations(bookId)
+    })
+
+    // Mobile Start
+    if (window.matchMedia("(max-width: 600px)").matches) {
+        rendition = book.renderTo("viewer", {
+            flow: "scrolled-doc",
+            width: "100%",
+            fullsize: true
+        });
+
+        rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
 
 
-// When the book is ready, define navigation gui and buttons
-book.ready.then(() => {
-    fetchOrGenerateLocations(bookId);
-    next.addEventListener("click", function (e) {
-        book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-        e.preventDefault();
-    }, false);
+        var next = document.getElementById("next");
+        next.addEventListener("click", function (e) {
+            rendition.next();
+            e.preventDefault();
+        }, false);
 
-    prev.addEventListener("click", function (e) {
-        book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
-        e.preventDefault();
-    }, false);
+        var prev = document.getElementById("prev");
+        prev.addEventListener("click", function (e) {
+            rendition.prev();
+            e.preventDefault();
+        }, false);
 
-    var keyListener = function (e) {
-        // Left Key
-        if ((e.keyCode || e.which) == 37) {
-            book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
-        }
-        // Right Key
-        if ((e.keyCode || e.which) == 39) {
-            book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-        }
-    };
+        rendition.on("relocated", function (location) {
+            //console.log(location);
+        });
 
-    rendition.on("keyup", keyListener);
-    document.addEventListener("keyup", keyListener, false);
-})
+        rendition.on("rendered", function (section) {
+            let nextNav, prevNav, nextLabel, prevLabel;
 
-// Hide Next/Prev if at beggining or end
-rendition.on("relocated", function (location) {
-    console.log('RELOCATED');
-    updateEndOfPage(location);
-    var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
-    var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
+            var nextSection = section.next();
+            var prevSection = section.prev();
 
-    if (location.atEnd) {
-        next.style.visibility = "hidden";
-    } else {
-        next.style.visibility = "visible";
+            if (nextSection) {
+                nextNav = book.navigation.get(nextSection.href);
+
+                if (nextNav) {
+                    nextLabel = nextNav.label;
+                } else {
+                    nextLabel = "next";
+                }
+
+                next.textContent = nextLabel + " »";
+            } else {
+                next.textContent = "";
+            }
+
+            if (prevSection) {
+                prevNav = book.navigation.get(prevSection.href);
+
+                if (prevNav) {
+                    prevLabel = prevNav.label;
+                } else {
+                    prevLabel = "previous";
+                }
+
+                prev.textContent = "« " + prevLabel;
+            } else {
+                prev.textContent = "";
+            }
+
+        });
+
+        // Non Mobile
+    } 
+    else {
+        rendition = book.renderTo("viewer", {
+            width: "100%",
+            height: "100%",
+            spread: "always",
+        });
+        rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
+
+        book.ready.then(() => {
+
+            var next = document.getElementById("next");
+
+            next.addEventListener("click", function (e) {
+                book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+                e.preventDefault();
+            }, false);
+
+            var prev = document.getElementById("prev");
+            prev.addEventListener("click", function (e) {
+                book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+                e.preventDefault();
+            }, false);
+
+            var keyListener = function (e) {
+
+                // Left Key
+                if ((e.keyCode || e.which) == 37) {
+                    book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+                }
+
+                // Right Key
+                if ((e.keyCode || e.which) == 39) {
+                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+                }
+
+            };
+
+            rendition.on("keyup", keyListener);
+            document.addEventListener("keyup", keyListener, false);
+
+        })
+
+        var title = document.getElementById("title");
+
+        rendition.on("rendered", function (section) {
+            var current = book.navigation && book.navigation.get(section.href);
+
+            if (current) {
+                var $select = document.getElementById("toc");
+                var $selected = $select.querySelector("option[selected]");
+                if ($selected) {
+                    $selected.removeAttribute("selected");
+                }
+
+                var $options = $select.querySelectorAll("option");
+                for (var i = 0; i < $options.length; ++i) {
+                    let selected = $options[i].getAttribute("ref") === current.href;
+                    if (selected) {
+                        $options[i].setAttribute("selected", "");
+                    }
+                }
+            }
+
+        });
+
+        rendition.on("relocated", function (location) {
+            //console.log(location);
+
+            var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
+            var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
+
+            if (location.atEnd) {
+                next.style.visibility = "hidden";
+            } else {
+                next.style.visibility = "visible";
+            }
+
+            if (location.atStart) {
+                prev.style.visibility = "hidden";
+            } else {
+                prev.style.visibility = "visible";
+            }
+
+        });
+
+        rendition.on("layout", function (layout) {
+            let viewer = document.getElementById("viewer");
+
+            if (layout.spread) {
+                viewer.classList.remove('single');
+            } else {
+                viewer.classList.add('single');
+            }
+        });
+
+
     }
 
-    if (location.atStart) {
-        prev.style.visibility = "hidden";
-    } else {
-        prev.style.visibility = "visible";
-    }
+    book.loaded.navigation.then(function (toc) {
+        var $select = document.getElementById("toc"),
+            docfrag = document.createDocumentFragment();
 
-});
+        toc.forEach(function (chapter) {
+            var option = document.createElement("option");
+            option.textContent = chapter.label;
+            option.setAttribute("ref", chapter.href);
 
-function updateEndOfPage(location) {
-    currentEOP = location.end.cfi;
-    console.log('Updating EOP: ', currentEOP.toString());
-    const regex = /\[(cue-\d+)\]/;
-    let match = currentEOP.toString().match(regex);
+            docfrag.appendChild(option);
+        });
 
-    if (match) {
-        const cueString = match[1];
-        eopCue = cueString;
-        console.log('New EOP: ' + cueString);
-    } else {
-        eopCue = `cue-${(Number(eopCue.split('-')[1]) + 332)}`;
-    }
-}
+        $select.appendChild(docfrag);
 
-// One the navigation is loaded, make TOC
-book.loaded.navigation.then(function (toc) {
-    var $select = document.getElementById("toc"),
-        docfrag = document.createDocumentFragment();
+        $select.onchange = function () {
+            var index = $select.selectedIndex,
+                url = $select.options[index].getAttribute("ref");
+            rendition.display(url);
+            return false;
+        };
 
-    toc.forEach(function (chapter) {
-        var option = document.createElement("option");
-        option.textContent = chapter.label;
-        option.setAttribute("ref", chapter.href);
-
-        docfrag.appendChild(option);
     });
 
-    $select.appendChild(docfrag);
-
-    $select.onchange = function () {
-        var index = $select.selectedIndex,
-            url = $select.options[index].getAttribute("ref");
-        rendition.display(url);
-        return false;
-    };
-});
+}
 
 window.addEventListener("unload", unloadBook);
 
@@ -152,46 +238,39 @@ async function unloadBook() {
 const audio = document.getElementById("audio-player");
 var track = undefined;
 if (audio) {
-    overlay.style.display = 'block';
-    const trackElement = document.getElementById('textTrack');
-    // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element. 
-    trackElement.track.mode = "hidden";
     audio.onloadedmetadata = function () {
-        trackElement
-        audioDuration = audio.duration
-        
-        var play = document.getElementById("play");
-        var pause = document.getElementById("pause");
-        var playing = false;
-        if (audioLocationSeconds) {
-            audio.currentTime = audioLocationSeconds !== "None" ? audioLocationSeconds : 0
-            console.log(audioLocationSeconds);    
-        }
-        
-        play.addEventListener("click", function (e) {
-            play.style.display = "none";
-            pause.style.display = "block";
-            playing = true;
-            playAudio();
-            e.preventDefault();
-        }, false);
+    audioDuration = audio.duration
+    
+    var play = document.getElementById("play");
+    var pause = document.getElementById("pause");
+    var playing = false;
 
-        pause.addEventListener("click", function (e) {
-            pauseAudio();
-            pause.style.display = "none";
-            play.style.display = "block";
-            playing = false;
-            if (sleepTimerRunning) {
-                showToast("Ending Sleep Timer");
-                clearPreviousTimer();
-                sleepTimerRunning = false;
-            }
-            e.preventDefault();
-        }, false);
+    audio.currentTime = audioLocationSeconds !== "None" ? audioLocationSeconds : 0
 
-        function playAudio() {
-            audio.play();
+    play.addEventListener("click", function (e) {
+        play.style.display = "none";
+        pause.style.display = "block";
+        playing = true;
+        playAudio();
+        e.preventDefault();
+    }, false);
+
+    pause.addEventListener("click", function (e) {
+        pauseAudio();
+        pause.style.display = "none";
+        play.style.display = "block";
+        playing = false;
+        if (sleepTimerRunning) {
+            showToast("Ending Sleep Timer");
+            clearPreviousTimer();
+            sleepTimerRunning = false;
         }
+        e.preventDefault();
+    }, false);
+
+    function playAudio() {
+        audio.play();
+    }
 
     function pauseAudio() {
         audio.pause();
@@ -214,19 +293,19 @@ if (audio) {
     });
 
 
-        const volumeControl = document.getElementById("volumeControl");
-        const volumeValue = document.getElementById("volumeValue");
-        volumeControl.addEventListener("input", function () {
-            audio.volume = parseFloat(volumeControl.value);
-            volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
-        });
+    const volumeControl = document.getElementById("volumeControl");
+    const volumeValue = document.getElementById("volumeValue");
+    volumeControl.addEventListener("input", function () {
+        audio.volume = parseFloat(volumeControl.value);
+        volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
+    });
 
-        const speedControl = document.getElementById("speedControl");
-        const speedValue = document.getElementById("speedValue");
-        speedControl.addEventListener("input", function () {
-            audio.playbackRate = parseFloat(speedControl.value);
-            speedValue.textContent = speedControl.value + 'x';
-        });
+    const speedControl = document.getElementById("speedControl");
+    const speedValue = document.getElementById("speedValue");
+    speedControl.addEventListener("input", function () {
+        audio.playbackRate = parseFloat(speedControl.value);
+        speedValue.textContent = speedControl.value + 'x';
+    });
 
     var collapseAudio = document.getElementById("collapse");
     var expandAudio = document.getElementById("expand");
@@ -254,348 +333,277 @@ if (audio) {
         progressContainer.style.display = "block"
     }
 
-        collapseAudio.addEventListener("click", collapse);
+    collapseAudio.addEventListener("click", collapse);
 
-        expandAudio.addEventListener("click", expand);
+    expandAudio.addEventListener("click", expand);
 
 
-        // Sleep Timer
+    // Sleep Timer
 
-        const sleepTimerInput = document.getElementById('sleep-timer-duration');
-        const timerValue = document.getElementById('timer-value');
-        const startTimerButton = document.getElementById('sleep-timer');
-        const toast = document.getElementById('toast');
+    const sleepTimerInput = document.getElementById('sleep-timer-duration');
+    const timerValue = document.getElementById('timer-value');
+    const startTimerButton = document.getElementById('sleep-timer');
+    const toast = document.getElementById('toast');
 
-        let timer;
-        let fadeInterval;
+    let timer;
+    let fadeInterval;
 
-        sleepTimerInput.addEventListener('input', () => {
-            timerValue.textContent = sleepTimerInput.value;
-        });
+    sleepTimerInput.addEventListener('input', () => {
+        timerValue.textContent = sleepTimerInput.value;
+    });
 
-        var sleepTimerRunning = false;
-        // Start timer when button is clicked
-        startTimerButton.addEventListener('click', () => {
-            sleepTimerRunning = true;
-            if (playing) {
-                const minutes = parseInt(sleepTimerInput.value, 10);
-                const milliseconds = minutes * 60 * 1000;
+    var sleepTimerRunning = false;
+    // Start timer when button is clicked
+    startTimerButton.addEventListener('click', () => {
+        sleepTimerRunning = true;
+        if (playing) {
+            const minutes = parseInt(sleepTimerInput.value, 10);
+            const milliseconds = minutes * 60 * 1000;
 
-                clearPreviousTimer();
+            clearPreviousTimer();
 
-                showToast(`Sleep timer started for ${minutes} minutes.`);
-                console.log("starting timer");
+            showToast(`Sleep timer started for ${minutes} minutes.`);
+            console.log("starting timer");
 
-                timer = setTimeout(() => {
-                    console.log("Timer is up, fading...");
-                    sleepTimerRunning = false;
-                    fadeOutAudio();
-                }, milliseconds);
-            }
-            else {
-                showToast("Resume Playback to Start Timer");
-            }
-        });
-
-        function clearPreviousTimer() {
-            clearInterval(timer);
-            clearInterval(fadeInterval);
+            timer = setTimeout(() => {
+                console.log("Timer is up, fading...");
+                sleepTimerRunning = false;
+                fadeOutAudio();
+            }, milliseconds);
         }
-
-        function fadeOutAudio() {
-            const fadeDuration = 5000; // Fade out over 5 seconds
-            const fadeSteps = 50; // Number of steps in the fade-out
-            const fadeStepTime = fadeDuration / fadeSteps;
-            const initialVolume = audio.volume;
-            const volumeStep = initialVolume / fadeSteps;
-
-            fadeInterval = setInterval(() => {
-                if (audio.volume > 0) {
-                    audio.volume = Math.max(0, audio.volume - volumeStep);
-                } else {
-                    // Stop playback and clear fade interval when volume reaches 0
-                    pauseAudio();
-                    clearInterval(fadeInterval);
-                    audio.volume = initialVolume; // Reset volume for future
-                }
-            }, fadeStepTime);
+        else {
+            showToast("Resume Playback to Start Timer");
         }
+    });
+
+    function clearPreviousTimer() {
+        clearInterval(timer);
+        clearInterval(fadeInterval);
+    }
+
+    function fadeOutAudio() {
+        const fadeDuration = 5000; // Fade out over 5 seconds
+        const fadeSteps = 50; // Number of steps in the fade-out
+        const fadeStepTime = fadeDuration / fadeSteps;
+        const initialVolume = audio.volume;
+        const volumeStep = initialVolume / fadeSteps;
+
+        fadeInterval = setInterval(() => {
+            if (audio.volume > 0) {
+                audio.volume = Math.max(0, audio.volume - volumeStep);
+            } else {
+                // Stop playback and clear fade interval when volume reaches 0
+                pauseAudio();
+                clearInterval(fadeInterval);
+                audio.volume = initialVolume; // Reset volume for future
+            }
+        }, fadeStepTime);
+    }
 
     // Progress bar elements
     const progressBar = document.getElementById('progress-bar');
     const currentTimeDisplay = document.getElementById('current-time');
     const durationDisplay = document.getElementById('duration');
 
-        // Initialize time display when metadata is loaded
-        if (audio.readyState > 0) {
+    // Initialize time display when metadata is loaded
+    if (audio.readyState > 0) {
+        durationDisplay.textContent = formatTime(audio.duration);
+        currentTimeDisplay.textContent = formatTime(audio.currentTime);
+    } else {
+        // Listen for the 'load' event on the track element
+        console.log("Audio Load Event")
+        audio.addEventListener('load', () => {
             durationDisplay.textContent = formatTime(audio.duration);
             currentTimeDisplay.textContent = formatTime(audio.currentTime);
-        } else {
-            // Listen for the 'load' event on the track element
-            console.log("Audio Load Event")
-            audio.addEventListener('load', () => {
-                durationDisplay.textContent = formatTime(audio.duration);
-                currentTimeDisplay.textContent = formatTime(audio.currentTime);
-            });
-        }
-
-        // Update time display and progress bar
-        audio.addEventListener('timeupdate', updateProgress);
-        audio.addEventListener('loadedmetadata', () => {
-            durationDisplay.textContent = formatTime(audio.duration);
         });
-
-        // Handle progress bar clicks
-        progressContainer.addEventListener('click', (e) => {
-            const rect = progressContainer.getBoundingClientRect();
-            const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
-            const progressBarWidth = rect.width; // Total width of the progress bar
-            //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
-            const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
-
-            //console.log(formatTime(audio.currentTime))
-            // Ensure the seek time is within valid bounds
-            audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
-            //console.log(formatTime(audio.currentTime))
-        });
-
-        // Update progress bar and time displays
-        function updateProgress() {
-            const progress = (audio.currentTime / audio.duration) * 100;
-            progressBar.style.width = `${progress}%`;
-            currentTimeDisplay.textContent = formatTime(audio.currentTime);
-        }
-
-        function showToast(message) {
-            toast.textContent = message;
-            toast.classList.add('show');
-            toast.classList.remove('hidden');
-
-            setTimeout(() => {
-                toast.classList.remove('show');
-                toast.classList.add('hidden');
-            }, 3000);
-        }
     }
 
-
-    rendition.on('rendered', (rendition, iframe) => {
-        console.log("Rendition loaded, awaiting audio/vtt");
-        // Check if the track is already loaded
-        if (trackElement.readyState === 2) { // 2 = LOADED
-            overlay.style.display = 'none';
-            processCues(trackElement.track, iframe);
-        } else if (trackElement.readyState === 3) {
-            overlay.style.display = 'none';
-        } else {
-            // Listen for the 'load' event on the track element
-            trackElement.addEventListener('load', () => {
-                overlay.style.display = 'none';
-                processCues(trackElement.track, iframe);
-            });
-        }
-
-        if (rendition != undefined) {
-            rendition.hooks.content.register(function (contents) {
-                // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
-                const el = contents.document.documentElement;
-                if (el) {
-                    //Enable swipe gesture to flip a page
-                    let start;
-                    let end;
-
-                    el.addEventListener('touchstart', (event) => {
-                        start = event.changedTouches[0];
-                        console.log('Touch Event Start');
-                    });
-
-                    el.addEventListener('touchend', (event) => {
-                        console.log('Touch Event End');
-                        end = event.changedTouches[0];
-                        const bound = el.getBoundingClientRect();
-                        const hr = (end.screenX - start.screenX) / bound.width;
-                        const vr = Math.abs((end.screenY - start.screenY) / bound.height);
-                        console.log(`hr: ${hr}/.005, vr: ${vr}/.03`);
-                        //if (hr > 0.005 && vr > .015) return rendition.prev();
-                        //if (hr < -0.005 && vr > .015) return rendition.next();
-                        if (hr > 0.005 && vr > .005) return rendition.prev();
-                        if (hr < -0.005 && vr > .005) return rendition.next();
-                    });
-                }
-            });
-        }
+    // Update time display and progress bar
+    audio.addEventListener('timeupdate', updateProgress);
+    audio.addEventListener('loadedmetadata', () => {
+        durationDisplay.textContent = formatTime(audio.duration);
     });
+
+    // Handle progress bar clicks
+    progressContainer.addEventListener('click', (e) => {
+        const rect = progressContainer.getBoundingClientRect();
+        const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
+        const progressBarWidth = rect.width; // Total width of the progress bar
+        //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+        const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
+
+        //console.log(formatTime(audio.currentTime))
+        // Ensure the seek time is within valid bounds
+        audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
+        //console.log(formatTime(audio.currentTime))
+    });
+
+    // Update progress bar and time displays
+    function updateProgress() {
+        const progress = (audio.currentTime / audio.duration) * 100;
+        progressBar.style.width = `${progress}%`;
+        currentTimeDisplay.textContent = formatTime(audio.currentTime);
+    }
+
+    function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        toast.classList.remove('hidden');
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            toast.classList.add('hidden');
+        }, 3000);
+    }
+    const track = audio.textTracks[0]; // there's only ever one track, presumably
+    }
 }
 
+// track is in "showing" so it fires `cuechange` event
+if (track) {
+    track.mode = 'showing';
+}
+let previousHighlights = []; // Array to store all previous highlights
+var highlightIndex = 0;
 
+// Initialize text nodes and indices
+var textNodes = [];
+var currentTextNodeIndex = 0;
+var currentOffsetInNode = 0;
 
-async function processCues(textTrack, iframe) {
-    if (textTrack && iframe) {
-        console.log('Cues Ready');
+if (rendition != undefined) {
+    rendition.hooks.content.register(function (contents) {
+        // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
+        const el = contents.document.documentElement;
+        if (el) {
+            //Enable swipe gesture to flip a page
+            let start;
+            let end;
 
-        const targetDiv = iframe.document.querySelector('body');
-        var cues = textTrack.cues;
-        console.log("Number oof Cues: ", cues.length);
-        Array.from(cues).forEach((cue, index) => {
-            cue.id = `cue-${index}`; // Add custom ID property
-        });
-
-        const paragraphs = Array.from(targetDiv.querySelectorAll('p'));
-
-        // Normalization function
-        const normalize = (text) => {
-            return text
-                .toLowerCase()
-                // Handle all quote variants and apostrophes
-                .replace(/['‘’´`"“”«»„‟(){}[\]〈〉]/g, '')
-                // Replace all punctuation with spaces
-                .replace(/[.,!?;:–—‐‑‒−±§©®…]/g, ' ')
-                // Handle hyphenated words and dashes
-                .replace(/-+/g, ' ')
-                // Collapse whitespace
-                .replace(/\s+/g, ' ')
-                .trim();
-        };
-
-        // Prepare word sequence with original text and positions
-        const wordEntries = [];
-        paragraphs.forEach((p, paraIndex) => {
-            const parts = p.textContent.split(/[\s-\u2014]+/); // Splits on spaces, hyphens, and em dashes
-            parts.forEach((part, partIndex) => {
-                if (part) { // Ensures empty strings are not processed
-                    const normalizedPart = normalize(part);
-                    // Skip the word if it's an asterisk (*)
-                    if (normalizedPart === "*") return;
-                    wordEntries.push({
-                        paraIndex,
-                        partIndex,
-                        original: part,
-                        normalized: normalizedPart
-                    });
-                }
+            el.addEventListener('touchstart', (event) => {
+                start = event.changedTouches[0];
+                console.log('Touch Event Start');
             });
-        });
-        
-        //console.log(wordEntries.length);
 
-        // Two-pointer alignment
-        let cuePointer = vtt_location;
-        if (eopCue) {
-            var loadedCueSpans = eopCue.split('-')[1];
-            console.log('Last loaded span: ' + loadedCueSpans);    
+            el.addEventListener('touchend', (event) => {
+                console.log('Touch Event End');
+                end = event.changedTouches[0];
+                const bound = el.getBoundingClientRect();
+                const hr = (end.screenX - start.screenX) / bound.width;
+                const vr = Math.abs((end.screenY - start.screenY) / bound.height);
+                console.log(`hr: ${hr}/.005, vr: ${vr}/.03`);
+                //if (hr > 0.005 && vr > .015) return rendition.prev();
+                //if (hr < -0.005 && vr > .015) return rendition.next();
+                if (hr > 0.005 && vr > .005) return rendition.prev();
+                if (hr < -0.005 && vr > .005) return rendition.next();
+            }); 
         }
-        let wordPointer = 0;
-        const matches = new Map();        
-        //while (cuePointer < 800 && wordPointer < 700) {
-        while ((cuePointer < cues.length) && wordPointer < wordEntries.length) {
-            //console.log(normalize(cues[cuePointer].text));
-            const cueText = normalize(cues[cuePointer].text);
-            const wordEntry = wordEntries[wordPointer];
-            let skippedCues = 0;
-            //console.log(`       Cue: ${cuePointer}-${cueText} <-> Word: ${wordPointer}-${wordEntry.original}`);
-
-            // Match found
-            if (cueText === wordEntry.normalized) {
-                matches.set(wordPointer, cuePointer);
-                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
-
-                // Move both pointers forward
-                cuePointer++;
-                wordPointer++;
-            } 
-            // cue + 1 === word
-            else if (normalize(cues[cuePointer + 1].text) === wordEntry.normalized) {
-                matches.set(wordPointer, cuePointer);
-                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
-
-                cuePointer++;
-                cuePointer++;
-                wordPointer++;
-            } 
-            // cue === word + 1
-            else if (cueText === wordEntries[wordPointer + 1].normalized) {
-                matches.set(wordPointer, cuePointer);
-                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
-
-                cuePointer++;
-                wordPointer++;
-                wordPointer++;
-            } 
-            else {
-                cuePointer++;
-                skippedCues++;
-
-                if (skippedCues > 10) {
-                    console.log('Ten Cues skipped resetting pointers...')
-                    cuePointer = cuePointer - 10;
-                    wordPointer++;
-                }
-            }
+    
+        // Wisparsyncing logic
+        // Function to get all text nodes under an element
+        function getTextNodesUnder(el) {
+            var n, a = [], walk = contents.document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null, false);
+            while (n = walk.nextNode()) a.push(n);
+            return a;
         }
-        // Apply spans to matched words
-        paragraphs.forEach((p, paraIndex) => {
-            const parts = p.textContent.split(/(\s+)/);
-            let wordCounter = 1;
 
-            const newParts = parts.map(part => {
-                if (!/\S/.test(part)) return part; // Preserve whitespace
+        // Populate textNodes when content is loaded
+        textNodes = getTextNodesUnder(contents.document.body);
+        currentTextNodeIndex = 0;
+        currentOffsetInNode = 0;
 
-                const entryIndex = wordEntries.findIndex(e =>
-                    e.paraIndex === paraIndex &&
-                    e.partIndex === wordCounter
-                );
-
-                wordCounter++;
-
-                if (entryIndex === -1 || !matches.has(entryIndex)) {
-                    return part;
-                }
-
-                const span = iframe.document.createElement('span');
-                span.id = `cue-${matches.get(entryIndex)}`;
-                span.textContent = part;
-                return span.outerHTML;
-            });
-
-            p.innerHTML = newParts.join('');
-        });
-        var old_word_highlights = [];
-        textTrack.addEventListener('cuechange', () => {
-            old_word_highlights.forEach(span => {
-                span.classList.remove('active');
-            });
-            old_word_highlights = [];
-            const activeCue = textTrack.activeCues[0];
-            if (activeCue) {
-                console.log(`Cue: |${activeCue.id}| - EOP: |${eopCue}|`);
-                if (activeCue.id === eopCue) {
-                    console.log('MATCH - TURN PAGE!');              
-                    
-                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-
-                    // Create a new button 'click' event
-                    //var event = new Event('click');
-                    // Dispatch it.
-                    //next.dispatchEvent(event);
-                    
-                    textTrack.removeCue(activeCue);
-                }
-                const span = targetDiv.querySelector(`#${activeCue.id}`);
-                if (span) {
-                    if (span.previousElementSibling){
-                        span.previousElementSibling.classList.remove('active');
+        if (track) {
+            track.addEventListener('cuechange', () => {
+                // Clear previous highlights
+                previousHighlights.forEach((highlight) => {
+                    if (highlight && highlight.parentNode) {
+                        highlight.parentNode.removeChild(highlight);
+                        //console.log(`Removed highlight with id: ${highlight.id}`);
                     }
-                    //console.log("found span #:" + `${activeCue.id}`);
-                    span.classList.add('active'); // Add a class for styling
-                    old_word_highlights.push(span);
-                }
+                });
+                previousHighlights = []; // Reset after clearing
+
+                // Wait for DOM to repaint
+                requestAnimationFrame(() => {
+                    // If there are active cues - apply new highlights
+                    const activeCues = track.activeCues;
+                    if (activeCues && activeCues.length > 0) {
+                        Array.from(activeCues).forEach((cue) => {
+                            let word = cue.text;
+                            let wordKey = word.toLowerCase(); // Use lowercase for consistency
+
+                            function findNextWord() {
+                                // Iterate over text nodes starting from currentTextNodeIndex
+                                for (; currentTextNodeIndex < textNodes.length; currentTextNodeIndex++) {
+                                    let node = textNodes[currentTextNodeIndex];
+                                    let text = node.nodeValue;
+                                    let regex = new RegExp(`\\b${wordKey}\\b`, 'gi');
+                                    regex.lastIndex = currentOffsetInNode;
+                                    let match = regex.exec(text);
+                                    if (match) {
+                                        // Create range for the match
+                                        const range = contents.document.createRange();
+                                        range.setStart(node, match.index);
+                                        range.setEnd(node, match.index + match[0].length);
+
+                                        const rects = range.getClientRects();
+
+                                        for (let rect of rects) {
+                                            createHighlightOverlay(rect, contents);
+                                        }
+
+                                        // Update currentOffsetInNode
+                                        currentOffsetInNode = match.index + match[0].length;
+
+                                        // Return after highlighting
+                                        return;
+                                    }
+                                    // Reset offset for the next node
+                                    currentOffsetInNode = 0;
+                                }
+                                // If we reach here, word not found
+                                //console.log(`Word "${word}" not found in content.`);
+                            }
+
+                            findNextWord();
+                        });
+                    }
+                });
+            });   
+        }
+
+        // Rough framework for annotations
+        let lastSelection = "";
+        var highlight = document.getElementById("highlight");
+
+        // Listen for selection changes
+        contents.document.addEventListener("selectionchange", () => {
+            const selection = contents.document.getSelection();
+
+            console.log(selection.toString())
+
+            // Check if there's a valid selection with text
+            if (selection && selection.toString().trim().length > 0) {
+                lastSelection = selection;
             }
-        }); 
-    }
-    console.log('Done Proccessing Cues...');
-    if (rendition) {
-        updateEndOfPage(rendition.currentLocation());
-    }
+        });
+
+        // Function to remove highlight
+        function removeHighlight(event) {
+            const highlight = event.target;
+
+            // Ensure the clicked element is a highlight
+            if (highlight.classList.contains("custom-highlight")) {
+                const parent = highlight.parentNode;
+                while (highlight.firstChild) {
+                    parent.insertBefore(highlight.firstChild, highlight);
+                }
+                parent.removeChild(highlight);
+            }
+
+            event.stopPropagation(); // Prevent any unintended propagation
+        }
+    });
 }
 
 // loop to update user progress every 5 minutes in the database
@@ -605,23 +613,43 @@ setTimeout(function() {
 },updateInterval)
 
 
-function update_last_read_position() {
+// create a highlight overlay over word
+function createHighlightOverlay(rect, contents) {
+    const highlight = contents.document.createElement("div");
+    highlight.id = `highlight-${highlightIndex}`;
+    highlightIndex++;
+    
+    highlight.style.position = "absolute";
+    // These two lines throw a lot of errors about how "contents.document.defaultView is null" but if I catch them or change them things dont work? 🤷
+    highlight.style.left = `${rect.left + contents.document.defaultView.scrollX}px`;
+    highlight.style.top = `${rect.top + contents.document.defaultView.scrollY}px`;
+    //
+    highlight.style.width = `${rect.width}px`;
+    highlight.style.height = `${rect.height}px`;
+    highlight.style.backgroundColor = "rgba(173, 216, 230, 0.5)"; // Light blue with transparency
+    highlight.style.pointerEvents = "none"; // Allow click pass through
+    highlight.style.zIndex = "9999"; // Ensure its on top
+
+    contents.document.body.appendChild(highlight);
+
+    previousHighlights.push(highlight);
+}
+
+function update_last_read_position(){
 
     const last_read_data = new FormData();
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
     if (audio) {
         last_read_data.append('audio_location', audio.currentTime)
     } else {
-        last_read_data.append('audio_location', '0');
+        last_read_data.append('audio_location', '0');    
     }
-    last_read_data.append('vtt_location', 0);
-    last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi : null);
+    last_read_data.append('vtt_location', 1234);
+    last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi: null);
     last_read_data.append('progress_percentage', get_percentage_progress(audio, rendition))
     //send http request to update database
     navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
 }
-
-
 
 function getCSRFToken() {
     let cookieValue = null;

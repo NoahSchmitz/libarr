@@ -5,7 +5,6 @@ let libraryVisible = document.getElementById('library-visible');
 let username = document.getElementById('user_name').value;
 let square = document.getElementById('square');
 let round = document.getElementById('round');
-let fontSelect = document.getElementById('interface-font-select')
 
 document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll('input[name="wispar_theme"]').forEach(radio => {
@@ -18,13 +17,10 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById('Modern Light_theme').checked = true;
     }
 
-    fontSelect.value = document.getElementById('ui-font').content;
-
     // Home Screen Settings
-    recentAddCheck.addEventListener('click', () => updateUserSetting("home-screen"));
-    recentRel.addEventListener('click', () => updateUserSetting("home-screen"));
-    libraryVisible.addEventListener('click', () => updateUserSetting("home-screen"));
-    fontSelect.addEventListener('change', () => updateFont(fontSelect.value));
+    recentAddCheck.addEventListener('click', () => updateHomeScreenRows());
+    recentRel.addEventListener('click', () => updateHomeScreenRows());
+    libraryVisible.addEventListener('click', () => updateHomeScreenRows());
 
     var rounded_corners = document.getElementsByName('rounded_corners')[0].content
     if (rounded_corners === 'True') {
@@ -36,17 +32,10 @@ document.addEventListener("DOMContentLoaded", function () {
     round.addEventListener('click', () => updateUI('round'));
 });
 
-function updateFont(font) {
-    document.documentElement.style.setProperty('--default-font', font);
-    updateUserSetting("uiFont");
-}
-
-
-function updateUserSetting(setting_element) {
-    console.log('Updating Setting!');
-    const form = document.getElementById(setting_element);
+function updateHomeScreenRows() {
+    const form = document.getElementById("home-screen");
     const formData = new FormData(form);
-    fetchThis(form.action, "POST", formData);
+    fetchThis(form.action, "POST", formData)
 }
 
 function updateUI(style) {
@@ -83,4 +72,3 @@ export function toggleTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);
 }
-

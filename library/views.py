@@ -51,7 +51,6 @@ def index(request):
         'recently_added': recently_added,
         'recent_release': recent_release,
         'title': 'Wisparr',
-        'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(user),
         'rounded_corners': determine_corners(user),
     }
@@ -120,7 +119,6 @@ def library(request):
     context ={
         'library': books,
         'title': 'Library - Wisparr',
-        'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
     }
@@ -132,32 +130,6 @@ def personal(request):
     themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite", 
               "Void Luminescence", "Frosted Horizon", "Sunset Marina", "Skyline Mist", "Velvet Dusk", "Meadow Breeze", "Golden Ember", "Seafoam Serenity", 
               "Desert Mirage", "Golden Harvest", "Stormy Harbor", "Charcoal Ember", "Sunlit Blush", "Autumn Fog"]
-        
-    context ={
-        "themes": themes,
-        'title': 'Profile - Wisparr',
-        'ui_font': determine_font(request.user),
-        "user_perms": check_user_permissions(request.user),
-        'rounded_corners': determine_corners(request.user),
-    }
-    user = request.user
-
-    try:
-        user_settings = models.PersonalSettings.objects.get_or_create(user=user)
-
-        print(f'Rec Add: {user_settings[0].recently_added_visible}')
-        print(f'Rec Rel: {user_settings[0].recent_releases_visible}')
-        print(f'Library: {user_settings[0].library_visible}')
-        context['display_recently_added'] = user_settings[0].recently_added_visible
-        context['display_recent_releases'] = user_settings[0].recent_releases_visible
-        context['library_visible'] = user_settings[0].library_visible
-    except Exception as e:
-        print(f'Error fetching user settings: {str(e)}')
-
-    return render(request, 'personal.html', context)
-
-@login_required
-def homepage(request):
     user = request.user
         
     context ={
@@ -208,8 +180,6 @@ def homepage(request):
 
         update_homescreen(recently_added_row, recent_releases_row, library_visible, user)
     return HttpResponse("Changed Homescreen!", status=200) 
-        
-
 
 @login_required
 def users(request):
@@ -221,7 +191,6 @@ def users(request):
 
         context ={
             'title': 'User Settings',
-            'ui_font': determine_font(request.user),
             'user_perms': check_user_permissions(request.user),
             'users': all_users,
             'groups_list': [group for group in groups_and_permissions],
@@ -259,7 +228,6 @@ def content(request):
     context ={
         'title': 'Content Settings',
         'library': books,
-        'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
     }
@@ -356,7 +324,6 @@ def player(request, book_id):
             #convert time to string otherwise javascript butchers it and converts 00:00:00 to midnight
             'ebook_location': last_place_read.text_location if last_place_read else None,
             'vtt_location': last_place_read.vtt_location if last_place_read else None,
-            'ui_font': determine_font(request.user),
             'user_perms': check_user_permissions(request.user),
             'rounded_corners': determine_corners(request.user)
         }
@@ -373,9 +340,8 @@ def player(request, book_id):
                 'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it
                 'ebook_location': last_place_read.text_location if last_place_read else None,
                 'vtt_location': last_place_read.vtt_location if last_place_read else None,
-                'ui_font': determine_font(request.user),
-                'rounded_corners': determine_corners(request.user),
-                'user_perms': check_user_permissions(request.user)
+                'user_perms': check_user_permissions(request.user),
+                'rounded_corners': determine_corners(request.user)
             }
             return render(request, 'player.html', context)
         if curr_audiobook:
@@ -388,9 +354,8 @@ def player(request, book_id):
                 'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it
                 'ebook_location': last_place_read.text_location if last_place_read else None,
                 'vtt_location': last_place_read.vtt_location if last_place_read else None,
-                'ui_font': determine_font(request.user),
-                'rounded_corners': determine_corners(request.user),
-                'user_perms': check_user_permissions(request.user)
+                'user_perms': check_user_permissions(request.user),
+                'rounded_corners': determine_corners(request.user)
             }
         missing_media = []
         if not curr_ebook:
@@ -419,40 +384,6 @@ def theme(request):
         except Exception as e:
             context["error_message"] = e
             return render(request, 'content.html', context)
-
-def ui_font(request):
-    context = {
-            'title': 'Personal Settings'
-    }
-    
-    if request.method == "POST":
-        user_settings, created = models.PersonalSettings.objects.get_or_create(user=request.user)
-        try:
-            # Reads from post request to change user's preferred font
-            font = request.POST.get("interface-font-select","")
-            # Change Font
-            print(font)
-            user_settings.ui_font = font
-            # Save the changes to the database
-            user_settings.save()
-            print(user_settings.ui_font)
-            return render(request, 'personal.html', context)
-            
-        except Exception as e:
-            context["error_message"] = e
-            return render(request, 'content.html', context)
-        
-def determine_font(user):
-    user_settings = None
-    try:
-        user_settings, created = models.PersonalSettings.objects.get_or_create(user=user)
-        print(f'Saved User font is: {user_settings.ui_font}')
-        return user_settings.ui_font
-    except Exception as e:
-        # Log error but still return the template
-        print(f'Error fetching user settings: {str(e)}')
-        # Set default values if there's an error
-        return 'Roboto slab'
 
 def login_form(request):
     login_error = ""
@@ -594,8 +525,7 @@ def search_library(request):
     context = {
         'library': found_books,
         'is_search_query': True,
-        'user_perms': check_user_permissions(request.user),
-        'ui_font': determine_font(request.user),
+        'user_perms': check_user_permissions(request.user)
     }
 
     return render(request, 'search_results.html', context)

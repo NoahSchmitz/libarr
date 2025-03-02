@@ -25,7 +25,7 @@ class PersonalSettings(models.Model):
     recent_releases_visible = models.BooleanField(default=True)
     library_visible = models.BooleanField(default=True)
     curved_radius = models.BooleanField(default=True) 
-    ui_font = models.CharField(max_length=255, default='Roboto Slab')
+
     class Meta:
         db_table = 'personalsettings'
         app_label = 'wispar'

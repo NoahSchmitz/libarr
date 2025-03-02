@@ -5,12 +5,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="rounded_corners" content="{{ rounded_corners }}"/>
-    <meta id="ui-font" name="ui-font" content="{{ ui_font|default:"Inter" }}">
-
+    
     <link rel="icon" type="image/x-icon" href="/static/favicon.ico" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Roboto+Slab:wght@100..900&family=Zilla+Slab:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" type="text/css" href="/static/main.css" />
+
     <title>{{ title }}</title>
   </head>
 
@@ -43,7 +41,5 @@
       {% endblock %}
     </div>
     <script type="module" src="/static/js/main.js"></script>
-    {% comment %} Putting this here removes the flash of unstylized content on page load/refresh {% endcomment %}
-    <link rel="stylesheet" type="text/css" href="/static/main.css" />
   </body>
 </html>
