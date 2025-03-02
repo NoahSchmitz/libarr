@@ -100,7 +100,7 @@ function toggleState() {
 document.addEventListener("DOMContentLoaded", function () {
     const deviceType = getDeviceType();
     let savedState = localStorage.getItem("sidebarState");
-    if (!savedState) {
+    if (!savedState || savedState === "hidden") {
         // Use default state based on device if none saved.
         savedState = getDefaultState(deviceType);
         localStorage.setItem("sidebarState", savedState);
@@ -110,20 +110,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // Attach toggle function to the button.
 toggleButton.addEventListener("click", toggleState);
-
-// Optionally, you can add a window resize listener to adjust the sidebar
-// if no user override has been saved. This can be customized based on your needs.
-window.addEventListener("resize", function () {
-    console.log("resizing ");
-    // If you want to auto-adjust on resize when no user override exists, you could do:
-    // const deviceType = getDeviceType();
-    // const defaultState = getDefaultState(deviceType);
-    // if (!localStorage.getItem("sidebarState")) {
-    //    setSidebarState(defaultState);
-    // }
-    // Otherwise, if a user override exists, you might want to keep the current state.
-});
-
 
 // Handles the 'sticky' scrolling of the header, sidebar, and TOC
 const header = document.querySelector('header');
@@ -147,7 +133,7 @@ window.addEventListener('scroll', () => {
                 header.style.top = '-3.5rem';
             }
             if (sidebar) {
-                sidebar.style.top = '1rem';
+                sidebar.style.top = '3rem';
             }
             if (toc) {
                 toc.style.top = '0rem';
@@ -160,7 +146,7 @@ window.addEventListener('scroll', () => {
                 header.style.top = '0';
             }
             if (sidebar) {
-                sidebar.style.top = '1rem';
+                sidebar.style.top = '3rem';
             }
             if (toc) {
                 toc.style.top = '3rem';

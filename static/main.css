@@ -499,8 +499,12 @@ main {
 
 @media screen and (max-width: 600px) {
     #sidebar {
-       min-width: 30px;
-        max-width: 10vw;
+        min-width: 30px;
+        max-width: 10vw;    
+        position: absolute;
+        z-index: 999;
+        top: 3rem;
+        height: 95vh;
     }
 }
 
