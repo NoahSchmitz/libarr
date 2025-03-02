@@ -2,22 +2,30 @@ services:
   db:
     image: mariadb:10.11
     container_name: mariadb-prod-container
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_bin
     environment:
       #data pulled from the env file
       MARIADB_DATABASE: ${DB_NAME}
       MARIADB_USER: ${DB_USER}
       MARIADB_ROOT_PASSWORD: ${DB_PASSWORD} 
     ports: 
-      - "3306:3306"
+      - 3306:3306
     volumes:
       - mariadb_volume:/var/lib/mysql
     env_file:
     - .env
+    restart: unless-stopped
+
 
   wispar:
     build:
       dockerfile: wispar.Dockerfile
-    command: gunicorn wispar.wsgi:application --bind 0.0.0.0:8000
+    command: >
+        bash -c "python manage.py migrate
+        && python manage.py collectstatic --no-input
+        && python manage.py createsuperuser --no-input || :
+        && gunicorn wispar.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
+
     volumes: 
       - shared_volume:/app/volume
     container_name: django-prod-container
@@ -34,6 +42,9 @@ services:
       DATABASE_PASSWORD: ${DB_PASSWORD}
       DB_HOST: ${DB_HOST}
       DB_PORT: 3306
+      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME}
+      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD}
+      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL}
     env_file:
      - .env
 
