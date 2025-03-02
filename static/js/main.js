@@ -100,6 +100,9 @@ function toggleState() {
 document.addEventListener("DOMContentLoaded", function () {
     const deviceType = getDeviceType();
     let savedState = localStorage.getItem("sidebarState");
+    if (deviceType === "phone") {
+        savedState = "hidden"
+    } else
     if (!savedState || savedState === "hidden") {
         // Use default state based on device if none saved.
         savedState = getDefaultState(deviceType);
