@@ -133,7 +133,7 @@ window.addEventListener('scroll', () => {
                 header.style.top = '-3.5rem';
             }
             if (sidebar) {
-                sidebar.style.top = '3rem';
+                sidebar.style.top = '-.25rem';
             }
             if (toc) {
                 toc.style.top = '0rem';
@@ -146,7 +146,11 @@ window.addEventListener('scroll', () => {
                 header.style.top = '0';
             }
             if (sidebar) {
-                sidebar.style.top = '3rem';
+                if (getDeviceType() === 'phone') {
+                    sidebar.style.top = '3rem';
+                } else {
+                    sidebar.style.top = '1rem';
+                }
             }
             if (toc) {
                 toc.style.top = '3rem';
