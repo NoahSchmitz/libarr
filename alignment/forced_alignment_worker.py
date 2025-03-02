@@ -4,6 +4,10 @@ import random
 from forced_alignment import ForcedAlignment
 import queue
 from nltk import edit_distance
+from pathlib import Path
+from django.db.models import Max
+from wispar import models
+from django.core.files.storage import default_storage
 import os
 
 job_queue = queue.Queue()
@@ -102,9 +106,9 @@ attempt_merge - takes in a newly uploaded book and tries to match it with other 
 Args:
     saved_book : book object that was just uploaded
 """
-def attempt_merge(saved_book, models_books_objects, default_storage, django_max):
+def attempt_merge(saved_book):
     difference_tolerance = 15
-    book_values_from_db = models_books_objects.exclude(bookId=1).values_list('bookId', 'title', 'author', 'medium', 'filefield')
+    book_values_from_db = models.Book.objects.exclude(bookId=1).values_list('bookId', 'title', 'author', 'medium', 'filefield')
     mediums_calculated = []
 
     for bookId, title, author, medium, filefield in book_values_from_db:
@@ -137,7 +141,7 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
         else:
             medium_calculated_index += 1
     if saved_book.linked_medium:
-        unlink_book(saved_book.bookId, models_books_objects, django_max)
+        unlink_book(saved_book.bookId)
 
     if match_found:
         new_book_id = mediums_calculated[best_guess[0]][0]
@@ -155,11 +159,10 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
             vtt_save_file_path = str(file_root) + ".vtt"
             ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
         
-        link_books(saved_book, new_book_id, models_books_objects)
+        link_books(saved_book,new_book_id)
     else:
         if saved_book.linked_medium:
-
-            unlink_book(saved_book.bookId, models_books_objects, django_max)
+            unlink_book(saved_book.bookId)
 
 """
 calculate_difference - Takes in a pair of titles and authors for a given media (ebook, audiobook) and returns the sum of 
@@ -189,11 +192,11 @@ Args:
     saved_book: book to be linked to new_book_id
     new_book_id: book_id of existing medium to link the saved_book to
     """
-def link_books(saved_book, new_book_id, models_books_objects):
+def link_books(saved_book, new_book_id):
         saved_book.bookId = new_book_id
         saved_book.linked_medium=True
         saved_book.save()
-        mediums_updated = models_books_objects.filter(bookId=new_book_id).update(linked_medium=True)
+        mediums_updated = models.Book.objects.filter(bookId=new_book_id).update(linked_medium=True)
         if mediums_updated != 2:
             print(f"Unexpected case when linking books. Encountered {mediums_updated} instead of 2. New book_id is {new_book_id}")
 
@@ -202,15 +205,15 @@ unlink_book - Takes in a book_id and unlinks all mediums associated with given b
 Args:
     book_id: book_id of mediums to be unlinked
 """
-def unlink_book(book_id, models_books_objects, django_max):
+def unlink_book(book_id):
     #Mark all books with book_id unlinked
-    num_of_fields_updated = models_books_objects.filter(bookId=book_id).update(linked_medium=False)
+    num_of_fields_updated = models.Book.objects.filter(bookId=book_id).update(linked_medium=False)
     if num_of_fields_updated != 2:
         print(f"Unexpected case when unlinking books. Encountered {num_of_fields_updated} instead of 2. Old book_id is {book_id}")
     
     #Renumber the newly unlinked mediums, leaving only one element with the original book_id 
     keep_id = True
-    book_values_from_db = models_books_objects.filter(bookId=book_id).values_list('id', 'medium', 'filefield')
+    book_values_from_db = models.Book.objects.filter(bookId=book_id).values_list('id', 'medium', 'filefield')
     for element_id , medium, filefield in book_values_from_db:
         if medium == "ebook":
             file_root, file_ext = os.path.splitext(filefield)
@@ -224,5 +227,5 @@ def unlink_book(book_id, models_books_objects, django_max):
             keep_id = False
             continue
         else:
-            highest_bookid = models_books_objects.aggregate(django_max('bookId'))['bookId__max']
-            models_books_objects.filter(id=element_id).update(bookId=highest_bookid)
+            highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+            models.Book.objects.filter(id=element_id).update(bookId=highest_bookid)

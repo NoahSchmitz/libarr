@@ -570,7 +570,7 @@ def upload_and_save_book(book_file):
         print("Exception while updating metadata: ", e)
         
 
-    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
+    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book,))
     
 """
 Returns a ID number unique to Wispar instance
@@ -602,8 +602,10 @@ def get_book_id(saved_book):
 
     if book_id:
         if is_linked:
-            forced_alignment_worker.unlink_book(book_id, models.Book.objects, Max)
-        forced_alignment_worker.link_books(saved_book, book_id, models.Book.objects)
+            forced_alignment_worker.unlink_book(book_id)
+
+        forced_alignment_worker.link_books(saved_book, book_id)
+        
         return book_id
     
     highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
@@ -1166,12 +1168,6 @@ def create_new_perms_role(perms_data):
 
 def delete_perms_role(perms_data):
     group_to_delete = Group.objects.get(name=perms_data['select-role'])
-
-    users_to_reassign = group_to_delete.user_set.all()
-    basic_group = Group.objects.get_or_create(name="Basic Reader")[0]
-
-    for user in users_to_reassign:
-        basic_group.user_set.add(user)
     group_to_delete.delete()
 
 def edit_perms_role(perms_data):
