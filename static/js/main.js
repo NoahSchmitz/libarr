@@ -28,104 +28,91 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // Control if the sidebar is hidden/small/large on page load
-    const sidebarSize = localStorage.getItem('sidebar-size') ? localStorage.getItem('sidebar-size') : false;
-    try {
-        sidebarHidden = sidebarSize;
-    }
-    catch (e) {
-        console.log(e);
-    }
-
-    if (sidebarHidden === 'yes') {
-        for (let index = 0; index < sidebarLabels.length; index++) {
-            const element = sidebarLabels[index];
-            element.style.display = 'none';
-        }
-        submenu.style.paddingLeft = '0rem';
-        menu.style.alignItems = 'center';
-        wLogo.style.display = 'flex';
-    } else {
-        for (let index = 0; index < sidebarLabels.length; index++) {
-            const element = sidebarLabels[index];
-            element.style.display = 'flex';
-        }
-        submenu.style.paddingLeft = '1.8rem';
-        menu.style.alignItems = 'flex-start';
-        wLogo.style.display = 'none';
-    }
-
-    // Initially hide sidebar on mobile
-    if (window.matchMedia("(max-width: 600px)").matches) {
-        if (sidebar) {
-            sidebar.style.display = "none";
-            sidebarHidden = 'yes';
-            localStorage.setItem('sidebar-size', sidebarHidden);
-        }
-        if (submenu) {
-            submenu.style.paddingLeft = '0rem';
-        }
-        if (wLogo) {
-            wLogo.style.display = 'flex';
-        }
-        for (let index = 0; index < sidebarLabels.length; index++) {
-            const element = sidebarLabels[index];
-            element.style.display = 'none';
-        }
-    } 
 });
 
-var toggleSidebar = document.getElementById("toggleSidebar");
+
+
+// Define breakpoints (adjust as needed)
+const PHONE_MAX = 600;
+const TABLET_MAX = 1024;
+
 const sidebar = document.getElementById("sidebar");
-// Attach event listener to the button
-if (toggleSidebar){
-    toggleSidebar.addEventListener("click", toggleVisibility);
+const toggleButton = document.getElementById("toggleSidebar");
+
+// Helper: determine device type by window width
+function getDeviceType() {
+    const width = window.innerWidth;
+    if (width < PHONE_MAX) {
+        return "phone";
+    } else if (width < TABLET_MAX) {
+        return "tablet";
+    } else {
+        return "desktop";
+    }
 }
 
-var submenu = document.getElementById('submenu');
-var sidebarLabels = document.getElementsByClassName('sidebar-text');
-var wLogo = document.getElementById('W-logo');
-var menu = document.getElementById('sidebar-menu');
+// Set the sidebar state by applying a CSS class
+// and saving the state in localStorage.
+function setSidebarState(state) {
+    // Remove any previous state classes
+    sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
+    if (state === "hidden") {
+        sidebar.classList.add("sidebar-hidden");
+    } else if (state === "collapsed") {
+        sidebar.classList.add("sidebar-collapsed");
+    } else if (state === "expanded") {
+        sidebar.classList.add("sidebar-expanded");
+    }
+    localStorage.setItem("sidebarState", state);
+}
 
-// Function to toggle visibility
-function toggleVisibility() {
-    if (window.matchMedia("(max-width: 600px)").matches) {
-        //console.log('smallscreen');
-        if (sidebarHidden === 'yes') {
-            sidebar.style.display = "flex";
-            sidebarHidden = 'no';
-        }
-        else {
-            sidebar.style.display = "none";
-            sidebarHidden = 'yes';
+// Return the default state based on the device type.
+function getDefaultState(deviceType) {
+    if (deviceType === "phone") return "hidden";
+    if (deviceType === "tablet") return "collapsed";
+    if (deviceType === "desktop") return "expanded";
+}
+
+// Toggle between states depending on device type.
+function toggleState() {
+    const deviceType = getDeviceType();
+    // Get current state from localStorage or use default if not set.
+    let currentState = localStorage.getItem("sidebarState") || getDefaultState(deviceType);
+
+    if (deviceType === "phone") {
+        // For phones: toggle between hidden and collapsed.
+        if (currentState === "hidden") {
+            setSidebarState("collapsed");
+        } else {
+            setSidebarState("hidden");
         }
     } else {
-        //console.log('bigscreen');
-        if (sidebarHidden === 'yes') {
-            for (let index = 0; index < sidebarLabels.length; index++) {
-                const element = sidebarLabels[index];
-                element.style.display = 'flex';
-            }
-            sidebar.style.display = "flex";
-            sidebarHidden = 'no';
-            localStorage.setItem('sidebar-size', sidebarHidden);
-            submenu.style.paddingLeft = '1.8rem';
-            menu.style.alignItems = 'flex-start';
-            wLogo.style.display = 'none';
+        // For tablets and desktops: toggle between collapsed and expanded.
+        if (currentState === "collapsed") {
+            setSidebarState("expanded");
         } else {
-            for (let index = 0; index < sidebarLabels.length; index++) {
-                const element = sidebarLabels[index];
-                element.style.display = 'none';
-            }
-            sidebarHidden = 'yes';
-            localStorage.setItem('sidebar-size', sidebarHidden);
-            submenu.style.paddingLeft = '0rem';
-            menu.style.alignItems = 'center';
-            wLogo.style.display = 'flex';
-
+            setSidebarState("collapsed");
         }
     }
 }
+
+// On document ready, set initial state.
+document.addEventListener("DOMContentLoaded", function () {
+    const deviceType = getDeviceType();
+    let savedState = localStorage.getItem("sidebarState");
+    if (deviceType === "phone") {
+        savedState = "hidden"
+    } else
+    if (!savedState || savedState === "hidden") {
+        // Use default state based on device if none saved.
+        savedState = getDefaultState(deviceType);
+        localStorage.setItem("sidebarState", savedState);
+    }
+    setSidebarState(savedState);
+});
+
+// Attach toggle function to the button.
+toggleButton.addEventListener("click", toggleState);
 
 // Handles the 'sticky' scrolling of the header, sidebar, and TOC
 const header = document.querySelector('header');
@@ -149,7 +136,7 @@ window.addEventListener('scroll', () => {
                 header.style.top = '-3.5rem';
             }
             if (sidebar) {
-                sidebar.style.top = '1rem';
+                sidebar.style.top = '-.25rem';
             }
             if (toc) {
                 toc.style.top = '0rem';
@@ -162,7 +149,11 @@ window.addEventListener('scroll', () => {
                 header.style.top = '0';
             }
             if (sidebar) {
-                sidebar.style.top = '1rem';
+                if (getDeviceType() === 'phone') {
+                    sidebar.style.top = '3rem';
+                } else {
+                    sidebar.style.top = '1rem';
+                }
             }
             if (toc) {
                 toc.style.top = '3rem';
