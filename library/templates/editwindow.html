@@ -17,6 +17,7 @@
             </div>
             <div id="cover-images-{{ book.bookId }}" class="cover-images">
                 <input type="hidden" id="selectedImage-{{ book.bookId }}" name="selectedImage-{{ book.bookId }}">
+                <div id="no-covers-found">No Alternate Covers Found</div>
             </div>
             <label for="isbn">ISBN: {{ book.isbn }}</label>
             <input type="text" id="isbn" name="isbn" placeholder="{{ book.isbn }}" />

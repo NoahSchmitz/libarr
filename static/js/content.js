@@ -105,9 +105,9 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function showCoverOptions(bookId) {
+        document.documentElement.style.setProperty('--show-hide', 'none');
         let coverImgContainer = document.getElementById(`cover-images-${bookId}`)
         coverImgContainer.style.display = 'flex';
-      
         fetch(`/books/cover/${bookId}/options`, {
           method: 'GET',
           headers: {
@@ -141,6 +141,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     console.log('Appending img...')
                     coverImgContainer.appendChild(img);
                 });   
+            } else {
+                console.log("No Covers Found...");
+                document.documentElement.style.setProperty('--show-hide', 'block');
             }
         })
         .catch(error => {

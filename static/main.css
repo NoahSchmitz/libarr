@@ -1451,6 +1451,10 @@ button:active {
     flex-direction: column;
 }
 
+#no-covers-found {
+    display: var(--show-hide);
+}
+
 .edit-cover {
     max-width: 8rem;
     margin-left: 1rem;
