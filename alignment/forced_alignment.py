@@ -7,16 +7,16 @@ from pathlib import Path
 import uroman
 from tqdm import tqdm
 from epub2txt import epub2txt
-from nltk import edit_distance
 import nltk
 nltk.download("stopwords")
 from nltk.corpus import stopwords
-
+from Levenshtein import distance as edit_distance
+from Levenshtein import ratio as string_similarity
+from num2words import num2words
 # https://pytorch.org/audio/stable/generated/torchaudio.pipelines.MMS_FA.html
 from torchaudio.pipelines import MMS_FA as bundle # Get pretrained multi-language model
-
+import numpy as np
 #TODO: Use os.path.splitext(book_file)
-#TODO: Check channel data for emissions (what if different left and right channel?)
 '''
 ForceAlignment - stores functions used to align text to audio
 '''
@@ -35,7 +35,7 @@ class ForcedAlignment:
     stopwords = set(stopwords.words("english"))
     
     '''
-    get_emmissions_from_audio - takes in an file path for audio, processes the audio with an ML model
+    get_emissions_from_audio - takes in an file path for audio, processes the audio with an ML model
         and turns it to a result the aligner can process and caches the results. It also returns the waveform size
     Args:
         audio_file_path - string containing the filepath to the audiofile
@@ -44,7 +44,7 @@ class ForcedAlignment:
         returns tuple of emissions from the model that the aligner can use along with the audiowaveform and a waveform size
         i.e. emissions, waveform_size
     '''
-    def get_emmissions_from_audio(audio_file_path, use_cache = True):
+    def get_emissions_from_audio(audio_file_path, use_cache = True):
         if use_cache:
             preprocessing_audio_file_path_prefix = ForcedAlignment.get_preprocessing_audio_file_path_prefix(audio_file_path)
             emissions_save_file = preprocessing_audio_file_path_prefix + "emissions.cache"
@@ -78,9 +78,9 @@ class ForcedAlignment:
                 end_of_waveform = int(waveform_index + context_size + context_overlap)
                 waveform_to_process = waveform[:, start_of_waveform : end_of_waveform]
                 emissions_to_process , _ = ForcedAlignment.model(waveform_to_process)
-                waveform_to_emmisison_coefficent = emissions_to_process.size(1)/waveform_to_process.size(1)
-                emission_start = (int(waveform_to_emmisison_coefficent*context_overlap) if not first_pass else 0)
-                emission_end = emission_start + int(waveform_to_emmisison_coefficent*context_size)
+                waveform_to_emisison_coefficent = emissions_to_process.size(1)/waveform_to_process.size(1)
+                emission_start = (int(waveform_to_emisison_coefficent*context_overlap) if not first_pass else 0)
+                emission_end = emission_start + int(waveform_to_emisison_coefficent*context_size)
                 trimmed_emissions = emissions_to_process[:,emission_start:emission_end]
                 emissions.append(trimmed_emissions)
                 if first_pass:
@@ -121,8 +121,6 @@ class ForcedAlignment:
         for chapter in collection_of_chapters:
             split_chapter = chapter.split()[:how_many_words_to_check]
             delete_before_index = 0
-            if len(split_chapter) != how_many_words_to_check: # don't add chapters to list that are less than How many words we're checking (e.g. [MAP], [COVER])
-                continue
             for word_index in range(len(split_chapter)):
                 word = split_chapter[word_index]
                 if word.lower() in ForcedAlignment.stopwords:
@@ -142,9 +140,36 @@ class ForcedAlignment:
     Returns:
         List of Pre-processed words present in transcript
     '''
-    def preprocess_transcript(transcript: str) -> List[str]:
+    def preprocess_transcript(transcript: str, replace_numbers_with_text = True) -> str:
         uroman_text_processor = uroman.Uroman()
         transcript = uroman_text_processor.romanize_string(transcript)
+        if replace_numbers_with_text:
+            digits = []
+            new_transcript = []
+            digit_mode = False
+            for char in transcript:
+                if not digit_mode:
+                    if char.isdigit():
+                        digit_mode=True
+                    else:
+                        new_transcript.append(char)
+
+                if digit_mode:
+                    if char.isdigit() or char ==".":
+                        digits.append(char)
+                    else:
+                        number_string = "".join(digits)
+                        if number_string[-1]==".":
+                            number_string = number_string[:-1]
+                            new_transcript.append(num2words(number_string))
+                            new_transcript.append(".")
+                        else:
+                            new_transcript.append(num2words(number_string))
+                        digits.clear()
+                        digit_mode = False
+                        new_transcript.append(char)    
+            transcript = "".join(transcript)
+            
         transcript = transcript.lower()
         #replace right single quotation mark with apostrophe
         transcript = transcript.replace("’","'")
@@ -154,16 +179,12 @@ class ForcedAlignment:
         transcript = transcript.replace("”","''")
         #replace left double quotation mark with two apostrophes
         transcript = transcript.replace("“","''")
-        #TODO: replace accepted chars with bundle labels.
-        accepted_chars =  {'a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t','u','v','w','x','y','z',"'"}
-        preprocessed_transcript = []
-        for char in transcript:
-            if char in accepted_chars:
-                preprocessed_transcript+=[char]
-            else:
-                preprocessed_transcript+=[" "]
+
+        #replace dashes with spaces since the bundle already uses dashes to represent something else
+        transcript = transcript.replace("-"," ")
         
-        return "".join(preprocessed_transcript).strip().split()
+        preprocessed_transcript =[char if char in ForcedAlignment.labels else " " for char in transcript]
+        return "".join(preprocessed_transcript).strip()
     
     #TODO: Increase comments quantity to explain what/why is going on here 
     #TODO: Remove repeating tokens from emissions during comparison
@@ -177,11 +198,6 @@ class ForcedAlignment:
         labeled_tokens = [ForcedAlignment.labels[index] for index in cleaned_tokens_indicies]
         characters_from_audio = "".join(labeled_tokens)
         characters_from_transcript = "".join(transcript)
-        character_index_to_word_index = []
-        character_count = 0
-        for word_index, word in enumerate(transcript):
-            for character in word:
-                character_index_to_word_index.append(word_index)
 
         indicies_of_non_spaces_from_transcript = [index for index in range(len(characters_from_transcript)) if characters_from_transcript[index] != "'"]
         spaceless_transcript = "".join( [characters_from_transcript[index] for index in indicies_of_non_spaces_from_transcript])
@@ -189,10 +205,6 @@ class ForcedAlignment:
         # how far to the left and right as an offset between formats to compare. mediums ought to align within 1000 characters
         format_offset_search_range = 1000
         edit_distance_search_values = torch.zeros(format_offset_search_range)
-
-        #offset_to_format_index = lambda offset : offset + format_offset_search_range
-        #format_index_to_offset = lambda fi : fi - format_offset_search_range
-
 
         #Where to start the comparison search
         context_window_start = 0
@@ -241,7 +253,11 @@ class ForcedAlignment:
                 os.remove(preprocessed_audio_file_path)
             if len(os.listdir(ForcedAlignment.preprocessed_folder_path)) == 0:
                 os.rmdir(ForcedAlignment.preprocessed_folder_path)
-
+    
+    #TODO: Add case where no pairing matches
+    #TODO: add checks for out of order audio
+    #TODO?: add padding to audio emissions in case edit distance trimming removes last word 
+    #TODO: Fix this documentation and clean up lines of code to better explain what's going on
     '''
     split_audiobook_to_chapters - splits an audiofile containing M4b into one ".wav" per chapter and
         returns a List containing a tuple of the path to the new wav files and the start time in the original file the chapter was 
@@ -251,51 +267,79 @@ class ForcedAlignment:
     Returns:
         List of tuple of file path for the new .wav file location and the start time of each chapter in the original audiobook
     '''
-    def split_audiobook_to_chapters(audio_file_path:str) -> List[tuple]:
-        
-        preprocessed_audio_file_path_prefix = ForcedAlignment.get_preprocessing_audio_file_path_prefix(audio_file_path)
+    def match_text_chunks_to_emissions(emissions :torch.Tensor, waveform_size: int,transcripts :List[str], span_to_timestamp ) -> List[tuple]:
+        number_of_text_chapters = len(transcripts)
+        greedy_token_indicies = torch.flatten(torch.argmax(emissions,dim=-1))
+        #assume emission None token is mapped to 0
+        indicies_of_clean_tokens_indicies = torch.where(greedy_token_indicies)[0]
+        cleaned_tokens_indicies = greedy_token_indicies[indicies_of_clean_tokens_indicies]
+        labeled_tokens = [ForcedAlignment.labels[index] for index in cleaned_tokens_indicies]
+        characters_from_audio = "".join(labeled_tokens)
+        characters_from_transcripts = ["".join(transcript) for transcript in transcripts]
 
-        #get metadata
-        ffmetadata_file = preprocessed_audio_file_path_prefix + "ffmetadata.txt"
-        FFmpeg().option("y").input(audio_file_path).output(ffmetadata_file , {"f":"ffmetadata"} ).execute()
-        
-        #go through metadata to get chapter time stamps
-        chapters = []
-        with open(ffmetadata_file, "r") as metadata_file_object:
-            in_chapter=False
-            metadata_lines = metadata_file_object.readlines()
-            for metadata_line in metadata_lines:
-                if metadata_line.strip() == "[CHAPTER]":
-                    in_chapter=True
-                if not in_chapter:
-                    continue
-                if metadata_line.startswith("TIMEBASE"):
-                    time_base_array = metadata_line.split("=")[-1].strip().split("/")
-                    time_base = float(int(time_base_array[0])/int(time_base_array[1]))
-                elif metadata_line.startswith("START"):
-                    start_time = int(time_base*float(metadata_line.split("=")[-1]))
-                elif metadata_line.startswith("END"):
-                    end_time = int(time_base*float(metadata_line.split("=")[-1]))
-                    chapters.append((start_time,end_time))
-                    in_chapter = False
-                
-                metadata_line = metadata_file_object.readline()
-        
+        spaceless_transcripts = []
+        for characters_from_transcript in characters_from_transcripts:
+            indicies_of_non_spaces_from_transcript = [index for index in range(len(characters_from_transcript)) if characters_from_transcript[index] != "'" and characters_from_transcript[index] != " "]
+            spaceless_transcripts.append("".join( [characters_from_transcript[index] for index in indicies_of_non_spaces_from_transcript]))
 
-        chapters = sorted(chapters,key= lambda x:x[0])
-        output = []
-        chapter_counter = 1
-        for chapter in chapters:
-            output_path = f"{preprocessed_audio_file_path_prefix}chapter{chapter_counter}.wav"
-            chapter_counter+=1
-            start_time = chapter[0]
-            end_time = chapter[1]
-            FFmpeg().option("y").input(audio_file_path,ss=ForcedAlignment.format_time(start_time),to=ForcedAlignment.format_time(end_time)).output(output_path, map_metadata = -1, reset_timestamps=1, ar = bundle.sample_rate).execute()
-            output.append((output_path,start_time))
-        
-        ForcedAlignment.remove_preprocessed_audio_file_path(ffmetadata_file)
-        return output
 
+        #how many characters should be in the search window context of both mediums
+        context_window_size = 100
+        
+        audio_chapter_starts = [0 for _ in range(number_of_text_chapters)]
+        audio_chapter_ends = [0 for _ in range(number_of_text_chapters)]
+        
+        keep_chapter = [True for _ in range(number_of_text_chapters)]
+        print("finding audiobook chapter offsets")
+        for text_chapter_index in tqdm(range(number_of_text_chapters)):
+
+            spaceless_transcript = spaceless_transcripts[text_chapter_index]
+            
+            start_of_chapter_text = spaceless_transcript[:context_window_size]
+            end_of_chapter_text = spaceless_transcript[-context_window_size:]
+            
+            audio_chapter_starts[text_chapter_index] = ForcedAlignment.get_audiobook_offset(start_of_chapter_text,characters_from_audio)
+            audio_chapter_ends[text_chapter_index] = ForcedAlignment.get_audiobook_offset(end_of_chapter_text,characters_from_audio)+context_window_size
+            audio_chapter_text = characters_from_audio[audio_chapter_starts[text_chapter_index]:audio_chapter_ends[text_chapter_index]]
+            chapter_integrity = string_similarity(spaceless_transcript,audio_chapter_text)
+            print("chapter_integrity",chapter_integrity)
+            if chapter_integrity < ForcedAlignment.confidence_match_threshold:
+                print(f"skipping alignment for text chapter {text_chapter_index+1}")
+                keep_chapter[text_chapter_index]= False
+                continue
+            #else:
+            #    print("start of ebook chapter:",start_of_chapter_text)
+            #    print("start of audio chapter",characters_from_audio[audio_chapter_starts[text_chapter_index]:audio_chapter_starts[text_chapter_index]+context_window_size])
+            #    print("end of ebook chapter:",end_of_chapter_text)
+            #    print("end of audio chapter",characters_from_audio[audio_chapter_ends[text_chapter_index]-context_window_size:audio_chapter_ends[text_chapter_index]])
+            
+            
+        good_chapters = []
+        emissions_and_time_offsets = []
+        for chapter_index in range(number_of_text_chapters):
+            if not keep_chapter[chapter_index]:
+                #print(f"Skipping chapter {chapter_index+1}")
+                continue
+            
+            audio_start_offset = audio_chapter_starts[chapter_index]
+            emissions_start_index = indicies_of_clean_tokens_indicies[audio_start_offset]
+            audio_end_offset = audio_chapter_ends[chapter_index]
+            audio_end_offset = min(audio_end_offset,len(indicies_of_clean_tokens_indicies)-1)
+            emissions_end_index = indicies_of_clean_tokens_indicies[audio_end_offset]
+            chapter_emission =  emissions[:,emissions_start_index:emissions_end_index]
+                                
+            emissions_and_time_offsets.append( (chapter_emission,span_to_timestamp(emissions_start_index)))
+            good_chapters.append(transcripts[chapter_index])
+
+        return emissions_and_time_offsets, good_chapters
+    #TODO: Fix this documentation and clean up lines of code to better explain what's going on
+    def get_audiobook_offset(characters_from_text,characters_from_audio):
+        context_size = len(characters_from_text)
+        distances = [edit_distance(characters_from_text,characters_from_audio[offset:offset+context_size]) for offset in range(len(characters_from_audio)-context_size)]
+        offset = np.argmin(distances)
+        return offset
+    
+    #TODO:Fix documentation
     '''
     gen_VTT_by_chapter - creates a VTT text given an m4b audio file and an epub
     Args:
@@ -306,86 +350,68 @@ class ForcedAlignment:
             (float representing average confidence across all words in transcript,
             text to be written to a vtt file)
     '''
-    def gen_VTT_by_chapter(audio_file_path : str, transcript_file_path : str):
-        transcripts_by_chapter :List[str] = epub2txt(filepath= transcript_file_path,clean=True,outputlist=True)
-        chapters = ForcedAlignment.split_audiobook_to_chapters(audio_file_path)
-        
-        transcripts_by_chapter = ForcedAlignment.remove_transcript_header(transcripts_by_chapter)
-        if len(transcripts_by_chapter) == 1 and len(chapters) != 1:
-            print ("Epub lacks chapter encodings")
-            for chapter in chapters:
-                ForcedAlignment.remove_preprocessed_audio_file_path(chapter[0])
-            return 0
+    def gen_VTT_by_text_chunk(audio_file_path : str, text_chunks : List[str]):
 
-        #which chapter to start the confidence evaluation on
-        search_center_offset = 2
-        #how many chapters should be tested (following + current)
-        sequential_chapter_search_range = 1
-        # how far to the left and right of those chapters to check for an offset between formats, range 1 works since ebooks have tables of contents and audio books don't.
-        chapter_offset_search_range = 2
+        emissions, waveform_size = ForcedAlignment.get_emissions_from_audio(audio_file_path)
+        #Get emissions from each channel putting forth the highest confidence from each channel. If someone speaks in the left earm and then someone speaks in the right, we want the confidence from both to be processed and on the same channel.
+        emissions = torch.max(emissions, dim=0,keepdim=True)[0]
+        waveform_emission_ratio = waveform_size/emissions.size(1)  #Used to convert emission frame counts to timestamps
+        span_to_timestamp = lambda span: (waveform_emission_ratio*span)/bundle.sample_rate
+        
+        print("expected emmissions.shape",emissions.shape)
+        text_chunks = ForcedAlignment.remove_transcript_header(text_chunks)
+        print("preprocessing transcript")
+        preprocessed_transcripts = [ForcedAlignment.preprocess_transcript(transcript) for transcript in tqdm(text_chunks)]
+        print("preprocessing transcript done")
+        audiobook_emissions_by_chapter, text_chunks = ForcedAlignment.match_text_chunks_to_emissions(emissions, waveform_size, preprocessed_transcripts,span_to_timestamp)
 
-        confidence_search_values = torch.zeros((sequential_chapter_search_range,chapter_offset_search_range*2+1))
-        offset_to_confidence_index = lambda offset : offset + chapter_offset_search_range
-        confidence_index_to_offset = lambda ci : ci - chapter_offset_search_range 
-        
-        print("looking for highest confidence score for chapter offset")
-        offset_results = 0
-        for chapter_search_index in range(sequential_chapter_search_range):
-            print(f"Getting alignment score from chapter {chapter_search_index+1} out of {sequential_chapter_search_range}")
-            for confidence_index in tqdm(range(confidence_search_values.size(-1))):
-                try:
-                    offset = confidence_index_to_offset(confidence_index)
-                    current_chapter = search_center_offset+chapter_search_index
-                    if offset < 0:
-                        offset_results = ForcedAlignment.get_time_stamps(chapters[current_chapter-offset][0],None,transcripts_by_chapter[current_chapter])
-                    else:
-                        offset_results = ForcedAlignment.get_time_stamps(chapters[current_chapter][0],None,transcripts_by_chapter[current_chapter+offset])
-            
-                    confidence = sum([result[3] for result in offset_results])/len(offset_results)
-                    confidence_search_values[chapter_search_index,confidence_index] = confidence 
-                except Exception as e:
-                    print("Cannot align chapter. Assume 0 confidence")
-                    print(e)
-        
-        confidence_search_values = torch.mean(confidence_search_values,dim=0)
-        offset = confidence_index_to_offset(torch.argmax(confidence_search_values))
-        print("offset found:",int(offset))
-        print("average confidence per offset",confidence_search_values)
-        print("Aligning audiobook and ebook using found chapter offset")
+        print("Aligning audiobook and ebook")
         results = []
-        max_overlapping_context_size =  max(len(chapters),len(transcripts_by_chapter))
-        for index in range(max_overlapping_context_size):
-            print(f"Aligning chapter {index+1}")
+        #TODO: Merge the output of match_text_chunks_to_emissions to output a single list instead of two lists of the same size. This will remove the reason for this assert statement 
+        assert len(audiobook_emissions_by_chapter) == len(text_chunks)
+        for index in tqdm(range(len(audiobook_emissions_by_chapter))):
             try:
-                if offset < 0:
-                    audio_chapter_path = chapters[index-offset][0]
-                    transcript = transcripts_by_chapter[index]
-                    results.append((ForcedAlignment.get_time_stamps(audio_chapter_path,None,transcript),chapters[index-offset][1]))
-                else:
-                    audio_chapter_path = chapters[index][0]
-                    transcript = transcripts_by_chapter[index + offset]
-                    results.append((ForcedAlignment.get_time_stamps(audio_chapter_path,None,transcript),chapters[index][1]))
-            except IndexError:
-                break
-
-
-        for chapter in chapters:
-            ForcedAlignment.remove_preprocessed_audio_file_path(chapter[0])
-
+                emission, time_offset = audiobook_emissions_by_chapter[index]
+                transcript = text_chunks[index].split()
+                results.append((ForcedAlignment.align_transcript_and_emissions(transcript,emission,span_to_timestamp),time_offset))
+            except Exception as e:
+                print("Alignment Exception:",e)
+                
         processed_results = []
-        for chapter_index in range(len(results)):    
-            time_offset = results[chapter_index][1]
-            for tuple in results[chapter_index][0]:
-                word = tuple[0]
-                seconds_start = tuple[1] + time_offset
-                seconds_end   = tuple[2] + time_offset
-                score = tuple[3]
-                processed_results.append((word,seconds_start,seconds_end,score))
-            time_offset += seconds_start
-        
-        average_confidence,vtt_text = ForcedAlignment.gen_VTT_txt("","",processed_results)
+        for chapter_index in range(len(results)):
+            try:
+                scores = [tuple[3] for tuple in results[chapter_index][0]]
+                average_score = sum(scores)/len(scores)
+                #print(average_score)
+                if average_score < ForcedAlignment.confidence_match_threshold:
+                    continue
 
+                time_offset = results[chapter_index][1]
+                for tuple in results[chapter_index][0]:
+                    word = tuple[0]
+                    seconds_start = float(tuple[1] + time_offset)
+                    seconds_end   = float(tuple[2] + time_offset)
+                    score = tuple[3]
+                    processed_results.append((word,seconds_start,seconds_end,score))
+                time_offset += seconds_start
+            except Exception as e:
+                print("vtt generation error:",e)
+        try:
+            average_confidence,vtt_text = ForcedAlignment.gen_VTT_txt("","",processed_results)
+        except Exception as e:
+            print("vtt generation error:",e)
+            average_confidence = 0
+            vtt_text = ""
         return average_confidence, vtt_text
+    #TODO: Add documentation
+    def align_transcript_and_emissions(transcript, emissions, span_to_timestamp):
+        token_spans = ForcedAlignment.aligner(emissions[0],ForcedAlignment.tokenizer(transcript)) 
+        #TODO?: check condition of where there are no results length of span is zero
+        # span is a list of TokenSpans, where each token in the span recieves a confidence score from the model.
+        average_token_score_per_span = lambda span : sum([token.score for token in span])/len(span)
+        #print("confidence:", sum([average_token_score_per_span(span) for span in token_spans])/len(token_spans))
+        
+        return [(word,span_to_timestamp(span[0].start),span_to_timestamp(span[-1].end),average_token_score_per_span(span) )  for word,span in zip(transcript,token_spans)]
 
     '''
     get_time_stamps - takes in an file path for audio and a file path for text storing the transcript 
@@ -408,9 +434,9 @@ class ForcedAlignment:
                 with open(transcript_file_path, "r") as transcript_file:
                     transcript = transcript_file.read()
         
-        preprocessed_transcript : List[str] = ForcedAlignment.preprocess_transcript(transcript)
+        preprocessed_transcript : List[str] = ForcedAlignment.preprocess_transcript(transcript).split()
 
-        emissions, waveform_size = ForcedAlignment.get_emmissions_from_audio(audio_file_path)
+        emissions, waveform_size = ForcedAlignment.get_emissions_from_audio(audio_file_path)
         trimmed_emissions,preprocessed_transcript,offset = ForcedAlignment.remove_audio_header(emissions,preprocessed_transcript)
 
         print("preprocessed_transcript","".join(preprocessed_transcript)[:200] )
@@ -421,13 +447,14 @@ class ForcedAlignment:
         print("characters_from_audio",characters_from_audio[:200])
         print("offset",offset)
 
-        ratio = waveform_size/emissions.size(1)  #Used to convert emission frame counts to timestamps
-        span_to_timestamp = lambda span: (ratio*span)/bundle.sample_rate
+        waveform_emissions_ratio = waveform_size/emissions.size(1)  #Used to convert emission frame counts to timestamps
+        span_to_timestamp = lambda span: (waveform_emissions_ratio*span)/bundle.sample_rate
         
         audio_length_before_text_starts = 0
         if offset <0:
             audio_length_before_text_starts = span_to_timestamp(int(-offset))
-        
+        print("trimmed_emissions.shape",trimmed_emissions.shape)
+        print("preprocessed_transcript",preprocessed_transcript)
         token_spans = ForcedAlignment.aligner(trimmed_emissions[0],ForcedAlignment.tokenizer(preprocessed_transcript)) 
         
         
@@ -484,7 +511,9 @@ class ForcedAlignment:
             formatted_end = ForcedAlignment.format_time(end_time)
             vtt_text_list.append(f"{formatted_start} --> {formatted_end}\n")
             vtt_text_list.append(f"{word}\n\n")
-        
-        average_confidence = sum([result[3] for result in results])/len(results)
+        if len(results) != 0:
+            average_confidence = sum([result[3] for result in results])/len(results)
+        else:
+            average_confidence = 0
         vtt_text = "".join(vtt_text_list)
         return average_confidence, vtt_text

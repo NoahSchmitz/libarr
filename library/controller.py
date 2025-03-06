@@ -15,7 +15,6 @@ import os
 import re
 import io
 from bs4 import BeautifulSoup
-from nltk import edit_distance
 import magic
 import zipfile
 import tempfile
@@ -464,9 +463,6 @@ def upload_and_save_book(book_file):
     print("Initial Save")
     saved_book = models.Book.objects.get(bookId='1')
 
-    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
-    print(f'Current Highest bookId: {highest_bookid}')
-
     if saved_book.medium == "ebook":
         try:
             print(f'Loading Book at: {saved_book.filefield.path}')
@@ -561,13 +557,14 @@ def upload_and_save_book(book_file):
         metadata['filepath'] = saved_book.filefield
         if saved_book.medium == "ebook":
             metadata = fix_missing_metadata(metadata)
-        print("Corrected New Book ID: ", new_book_id)
         saved_book.title = metadata['title']
         saved_book.author = metadata['author']
         saved_book.isbn = metadata['identifier']
         saved_book.publication_date = metadata["publication_date"]
         saved_book.language = metadata['language']
         new_book_id = get_book_id(saved_book)
+        saved_book.bookId = new_book_id
+        print("Corrected New Book ID: ", new_book_id)
         saved_book.save()
     except Exception as e:
         print("Exception while updating metadata: ", e)
