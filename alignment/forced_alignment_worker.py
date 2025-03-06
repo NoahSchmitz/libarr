@@ -3,12 +3,15 @@ import time
 import random
 from forced_alignment import ForcedAlignment
 import queue
-from nltk import edit_distance
+from Levenshtein import distance as edit_distance
 import os
+from epub2txt import epub2txt
 
 job_queue = queue.Queue()
 
+#TODO: Add case to split up text where eccesively large chapter in chunks or suspected discontinuities between text and audio.
 #TODO: Add server cleanup upon sudden shutdown and restart
+#TODO: Fix redundant checking of books once already merged (two mediums uploaded at once will try to merge with itself twice)
 '''start_worker - starts a worker thread and two watchdog threads'''
 def start_worker():
     #clear the queues if there's been a soft reboot (e.g. django restarting server due to changed code)
@@ -86,16 +89,7 @@ cache_audiobook - caches emissions an audiobook for forced alignment processes
         book_path - Path to the audiobook to be processes
 '''
 def cache_audiobook(book_path):
-    chapters = ForcedAlignment.split_audiobook_to_chapters(book_path)
-    for chapter in chapters:
-        add_job_to_queue(process_audio,(chapter[0],))
-        add_job_to_queue(ForcedAlignment.remove_preprocessed_audio_file_path,(chapter[0],))
-
-'''process_audio - wrapper for ForcedAlignment.get_emmissions_from_audio to discard output for use in job queue. intended for caching audiobooks
-    Args:
-    chapter - path to audiofile to process'''
-def process_audio(chapter):
-    ForcedAlignment.get_emmissions_from_audio(chapter)
+    ForcedAlignment.get_emissions_from_audio(book_path)
 
 """
 attempt_merge - takes in a newly uploaded book and tries to match it with other books in library for forced alignment
@@ -113,11 +107,18 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
         if diff <= difference_tolerance:
             if saved_book.medium == "ebook" and medium == "audiobook":
                 print(f"attempting matches for {saved_book.title} and {title}")
-                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_chapter(default_storage.path(filefield),default_storage.path(saved_book.filefield.name))
+                ebook_path = default_storage.path(saved_book.filefield.name)
+                audiobook_path = default_storage.path(filefield)
+                transcripts_by_chapter = epub2txt(filepath= ebook_path,clean=True,outputlist=True)
+                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_text_chunk(audiobook_path,transcripts_by_chapter)
                 mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text))
             elif saved_book.medium == "audiobook" and medium == "ebook":
                 print(f"attempting matches for {saved_book.title} and {title}")
-                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_chapter(default_storage.path(saved_book.filefield.name),default_storage.path(filefield))
+                
+                ebook_path = default_storage.path(filefield)
+                audiobook_path = default_storage.path(saved_book.filefield.name)
+                transcripts_by_chapter = epub2txt(filepath= ebook_path,clean=True,outputlist=True)
+                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_text_chunk(audiobook_path,transcripts_by_chapter)
                 mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text))
             else:
                 print(f"skipping {saved_book.title} and {title} same format")    
@@ -145,12 +146,12 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
 
         new_medium_file_path = default_storage.path(mediums_calculated[best_guess[0]][4])
         # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
-        if saved_book.medium == "ebook":
+        if saved_book.medium == "audiobook":
             file_root, file_ext = os.path.splitext(default_storage.path(saved_book.filefield.name))
             vtt_save_file_path = str(file_root) + ".vtt"
             ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
         
-        elif saved_book.medium == "audiobook":
+        elif saved_book.medium == "ebook":
             file_root, file_ext = os.path.splitext(new_medium_file_path)
             vtt_save_file_path = str(file_root) + ".vtt"
             ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
