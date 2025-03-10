@@ -16,7 +16,8 @@ Including another URLconf
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
 from django.contrib import admin
-from django.urls import path
+from django.urls import path, include
+from django.urls import re_path as url
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -41,5 +42,6 @@ urlpatterns = [
     path('books/vtt/<str:filename>/', views.serve_vtt),
     path('books/progress/<int:book_id>/', views.update_last_read_progress),
     path('books/locations/<int:book_id>/', views.save_locations_json),
-    path('library/search/', views.search_library)
+    path('library/search/', views.search_library),
+    url('', include('pwa.urls')),  # You MUST use an empty string as the URL prefix
 ]

@@ -52,7 +52,8 @@ INSTALLED_APPS = [
     'corsheaders',
     'library',
     'wispar',
-    'mathfilters'
+    'pwa',
+    'mathfilters',
 ]
 
 MIDDLEWARE = [
@@ -148,6 +149,58 @@ STATICFILES_DIRS = [ 'static/' ]
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 LOGIN_URL = "/profile/login"
 
+PWA_APP_NAME = 'Wispar'
+PWA_APP_DESCRIPTION = "FOSS Digital Book Management"
+PWA_APP_THEME_COLOR = '#0A0302'
+PWA_APP_BACKGROUND_COLOR = '#ffffff'
+PWA_APP_DISPLAY = 'standalone'
+PWA_APP_SCOPE = '/'
+PWA_APP_ORIENTATION = 'any'
+PWA_APP_START_URL = '/'
+PWA_APP_STATUS_BAR_COLOR = 'default'
+PWA_APP_ICONS = [
+    {
+        'src': 'static/W.png',
+        'sizes': '96x96'
+    },
+    {
+        'src': 'static/W_large.png',
+        'sizes': '144x144',
+        'purpose': 'any',
+    }
+]
+PWA_APP_ICONS_APPLE = [
+    {
+        'src': 'static/W.png',
+        'sizes': '96x96'
+    }
+]
+PWA_APP_SPLASH_SCREEN = [
+    {
+        'src': 'static/screenshot.png',
+        'media': '(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)'
+    }
+]
+PWA_APP_DIR = 'ltr'
+PWA_APP_LANG = 'en-US'
+""" PWA_APP_SHORTCUTS = [
+    {
+
+    }
+] """
+PWA_APP_SCREENSHOTS = [
+    {
+      'src': 'static/screenshot.png',
+      'sizes': '337x642',
+      "type": "image/png"
+    },
+    {
+      'src': 'static/screenshot_wide.png',
+      'sizes': '941x665',
+      "type": "image/png",
+      "form_factor": "wide",
+    }
+]
 DJANGO_SUPERUSER_USERNAME = os.environ.get('DJANGO_SUPERUSER_USERNAME', 'admin')
 DJANGO_SUPERUSER_PASSWORD = os.environ.get('DJANGO_SUPERUSER_PASSWORD', 'Wispar123')
 DJANGO_SUPERUSER_EMAIL = os.environ.get('DJANGO_SUPERUSER_EMAIL', '')
