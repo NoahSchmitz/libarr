@@ -1609,3 +1609,21 @@ table {
     /* Translate -50%, -50% to center the modal on screen */
     transform: translate(-50%, -50%);
 }
+
+#textPopup {
+    position: absolute;
+    background: rgba(var(--background-color), 1);
+    border: 1px solid var(--text-or-stroke-color);
+    color: var(--text-or-stroke-color);
+    padding: 5px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    z-index: 9999;
+    display: none;
+    border-radius: 3px;
+  }
+  #textPopup button,div {
+    margin-right: .5rem;
+    margin-bottom: .5rem;
+    cursor: pointer;
+  }
+

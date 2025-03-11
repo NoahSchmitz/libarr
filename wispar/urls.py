@@ -43,5 +43,5 @@ urlpatterns = [
     path('books/progress/<int:book_id>/', views.update_last_read_progress),
     path('books/locations/<int:book_id>/', views.save_locations_json),
     path('library/search/', views.search_library),
-    url('', include('pwa.urls')),  # You MUST use an empty string as the URL prefix
+    path('define/<str:word>', views.define, name='define'),
 ]
