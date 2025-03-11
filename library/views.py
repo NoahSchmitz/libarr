@@ -611,3 +611,22 @@ def add_user_group(request):
         print(e)
         context["error_message"] = str(e)
         return render(request, 'users.html', context)
+    
+
+@login_required
+def define(request, word): 
+    # Construct the file path 
+    file_path = os.path.join(MEDIA_ROOT, 'dictionary.json')
+    if not os.path.exists(file_path): 
+        return HttpResponse("File not found", status=404) 
+    
+    # Step 1: Open the JSON file
+    with open(file_path, 'r', encoding='utf-8') as file:
+        # Step 2: Convert the JSON content to a dictionary
+        data = json.load(file)
+    if word.strip().upper() in data:
+        # Step 3: View the loaded data
+        return HttpResponse(data[word.strip().upper()], status=200) 
+    else:    
+        return HttpResponse("Word not found", status=404) 
+    

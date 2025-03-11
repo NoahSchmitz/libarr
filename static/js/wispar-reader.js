@@ -148,6 +148,105 @@ async function unloadBook() {
     }
 }
 
+// Reference to the popup element
+const popup = document.getElementById('textPopup');
+const defineBtn = document.getElementById('defineBtn');
+const wikiBtn = document.getElementById('wikiBtn');
+
+// Update the button actions based on the current selected text.
+function updateButtons(selectedText) {
+    defineBtn.onclick = () => queryDictionary(selectedText);
+    wikiBtn.onclick = () => searchWikipedia(selectedText);
+}
+
+// Display the popup at the given coordinates.
+function showPopup(x, y, selectedText) {
+    console.log(selectedText);
+    updateButtons(selectedText);
+    popup.style.left = x + 'px';
+    popup.style.top = y + 'px';
+    popup.style.display = 'block';
+}
+
+// Hide the popup.
+function hidePopup() {
+    popup.style.display = 'none';
+    document.getElementById("definition").style.display = 'none';
+}
+
+rendition.on("selected", function(cfiRange, contents, e) {
+    setTimeout(() => {
+        // Get the Selection object from the iframe's window
+        const selection = contents.window.getSelection();
+      
+        const getRect = (target, frame) => {
+            const rect = target.getBoundingClientRect()
+            const viewElementRect =
+                frame ? frame.getBoundingClientRect() : { left: 0, top: 0 }
+            const left = rect.left + viewElementRect.left
+            const right = rect.right + viewElementRect.left
+            const top = rect.top + viewElementRect.top
+            const bottom = rect.bottom + viewElementRect.top
+            return { left, right, top, bottom }
+        }
+
+        // If there is a valid selection
+        if (selection && selection.rangeCount > 0) {
+            const selectedText = selection.toString();
+
+            const range = selection.getRangeAt(0)
+            const { left, right, top, bottom } = getRect(range, contents.document.defaultView.frameElement)
+            console.log(left, right, top, bottom);
+
+            showPopup(left, bottom, selectedText);
+        }
+    }, 10);
+    contents.document.addEventListener('mousedown', function () {
+        hidePopup();
+    });
+});
+  
+
+
+// Function to call the dictionary API for the selected word.
+function queryDictionary(word) {
+    // Construct the URL to the Django endpoint
+    const url = '/define/' + encodeURIComponent(word);
+    fetch(url)
+        .then(response => {
+            // Check if the request was successful
+            if (!response.ok) {
+                document.getElementById("definition").innerHTML = "Word not found";
+                document.getElementById("definition").style.display = 'block';
+            }
+            return response.text(); // Parse the response as text
+        })
+        .then(definition => {
+            console.log("Definition:", definition);
+            // Place the definition into an element on your page
+            document.getElementById("definition").innerHTML = definition;
+            document.getElementById("definition").style.display = 'block';
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            document.getElementById("definition").innerHTML = "Error: " + error.message;
+            document.getElementById("definition").style.display = 'block';
+        });
+}
+
+// Function to open a Wikipedia search for the selected word.
+function searchWikipedia(word) {
+    const url = 'https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(word);
+    window.open(url, '_blank');
+}
+
+// Optional: Hide the popup when clicking elsewhere.
+document.addEventListener('click', function (e) {
+    if (!popup.contains(e.target)) {
+        hidePopup();
+    }
+});
+
 if (rendition != undefined) {
     rendition.hooks.content.register(function (contents) {
         // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
@@ -187,15 +286,15 @@ if (audio) {
     audio.onloadedmetadata = function () {
         trackElement
         audioDuration = audio.duration
-        
+
         var play = document.getElementById("play");
         var pause = document.getElementById("pause");
         var playing = false;
         if (audioLocationSeconds) {
             audio.currentTime = audioLocationSeconds !== "None" ? audioLocationSeconds : 0
-            console.log(audioLocationSeconds);    
+            console.log(audioLocationSeconds);
         }
-        
+
         play.addEventListener("click", function (e) {
             play.style.display = "none";
             pause.style.display = "block";
@@ -221,25 +320,25 @@ if (audio) {
             audio.play();
         }
 
-    function pauseAudio() {
-        audio.pause();
-    }
+        function pauseAudio() {
+            audio.pause();
+        }
 
-    // Fast Forward and Rewind functionality
-    const rewindButton = document.getElementById("rewind");
-    const fastForwardButton = document.getElementById("fastforward");
+        // Fast Forward and Rewind functionality
+        const rewindButton = document.getElementById("rewind");
+        const fastForwardButton = document.getElementById("fastforward");
 
-    rewindButton.addEventListener("click", function (e) {
-    // Move back 10 seconds, but not below 0.
-    audio.currentTime = Math.max(0, audio.currentTime - 10);
-    e.preventDefault();
-    });
+        rewindButton.addEventListener("click", function (e) {
+            // Move back 10 seconds, but not below 0.
+            audio.currentTime = Math.max(0, audio.currentTime - 10);
+            e.preventDefault();
+        });
 
-    fastForwardButton.addEventListener("click", function (e) {
-    // Move forward 30 seconds, but not past the audio duration.
-    audio.currentTime = Math.min(audio.duration, audio.currentTime + 30);
-    e.preventDefault();
-    });
+        fastForwardButton.addEventListener("click", function (e) {
+            // Move forward 30 seconds, but not past the audio duration.
+            audio.currentTime = Math.min(audio.duration, audio.currentTime + 30);
+            e.preventDefault();
+        });
 
 
         const volumeControl = document.getElementById("volumeControl");
@@ -256,31 +355,31 @@ if (audio) {
             speedValue.textContent = speedControl.value + 'x';
         });
 
-    var collapseAudio = document.getElementById("collapse");
-    var expandAudio = document.getElementById("expand");
-    var audioPlayer = document.getElementById("audioplayer");
-    var sleepTimer = document.getElementById("sleep-timer-ui");
-    var playerBar = document.getElementById("player-bar")
-    var controlRow = document.getElementById("control-row");
-    var progressContainer = document.getElementById('progress-container');
+        var collapseAudio = document.getElementById("collapse");
+        var expandAudio = document.getElementById("expand");
+        var audioPlayer = document.getElementById("audioplayer");
+        var sleepTimer = document.getElementById("sleep-timer-ui");
+        var playerBar = document.getElementById("player-bar")
+        var controlRow = document.getElementById("control-row");
+        var progressContainer = document.getElementById('progress-container');
 
-    function collapse() {
-        audioPlayer.style.display = "none";
-        sleepTimer.style.display = "none";
-        collapseAudio.style.display = "none";
-        expandAudio.style.display = "block";
-        playerBar.style.backgroundColor = "transparent"
-        progressContainer.style.display = "none"
-    }
+        function collapse() {
+            audioPlayer.style.display = "none";
+            sleepTimer.style.display = "none";
+            collapseAudio.style.display = "none";
+            expandAudio.style.display = "block";
+            playerBar.style.backgroundColor = "transparent"
+            progressContainer.style.display = "none"
+        }
 
-    function expand() {
-        audioPlayer.style.display = "flex";
-        sleepTimer.style.display = "flex";
-        expandAudio.style.display = "none";
-        collapseAudio.style.display = "block";
-        playerBar.style.backgroundColor = "rgba(var(--background-color), 0.75)"
-        progressContainer.style.display = "block"
-    }
+        function expand() {
+            audioPlayer.style.display = "flex";
+            sleepTimer.style.display = "flex";
+            expandAudio.style.display = "none";
+            collapseAudio.style.display = "block";
+            playerBar.style.backgroundColor = "rgba(var(--background-color), 0.75)"
+            progressContainer.style.display = "block"
+        }
 
         collapseAudio.addEventListener("click", collapse);
 
@@ -349,10 +448,10 @@ if (audio) {
             }, fadeStepTime);
         }
 
-    // Progress bar elements
-    const progressBar = document.getElementById('progress-bar');
-    const currentTimeDisplay = document.getElementById('current-time');
-    const durationDisplay = document.getElementById('duration');
+        // Progress bar elements
+        const progressBar = document.getElementById('progress-bar');
+        const currentTimeDisplay = document.getElementById('current-time');
+        const durationDisplay = document.getElementById('duration');
 
         // Initialize time display when metadata is loaded
         if (audio.readyState > 0) {
@@ -473,17 +572,17 @@ async function processCues(textTrack, iframe) {
                 }
             });
         });
-        
+
         //console.log(wordEntries.length);
 
         // Two-pointer alignment
         let cuePointer = vtt_location;
         if (eopCue) {
             var loadedCueSpans = eopCue.split('-')[1];
-            console.log('Last loaded span: ' + loadedCueSpans);    
+            console.log('Last loaded span: ' + loadedCueSpans);
         }
         let wordPointer = 0;
-        const matches = new Map();        
+        const matches = new Map();
         //while (cuePointer < 800 && wordPointer < 700) {
         while ((cuePointer < cues.length) && wordPointer < wordEntries.length) {
             //console.log(normalize(cues[cuePointer].text));
@@ -500,7 +599,7 @@ async function processCues(textTrack, iframe) {
                 // Move both pointers forward
                 cuePointer++;
                 wordPointer++;
-            } 
+            }
             // cue + 1 === word
             else if (normalize(cues[cuePointer + 1].text) === wordEntry.normalized) {
                 matches.set(wordPointer, cuePointer);
@@ -509,7 +608,7 @@ async function processCues(textTrack, iframe) {
                 cuePointer++;
                 cuePointer++;
                 wordPointer++;
-            } 
+            }
             // cue === word + 1
             else if (cueText === wordEntries[wordPointer + 1].normalized) {
                 matches.set(wordPointer, cuePointer);
@@ -518,7 +617,7 @@ async function processCues(textTrack, iframe) {
                 cuePointer++;
                 wordPointer++;
                 wordPointer++;
-            } 
+            }
             else {
                 cuePointer++;
                 skippedCues++;
@@ -567,20 +666,20 @@ async function processCues(textTrack, iframe) {
             if (activeCue) {
                 console.log(`Cue: |${activeCue.id}| - EOP: |${eopCue}|`);
                 if (activeCue.id === eopCue) {
-                    console.log('MATCH - TURN PAGE!');              
-                    
+                    console.log('MATCH - TURN PAGE!');
+
                     book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
 
                     // Create a new button 'click' event
                     //var event = new Event('click');
                     // Dispatch it.
                     //next.dispatchEvent(event);
-                    
+
                     textTrack.removeCue(activeCue);
                 }
                 const span = targetDiv.querySelector(`#${activeCue.id}`);
                 if (span) {
-                    if (span.previousElementSibling){
+                    if (span.previousElementSibling) {
                         span.previousElementSibling.classList.remove('active');
                     }
                     //console.log("found span #:" + `${activeCue.id}`);
@@ -588,7 +687,7 @@ async function processCues(textTrack, iframe) {
                     old_word_highlights.push(span);
                 }
             }
-        }); 
+        });
     }
     console.log('Done Proccessing Cues...');
     if (rendition) {
@@ -598,9 +697,9 @@ async function processCues(textTrack, iframe) {
 
 // loop to update user progress every 5 minutes in the database
 const updateInterval = 300000
-setTimeout(function() {
+setTimeout(function () {
     setInterval(update_last_read_position, updateInterval)
-},updateInterval)
+}, updateInterval)
 
 
 function update_last_read_position() {
@@ -653,7 +752,7 @@ function get_percentage_progress(audio_player, rendition) {
 
     const total_progress = Math.max(epub_progress, audio_progress)
     return total_progress
-   
+
 }
 
 function formatTime(seconds) {
@@ -679,39 +778,39 @@ async function fetchOrGenerateLocations(bookId) {
             'X-CSRFToken': getCSRFToken()
         },
     })
-    .then(response => {
-        if (!response.ok) {
-            throw new Error('Network response was not ok');
-        } else if (response.status == 204) {
-            return
-        } else if (response.status == 200) {
-            return response.json();  // Parse the JSON response
-        }
-        
-    })
-    .then(data => {
-        locations = data
-        if (locations){
-            book.locations.load(locations)
-        } else {
-            book.locations.generate(1600).then(locations => {
-                fetch(`/books/locations/${bookId}/`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': getCSRFToken(),
-                    },
-                    body: book.locations.save() // Convert the data to JSON
-                }).then( response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not oaky')
-                    }
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Network response was not ok');
+            } else if (response.status == 204) {
+                return
+            } else if (response.status == 200) {
+                return response.json();  // Parse the JSON response
+            }
+
+        })
+        .then(data => {
+            locations = data
+            if (locations) {
+                book.locations.load(locations)
+            } else {
+                book.locations.generate(1600).then(locations => {
+                    fetch(`/books/locations/${bookId}/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCSRFToken(),
+                        },
+                        body: book.locations.save() // Convert the data to JSON
+                    }).then(response => {
+                        if (!response.ok) {
+                            throw new Error('Network response was not oaky')
+                        }
+                    })
                 })
-            })
-        }
-    })
-    .catch(error => {
-        console.error('Error fetching or sending locations:', error);
-    });
-   
+            }
+        })
+        .catch(error => {
+            console.error('Error fetching or sending locations:', error);
+        });
+
 }
