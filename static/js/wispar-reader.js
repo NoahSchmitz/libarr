@@ -85,6 +85,37 @@ rendition.on("relocated", function (location) {
 
 });
 
+var isFullscreen = false;
+var fullscreen = document.getElementById("fullscreen");
+// Attach event listener to the button
+if (fullscreen) {
+    fullscreen.addEventListener("click", toggleFullscreen);
+    fullscreen.style.display = "flex";
+}
+
+var navigation = document.getElementById("navigation");
+var readerRow = document.getElementById("reader-row");
+var view = document.getElementById("viewer");
+var sidebar = document.getElementById("sidebar");
+function toggleFullscreen () {
+    if (isFullscreen) {
+        readerRow.style.paddingBottom = "0rem";
+        readerRow.style.maxWidth = "100%";
+        readerRow.style.width = "unset";
+        navigation.style.display = "block";
+        sidebar.style.display = "flex";
+        view.style.maxWidth = "75vw";
+        isFullscreen = false;
+    }else {
+        readerRow.style.maxWidth = "100vw";
+        navigation.style.display = "none";
+        sidebar.style.display = "none";
+        view.style.maxWidth = "95vw";
+        isFullscreen = true;
+    }
+    rendition.resize();
+}
+
 function updateEndOfPage(location) {
     currentEOP = location.end.cfi;
     console.log('Updating EOP: ', currentEOP.toString());
