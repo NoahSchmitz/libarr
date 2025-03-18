@@ -6,6 +6,7 @@ let username = document.getElementById('user_name').value;
 let square = document.getElementById('square');
 let round = document.getElementById('round');
 let fontSelect = document.getElementById('interface-font-select')
+let customEpubDefault = document.getElementById('custom-epub-default');
 
 document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll('input[name="wispar_theme"]').forEach(radio => {
@@ -25,6 +26,7 @@ document.addEventListener("DOMContentLoaded", function () {
     recentRel.addEventListener('click', () => updateUserSetting("home-screen"));
     libraryVisible.addEventListener('click', () => updateUserSetting("home-screen"));
     fontSelect.addEventListener('change', () => updateFont(fontSelect.value));
+    customEpubDefault.addEventListener('click', () => updateUserSetting("custom-epub"));
 
     var rounded_corners = document.getElementsByName('rounded_corners')[0].content
     if (rounded_corners === 'True') {

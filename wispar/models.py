@@ -26,6 +26,8 @@ class PersonalSettings(models.Model):
     library_visible = models.BooleanField(default=True)
     curved_radius = models.BooleanField(default=True) 
     ui_font = models.CharField(max_length=255, default='Roboto Slab')
+    custom_epub_default = models.BooleanField(default=False)
+    
     class Meta:
         db_table = 'personalsettings'
         app_label = 'wispar'

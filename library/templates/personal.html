@@ -90,27 +90,11 @@
                 </div>
 
                 <div class="settings-form">
-                    <label for="user_font">Font</label>
-                    
-                    <!-- Will need to curate a list of fonts that are supported or have been imported -->
-                    <select name="font" id="user_font">
-                        <option value="bakersville">Bakersville</option>
-                        <option value="garamond">Garamond</option>
-                        <option value="jenson">Jenson</option>
-                    </select>
-                </div>
-
-                <div class="settings-form">
-                    <label for="user_font_size">Font Size</label>
-                    <!-- Use JS to generate all font sizes for a user -->
-                    <select name="font-size" id="user_font_size">
-                        <option value="10">10</option>
-                        <option value="11">11</option>
-                        <option value="12">12</option>
-                        <option value="13">13</option>
-                        <option value="14">14</option>
-                        <option value="...">...</option>
-                    </select>
+                    <form name="custom-epub" id="custom-epub" enctype="multipart/form-data" method="POST" action="/personal/epubDefault">
+                        {% csrf_token %}
+                        <input type="checkbox" id="custom-epub-default" name="custom-epub-default" {{ custom_epub_default |yesno:"checked," }}>
+                        <label for="custom-epub-default">Apply Personal Style Settings in ePub</label>
+                    </form>
                 </div>
 
                 <div class="settings-header-inner">

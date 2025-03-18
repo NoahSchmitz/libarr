@@ -20,6 +20,7 @@ var eopCue = '';
 var next = document.getElementById("next");
 var prev = document.getElementById("prev");
 const overlay = document.getElementById('overlay');
+var custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
 
 // Render book to veiwer div
 rendition = book.renderTo("viewer", {
@@ -35,6 +36,39 @@ rendition.themes.default({
 });
 rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
 
+const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
+
+rendition.display().then((section) => {
+    if (custom_epub_default) {
+        if (custom_epub_default === 'True') {
+            rendition.themes.select(currentTheme.replace(' ', '-'));
+        }
+    }
+    rendition.themes.fontSize("100%");
+})
+rendition.themes.register("Classic-Light", "/static/injected.css");
+rendition.themes.register("Modern-Light", "/static/injected.css");
+rendition.themes.register("Modern-Dark", "/static/injected.css");
+rendition.themes.register("Classic-Dark", "/static/injected.css");
+rendition.themes.register("Urban-Fog", "/static/injected.css");
+rendition.themes.register("Paperwhite", "/static/injected.css");
+rendition.themes.register("Void-Luminescence", "/static/injected.css");
+rendition.themes.register("Ocean-Depths", "/static/injected.css");
+rendition.themes.register("Emerald-Canopy", "/static/injected.css");
+rendition.themes.register("Twilight-Bloom", "/static/injected.css");
+rendition.themes.register("Frosted-Horizon", "/static/injected.css");
+rendition.themes.register("Sunset-Marina", "/static/injected.css");
+rendition.themes.register("Skyline-Mist", "/static/injected.css");
+rendition.themes.register("Velvet-Dusk", "/static/injected.css");
+rendition.themes.register("Meadow-Breeze", "/static/injected.css");
+rendition.themes.register("Golden-Ember", "/static/injected.css");
+rendition.themes.register("Seafoam-Serenity", "/static/injected.css");
+rendition.themes.register("Desert-Mirage", "/static/injected.css");
+rendition.themes.register("Golden-Harvest", "/static/injected.css");
+rendition.themes.register("Stormy-Harbor", "/static/injected.css");
+rendition.themes.register("Charcoal-Ember", "/static/injected.css");
+rendition.themes.register("Sunlit-Blush", "/static/injected.css");
+rendition.themes.register("Autumn-Fog", "/static/injected.css");
 
 // When the book is ready, define navigation gui and buttons
 book.ready.then(() => {
@@ -66,7 +100,7 @@ book.ready.then(() => {
 
 // Hide Next/Prev if at beggining or end
 rendition.on("relocated", function (location) {
-    console.log('RELOCATED');
+    //console.log('RELOCATED');
     updateEndOfPage(location);
     var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
     var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
@@ -118,7 +152,7 @@ function toggleFullscreen () {
 
 function updateEndOfPage(location) {
     currentEOP = location.end.cfi;
-    console.log('Updating EOP: ', currentEOP.toString());
+    //console.log('Updating EOP: ', currentEOP.toString());
     const regex = /\[(cue-\d+)\]/;
     let match = currentEOP.toString().match(regex);
 

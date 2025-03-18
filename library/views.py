@@ -100,9 +100,20 @@ def determine_corners(user):
         return user_settings[0].curved_radius
     except Exception as e:
         # Log error but still return the template
-        #print(f'Error fetching user settings: {str(e)}')
+        print(f'Error fetching user settings: {str(e)}')
         # Set default values if there's an error
         return True
+
+def determine_epub_default(user):
+    user_settings = None
+    try:
+        user_settings = models.PersonalSettings.objects.get_or_create(user=user)
+        return user_settings[0].custom_epub_default
+    except Exception as e:
+        # Log error but still return the template
+        print(f'Error fetching user settings: {str(e)}')
+        # Set default values if there's an error
+        return False
 
 @login_required
 def get_covers(request, bookId):
@@ -139,6 +150,7 @@ def personal(request):
         'ui_font': determine_font(request.user),
         "user_perms": check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
+        'custom_epub_default': determine_epub_default(request.user),
     }
     user = request.user
 
@@ -155,31 +167,6 @@ def personal(request):
         print(f'Error fetching user settings: {str(e)}')
 
     return render(request, 'personal.html', context)
-
-@login_required
-def homepage(request):
-    user = request.user
-        
-    context ={
-        "themes": themes,
-        "user_perms": check_user_permissions(user),
-        'rounded_corners': determine_corners(request.user),
-    }
-
-    try:
-        user_settings = models.PersonalSettings.objects.get_or_create(user=user)
-
-        print(f'Rec Add: {user_settings[0].recently_added_visible}')
-        print(f'Rec Rel: {user_settings[0].recent_releases_visible}')
-        print(f'Library: {user_settings[0].library_visible}')
-        context['display_recently_added'] = user_settings[0].recently_added_visible
-        context['display_recent_releases'] = user_settings[0].recent_releases_visible
-        context['library_visible'] = user_settings[0].library_visible
-    except Exception as e:
-        print(f'Error fetching user settings: {str(e)}')
-
-    return render(request, 'personal.html', context)
-
 
 @login_required
 def homepage(request):
@@ -358,7 +345,8 @@ def player(request, book_id):
             'vtt_location': last_place_read.vtt_location if last_place_read else None,
             'ui_font': determine_font(request.user),
             'user_perms': check_user_permissions(request.user),
-            'rounded_corners': determine_corners(request.user)
+            'rounded_corners': determine_corners(request.user),
+            'custom_epub_default': determine_epub_default(request.user),
         }
         return render(request, 'player.html', context)
     else:
@@ -375,7 +363,8 @@ def player(request, book_id):
                 'vtt_location': last_place_read.vtt_location if last_place_read else None,
                 'ui_font': determine_font(request.user),
                 'rounded_corners': determine_corners(request.user),
-                'user_perms': check_user_permissions(request.user)
+                'user_perms': check_user_permissions(request.user),
+                'custom_epub_default': determine_epub_default(request.user),
             }
             return render(request, 'player.html', context)
         if curr_audiobook:
@@ -390,7 +379,8 @@ def player(request, book_id):
                 'vtt_location': last_place_read.vtt_location if last_place_read else None,
                 'ui_font': determine_font(request.user),
                 'rounded_corners': determine_corners(request.user),
-                'user_perms': check_user_permissions(request.user)
+                'user_perms': check_user_permissions(request.user),
+                'custom_epub_default': determine_epub_default(request.user),
             }
         missing_media = []
         if not curr_ebook:
@@ -612,6 +602,21 @@ def add_user_group(request):
         context["error_message"] = str(e)
         return render(request, 'users.html', context)
     
+def custom_epub_default(request):
+    custom_epub_default = request.POST.get('custom-epub-default')
+    print(custom_epub_default)
+    # Retrieve or create the PersonalSettings instance for the user
+    user_settings, created = models.PersonalSettings.objects.get_or_create(user=request.user)
+
+    if custom_epub_default == 'on':
+        user_settings.custom_epub_default = True
+        # Save the changes to the database
+        user_settings.save()
+    else:
+        user_settings.custom_epub_default = False
+        user_settings.save()
+
+    return HttpResponse("Changed ePub Default!", status=200) 
 
 @login_required
 def define(request, word): 
@@ -629,4 +634,3 @@ def define(request, word):
         return HttpResponse(data[word.strip().upper()], status=200) 
     else:    
         return HttpResponse("Word not found", status=404) 
-    
