@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User, Group, AnonymousUser
 from django.contrib.auth import authenticate, login, logout
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, HttpResponse, Http404, StreamingHttpResponse, FileResponse
@@ -10,7 +10,8 @@ from wispar import models
 from wispar.settings import MEDIA_ROOT
 from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
       update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
-      get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups
+      get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
+      can_access_content_page, can_access_permissions_page
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -199,6 +200,7 @@ def homepage(request):
 
 
 @login_required
+@user_passes_test(can_access_permissions_page, login_url="/")
 def users(request):
     context = {}
     if (request.method == "GET"):
@@ -238,6 +240,7 @@ def users(request):
 
 
 @login_required
+@user_passes_test(can_access_content_page, login_url="/")
 def content(request):
 
     books = get_books_with_progress_percentage(request.user)

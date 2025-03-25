@@ -1219,3 +1219,8 @@ def edit_user_roles(perms_data):
             new_group.save()
             user.save()
 
+def can_access_content_page(user):
+    return user.has_perm('wispar.add_book') or user.has_perm('wispar.delete_book') or user.is_superuser
+
+def can_access_permissions_page(user):
+    return user.has_perm('auth.change_permission') or user.is_superuser
