@@ -160,24 +160,24 @@ PWA_APP_START_URL = '/'
 PWA_APP_STATUS_BAR_COLOR = 'default'
 PWA_APP_ICONS = [
     {
-        'src': 'static/W.png',
+        'src': '/static/W.png',
         'sizes': '96x96'
     },
     {
-        'src': 'static/W_large.png',
+        'src': '/static/W_large.png',
         'sizes': '144x144',
         'purpose': 'any',
     }
 ]
 PWA_APP_ICONS_APPLE = [
     {
-        'src': 'static/W.png',
+        'src': '/static/W.png',
         'sizes': '96x96'
     }
 ]
 PWA_APP_SPLASH_SCREEN = [
     {
-        'src': 'static/screenshot.png',
+        'src': '/static/screenshot.png',
         'media': '(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)'
     }
 ]
@@ -190,12 +190,12 @@ PWA_APP_LANG = 'en-US'
 ] """
 PWA_APP_SCREENSHOTS = [
     {
-      'src': 'static/screenshot.png',
+      'src': '/static/screenshot.png',
       'sizes': '337x642',
       "type": "image/png"
     },
     {
-      'src': 'static/screenshot_wide.png',
+      'src': '/static/screenshot_wide.png',
       'sizes': '941x665',
       "type": "image/png",
       "form_factor": "wide",
