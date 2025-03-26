@@ -34,11 +34,10 @@ rendition.themes.default({
         'background-color': 'lightblue'
     },
 });
-rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined);
 
 const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
 
-rendition.display().then((section) => {
+rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined).then((section) => {
     if (custom_epub_default) {
         if (custom_epub_default === 'True') {
             rendition.themes.select(currentTheme.replace(' ', '-'));
