@@ -56,3 +56,6 @@ USER appuser
  
 # Expose the Django port
 EXPOSE 8000
+
+RUN mkdir -p /usr/share/nltk_data && \
+   python -c "import nltk; nltk.download('stopwords', download_dir='/usr/share/nltk_data')"
