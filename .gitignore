@@ -5,7 +5,6 @@ db.sqlite3
 autotester
 *~
 .vscode/launch.json
-alignment/preprocessing/
 books/*
 tests/vtt_out/
 tests/output.vtt
