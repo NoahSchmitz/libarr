@@ -44,7 +44,7 @@ urlpatterns = [
     path('books/bookmarks/<int:book_id>/', views.new_bookmark),
     path('books/locations/<int:book_id>/', views.save_locations_json),
     path('library/search/', views.search_library),
+    url('', include('pwa.urls')),  # You MUST use an empty string as the URL prefix,
     path("personal/epubDefault", views.custom_epub_default),
-    url('', include('pwa.urls')),  # You MUST use an empty string as the URL prefix
     path('define/<str:word>', views.define, name='define'),
 ]
