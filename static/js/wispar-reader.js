@@ -185,6 +185,20 @@ book.loaded.navigation.then(function (toc) {
         rendition.display(url);
         return false;
     };
+
+    // Annotations
+    Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
+        var cfi = annotation.value;
+
+        if (cfi && cfi !== "Bookmarks") {
+            // Check if the option text starts with "H-"
+            if (annotation.textContent.trim().indexOf("H-") === 0) {
+                rendition.annotations.highlight(cfi, {}, function (e) {
+                    //console.log("Re-highlighted", e.target);
+                });
+            }
+        }
+    });
 });
 
 window.addEventListener("unload", unloadBook);
@@ -216,17 +230,21 @@ async function unloadBook() {
 const popup = document.getElementById('textPopup');
 const defineBtn = document.getElementById('defineBtn');
 const wikiBtn = document.getElementById('wikiBtn');
+const highlightBtn = document.getElementById('highlightBtn');
+const bookmarkBtn = document.getElementById('bookmarkBtn');
 
 // Update the button actions based on the current selected text.
-function updateButtons(selectedText) {
+function updateButtons(selectedText, cfiRange) {
     defineBtn.onclick = () => queryDictionary(selectedText);
     wikiBtn.onclick = () => searchWikipedia(selectedText);
+    highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
+    bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
 }
 
 // Display the popup at the given coordinates.
-function showPopup(x, y, selectedText) {
+function showPopup(x, y, selectedText, cfiRange) {
     console.log(selectedText);
-    updateButtons(selectedText);
+    updateButtons(selectedText, cfiRange);
     popup.style.left = x + 'px';
     popup.style.top = y + 'px';
     popup.style.display = 'block';
@@ -262,7 +280,7 @@ rendition.on("selected", function(cfiRange, contents, e) {
             const { left, right, top, bottom } = getRect(range, contents.document.defaultView.frameElement)
             console.log(left, right, top, bottom);
 
-            showPopup(left, bottom, selectedText);
+            showPopup(left, bottom, selectedText, cfiRange);
         }
     }, 10);
     contents.document.addEventListener('mousedown', function () {
@@ -270,6 +288,27 @@ rendition.on("selected", function(cfiRange, contents, e) {
     });
 });
   
+function saveHighlight(selectedText, cfiRange) {
+    // This does the epub.js built in highlighting
+    rendition.annotations.highlight(cfiRange, {}, function (e) {
+        //console.log("highlight clicked", e.target);
+    });
+
+    // Get the selected text and add it as a highlight option
+    book.getRange(cfiRange).then(function (range) {
+        if (range) {
+            var text = range.toString();
+            var displayText = "H- " + text.slice(0, 20) + '...';
+            var option = document.createElement('option');
+            option.textContent = displayText;
+            option.value = cfiRange;
+            // Append the option to the bookmarks dropdown
+            document.getElementById('bookmarks').appendChild(option);
+            saveTitleLocation('custom_bookmark', cfiRange, displayText);
+        }
+    });
+}
+
 
 
 // Function to call the dictionary API for the selected word.
@@ -338,6 +377,64 @@ if (rendition != undefined) {
         }
     });
 }
+
+function bookmark(selectedText, cfiRange) {
+    // Get the selected text and add it as a bookmark option
+    book.getRange(cfiRange).then(function (range) {
+        if (range) {
+            var text = range.toString();
+            var displayText = "B- " + text.slice(0, 20) + '...';
+            var option = document.createElement('option');
+            option.textContent = displayText;
+            option.value = cfiRange;
+            // Append the option to the bookmarks dropdown
+            document.getElementById('bookmarks').appendChild(option);
+            saveTitleLocation('highlight', cfiRange, displayText);
+        }
+    });
+    hidePopup();
+}
+
+// When a bookmark is selected, jump to that location
+document.getElementById('bookmarks').addEventListener("change", function (e) {
+    var selectEl = e.target;
+    var selectedOption = selectEl.options[selectEl.selectedIndex];
+    var cfi = selectedOption.value;
+    if (cfi && cfi !== "Bookmarks") {
+        rendition.display(cfi).then(function () {
+            console.log(selectedOption.textContent);
+            // Check if the option text starts with "H-"
+            if (selectedOption.textContent.trim().indexOf("H-") === 0) {
+                console.log('HIGHLIGHT!!!');
+                rendition.annotations.highlight(cfi, {}, function (e) {
+                    console.log("Re-highlighted", e.target);
+                });
+            }
+        });
+    }
+});
+
+// Helper function to send bookmark/highlight data to the backend (TitleLocation model)
+function saveTitleLocation(bookmark_type, cfiRange, displayText) {
+    var data = new FormData();
+    data.append('csrfmiddlewaretoken', getCSRFToken());
+    data.append('text_location', cfiRange);
+    data.append('location_text_snippet', displayText)
+    data.append('bookmark_type', bookmark_type);
+    // Include dummy values for these fields if needed
+    data.append('audio_location', 0);
+    data.append('vtt_location', 0);
+    data.append('progress_percentage', 0);
+    var bookId = document.getElementsByName('book_id')[0].content;
+    navigator.sendBeacon(`/books/bookmarks/${bookId}/`, data);
+}
+
+// Optional: Hide the popup when clicking elsewhere.
+document.addEventListener('click', function (e) {
+    if (!popup.contains(e.target)) {
+        hidePopup();
+    }
+});
 
 // Audio Playback
 const audio = document.getElementById("audio-player");

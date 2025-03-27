@@ -310,6 +310,7 @@ def player(request, book_id):
     curr_ebook = None
     curr_audiobook = None
     last_place_read = None
+    past_bookmarks = None
 
     # Retrieve the ebook
     curr_ebook = models.Book.objects.filter(bookId=book_id, medium='ebook').first()
@@ -326,6 +327,12 @@ def player(request, book_id):
     last_place_read = models.TitleLocation.objects.filter(book_id=book_id, user=request.user, bookmark_type='last_read_position').first()
     if not last_place_read:
         print("No previous last place read found.")
+
+    # Retrieve the bookmarks
+    past_bookmarks = models.TitleLocation.objects.filter(book_id=book_id, user=request.user)
+    print(len(past_bookmarks))
+    if not past_bookmarks:
+        print("No previous bookmarks.")
 
     # Check if both curr_ebook and curr_audiobook are retrieved
     if curr_ebook and curr_audiobook:
@@ -350,6 +357,7 @@ def player(request, book_id):
             'user_perms': check_user_permissions(request.user),
             'rounded_corners': determine_corners(request.user),
             'custom_epub_default': determine_epub_default(request.user),
+            'bookmarks': past_bookmarks,
         }
         return render(request, 'player.html', context)
     else:
@@ -368,6 +376,7 @@ def player(request, book_id):
                 'rounded_corners': determine_corners(request.user),
                 'user_perms': check_user_permissions(request.user),
                 'custom_epub_default': determine_epub_default(request.user),
+                'bookmarks': past_bookmarks,
             }
             return render(request, 'player.html', context)
         if curr_audiobook:
@@ -384,6 +393,7 @@ def player(request, book_id):
                 'rounded_corners': determine_corners(request.user),
                 'user_perms': check_user_permissions(request.user),
                 'custom_epub_default': determine_epub_default(request.user),
+                'bookmarks': past_bookmarks,
             }
         missing_media = []
         if not curr_ebook:
@@ -549,6 +559,32 @@ def update_last_read_progress(request, book_id):
             return HttpResponse(status=200)
         else:
             return HttpResponse(status=500)
+    except Exception as e:
+        print("failed to save last position: ", e)
+        return HttpResponse(status=500)
+
+@login_required
+def new_bookmark(request, book_id):
+    user = request.user
+
+    try:
+        bookmark_data = request.POST.dict()
+        bookmark_data['user'] = user
+        bookmark_data['book_id'] = book_id
+
+        new_last_read_bookmark = models.TitleLocation(
+        audio_location = bookmark_data['audio_location'],
+        vtt_location = bookmark_data['vtt_location'],
+        text_location = bookmark_data['text_location'],
+        location_text_snippet = bookmark_data['location_text_snippet'],
+        user = bookmark_data['user'],
+        book_id= bookmark_data['book_id'],
+        bookmark_type = bookmark_data['bookmark_type'],
+        progress_percentage = int(float(bookmark_data['progress_percentage']))
+        )
+        new_last_read_bookmark.save()
+
+        return HttpResponse(status=200)
     except Exception as e:
         print("failed to save last position: ", e)
         return HttpResponse(status=500)
