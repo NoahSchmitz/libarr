@@ -79,13 +79,14 @@ class TitleLocation(models.Model):
     # CFI string eg. "book.epub#epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"
     # https://idpf.org/epub/linking/cfi/
     text_location = models.CharField(max_length=255, null=True)
+    location_text_snippet = models.CharField(max_length=255, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     book_id = models.IntegerField(null=False, blank=False, default=1)
     progress_percentage = models.IntegerField(null=True)
     last_read_at = models.DateTimeField(auto_now=True)
     bookmark_type = models.CharField(
         max_length=18,
-        choices=[('custom_bookmark', 'custom_bookmark'), ('last_read_position', 'last_read_position')]
+        choices=[('custom_bookmark', 'cfi'), ('highlight', 'cfi'), ('last_read_position', 'last_read_position')]
     )
 
     class Meta:

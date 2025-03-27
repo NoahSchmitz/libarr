@@ -1,7 +1,9 @@
 {% extends 'header.html' %}
 
 {% block content %}
-  <div class="overlay" id="overlay"><div id="loading">Please Wait While The Syncing Loads...</div></div>
+  <div class="overlay" id="overlay">
+    <div id="loading">Please Wait While The Syncing Loads...</div>
+  </div>
   <meta name="bookFilepath" content="{{ book_filepath }}" />
   <meta name="book_id" content="{{ book_id }}" />
   <meta name="medium" content="{{ medium }}" />
@@ -9,11 +11,16 @@
   <meta name="vtt_location" content="{{ vtt_location }}" />
   <meta name="ebook_location" content="{{ ebook_location }}" />
   <meta name="custom-epub-default" content="{{ custom_epub_default }}">
-  <div id='navigation' class="custom-select">
+  <div id="navigation" class="custom-select">
     <select id="toc" value='Bookmarks'></select>
     <select id="bookmarks">
-        <option value="Bookmarks" selected >Bookmarks</option>
-    </select> 
+      <option value="Bookmarks" selected>Bookmarks</option>
+      {% for bookmark in bookmarks %}
+        <option value="{{ bookmark.text_location }}">
+          {{ bookmark.location_text_snippet|default:"Last Read Position"|truncatechars:20 }}
+        </option>
+      {% endfor %}
+    </select>
   </div>
   <span id="reader-row" class="library-row">
     <a id="prev" class="unselectable arrow" href="#prev">‹</a>
@@ -23,7 +30,9 @@
   </span>
   <div id="textPopup">
     <button id="defineBtn">Define</button>
-    <button id="wikiBtn">Wikipedia</button>
+    <button id="wikiBtn">Wiki</button>
+    <button id="highlightBtn">Highlight</button>
+    <button id="bookmarkBtn">Bookmark</button>
     <div id="definition"></div>
   </div>
   {% if audiobook != None %}
