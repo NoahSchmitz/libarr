@@ -69,6 +69,29 @@ rendition.themes.register("Charcoal-Ember", "/static/injected.css");
 rendition.themes.register("Sunlit-Blush", "/static/injected.css");
 rendition.themes.register("Autumn-Fog", "/static/injected.css");
 
+const fontSize = document.getElementById("font-size");
+const fontValue = document.getElementById("font-value");
+const fontBtn = document.getElementById("font-size-btn");
+
+fontSize.addEventListener("input", function () {
+    rendition.themes.fontSize(Math.trunc(fontSize.value * 100) + '%')
+    fontValue.textContent = Math.trunc(fontSize.value * 100) + '%';
+});
+
+fontBtn.addEventListener("click", function () {
+    if (fontSize.style.visibility !== "visible") {
+        fontSize.style.visibility = "visible";
+        fontValue.style.visibility = "visible";
+        fontSize.style.opacity = "1";
+        fontValue.style.opacity = "1";
+    } else {
+        fontSize.style.visibility = "hidden";
+        fontValue.style.visibility = "hidden";
+        fontSize.style.opacity = "0";
+        fontValue.style.opacity = "0";
+    }
+});
+
 // When the book is ready, define navigation gui and buttons
 book.ready.then(() => {
     fetchOrGenerateLocations(bookId);
@@ -502,19 +525,19 @@ if (audio) {
         });
 
 
-        const volumeControl = document.getElementById("volumeControl");
-        const volumeValue = document.getElementById("volumeValue");
-        volumeControl.addEventListener("input", function () {
-            audio.volume = parseFloat(volumeControl.value);
-            volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
-        });
+    const volumeControl = document.getElementById("volumeControl");
+    const volumeValue = document.getElementById("volumeValue");
+    volumeControl.addEventListener("input", function () {
+        audio.volume = parseFloat(volumeControl.value);
+        volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
+    });
 
-        const speedControl = document.getElementById("speedControl");
-        const speedValue = document.getElementById("speedValue");
-        speedControl.addEventListener("input", function () {
-            audio.playbackRate = parseFloat(speedControl.value);
-            speedValue.textContent = speedControl.value + 'x';
-        });
+    const speedControl = document.getElementById("speedControl");
+    const speedValue = document.getElementById("speedValue");
+    speedControl.addEventListener("input", function () {
+        audio.playbackRate = parseFloat(speedControl.value);
+        speedValue.textContent = speedControl.value + 'x';
+    });
 
         var collapseAudio = document.getElementById("collapse");
         var expandAudio = document.getElementById("expand");
