@@ -21,13 +21,14 @@ class PersonalSettings(models.Model):
     # fields
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     theme = models.CharField(max_length=255)
+    recently_read_visible = models.BooleanField(default=True)
     recently_added_visible = models.BooleanField(default=True)
-    recent_releases_visible = models.BooleanField(default=True)
+    recent_release_visible = models.BooleanField(default=True)
     library_visible = models.BooleanField(default=True)
     curved_radius = models.BooleanField(default=True) 
     ui_font = models.CharField(max_length=255, default='Roboto Slab')
     custom_epub_default = models.BooleanField(default=False)
-    
+    row_order = models.CharField(max_length=255, default='recently_read,recently_added,recent_release,library')
     class Meta:
         db_table = 'personalsettings'
         app_label = 'wispar'
