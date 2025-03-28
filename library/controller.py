@@ -26,18 +26,67 @@ import sys
 sys.path.append("alignment")
 import forced_alignment_worker #type: ignore
 
-def update_homescreen(recently_added_row, recent_releases_row, library_visible, user):
+def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
     user_settings, created = models.PersonalSettings.objects.get_or_create(user=user)
     
     # Update the visibility settings
+    user_settings.recently_read_visible = str(recently_read_row)
     user_settings.recently_added_visible = str(recently_added_row)
-    user_settings.recent_releases_visible = str(recent_releases_row)
+    user_settings.recent_release_visible = str(recent_release_row)
     user_settings.library_visible = str(library_visible)
-
+    user_settings.row_order = row_order
     # Save the changes to the database
     user_settings.save()
-        
+
+
+def determine_row_order(context, user, recently_read, recently_added, recent_release):
+    try:
+        user_settings, _ = models.PersonalSettings.objects.get_or_create(user=user)
+        context['library_visible'] = user_settings.library_visible
+
+        row_order_v = user_settings.row_order or "recently_read,recently_added,recent_release,library,"
+        context['row_order'] = row_order_v
+
+        rows = row_order_v.split(',')
+        # Map row types to their respective values
+        content_mapping = {
+            'recently_read': {
+                'data': recently_read,
+                'title': "Recently Read",
+                'visible': user_settings.recently_read_visible
+            },
+            'recently_added': {
+                'data': recently_added,
+                'title': "Recently Added",
+                'visible': user_settings.recently_added_visible
+            },
+            'recent_release': {
+                'data': recent_release,
+                'title': "Recent Releases",
+                'visible': user_settings.recent_release_visible
+            }
+        }
+        for idx, row_key in enumerate(rows[:3], start=1):
+            row_config = content_mapping.get(row_key)
+            if row_config:
+                context[f'row_{["one", "two", "three"][idx-1]}'] = row_config['data']
+                context[f'row_{["one", "two", "three"][idx-1]}_title'] = row_config['title']
+                context[f'row_{["one", "two", "three"][idx-1]}_visible'] = row_config['visible']
+    except Exception as e:
+        print(f'Error fetching user homepage row settings: {str(e)}')
+        # defaults
+        context['library_visible'] = True
+        context['row_one'] = recently_read
+        context['row_one_title'] = "Recently Read"
+        context['row_one_visible'] = True
+        context['row_two'] = recently_added
+        context['row_two_title'] = "Recently Added"
+        context['row_two_visible'] = True
+        context['row_three'] = recent_release
+        context['row_three_title'] = "Recent Releases"
+        context['row_three_visible'] = True
+    return context
 
 """
 Fixes missing metadata fields by identifying and handling 'Unknown' values.
@@ -51,11 +100,11 @@ Returns:
 def fix_missing_metadata(metadata):
     # If local metadata is complete, return
     if update_metadata(metadata, None, None):
-        print(f'Local Metadata is complete, skipping online sources...')
+        #print(f'Local Metadata is complete, skipping online sources...')
         return
     all_validated = True
     try:
-        print(f'identifier is: {metadata.get('identifier')}, Sanatizing to: {sanitize_isbn(metadata.get('identifier'))}')
+        #print(f'identifier is: {metadata.get('identifier')}, Sanatizing to: {sanitize_isbn(metadata.get('identifier'))}')
         metadata['identifier'] = sanitize_isbn(metadata.get('identifier'))
         # Check if we have a "valid" ISBN, If so update missing data
         # This assumes there will be a single (or no) response from the api for the provided ISBN (Which should be the case AKAIK)
@@ -70,12 +119,12 @@ def fix_missing_metadata(metadata):
         if metadata.get('title') != "Unknown":
             all_validated = fix_with_title(metadata, all_validated)
         else:
-            print(f'Invalid Title {metadata.get('title')} provided, trying with filename: {metadata['filepath'].name}')
+            #print(f'Invalid Title {metadata.get('title')} provided, trying with filename: {metadata['filepath'].name}')
             all_validated = fix_with_filename(metadata, all_validated)
         if all_validated:
             return metadata
         else:
-            print(f'Filename: "{metadata['filepath'].name}" does not contain title, trying solely text based search')
+            #print(f'Filename: "{metadata['filepath'].name}" does not contain title, trying solely text based search')
             all_validated = fix_with_text(metadata, all_validated)
             if all_validated:
                 return metadata
@@ -91,10 +140,10 @@ ol_api = True
 api_key = os.getenv("GOOGLE_BOOKS_API_KEY")
 
 def fix_with_isbn(metadata, all_validated):
-    print(f'Using Google API: {google}, Using OL API: {ol_api}')
+    #print(f'Using Google API: {google}, Using OL API: {ol_api}')
     
     if metadata.get('identifier') == "Unknown":
-        print("Error: ISBN is missing. Cannot proceed without an identifier.")
+        #print("Error: ISBN is missing. Cannot proceed without an identifier.")
         return all_validated
 
     fetched_metadata_ol = {}
@@ -104,7 +153,7 @@ def fix_with_isbn(metadata, all_validated):
     if ol_api:
         fetched_metadata_ol = openlibrary_api_query(metadata)
         if fetched_metadata_ol.get('title') == "Unknown":
-            print("Open Library did not return data for this ISBN.")
+            #print("Open Library did not return data for this ISBN.")
             fetched_metadata_ol = {}
 
     # Update metadata using fetched data
@@ -116,7 +165,7 @@ def fix_with_isbn(metadata, all_validated):
     if google:
         fetched_metadata_google = google_books_api_query(f'isbn:{sanitize_isbn(metadata['identifier'])}')
         if not fetched_metadata_google.get('items'):
-            print("Google Books API did not return data for this ISBN.")
+            #print("Google Books API did not return data for this ISBN.")
             fetched_metadata_google = {}
 
     # Update metadata using fetched data
@@ -125,7 +174,7 @@ def fix_with_isbn(metadata, all_validated):
     return all_validated
 
 def fix_with_title(metadata, all_validated):
-    print(f'Invalid ISBN provided, trying with Title: {metadata.get("title")}...')
+    #print(f'Invalid ISBN provided, trying with Title: {metadata.get("title")}...')
     
     if metadata.get("title") == "Unknown":
         print("Error: Title is missing. Cannot proceed without a title.")
@@ -152,7 +201,7 @@ def fix_with_filename(metadata, all_validated):
         query = ' '.join(query[:len(query) - 1])
     query = query.replace("-", " ").replace("_", " ").replace(".", " ")
     metadata['title'] = query
-    print(f'Using filename-derived query: "{query}"')
+    #print(f'Using filename-derived query: "{query}"')
 
     # Fetch metadata from Open Library and Google Books APIs using the filename-derived query
     fetched_metadata_ol = openlibrary_api_query(metadata) if ol_api else {}
@@ -166,10 +215,10 @@ def fix_with_filename(metadata, all_validated):
 def fix_with_text(metadata, all_validated):
     query = sanitize_text(get_middle_sentences(metadata['filepath'], 50))
     if query == "":
-        print("Error: Could not extract text from the file.")
+        #print("Error: Could not extract text from the file.")
         return all_validated
 
-    print(f'Using extracted text for metadata lookup: {query}')
+    #print(f'Using extracted text for metadata lookup: {query}')
 
     # Fetch metadata from Open Library and Google Books APIs using extracted text
     #TODO: Figure this out lmao
@@ -193,9 +242,9 @@ def update_metadata(metadata, fetched_metadata_ol, fetched_metadata_google):
 
             if new_value != "Unknown":
                 metadata[metadata_type] = new_value
-                print(f'Updated {metadata_type} from API: {metadata[metadata_type]}')
+                #print(f'Updated {metadata_type} from API: {metadata[metadata_type]}')
             else:
-                print(f'Missing {metadata_type} and could not update from any available data sources.')
+                #print(f'Missing {metadata_type} and could not update from any available data sources.')
                 # If we don't know the ISBN, we shouldn't pick one at 'random', the only metadata type we can ignore for completeness is id
                 if metadata_type != 'identifier':
                     all_validated = False
@@ -234,14 +283,14 @@ def openlibrary_api_query(metadata):
     
     # Try fetching book information by ISBN
     try:
-        print('Trying Open Library lookup by ISBN...')
+        #print('Trying Open Library lookup by ISBN...')
         book_data = ol.Edition.get(isbn=lookup_isbn)
     except Exception as e:
         print(f'Error retrieving OpenLibrary data with ISBN: {e}')
 
     # If book_data is still None, try fetching by title
     if not book_data:
-        print(f'ISBN lookup failed for {lookup_isbn}, trying with title: {metadata_title}')
+        #print(f'ISBN lookup failed for {lookup_isbn}, trying with title: {metadata_title}')
         try:
             # Search for works by title
             book_search_result = ol.Work.search(title=metadata_title)
@@ -256,11 +305,11 @@ def openlibrary_api_query(metadata):
         print('Failed to retrieve book data from Open Library.')
         return metadata  # Return metadata as is if no data was found
     
-    print('Extracting data from Open Library')
+    #print('Extracting data from Open Library')
     
     # Extract data from book_data
     metadata['title'] = getattr(book_data, 'title', metadata['title'])
-    print(f"Title: {metadata['title']}")
+    #print(f"Title: {metadata['title']}")
     
     # Get authors
     authors = getattr(book_data, 'authors', [])
@@ -281,11 +330,11 @@ def openlibrary_api_query(metadata):
                 print(f'Error retrieving author data: {e}')
                 author_names.append('Unknown')
         metadata['author'] = ', '.join(author_names) if author_names else metadata['author']
-    print(f"Author(s): {metadata['author']}")
+    #print(f"Author(s): {metadata['author']}")
     
     # Get publication date
     metadata['publication_date'] = getattr(book_data, 'publish_date', metadata['publication_date'])
-    print(f"Publication Date: {metadata['publication_date']}")
+    #print(f"Publication Date: {metadata['publication_date']}")
     
     # Get language
     languages = getattr(book_data, 'languages', [])
@@ -302,7 +351,7 @@ def openlibrary_api_query(metadata):
         metadata['language'] = ', '.join(language_codes) if language_codes else metadata['language']
     else:
         print('No language data found in Open Library.')
-    print(f"Language: {metadata['language']}")
+    #print(f"Language: {metadata['language']}")
     
     return metadata
 
@@ -313,9 +362,9 @@ def google_books_api_query(query):
         'key': api_key
     }
     try:
-        print("Trying to make request to Google Books API...")
+        #print("Trying to make request to Google Books API...")
         api_response = requests.get(api_url, params=params, timeout=10)
-        print(f'Request: {api_response.request.url} received response with status code: {api_response.status_code}')
+        #print(f'Request: {api_response.request.url} received response with status code: {api_response.status_code}')
         api_response.raise_for_status()
         return api_response.json()
     except requests.exceptions.Timeout:
@@ -329,7 +378,7 @@ def google_books_api_query(query):
         return {}
 
 def get_first_sentences(epub_path, sentence_count=2):
-    print('Opening book for chapter text...')
+    #print('Opening book for chapter text...')
     try:
         book = epub.read_epub(epub_path.path)
         # Use get_items() method to get text items
@@ -348,7 +397,7 @@ def get_first_sentences(epub_path, sentence_count=2):
         return ''
 
 def get_middle_sentences(epub_path, sentence_count=5):
-    print('Opening book for text extraction...')
+    #print('Opening book for text extraction...')
     try:
         book = epub.read_epub(epub_path.path)
 
@@ -445,9 +494,9 @@ def upload_and_save_book(book_file):
     file_root, file_ext = os.path.splitext(book_file.name)
     book_file.name = file_root+file_ext
     
-    print(f'Identifying Filetype')
+    #print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
-    print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
+    #print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
     new_book = models.Book(
         bookId = '1',
         title = "",
@@ -460,8 +509,11 @@ def upload_and_save_book(book_file):
         filefield = book_file,
     )
     new_book.save()
-    print("Initial Save")
+    #print("Initial Save")
     saved_book = models.Book.objects.get(bookId='1')
+
+    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+    #print(f'Current Highest bookId: {highest_bookid}')
 
     if saved_book.medium == "ebook":
         try:
@@ -756,7 +808,7 @@ Returns:
 def get_cover(bookId):
     saved_book = models.Book.objects.filter(bookId=bookId).order_by('id').first()
     # Get cover saved in local file/metadata:
-    print(f'Looking  for local  cover for: {saved_book.title}')
+    #print(f'Looking  for local  cover for: {saved_book.title}')
     # First look for a jpg saved by wispar
     try:
         file_name = f'{bookId}-cover.jpg'
@@ -770,7 +822,8 @@ def get_cover(bookId):
             response['Content-Disposition'] = f'inline; filename="{file_name}"'
             return response
     except Exception as e:
-        print(f"No locally cached image: {str(e)}")
+        print()
+        #print(f"No locally cached image: {str(e)}")
     if saved_book.medium == "ebook":
         try:
             # Read the EPUB file
@@ -781,7 +834,7 @@ def get_cover(bookId):
             if cover:
                 response = HttpResponse(cover, content_type='image/png')
                 response['Content-Disposition'] = 'inline; filename="cover.png"'
-                print(f'Returning cover for {saved_book.title} succesfully!')
+                #print(f'Returning cover for {saved_book.title} succesfully!')
                 return response
         except Exception as e:
             print("Cover Not Found:", e)
@@ -797,7 +850,7 @@ def get_cover(bookId):
             response['Content-Disposition'] = f'inline; filename="cover.png"'
             return response
     # Finally:
-    print("No local cover :(")
+    #print("No local cover :(")
     # Fetch cover image from Google Books API based on the isbn or title
     return  get_online_cover(saved_book)
 
@@ -817,13 +870,13 @@ def extract_cover(book):
             cover_id = meta_attrs['content']
             maybe_cover_item = book.get_item_with_id(cover_id)
             if maybe_cover_item and maybe_cover_item.media_type.startswith('image'):
-                print("Cover found via <meta name='cover'> in the OPF (Method 1).")
+                #print("Cover found via <meta name='cover'> in the OPF (Method 1).")
                 return maybe_cover_item.content
 
     # Method 2: Look for an item with ID="cover" in the manifest (some EPUBs do this).
     cover_item = book.get_item_with_id('cover')
     if cover_item and cover_item.media_type.startswith('image'):
-        print("Cover found via ID='cover' in the manifest (Method 2).")
+        #print("Cover found via ID='cover' in the manifest (Method 2).")
         return cover_item.content
 
     # Method 3: Look for any image file that has 'cover' in its filename
@@ -833,7 +886,7 @@ def extract_cover(book):
             filename_lower = item.file_name.lower()
             # Check if the filename has 'cover' and a valid image extension
             if 'cover' in filename_lower:
-                print(f"Cover found via a matching filename: {item.file_name} (Method 3).")
+                #print(f"Cover found via a matching filename: {item.file_name} (Method 3).")
                 return item.content
 
     # Method 4: Parse cover.xhtml to see if it references an image
@@ -854,7 +907,7 @@ def extract_cover(book):
                 for item in book.get_items():
                     # Compare with or without path
                     if item.file_name.endswith(img_src_basename) and item.media_type.startswith('image'):
-                        print("Cover found by parsing cover.xhtml (Method 4).")
+                        #print("Cover found by parsing cover.xhtml (Method 4).")
                         return item.content
 
     # If all methods fail, return None
@@ -869,7 +922,7 @@ def get_cover_options(bookId):
     author = saved_book.author
     data = {}
     if validate_isbn(isbn):
-        print(f'ISBN: {isbn} validated, looking for cover...')
+        #print(f'ISBN: {isbn} validated, looking for cover...')
         query = f'isbn:{sanitize_isbn(isbn)}'
         data = google_books_api_query(query)
         #print(JsonResponse(data))
@@ -929,13 +982,13 @@ def get_online_cover(saved_book):
         author = saved_book.author
 
         if validate_isbn(isbn):
-            print(f'ISBN: {isbn} validated, looking for cover...')
+            #print(f'ISBN: {isbn} validated, looking for cover...')
             query = f'isbn:{sanitize_isbn(isbn)}'
             data = google_books_api_query(query)
             isbn_cover_response  = select_best_cover(data, saved_book)
         
             if isbn_cover_response:
-                print(f'Found cover based on ISBN: {isbn}, returning...')
+                #print(f'Found cover based on ISBN: {isbn}, returning...')
                 return isbn_cover_response
             '''
             else:
@@ -955,7 +1008,7 @@ def get_online_cover(saved_book):
         data = google_books_api_query(query)
         title_cover_response  = select_best_cover(data, saved_book)
         if title_cover_response:
-            print("Found cover based on title, returning cover...")
+            #print("Found cover based on title, returning cover...")
             return title_cover_response
         
         return HttpResponse("File not found", status=404) 
@@ -967,7 +1020,7 @@ def cache_online_cover_locally(url, bookId):
     try:
         response = requests.get(url, stream=True)
         if response.status_code == 200:
-            print('Caching image...')
+            #print('Caching image...')
             # Extract the file name from the URL
             file_name = f'{bookId}-cover.jpg'
             file_path = default_storage.path(file_name)

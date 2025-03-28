@@ -25,7 +25,7 @@
                 </div>
 
                 <div class="settings-form">
-                    <label class="settings-header-label" for="wispar_theme">Theme:</label>
+                    <label class="settings-header-label" for="theme">Theme:</label>
                     
                     <form id="theme" name="theme" enctype="multipart/form-data" action="/personal/theme" method="POST">
                         {% csrf_token %}
@@ -51,10 +51,9 @@
                     </form>
                 </div>
                 <div class="settings-form">
-                <div class="settings-form">
                     <form id="uiFont" name="uiFont" enctype="multipart/form-data" action="/personal/uifont" method="POST">
                         {% csrf_token %}
-                        <label for="interface-font">Interface Font:</label>
+                        <label for="uiFont">Interface Font:</label>
                         <select name="interface-font-select" id="interface-font-select">
                             <option value="Libre Baskerville">Libre Baskerville</option>
                             <option value="EB Garamond">EB Garamond</option>
@@ -68,20 +67,16 @@
                     <h2>Home Screen</h2>
                 </div>
                 <div class="settings-form">
+                    <meta id="row_one" name="{{ row_one }}" title="{{ row_one_title }}" content="{{ row_one_visible }}"/>
+                    <meta id="row_two" name="{{ row_two }}" title="{{ row_two_title }}" content="{{ row_two_visible }}"/>
+                    <meta id="row_three" name="{{ row_three }}" title="{{ row_three_title }}" content="{{ row_three_visible }}"/>
+                    <meta id="library-visible" name="library" title="Library" content="{{ library_visible }}"/>
                     <form name="home-screen" id="home-screen" enctype="multipart/form-data" action="/personal/homepage" method="POST">
                         {% csrf_token %}
-                        <div>
-                            <input type="checkbox" id="recently-added-visible" name="recently-added-visible" {{ display_recently_added |yesno:"checked," }}>
-                            <label for="recently-added-visible">Show Recently Added Row</label>
-                        </div>
-                        <div>
-                            <input type="checkbox" id="recent-releases-visible" name="recent-releases-visible" {{ display_recent_releases |yesno:"checked," }}>
-                            <label for="recent-releases-visible">Show Recent Releases Row</label>
-                        </div>
-                        <div>
-                            <input type="checkbox" id="library-visible" name="library-visible" {{ library_visible |yesno:"checked," }}>
-                            <label for="library-visible">Show Library On Homepage</label>
-                        </div>
+                        <ul id="home-row-order">
+
+                        </ul>
+                        <input type="hidden" id="row_order" name="row_order" value="{{ row_order }}">
                     </form>
                 </div>
 
