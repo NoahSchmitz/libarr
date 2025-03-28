@@ -12,5 +12,5 @@ COPY requirements.txt /tmp/pip-tmp/
 RUN pip3 --disable-pip-version-check --no-cache-dir install -r /tmp/pip-tmp/requirements.txt \
    && rm -rf /tmp/pip-tmp
 
-RUN mkdir -p /usr/share/nltk_data && \
-   python -c "import nltk; nltk.download('stopwords', download_dir='/usr/share/nltk_data')"
+RUN mkdir -p /app/nltk_data && \
+   python -c "import nltk; nltk.download('stopwords', download_dir='/app/nltk_data')"

@@ -4,6 +4,8 @@ import os
 from typing import List
 import uroman
 from tqdm import tqdm
+import nltk
+nltk.data.path.append("/app/nltk_data")
 from nltk.corpus import stopwords
 from Levenshtein import distance as edit_distance
 from Levenshtein import ratio as string_similarity
