@@ -14,20 +14,6 @@ env_file_path = Path("new.env")
 
 if not os.path.exists(env_file_path): #If an .env file already exists, it will just run the docker command to deploy
 
-    env_file_path.touch(mode=0o600, exist_ok=True)
-
-    # Validates the user's database username
-    while True:
-        db_user = input('Please enter the name of the database user (leave empty for username "admin"):\n')
-        if not db_user:
-            db_user = "admin"
-            break
-        if not re.match("^[A-Za-z_]+$", db_user):
-            print ("Error! Please enter only letters or numbers\n")
-            continue
-        else:
-            break
-
     # Validates the user's database password
     while True:
         db_pw = input('\nPlease enter a password for the database.\nPassword must be at least eight characters long, with one letter, number and special character (leave empty for a randomly generated password):\n')
@@ -69,17 +55,19 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
         else:
             break
 
-    set_key(dotenv_path=env_file_path, key_to_set="DEBUG", value_to_set="0")
-    set_key(dotenv_path=env_file_path, key_to_set="DJANGO_ALLOWED_HOSTS", value_to_set="*")
-    set_key(dotenv_path=env_file_path, key_to_set="DB_HOST", value_to_set="db")
-    set_key(dotenv_path=env_file_path, key_to_set="DB_ENGINE", value_to_set="django.db.backends.mysql")
-    set_key(dotenv_path=env_file_path, key_to_set="DB_NAME", value_to_set="wispar_db")
-    set_key(dotenv_path=env_file_path, key_to_set="DB_USER", value_to_set=str(db_user))
-    set_key(dotenv_path=env_file_path, key_to_set="DB_PASSWORD", value_to_set=str(db_pw))
-    set_key(dotenv_path=env_file_path, key_to_set="CSRF_TRUSTED_ORIGINS", value_to_set="http://localhost:1337 https://localhost:1337")
-    set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_USERNAME", value_to_set=str(wispar_user))
-    set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_PASSWORD", value_to_set=str(wispar_pw))
-    set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_EMAIL", value_to_set="")
 
-print("skipped it all")
-# subprocess.Popen("docker compose -f docker-compose-prod.yaml up -d --build")
+    env_file_path.touch(mode=0o600, exist_ok=True)
+
+    set_key(dotenv_path=env_file_path, key_to_set="DEBUG", value_to_set="0", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DJANGO_ALLOWED_HOSTS", value_to_set="*", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DB_HOST", value_to_set="db", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DB_ENGINE", value_to_set="django.db.backends.mysql", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DB_NAME", value_to_set="wispar_db", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DB_USER", value_to_set="root", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DB_PASSWORD", value_to_set=str(db_pw), quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="CSRF_TRUSTED_ORIGINS", value_to_set="http://localhost:1337 https://localhost:1337", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_USERNAME", value_to_set=str(wispar_user), quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_PASSWORD", value_to_set=str(wispar_pw), quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_EMAIL", value_to_set="", quote_mode="never")
+
+subprocess.Popen(["docker", "compose", "-f", "docker-compose-prod.yaml", "up", "-d", "--build"])
