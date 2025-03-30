@@ -10,7 +10,7 @@ import os
 
 symbols = ['*', '%', '!', '$', '#', '+'] # Can add more
 
-env_file_path = Path("new.env")
+env_file_path = Path(".env")
 
 if not os.path.exists(env_file_path): #If an .env file already exists, it will just run the docker command to deploy
 
@@ -49,7 +49,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
             alphabet = string.ascii_letters + string.digits
             wispar_pw = ''.join(secrets.choice(alphabet) for i in range(13))
             break
-        if not re.match("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$", db_pw):
+        if not re.match("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$", wispar_pw):
             print ("Error! Password must consist of eight characters, with one letter, number and special character!\n")
             continue
         else:
