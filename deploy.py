@@ -64,6 +64,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
     set_key(dotenv_path=env_file_path, key_to_set="DB_ENGINE", value_to_set="django.db.backends.mysql", quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DB_NAME", value_to_set="wispar_db", quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DB_USER", value_to_set="root", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DB_PORT", value_to_set=3306, quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DB_PASSWORD", value_to_set=str(db_pw), quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="CSRF_TRUSTED_ORIGINS", value_to_set="http://localhost:1337 https://localhost:1337", quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_USERNAME", value_to_set=str(wispar_user), quote_mode="never")
