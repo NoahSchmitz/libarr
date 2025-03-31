@@ -20,9 +20,11 @@
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ next }}">
         </form>
+        {% if registrations_are_active %}
         <form action="/profile/register/" method="GET">
             <button type="submit">Register a new account</button>
         </form>
+        {% endif %}
     </main>
     </div>
 {% endblock %}

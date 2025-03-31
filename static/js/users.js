@@ -123,10 +123,6 @@ group_selector.addEventListener("change", function() {
         if (curr_permissions_set.includes('change_permission')) {
             manage_perms_check.checked = true
         }
-
-        // if (curr_permissions_set.includes('delete_user')) {
-        //     remove_users_check.checked = true
-        // }
     }
 })
 
@@ -134,8 +130,6 @@ function uncheck_all() {
     add_content_check.checked = false
     remove_content_check.checked = false
     manage_perms_check.checked = false
-    // remove_users_check.checked = false
-
 }
 
 const new_role_name_input = document.getElementById("new_group_name_input")
@@ -143,5 +137,35 @@ new_role_button.disabled = true
 new_role_name_input.onkeyup = function() {
     const input_length = new_role_name_input.value.length
     new_role_button.disabled = (input_length < 2 || input_length > 30)
-    console.log("new role button: ", new_role_button.disabled)
+}
+
+
+const registration_toggle = document.getElementById("registration_toggle")
+
+if (registration_toggle != null) {
+    const registrations_are_active = document.getElementsByName('registrations_are_active')[0].content
+    const registration_toggle_form = document.getElementById("registration_toggle_form")
+    
+    registration_toggle.checked = registrations_are_active == "True"
+    
+    registration_toggle.addEventListener("click", () => {fetchThis("/profile/register/toggle/", "POST", new FormData(registration_toggle_form))})
+    
+}
+
+function fetchThis(url, method, formData) {
+    fetch(url, {
+        method: method,
+        body: formData,
+        credentials: 'include',
+    })
+        .then(response => {
+            if (response.ok) {
+                console.log("Successful...");
+            } else {
+                console.error("Error...", response.statusText);
+            }
+        })
+        .catch(error => {
+            console.error("Error with the request:", error);
+        });
 }

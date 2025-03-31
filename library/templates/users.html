@@ -2,6 +2,7 @@
 
 {% block content %}
 <meta name="permissions_set" content="{{ groups_dict_json }}">
+<meta name="registrations_are_active" content = "{{ registrations_are_active }}">
 <div class="centermain">
     <main>
         <h2>User Management</h2>
@@ -18,6 +19,9 @@
                                     <tr>
                                         <th class="sort-column">User</th>
                                         <th class="sort-column">Role</th>
+                                        {% if request.user.is_superuser %}
+                                        <th></th>
+                                        {% endif %}
                                     </tr>
                                     </thead>
                                     <tbody>
@@ -34,6 +38,11 @@
                                                 {% endfor %}
                                             </select>
                                         </td>
+                                        {% if request.user.is_superuser %}
+                                        <td>
+                                            <button name="delete-user-button" type="submit" value="{{user.username}}">Delete Account</button>
+                                        </td>
+                                        {% endif %}
                                         </tr>
                                     {% endfor %}
                                     </tbody>
@@ -83,11 +92,6 @@
                                     Manage Roles<input type="checkbox" id="manage_perms_check" name="manage_perms_check"/>
                                     <span class="checkmark"></span>
                                 </label>
-
-                                <!-- <label class="container">
-                                    Remove Users<input type="checkbox" id="remove_users_check" name="remove_users_check"/>
-                                    <span class="checkmark"></span>
-                                </label> -->
                             </div>
                         </div>
                         <div class="role-btns">
@@ -97,7 +101,17 @@
                         </div>
                 </form>
             </div>
+            
         </div>  
+        {% if request.user.is_superuser %}
+            <form id="registration_toggle_form" action="/profile/register/toggle/" method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+                <label class="container">
+                    User Registration Active<input type="checkbox" id="registration_toggle" name="user-registration-toggle"/>
+                    <span class="checkmark"></span>
+                </label>
+            </form>
+            {% endif %}
     </main>
 </div>
 <script type="module" src="/static/js/users.js"></script>
