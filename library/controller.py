@@ -1203,21 +1203,29 @@ def get_users_and_groups():
         group_name=Subquery(
             Group.objects.filter(user__id=OuterRef('pk')).values('name')[:1]
         )
-    )
+    ).filter(is_superuser = 0)
 
     return users_with_group
 
 def edit_user_roles(perms_data):
     users_with_group = get_users_and_groups()
 
+    err_message = None
     for user in users_with_group:
         element_name = f'{user.username}-select-role'
         if element_name in perms_data and perms_data[element_name] != user.group_name:
-            user.groups.clear()
-            new_group = Group.objects.get(name=perms_data[element_name])
-            new_group.user_set.add(user)
-            new_group.save()
-            user.save()
+            try:
+                new_group = Group.objects.get(name=perms_data[element_name])
+                user.groups.clear()
+                new_group.user_set.add(user)
+                new_group.save()
+                user.save()
+            except Group.DoesNotExist as e:
+                err_message = "At least one of the assigned roles does not exist."
+    
+    if err_message:
+        return err_message
+
 
 def can_access_content_page(user):
     return user.has_perm('wispar.add_book') or user.has_perm('wispar.delete_book') or user.is_superuser
