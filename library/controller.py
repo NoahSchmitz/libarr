@@ -1285,3 +1285,13 @@ def can_access_content_page(user):
 
 def can_access_permissions_page(user):
     return user.has_perm('auth.change_permission') or user.is_superuser
+
+def delete_user(user, perms_data):
+    if not user.is_superuser:
+        return "You do not have permissions to delete users."
+    try:
+        deleted = models.User.objects.get(username=perms_data['delete-user-button']).delete()[0]
+        if not deleted:
+            return "An error occurred while deleting that user."
+    except Exception as e:
+        return f"An error occurred while deleting that user: {e}"

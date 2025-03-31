@@ -92,3 +92,16 @@ class TitleLocation(models.Model):
 
     class Meta:
         db_table = 'bookmarks'
+
+
+class RegistrationToggle(models.Model):
+    users_can_register = models.BooleanField(null=False, default=True)
+
+    def toggle(self, user):
+        if user.is_superuser:
+            self.users_can_register = not self.users_can_register
+        else:
+            return "You don't have permission to toggle registrations."
+        
+    class Meta:
+        db_table = 'registration_toggle'

@@ -11,7 +11,7 @@ from wispar.settings import MEDIA_ROOT
 from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
       update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
       get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
-      can_access_content_page, can_access_permissions_page, determine_row_order
+      can_access_content_page, can_access_permissions_page, determine_row_order, delete_user
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -22,6 +22,7 @@ from PIL import Image
 import os
 import json
 from math import floor
+from django.core.exceptions import PermissionDenied
 
 
 # Create your views here.
@@ -219,9 +220,9 @@ def users(request):
         'user_perms': check_user_permissions(request.user),
         'users': all_users,
         'groups_list': [group for group in groups_and_permissions],
-        'groups_dict_json': json.dumps(groups_and_permissions)
+        'groups_dict_json': json.dumps(groups_and_permissions),
+        'registrations_are_active': models.RegistrationToggle.objects.get_or_create(id=1)[0].users_can_register
     }
-
     if (request.method == "GET"):
         return render(request, 'users.html', context)
     elif (request.method == "POST"):
@@ -234,9 +235,11 @@ def users(request):
             elif('edit-role-button' in request_dict):
                 edit_perms_role(request_dict)
             elif('change-roles-button' in request_dict):
-                err_msg = edit_user_roles(request_dict)
-                if err_msg:
-                    context['error_message'] = err_msg
+                edit_user_roles(request_dict)
+            elif('delete-user-button' in request_dict):
+                err_str = delete_user(request.user, request_dict)
+                if err_str:
+                    context['error_message'] = err_str
                     return render(request, 'users.html', context)
             return redirect('/users/')
         except Exception as e:
@@ -246,7 +249,6 @@ def users(request):
             else:
                 context["error_message"] = str(e)
             return render(request, 'users.html', context)
-
 
 @login_required
 @user_passes_test(can_access_content_page, login_url="/")
@@ -485,11 +487,17 @@ def login_form(request):
     context = {
         "title": 'Login - Wisparr',
         "next": next_url,
-        "login_error": login_error
+        "login_error": login_error,
+        "registrations_are_active": models.RegistrationToggle.objects.get_or_create(id=1)[0].users_can_register
     }
     return render(request, "login.html", context)
 
 def register(request):
+    registrations_are_active = models.RegistrationToggle.objects.get_or_create(id=1)[0].users_can_register
+
+    if not registrations_are_active:
+        raise Http404
+    
     register_error = ""
 
     if request.method == 'POST':
@@ -682,3 +690,15 @@ def define(request, word):
         return HttpResponse(data[word.strip().upper()], status=200) 
     else:    
         return HttpResponse("Word not found", status=404) 
+    
+@login_required
+def toggle_registrations(request):
+    if not request.user.is_superuser:
+        raise PermissionDenied
+    registration_toggle = models.RegistrationToggle.objects.get_or_create(id=1)[0]
+    err_str = registration_toggle.toggle(request.user)
+    if err_str:
+        return HttpResponse(err_str, status=500)
+    else:
+        registration_toggle.save()
+        return HttpResponse(status=200)
