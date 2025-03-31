@@ -209,20 +209,20 @@ def homepage(request):
 @user_passes_test(can_access_permissions_page, login_url="/")
 def users(request):
     context = {}
+    all_users = get_users_and_groups()
+
+    groups_and_permissions = get_groups_and_group_permissions()
+
+    context ={
+        'title': 'User Settings',
+        'ui_font': determine_font(request.user),
+        'user_perms': check_user_permissions(request.user),
+        'users': all_users,
+        'groups_list': [group for group in groups_and_permissions],
+        'groups_dict_json': json.dumps(groups_and_permissions)
+    }
+
     if (request.method == "GET"):
-        all_users = get_users_and_groups()
-
-        groups_and_permissions = get_groups_and_group_permissions()
-
-        context ={
-            'title': 'User Settings',
-            'ui_font': determine_font(request.user),
-            'user_perms': check_user_permissions(request.user),
-            'users': all_users,
-            'groups_list': [group for group in groups_and_permissions],
-            'groups_dict_json': json.dumps(groups_and_permissions)
-        }
-
         return render(request, 'users.html', context)
     elif (request.method == "POST"):
         request_dict = request.POST
@@ -234,7 +234,10 @@ def users(request):
             elif('edit-role-button' in request_dict):
                 edit_perms_role(request_dict)
             elif('change-roles-button' in request_dict):
-                edit_user_roles(request_dict)
+                err_msg = edit_user_roles(request_dict)
+                if err_msg:
+                    context['error_message'] = err_msg
+                    return render(request, 'users.html', context)
             return redirect('/users/')
         except Exception as e:
             print(e)
