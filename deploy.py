@@ -23,6 +23,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
                 db_pw += secrets.choice(string.ascii_uppercase)
                 db_pw += secrets.choice(string.digits)
                 db_pw += secrets.choice(symbols)
+            print("Your database password is " + db_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your wispar project directory.")
             break
         if not re.match("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$", db_pw):
             print ("Error! Password must consist of eight characters, with one letter, number and special character!\n")
@@ -48,6 +49,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
         if not wispar_pw:
             alphabet = string.ascii_letters + string.digits
             wispar_pw = ''.join(secrets.choice(alphabet) for i in range(13))
+            print("Your admin user password is " + wispar_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your wispar project directory.")
             break
         if not re.match("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$", wispar_pw):
             print ("Error! Password must consist of eight characters, with one letter, number and special character!\n")
