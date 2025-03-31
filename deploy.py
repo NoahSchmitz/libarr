@@ -1,5 +1,6 @@
 from dotenv import set_key
 from pathlib import Path
+import getpass
 import re
 import string
 import secrets
@@ -16,7 +17,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
 
     # Validates the user's database password
     while True:
-        db_pw = input('\nPlease enter a password for the database.\nPassword must be at least eight characters long, with one letter, number and special character (leave empty for a randomly generated password):\n')
+        db_pw = getpass.getpass('\nPlease enter a password for the database.\nPassword must be at least eight characters long, with one letter, number and special character (leave empty for a randomly generated password):\n')
         if not db_pw:
             for _ in range(9):
                 db_pw += secrets.choice(string.ascii_lowercase)
@@ -29,7 +30,13 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
             print ("Error! Password must consist of eight characters, with one letter, number and special character!\n")
             continue
         else:
-            break
+            confirm_pw = getpass.getpass("Please confirm your password.\n")
+
+            if confirm_pw != db_pw:
+                print("Error! Passwords do not match!")
+                continue
+            else:
+                break
 
     # Validates the user's wispar username
     while True:
@@ -37,7 +44,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
         if not wispar_user:
             wispar_user = "admin"
             break
-        if not re.match("^[A-Za-z_]+$", wispar_user):
+        if not re.match("^[0-9A-Za-z_]+$", wispar_user):
             print ("Error! Please enter only letters or numbers")
             continue
         else:
@@ -45,17 +52,23 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
 
 
     while True:
-        wispar_pw = input('\nPlease enter a password for your Wispar account.\nPassword must be at least eight characters long, with one letter, number and special character (leave empty for a randomly generated password):\n')
+        wispar_pw = getpass.getpass('\nPlease enter a password for your Wispar account.\nPassword must be at least eight characters long, with one letter, number and special character (leave empty for a randomly generated password):\n')
         if not wispar_pw:
             alphabet = string.ascii_letters + string.digits
             wispar_pw = ''.join(secrets.choice(alphabet) for i in range(13))
-            print("Your admin user password is " + wispar_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your wispar project directory.")
+            print("Your admin user password is " + wispar_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your wispar project directory.\n")
             break
         if not re.match("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$", wispar_pw):
             print ("Error! Password must consist of eight characters, with one letter, number and special character!\n")
             continue
         else:
-            break
+            confirm_pw = getpass.getpass("Please confirm your password.\n")
+
+            if confirm_pw != wispar_pw:
+                print("Error! Passwords do not match!")
+                continue
+            else:
+                break
 
 
     env_file_path.touch(mode=0o600, exist_ok=True)
