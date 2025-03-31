@@ -26,6 +26,14 @@ services:
         && python manage.py createsuperuser --no-input || :
         && gunicorn wispar.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
 
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
     volumes: 
       - shared_volume:/app/volume
     container_name: django-prod-container
