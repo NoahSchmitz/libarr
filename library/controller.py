@@ -1140,8 +1140,17 @@ def get_books_with_progress_percentage(user, search_string = None):
         user=user
     ).values('last_read_at')[:1]
 
-    # Get the minimum id for each bookId
-    book_ids = models.Book.objects.values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+    if not user.is_superuser:
+        current_user_group = user.groups.all()[0]
+        current_group_restrictions = models.ContentRestrictions.objects.filter(group=current_user_group).values("book").all()
+        if len(current_group_restrictions) > 0:
+            group_restricted_book_ids = [restriction["book"] for restriction in current_group_restrictions]
+            book_ids = models.Book.objects.exclude(id__in=group_restricted_book_ids).values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+        else:
+            book_ids = models.Book.objects.filter().values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+    else:
+        # Get the minimum id for each bookId
+        book_ids = models.Book.objects.filter().values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
 
     current_time = timezone.now()
 
@@ -1295,3 +1304,17 @@ def delete_user(user, perms_data):
             return "An error occurred while deleting that user."
     except Exception as e:
         return f"An error occurred while deleting that user: {e}"
+    
+def can_access_book(user, book_id):
+    if user.is_superuser:
+        return True
+    users_group = user.groups.all()[0]
+    groups_restrictions = models.ContentRestrictions.objects.filter(group=users_group).values("book")
+    restricted_book_ids = [restriction["book"] for restriction in groups_restrictions] #not book.bookId, but book.id
+    possible_restricted_books = models.Book.objects.filter(bookId=book_id)
+
+    for book in possible_restricted_books:
+        if book.id in restricted_book_ids:
+            return False
+
+    return True

@@ -11,7 +11,7 @@ from wispar.settings import MEDIA_ROOT
 from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
       update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
       get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
-      can_access_content_page, can_access_permissions_page, determine_row_order, delete_user
+      can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book
 from django.contrib.auth.decorators import login_required
 from ebooklib import epub
 from django.core.files.storage import default_storage
@@ -207,7 +207,7 @@ def homepage(request):
 
 
 @login_required
-@user_passes_test(can_access_permissions_page, login_url="/")
+@user_passes_test(can_access_permissions_page, login_url="/", redirect_field_name=None)
 def users(request):
     context = {}
     all_users = get_users_and_groups()
@@ -251,7 +251,7 @@ def users(request):
             return render(request, 'users.html', context)
 
 @login_required
-@user_passes_test(can_access_content_page, login_url="/")
+@user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def content(request):
 
     books = get_books_with_progress_percentage(request.user)
@@ -264,6 +264,13 @@ def content(request):
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
     }
+
+    if request.user.is_superuser:
+        groups = Group.objects.all()
+        for group in groups:
+            group.banned_books = [restriction['book'] for restriction in models.ContentRestrictions.objects.filter(group_id=group.id).values("book")]
+        
+        context['groups'] = groups
 
     if request.method == "POST":
         try:
@@ -313,6 +320,15 @@ def content(request):
             if data['language']:
                 title.language = data['language']  
             title.save()
+            if request.user.is_superuser:
+                for group in Group.objects.all():
+                    if f'{group.name}-toggle' not in data:
+                        models.ContentRestrictions.objects.get_or_create(book=title, group=group)
+                    else:
+                        existing_restrictions = models.ContentRestrictions.objects.filter(book=title, group=group)
+                        if len(existing_restrictions) > 0:
+                            existing_restrictions[0].delete()
+
     return render(request, 'content.html', context)
 
 @login_required
@@ -323,6 +339,9 @@ def player(request, book_id):
     last_place_read = None
     past_bookmarks = None
 
+    if not can_access_book(request.user, book_id) and not request.user.is_superuser:
+        raise Http404
+    
     # Retrieve the ebook
     curr_ebook = models.Book.objects.filter(bookId=book_id, medium='ebook').first()
     if not curr_ebook:
@@ -334,6 +353,8 @@ def player(request, book_id):
         print(f"No audiobook found with bookId={book_id}")
     context = {}
 
+    if not curr_audiobook and not curr_ebook:
+        raise Http404
     # Retrieve the last place read
     last_place_read = models.TitleLocation.objects.filter(book_id=book_id, user=request.user, bookmark_type='last_read_position').first()
     if not last_place_read:
