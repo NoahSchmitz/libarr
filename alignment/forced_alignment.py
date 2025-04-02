@@ -40,6 +40,24 @@ class ForcedAlignment:
     labels    = bundle.get_labels(star=None)
     stopwords = set(stopwords.words("english"))
     
+    def resample_waveform(waveform :torch.tensor, old_sample_rate :int, chunk_size = 16000):
+        '''
+        resample_waveform - resamples the waveform to match the model bundle waveform and uses chunking to make it more memory efficient
+        Args:
+            waveform - waveform tensor to resample
+            old_sample_rate - existing sample rate of the waveform 
+            chunk_size - size of each chunk used to resample the waveform
+        Return:
+            the resampled waveform tensor 
+        '''
+        new_waveform_chunks = []
+        print("Resampling audio")
+        number_of_chunks = waveform.shape[1]//chunk_size + 1
+        for chunk_index in tqdm(range(number_of_chunks)):
+            new_waveform_chunk = waveform[:,chunk_index*chunk_size:(chunk_index+1)*chunk_size]
+            new_waveform_chunks.append(torchaudio.functional.resample(new_waveform_chunk,old_sample_rate,bundle.sample_rate))
+        return torch.cat(new_waveform_chunks, dim=1) 
+    
     def get_emissions_from_audio(audio_file_path, use_cache = True):
         '''
         get_emissions_from_audio - takes in an file path for audio, processes the audio with an ML model
@@ -62,7 +80,7 @@ class ForcedAlignment:
                 waveform, sample_rate = torchaudio.load(audio_file_path) # has ffmpeg and Sox system calls built-in
                 waveform = waveform.to(ForcedAlignment.device)
                 if sample_rate != bundle.sample_rate:
-                    waveform = torchaudio.functional.resample(waveform,sample_rate,bundle.sample_rate)
+                    waveform = ForcedAlignment.resample_waveform(waveform,sample_rate)
         
                 torch.save(waveform.size(1),waveform_size_save_file)
 
@@ -77,7 +95,7 @@ class ForcedAlignment:
         waveform, sample_rate = torchaudio.load(audio_file_path)  # has ffmpeg and Sox system calls built-in
         waveform = waveform.to(ForcedAlignment.device)
         if sample_rate != bundle.sample_rate:
-            waveform = torchaudio.functional.resample(waveform,sample_rate,bundle.sample_rate)
+            waveform = ForcedAlignment.resample_waveform(waveform,sample_rate)
         
         with torch.inference_mode(): # Use model with promise of not training it (for performance reasons)
             emissions = []
