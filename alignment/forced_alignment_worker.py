@@ -6,7 +6,7 @@ import queue
 from Levenshtein import distance as edit_distance
 import os
 from epub2txt import epub2txt
-
+from tqdm import tqdm
 job_queue = queue.Queue()
 
 #TODO: Add case to split up text where eccesively large chapter in chunks or suspected discontinuities between text and audio.
@@ -105,25 +105,30 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
         diff = calculate_difference(saved_book.title,title,saved_book.author, author)
         # switch choice if a better match is found and is within tolerance
         if diff <= difference_tolerance:
-            if saved_book.medium == "ebook" and medium == "audiobook":
-                print(f"attempting matches for {saved_book.title} and {title}")
-                ebook_path = default_storage.path(saved_book.filefield.name)
-                audiobook_path = default_storage.path(filefield)
-                transcripts_by_chapter = epub2txt(filepath= ebook_path,clean=True,outputlist=True)
-                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_text_chunk(audiobook_path,transcripts_by_chapter)
-                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text))
-            elif saved_book.medium == "audiobook" and medium == "ebook":
-                print(f"attempting matches for {saved_book.title} and {title}")
+            ebook_audiobook_pairing = saved_book.medium == "ebook" and medium == "audiobook"
+            audiobook_ebook_pairing = saved_book.medium == "audiobook" and medium == "ebook"
+            if not (ebook_audiobook_pairing or audiobook_ebook_pairing):
+                print(f"skipping {saved_book.title}({saved_book.medium}) and {title}({medium}). ")
+                continue
+            else:# (saved_book.medium == "ebook" and medium == "audiobook") or (saved_book.medium == "audiobook" and medium == "ebook")
+                if ebook_audiobook_pairing:
+                    print(f"attempting matches for {saved_book.title} and {title}")
+                    ebook_path = default_storage.path(saved_book.filefield.name)
+                    audiobook_path = default_storage.path(filefield)
+                elif audiobook_ebook_pairing:
+                    print(f"attempting matches for {saved_book.title} and {title}")
+                    ebook_path = default_storage.path(filefield)
+                    audiobook_path = default_storage.path(saved_book.filefield.name)
                 
-                ebook_path = default_storage.path(filefield)
-                audiobook_path = default_storage.path(saved_book.filefield.name)
-                transcripts_by_chapter = epub2txt(filepath= ebook_path,clean=True,outputlist=True)
-                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_text_chunk(audiobook_path,transcripts_by_chapter)
+                spine_items = ForcedAlignment.load_spine_html(ebook_path)
+                all_cfi_word_pairs = []
+                print("generating cfis")
+                for idx, item_id, html_str in spine_items:
+                    pairs = ForcedAlignment.build_cfi_for_spine_item(html_str, ["pg-footer", "pg-header", "pg-header-heading", "pg-title-no-subtitle", "pg-machine-header"])
+                    all_cfi_word_pairs.extend(pairs)
+
+                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_CFIs(audiobook_path,all_cfi_word_pairs)
                 mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text))
-            else:
-                print(f"skipping {saved_book.title} and {title} same format")    
-        else:
-            print(f"skipping {saved_book.title} and {title}")
 
     confidence_match_threshold = ForcedAlignment.confidence_match_threshold
     medium_calculated_index = 0

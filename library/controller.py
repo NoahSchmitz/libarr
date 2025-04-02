@@ -108,7 +108,7 @@ def fix_missing_metadata(metadata):
         metadata['identifier'] = sanitize_isbn(metadata.get('identifier'))
         # Check if we have a "valid" ISBN, If so update missing data
         # This assumes there will be a single (or no) response from the api for the provided ISBN (Which should be the case AKAIK)
-        if validate_isbn(metadata['identifier']):
+        if validate_isbn(metadata["identifier"]):
             all_validated = fix_with_isbn(metadata, all_validated)
             # If there are no Unknown values, return metadata
             # TODO: It may be nice to try validating local metadata rather than take it as fact
@@ -163,7 +163,7 @@ def fix_with_isbn(metadata, all_validated):
 
     # Fetch metadata from Google Books API
     if google:
-        fetched_metadata_google = google_books_api_query(f'isbn:{sanitize_isbn(metadata['identifier'])}')
+        fetched_metadata_google = google_books_api_query(f'isbn:{sanitize_isbn(metadata["identifier"])}')
         if not fetched_metadata_google.get('items'):
             #print("Google Books API did not return data for this ISBN.")
             fetched_metadata_google = {}
@@ -182,7 +182,7 @@ def fix_with_title(metadata, all_validated):
 
     # Fetch metadata from Open Library and Google Books APIs using the title
     fetched_metadata_ol = openlibrary_api_query(metadata) if ol_api else {}
-    fetched_metadata_google = google_books_api_query(f'intitle:{metadata['title']}') if google else {}
+    fetched_metadata_google = google_books_api_query(f'intitle:{metadata["title"]}') if google else {}
 
     # Update metadata using fetched data
     all_validated = update_metadata(metadata, fetched_metadata_ol, fetched_metadata_google)
@@ -246,7 +246,7 @@ def update_metadata(metadata, fetched_metadata_ol, fetched_metadata_google):
             else:
                 #print(f'Missing {metadata_type} and could not update from any available data sources.')
                 # If we don't know the ISBN, we shouldn't pick one at 'random', the only metadata type we can ignore for completeness is id
-                if metadata_type != 'identifier':
+                if metadata_type != "identifier":
                     all_validated = False
         else:
             print(f'Saving Local File Metadata: {metadata_type}: {value}')
@@ -273,8 +273,8 @@ def fetch_from_google_metadata(metadata_type, google_data):
 
 def openlibrary_api_query(metadata):
     ol = OpenLibrary()
-    lookup_isbn = metadata['identifier']
-    metadata_title = metadata['title']
+    lookup_isbn = metadata["identifier"]
+    metadata_title = metadata["title"]
     metadata_author = metadata['author']
     
     # Initialize variables
@@ -521,7 +521,7 @@ def upload_and_save_book(book_file):
             book_meta = epub.read_epub(saved_book.filefield.path)
             # Look in metadata for ISBN id
             isbn = "Unknown"
-            identifiers = book_meta.get_metadata('DC', 'identifier')
+            identifiers = book_meta.get_metadata('DC', "identifier")
             if identifiers:
                 for identifier in identifiers:
                     # Ensure identifier is not None and has at least one element
@@ -551,7 +551,7 @@ def upload_and_save_book(book_file):
             metadata = {
                 'title': get_metadata_field(title_meta)[:200],
                 'author': get_metadata_field(author_meta),
-                'identifier': isbn,
+                "identifier": isbn,
                 'publication_date': get_metadata_field(date_meta),
                 'language': get_metadata_field(language_meta),
                 'filepath': "Unknown",
@@ -561,7 +561,7 @@ def upload_and_save_book(book_file):
             metadata = {
                 'title': "Unknown",
                 'author': "Unknown",
-                'identifier': "Unknown",
+                "identifier": "Unknown",
                 'publication_date': "Unknown",
                 'language': "Unknown",
                 'filepath': "Unknown",
@@ -574,7 +574,7 @@ def upload_and_save_book(book_file):
         metadata = {
             'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
             'author': audio.tags.get('\xa9ART', ['Unknown'])[0],
-            'identifier': audio.tags.get('----:com.apple.iTunes:ASIN', ['Unknown'])[0],
+            "identifier": audio.tags.get('----:com.apple.iTunes:ASIN', ['Unknown'])[0],
             'publication_date': audio.tags.get('\xa9day', [''])[0],
             'language': audio.tags.get('\xa9lan', ['Unknown'])[0],
             # None of below are currently saved/used by model
@@ -589,14 +589,14 @@ def upload_and_save_book(book_file):
         metadata = {
             'title':  "Unknown",
             'author': "Unknown",
-            'identifier': "Unknown",
+            "identifier": "Unknown",
             'publication_date': "Unknown",
             'language': "Unknown",
             'filepath': "Unknown",
         }
-    saved_book.title = metadata['title']
+    saved_book.title = metadata["title"]
     saved_book.author = metadata['author']
-    saved_book.isbn = metadata['identifier']
+    saved_book.isbn = metadata["identifier"]
     saved_book.publication_date = metadata["publication_date"]
     saved_book.language = metadata['language']
     saved_book.bookId = get_book_id(saved_book)
@@ -609,9 +609,9 @@ def upload_and_save_book(book_file):
         metadata['filepath'] = saved_book.filefield
         if saved_book.medium == "ebook":
             metadata = fix_missing_metadata(metadata)
-        saved_book.title = metadata['title']
+        saved_book.title = metadata["title"]
         saved_book.author = metadata['author']
-        saved_book.isbn = metadata['identifier']
+        saved_book.isbn = metadata["identifier"]
         saved_book.publication_date = metadata["publication_date"]
         saved_book.language = metadata['language']
         new_book_id = get_book_id(saved_book)
