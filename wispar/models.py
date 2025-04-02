@@ -1,5 +1,5 @@
 from django.db import models
-from django.contrib.auth.models import User
+from django.contrib.auth.models import User, Group
 from django.core.files.storage import default_storage
 import os
 
@@ -105,3 +105,10 @@ class RegistrationToggle(models.Model):
         
     class Meta:
         db_table = 'registration_toggle'
+
+class ContentRestrictions(models.Model):
+    book = models.ForeignKey(Book, on_delete=models.CASCADE)
+    group = models.ForeignKey(Group, on_delete=models.CASCADE)
+
+    class Meta:
+        db_table = 'content_restrictions'
