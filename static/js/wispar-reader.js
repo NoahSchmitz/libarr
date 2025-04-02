@@ -153,21 +153,33 @@ var navigation = document.getElementById("navigation");
 var readerRow = document.getElementById("reader-row");
 var view = document.getElementById("viewer");
 var sidebar = document.getElementById("sidebar");
-function toggleFullscreen () {
-    if (isFullscreen) {
-        readerRow.style.paddingBottom = "0rem";
-        readerRow.style.maxWidth = "100%";
-        readerRow.style.width = "unset";
-        navigation.style.display = "block";
-        sidebar.style.display = "flex";
-        view.style.maxWidth = "75vw";
-        isFullscreen = false;
-    }else {
+let toggleButton = document.getElementById("toggleSidebar");
+
+document.addEventListener("fullscreenchange", function () {
+    if (document.fullscreenElement) {
         readerRow.style.maxWidth = "100vw";
         navigation.style.display = "none";
         sidebar.style.display = "none";
-        view.style.maxWidth = "95vw";
+        view.style.maxWidth = "75vw";
+        toggleButton.style.opacity = 0;
         isFullscreen = true;
+    } else {
+        readerRow.style.paddingBottom = "0rem";
+        readerRow.style.maxWidth = "100%";
+        readerRow.style.width = "unset";
+        navigation.style.display = "flex";
+        sidebar.style.display = "flex";
+        view.style.maxWidth = "75vw";
+        toggleButton.style.opacity = 1;
+        isFullscreen = false;
+    }
+});
+
+function toggleFullscreen () {
+    if (isFullscreen) {
+        document.exitFullscreen();
+    }else {
+        document.documentElement.requestFullscreen();
     }
     rendition.resize();
 }
