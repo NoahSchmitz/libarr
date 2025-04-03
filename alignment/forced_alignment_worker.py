@@ -124,7 +124,12 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
                 all_cfi_word_pairs = []
                 print("generating cfis")
                 for idx, item_id, html_str in spine_items:
-                    pairs = ForcedAlignment.build_cfi_for_spine_item(html_str, ["pg-footer", "pg-header", "pg-header-heading", "pg-title-no-subtitle", "pg-machine-header"])
+                    pairs = ForcedAlignment.build_word_cfis_for_spine_item(
+                        spine_index=idx,
+                        item_id=item_id,
+                        html_str=html_str,
+                        ignore_classes_or_ids=["pg-footer", "pg-header", "pg-header-heading", "pg-title-no-subtitle", "pg-machine-header"]
+                    )
                     all_cfi_word_pairs.extend(pairs)
 
                 confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_CFIs(audiobook_path,all_cfi_word_pairs)

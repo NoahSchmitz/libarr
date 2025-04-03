@@ -558,18 +558,12 @@ class ForcedAlignment:
         return results
 
 
-    def build_cfi_for_spine_item(html_str, ignore_classes_or_ids=None):
+    def build_word_cfis_for_spine_item(spine_index, item_id, html_str, ignore_classes_or_ids=None):
         """
-        Parse a single spine item and return a list of (partial_cfi, word),
-        where each partial_cfi is a CFI range similar to epub.js CFI.
+        Parse a single spine item and return a list of (full_cfi, word).
 
-        Example partial range:
-            /4/2[pgepubid00003]/14,/1:510,/1:516
-
-        This is everything AFTER the '!' in an epubcfi(...) range.
-        On the frontend, prepend something like:
-            epubcfi(/6/6[item4]!{partial_cfi})
-        to get the current spine + location.
+        Example of full_cfi:
+        epubcfi(/6/24[html1]!/4/8/13:57)
         """
 
         soup = BeautifulSoup(html_str, "html.parser")
@@ -595,7 +589,8 @@ class ForcedAlignment:
         else:
             root_step = "2"
 
-        # final word CFIs
+        # This will hold the final list of (partial_cfi, word) we first build,
+        # which we then transform into full CFIs.
         word_level_cfis = []
 
         def add_word_range(cfi_path, start_offset, word):
@@ -603,18 +598,17 @@ class ForcedAlignment:
             Build a partial range CFI of the form:
                 /4/2[pgepubid00003]/14,/1:510,/1:516
 
-            - Split off the last segment of cfi_path => container vs. text node step
-            - Remove leading '/2' so that <body> is /4
-            - Append start and end offsets for a range reference
+            - cfi_path is what we track from the DOM traversal (e.g. '/4/2[pgepubid00003]/14/1')
+            - We split off the last step (the text node step) and replace it with offset references
             """
-            # Separate the container path from the text-node step, cfi_path = "/4/2[pgepubid00003]/14/1"
+            # Separate the container path from the text-node step
             container_path, _, text_step = cfi_path.rpartition('/')
 
             # If container_path starts with "/2", remove it so the partial doc path lines up with epub.js (where <body> => /4).
             if container_path.startswith("/2"):
                 container_path = container_path[2:]  # remove leading "/2"
 
-            # Construct the partial range.
+            # Construct the partial range
             start_cfi = f"{container_path},/{text_step}:{start_offset}"
             end_cfi   = f",/{text_step}:{start_offset + len(word)}"
             partial_range = f"{start_cfi}{end_cfi}"
@@ -679,6 +673,17 @@ class ForcedAlignment:
                         new_path = parent_path + [step_str]
                         traverse_dom(child, new_path)
 
+        # Traverse the DOM to build partial CFIs (the part after the `!`)
         traverse_dom(html_el, [root_step])
 
-        return word_level_cfis
+        # prepend the spine-level path to convert partial CFIs into full CFIs
+        # epubcfi(/6/ {2*(spine_index+1)} [item_id]! <partial_cfi>)
+        spine_step = 2 * (spine_index + 1)  # e.g. 2 => first spine item, 4 => second, etc.
+        doc_path = f"/6/{spine_step}[{item_id}]"
+
+        full_word_level_cfis = []
+        for partial_cfi, word in word_level_cfis:
+            full_cfi = f"epubcfi({doc_path}!{partial_cfi})"
+            full_word_level_cfis.append((full_cfi, word))
+
+        return full_word_level_cfis
