@@ -16,7 +16,7 @@ var rendition = undefined;
 var audioDuration = undefined;
 var book = ePub(epubURL);
 var currentEOP = undefined;
-var eopCue = '';
+var cuesProcessed = false;
 var next = document.getElementById("next");
 var prev = document.getElementById("prev");
 const overlay = document.getElementById('overlay');
@@ -213,17 +213,7 @@ function toggleFullscreen () {
 
 function updateEndOfPage(location) {
     currentEOP = location.end.cfi;
-    //console.log('Updating EOP: ', currentEOP.toString());
-    const regex = /\[(cue-\d+)\]/;
-    let match = currentEOP.toString().match(regex);
-
-    if (match) {
-        const cueString = match[1];
-        eopCue = cueString;
-        console.log('New EOP: ' + cueString);
-    } else {
-        eopCue = `cue-${(Number(eopCue.split('-')[1]) + 332)}`;
-    }
+    console.log('New EOP: ' + currentEOP.toString());
 }
 
 // One the navigation is loaded, make TOC
@@ -305,7 +295,7 @@ function updateButtons(selectedText, cfiRange) {
 
 // Display the popup at the given coordinates.
 function showPopup(x, y, selectedText, cfiRange) {
-    console.log(selectedText);
+    console.log(selectedText, " : ", cfiRange);
     updateButtons(selectedText, cfiRange);
     popup.style.left = x + 'px';
     popup.style.top = y + 'px';
@@ -371,8 +361,6 @@ function saveHighlight(selectedText, cfiRange) {
     });
 }
 
-
-
 // Function to call the dictionary API for the selected word.
 function queryDictionary(word) {
     // Construct the URL to the Django endpoint
@@ -405,7 +393,6 @@ function searchWikipedia(word) {
     window.open(url, '_blank');
 }
 
-// Optional: Hide the popup when clicking elsewhere.
 document.addEventListener('click', function (e) {
     if (!popup.contains(e.target)) {
         hidePopup();
@@ -508,8 +495,7 @@ if (audio) {
     // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element. 
     trackElement.track.mode = "hidden";
     audio.onloadedmetadata = function () {
-        trackElement
-        audioDuration = audio.duration
+        audioDuration = audio.duration;
 
         var play = document.getElementById("play");
         var pause = document.getElementById("pause");
@@ -565,19 +551,19 @@ if (audio) {
         });
 
 
-    const volumeControl = document.getElementById("volumeControl");
-    const volumeValue = document.getElementById("volumeValue");
-    volumeControl.addEventListener("input", function () {
-        audio.volume = parseFloat(volumeControl.value);
-        volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
-    });
+        const volumeControl = document.getElementById("volumeControl");
+        const volumeValue = document.getElementById("volumeValue");
+        volumeControl.addEventListener("input", function () {
+            audio.volume = parseFloat(volumeControl.value);
+            volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
+        });
 
-    const speedControl = document.getElementById("speedControl");
-    const speedValue = document.getElementById("speedValue");
-    speedControl.addEventListener("input", function () {
-        audio.playbackRate = parseFloat(speedControl.value);
-        speedValue.textContent = speedControl.value + 'x';
-    });
+        const speedControl = document.getElementById("speedControl");
+        const speedValue = document.getElementById("speedValue");
+        speedControl.addEventListener("input", function () {
+            audio.playbackRate = parseFloat(speedControl.value);
+            speedValue.textContent = speedControl.value + 'x';
+        });
 
         var collapseAudio = document.getElementById("collapse");
         var expandAudio = document.getElementById("expand");
@@ -728,195 +714,92 @@ if (audio) {
             }, 3000);
         }
     }
-
-
-    rendition.on('rendered', (rendition, iframe) => {
-        console.log("Rendition loaded, awaiting audio/vtt");
-        // Check if the track is already loaded
-        if (trackElement.readyState === 2) { // 2 = LOADED
-            overlay.style.display = 'none';
-            processCues(trackElement.track, iframe);
-        } else if (trackElement.readyState === 3) {
-            overlay.style.display = 'none';
-        } else {
-            // Listen for the 'load' event on the track element
-            trackElement.addEventListener('load', () => {
+    rendition.hooks.render.register(function(view) {
+        console.log("hook");
+        if (rendition && !cuesProcessed) {
+            console.log("Rendition loaded, awaiting audio/vtt");
+            // Check if the track is already loaded
+            if (trackElement.readyState === 2) { // 2 = LOADED
+                console.log("Track Already Loaded!");
+                processCues(trackElement.track, rendition);
                 overlay.style.display = 'none';
-                processCues(trackElement.track, iframe);
-            });
+            } else if (trackElement.readyState === 3) {
+                overlay.style.display = 'none';
+                console.log("VTT failed to load...");
+            } else {
+                // Listen for the 'load' event on the track element
+                trackElement.addEventListener('load', () => {
+                    console.log("waiting for the track...");
+                    processCues(trackElement.track, rendition);
+                    overlay.style.display = 'none';
+                });
+            }
+        } else {
+        console.warn("Annotations module not available yet.");
         }
     });
 }
 
+function processCues(track, rendition) {
+    if (track && rendition) {
+        console.log('vtt track Ready');
 
+        var cues = track.cues;
+        //console.log("Number of Cues: ", cues.length);
 
-async function processCues(textTrack, iframe) {
-    if (textTrack && iframe) {
-        console.log('Cues Ready');
-
-        const targetDiv = iframe.document.querySelector('body');
-        var cues = textTrack.cues;
-        console.log("Number oof Cues: ", cues.length);
-        Array.from(cues).forEach((cue, index) => {
-            cue.id = `cue-${index}`; // Add custom ID property
-        });
-
-        const paragraphs = Array.from(targetDiv.querySelectorAll('p'));
-
-        // Normalization function
-        const normalize = (text) => {
-            return text
-                .toLowerCase()
-                // Handle all quote variants and apostrophes
-                .replace(/['‘’´`"“”«»„‟(){}[\]〈〉]/g, '')
-                // Replace all punctuation with spaces
-                .replace(/[.,!?;:–—‐‑‒−±§©®…]/g, ' ')
-                // Handle hyphenated words and dashes
-                .replace(/-+/g, ' ')
-                // Collapse whitespace
-                .replace(/\s+/g, ' ')
-                .trim();
-        };
-
-        // Prepare word sequence with original text and positions
-        const wordEntries = [];
-        paragraphs.forEach((p, paraIndex) => {
-            const parts = p.textContent.split(/[\s-\u2014]+/); // Splits on spaces, hyphens, and em dashes
-            parts.forEach((part, partIndex) => {
-                if (part) { // Ensures empty strings are not processed
-                    const normalizedPart = normalize(part);
-                    // Skip the word if it's an asterisk (*)
-                    if (normalizedPart === "*") return;
-                    wordEntries.push({
-                        paraIndex,
-                        partIndex,
-                        original: part,
-                        normalized: normalizedPart
-                    });
-                }
-            });
-        });
-
-        //console.log(wordEntries.length);
-
-        // Two-pointer alignment
-        let cuePointer = vtt_location;
-        if (eopCue) {
-            var loadedCueSpans = eopCue.split('-')[1];
-            console.log('Last loaded span: ' + loadedCueSpans);
-        }
-        let wordPointer = 0;
-        const matches = new Map();
-        //while (cuePointer < 800 && wordPointer < 700) {
-        while ((cuePointer < cues.length) && wordPointer < wordEntries.length) {
-            //console.log(normalize(cues[cuePointer].text));
-            const cueText = normalize(cues[cuePointer].text);
-            const wordEntry = wordEntries[wordPointer];
-            let skippedCues = 0;
-            //console.log(`       Cue: ${cuePointer}-${cueText} <-> Word: ${wordPointer}-${wordEntry.original}`);
-
-            // Match found
-            if (cueText === wordEntry.normalized) {
-                matches.set(wordPointer, cuePointer);
-                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
-
-                // Move both pointers forward
-                cuePointer++;
-                wordPointer++;
-            }
-            // cue + 1 === word
-            else if (normalize(cues[cuePointer + 1].text) === wordEntry.normalized) {
-                matches.set(wordPointer, cuePointer);
-                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
-
-                cuePointer++;
-                cuePointer++;
-                wordPointer++;
-            }
-            // cue === word + 1
-            else if (cueText === wordEntries[wordPointer + 1].normalized) {
-                matches.set(wordPointer, cuePointer);
-                //console.log(`Match: Cue ${cuePointer} <-> Word ${wordPointer} (${wordEntry.original})`);
-
-                cuePointer++;
-                wordPointer++;
-                wordPointer++;
-            }
-            else {
-                cuePointer++;
-                skippedCues++;
-
-                if (skippedCues > 10) {
-                    console.log('Ten Cues skipped resetting pointers...')
-                    cuePointer = cuePointer - 10;
-                    wordPointer++;
-                }
-            }
-        }
-        // Apply spans to matched words
-        paragraphs.forEach((p, paraIndex) => {
-            const parts = p.textContent.split(/(\s+)/);
-            let wordCounter = 1;
-
-            const newParts = parts.map(part => {
-                if (!/\S/.test(part)) return part; // Preserve whitespace
-
-                const entryIndex = wordEntries.findIndex(e =>
-                    e.paraIndex === paraIndex &&
-                    e.partIndex === wordCounter
-                );
-
-                wordCounter++;
-
-                if (entryIndex === -1 || !matches.has(entryIndex)) {
-                    return part;
-                }
-
-                const span = iframe.document.createElement('span');
-                span.id = `cue-${matches.get(entryIndex)}`;
-                span.textContent = part;
-                return span.outerHTML;
-            });
-
-            p.innerHTML = newParts.join('');
-        });
         var old_word_highlights = [];
-        textTrack.addEventListener('cuechange', () => {
-            old_word_highlights.forEach(span => {
-                span.classList.remove('active');
+        var last_chap = undefined;
+        track.addEventListener('cuechange', () => {
+            console.log('New Cue: ');
+            old_word_highlights.forEach(cfiRange => {
+                // Remove prev highlighted CFIs
+                //console.log("Removing: ", cfiRange);
+                rendition.annotations.remove(cfiRange, "highlight");
             });
-            old_word_highlights = [];
-            const activeCue = textTrack.activeCues[0];
+            // To account for rapid DOM updating keep a log of the last several and ensure they have been removed
+            if (old_word_highlights.length > 10) {
+                old_word_highlights = [];
+            }
+            const activeCue = track.activeCues[0];
             if (activeCue) {
-                console.log(`Cue: |${activeCue.id}| - EOP: |${eopCue}|`);
-                if (activeCue.id === eopCue) {
-                    console.log('MATCH - TURN PAGE!');
+                //let cur_cfi_prefix = (rendition.currentLocation().start.cfi).split('!')[0];
+                //console.log("Prefix: ", cur_cfi_prefix);
+                //const h_range = cur_cfi_prefix + "!" + activeCue.text + ")";
+                const h_range = activeCue.text;
+                var EpubCFI = new ePub.CFI();
 
-                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+                let curr_chap = h_range.split('/')[2];
 
-                    // Create a new button 'click' event
-                    //var event = new Event('click');
-                    // Dispatch it.
-                    //next.dispatchEvent(event);
-
-                    textTrack.removeCue(activeCue);
+                // End of Chapter
+                console.log("Last chap: ", last_chap, "current chap: ", curr_chap);
+                if (last_chap && (last_chap!== curr_chap) ) {
+                    console.log('Next Chapter!');
+                    rendition.display(h_range);
                 }
-                const span = targetDiv.querySelector(`#${activeCue.id}`);
-                if (span) {
-                    if (span.previousElementSibling) {
-                        span.previousElementSibling.classList.remove('active');
+
+                last_chap = curr_chap;
+
+                // Turn Page
+                if (EpubCFI.compare(currentEOP, h_range) !== 1) {
+                    console.log('TURN PAGE!');
+                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+                }
+                
+                if (h_range) {
+                    //console.log(EpubCFI.isCfiString(h_range), ": ", h_range);
+                    if (rendition) {
+                        rendition.annotations.highlight(h_range, {}, (e) => { /*  */  });
                     }
-                    //console.log("found span #:" + `${activeCue.id}`);
-                    span.classList.add('active'); // Add a class for styling
-                    old_word_highlights.push(span);
+                    old_word_highlights.push(h_range);
                 }
             }
         });
     }
     console.log('Done Proccessing Cues...');
-    if (rendition) {
-        updateEndOfPage(rendition.currentLocation());
-    }
+    cuesProcessed = true;
+    // if (rendition) {
+    //     updateEndOfPage(rendition ? rendition.currentLocation().start.cfi : null);
+    // }
 }
 
 // loop to update user progress every 5 minutes in the database
