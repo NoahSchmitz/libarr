@@ -122,7 +122,7 @@ book.ready.then(() => {
 
 // Hide Next/Prev if at beggining or end
 rendition.on("relocated", function (location) {
-    //console.log('RELOCATED');
+    console.log('RELOCATED');
     updateEndOfPage(location);
     var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
     var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
@@ -139,6 +139,33 @@ rendition.on("relocated", function (location) {
         prev.style.visibility = "visible";
     }
 
+    let currentPageIsBookmark = false;
+    // Is Bookmark after page start, but before end?
+    Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
+        var cfi = annotation.value;
+        let epub_location = new ePub.CFI();
+        if (cfi && cfi !== "Bookmarks") {
+            // Check if the option text starts with "H-"
+            if (annotation.textContent.trim().indexOf("B-") === 0) {
+                console.log("Beggining of Page: ", rendition ? rendition.currentLocation().start.cfi : null);
+                console.log("Bookmark         : ", cfi);
+                console.log("End of Page      : ", rendition ? rendition.currentLocation().end.cfi : null)
+                let after_page_start = epub_location.compare(cfi, rendition ? rendition.currentLocation().start.cfi : null);
+                let before_page_end = epub_location.compare(rendition ? rendition.currentLocation().end.cfi : null, cfi);
+                if (after_page_start && before_page_end) {
+                    console.log("No bkmrk on page");
+                } else {
+                    currentPageIsBookmark = true;
+                    
+                }
+            }
+        }
+    });
+    if (currentPageIsBookmark) {
+        pageIsBookmarked();
+    } else {
+        pageIsNotBookmarked();
+    }
 });
 
 var isFullscreen = false;
@@ -405,8 +432,9 @@ function bookmark(selectedText, cfiRange) {
     // Get the selected text and add it as a bookmark option
     book.getRange(cfiRange).then(function (range) {
         if (range) {
-            var text = range.toString();
-            var displayText = "B- " + text.slice(0, 20) + '...';
+            console.log(selectedText);
+            
+            var displayText = "B- " + selectedText.slice(0, 20) + '...';
             var option = document.createElement('option');
             option.textContent = displayText;
             option.value = cfiRange;
@@ -997,4 +1025,28 @@ async function fetchOrGenerateLocations(bookId) {
             console.error('Error fetching or sending locations:', error);
         });
 
+}
+let bookmarkButton = document.getElementById("bookmark-page");
+let notBookmarked = document.getElementById("not-bookmarked");
+let isBookmarked = document.getElementById('is-bookmarked');
+bookmarkButton.addEventListener("click", function () {
+    if (isBookmarked.style.display !== "block") {
+        // Bookmarked
+        pageIsBookmarked();
+        bookmark(("" + rendition ? Math.floor(rendition.currentLocation().start.percentage * 100) + "%" : null), rendition ? rendition.currentLocation().start.cfi : null)
+    } else {// Not Bookmarked
+        pageIsNotBookmarked();
+    }
+});
+
+function pageIsBookmarked() {
+    // Bookmarked
+    isBookmarked.style.display = "block";
+    notBookmarked.style.display = "none";
+}
+
+function pageIsNotBookmarked() {
+    // Bookmarked
+    notBookmarked.style.display = "block";
+    isBookmarked.style.display = "none";
 }
