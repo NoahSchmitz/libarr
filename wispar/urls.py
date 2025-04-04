@@ -48,4 +48,5 @@ urlpatterns = [
     url('', include('pwa.urls')),  # You MUST use an empty string as the URL prefix,
     path("personal/epubDefault", views.custom_epub_default),
     path('define/<str:word>', views.define, name='define'),
+    path('downloader/', views.download_books),
 ]
