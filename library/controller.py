@@ -1,5 +1,6 @@
 from math import floor
 from django.core.files.storage import default_storage
+from django.core.files.base import File
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q
@@ -492,7 +493,11 @@ Returns:
 """
 def upload_and_save_book(book_file):
     file_root, file_ext = os.path.splitext(book_file.name)
-    book_file.name = file_root+file_ext
+    # book_file.name = file_root+file_ext
+
+
+
+
     
     #print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
@@ -506,7 +511,7 @@ def upload_and_save_book(book_file):
         isbn = '',
         publication_date = '1',
         language = '',
-        filefield = book_file,
+        filefield = File(book_file, name=os.path.basename(book_file.name)),
     )
     new_book.save()
     #print("Initial Save")

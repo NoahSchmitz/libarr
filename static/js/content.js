@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("asyncForm");
     const dropContainer = document.getElementById("dropcontainer");
     var uploadText = document.getElementById('drop-title');
+    const inputFiles = document.getElementById("books");
+
 
     // Check if the form exists
     if (form) {
@@ -20,31 +22,45 @@ document.addEventListener("DOMContentLoaded", function () {
         form.addEventListener("submit", function (event) {
             event.preventDefault(); // Prevent the default form submission
 
-            const formData = new FormData(form);
-            // Disable all input and button elements within the form
+            uploadText.innerText = "Uploading, Please Wait..."
+
             inputsAndButtons.forEach(function (element) {
                 element.disabled = true;
                 element.style.display = 'none';
             });
 
-            uploadText.innerText = "Uploading, Please Wait..."
-            // Send the form data using the Fetch API
-            fetch(form.action, {
-                method: "POST",
-                body: formData,
-                credentials: 'include', // Include cookies if needed (e.g., for CSRF tokens)
-            })
-                .then(function (data) {
-                    window.location.reload();
-                })
-                .catch(function (error) {
-                    form.before = "<output>Upload Failed! Please rety.</output>";
-                    console.error("An error occurred:", error);
-                    // Re-enable the form elements to allow retry
-                    inputsAndButtons.forEach(function (element) {
-                        element.disabled = false;
-                    });
-                });
+
+            for (const file of form.books.files){
+                upload_file(0, null, file);
+            }
+            
+            // window.location.reload();
+
+            // const formData = new FormData(form);
+            // // Disable all input and button elements within the form
+            // inputsAndButtons.forEach(function (element) {
+            //     element.disabled = true;
+            //     element.style.display = 'none';
+            // });
+
+            // uploadText.innerText = "Uploading, Please Wait..."
+            // // Send the form data using the Fetch API
+            // fetch(form.action, {
+            //     method: "POST",
+            //     body: formData,
+            //     credentials: 'include', // Include cookies if needed (e.g., for CSRF tokens)
+            // })
+            //     .then(function (data) {
+            //         window.location.reload();
+            //     })
+            //     .catch(function (error) {
+            //         form.before = "<output>Upload Failed! Please rety.</output>";
+            //         console.error("An error occurred:", error);
+            //         // Re-enable the form elements to allow retry
+            //         inputsAndButtons.forEach(function (element) {
+            //             element.disabled = false;
+            //         });
+            //     });
         });
     }
 
@@ -260,6 +276,55 @@ document.addEventListener("DOMContentLoaded", function () {
                 dropContainer.classList.add("drag-active");
                 e.stopPropagation()
             })
+        })
+    }
+
+    const max_length = 1024*1024*20;
+
+    function upload_file(start, path, file) {
+        var end;
+        var existingPath = path;
+        var formData = new FormData();
+        var nextChunk = start + max_length + 1;
+        var currentChunk = file.slice(start, nextChunk);
+        var uploadedChunk = start + currentChunk.size;
+        if (uploadedChunk >= file.size) {
+            end = 1;
+        } else {
+            end = 0;
+        }
+        formData.append('file', currentChunk);
+        formData.append('filename', file.name);
+        formData.append('end', end);
+        formData.append('existingPath', existingPath);
+        formData.append('nextSlice', nextChunk);
+        // $('.filename').text(file.name)
+        // $('.textbox').text("Uploading file")
+        $.ajaxSetup({
+        // make sure to send the header
+            headers: {
+                "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value,
+            }
+        });
+        $.ajax({
+            url: '/content/',
+            type: 'POST',
+            dataType: 'json',
+            cache: false,
+            processData: false,
+            contentType: false,
+            data: formData,
+            error: function (xhr) {
+                alert(xhr.statusText);
+            },
+            success: function (res) {
+                if (nextChunk < file.size) {
+                    existingPath = res.existingPath;
+                    upload_file(nextChunk, existingPath, file);
+                } else {
+                    // $('.textbox').text(res.data);
+                }
+            }
         })
     }
 });

@@ -2,6 +2,7 @@ from django.db import models
 from django.contrib.auth.models import User, Group
 from django.core.files.storage import default_storage
 import os
+from wispar.settings import MEDIA_ROOT
 
 class WisparUser(models.Model):
     # fields
@@ -112,3 +113,16 @@ class ContentRestrictions(models.Model):
 
     class Meta:
         db_table = 'content_restrictions'
+
+
+class TempFile(models.Model):
+    existingPath = models.CharField(unique=True, max_length=100)
+    name = models.CharField(max_length=50)
+    eof = models.BooleanField()
+
+    def delete(self, *args, **kwargs):
+        # Delete the associated file before deleting the instance
+        if os.path.isfile(MEDIA_ROOT + '/temp/' + self.existingPath):
+            # Ensure the file path is correct and exists
+            os.remove(MEDIA_ROOT + '/temp/' + self.existingPath)
+        super(TempFile, self).delete(*args, **kwargs)
