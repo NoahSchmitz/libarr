@@ -713,7 +713,7 @@ def define(request, word):
         return HttpResponse(data[word.strip().upper()], status=200) 
     else:    
         return HttpResponse("Word not found", status=404) 
-    
+ 
 @login_required
 def toggle_registrations(request):
     if not request.user.is_superuser:
@@ -795,3 +795,11 @@ def handle_file_upload(request):
                 res = JsonResponse({'data':'No such file exists in the existingPath'})
         
             
+
+@login_required
+@user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
+def download_books(request):
+    context = {
+        'user_perms': check_user_permissions(request.user),
+    }
+    return render(request, "downloader.html", context)
