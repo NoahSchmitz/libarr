@@ -123,6 +123,8 @@ book.ready.then(() => {
 // Hide Next/Prev if at beggining or end
 rendition.on("relocated", function (location) {
     console.log('RELOCATED');
+    var toc = document.getElementById("toc");
+    toc.selectedIndex = 0;
     updateEndOfPage(location);
     var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
     var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
@@ -147,9 +149,9 @@ rendition.on("relocated", function (location) {
         if (cfi && cfi !== "Bookmarks") {
             // Check if the option text starts with "H-"
             if (annotation.textContent.trim().indexOf("B-") === 0) {
-                console.log("Beggining of Page: ", rendition ? rendition.currentLocation().start.cfi : null);
-                console.log("Bookmark         : ", cfi);
-                console.log("End of Page      : ", rendition ? rendition.currentLocation().end.cfi : null)
+                //console.log("Beggining of Page: ", rendition ? rendition.currentLocation().start.cfi : null);
+                //console.log("Bookmark         : ", cfi);
+                //console.log("End of Page      : ", rendition ? rendition.currentLocation().end.cfi : null)
                 let after_page_start = epub_location.compare(cfi, rendition ? rendition.currentLocation().start.cfi : null);
                 let before_page_end = epub_location.compare(rendition ? rendition.currentLocation().end.cfi : null, cfi);
                 if (after_page_start && before_page_end) {
@@ -218,8 +220,14 @@ function updateEndOfPage(location) {
 
 // One the navigation is loaded, make TOC
 book.loaded.navigation.then(function (toc) {
-    var $select = document.getElementById("toc"),
-        docfrag = document.createDocumentFragment();
+    var $select = document.getElementById("toc");
+    var docfrag = document.createDocumentFragment();
+
+        let selectHeader = document.createElement("option"); 
+        selectHeader = document.createElement("option");
+        selectHeader.textContent = "Table Of Contents";
+
+        docfrag.appendChild(selectHeader);
 
     toc.forEach(function (chapter) {
         var option = document.createElement("option");
@@ -232,9 +240,11 @@ book.loaded.navigation.then(function (toc) {
     $select.appendChild(docfrag);
 
     $select.onchange = function () {
-        var index = $select.selectedIndex,
-            url = $select.options[index].getAttribute("ref");
-        rendition.display(url);
+        var index = $select.selectedIndex;
+        var url = $select.options[index].getAttribute("ref");
+        if (url) {
+            rendition.display(url);   
+        }
         return false;
     };
 
