@@ -132,8 +132,8 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
                     )
                     all_cfi_word_pairs.extend(pairs)
 
-                confidence_score, vtt_text = ForcedAlignment.gen_VTT_by_CFIs(audiobook_path,all_cfi_word_pairs)
-                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text))
+                confidence_score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(audiobook_path,all_cfi_word_pairs)
+                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text, json_text))
 
     confidence_match_threshold = ForcedAlignment.confidence_match_threshold
     medium_calculated_index = 0
@@ -153,18 +153,19 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
     if match_found:
         new_book_id = mediums_calculated[best_guess[0]][0]
         vtt = mediums_calculated[best_guess[0]][6]
+        json = mediums_calculated[best_guess[0]][7]
 
         new_medium_file_path = default_storage.path(mediums_calculated[best_guess[0]][4])
         # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
         if saved_book.medium == "audiobook":
             file_root, file_ext = os.path.splitext(default_storage.path(saved_book.filefield.name))
-            vtt_save_file_path = str(file_root) + ".vtt"
-            ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
-        
         elif saved_book.medium == "ebook":
             file_root, file_ext = os.path.splitext(new_medium_file_path)
-            vtt_save_file_path = str(file_root) + ".vtt"
-            ForcedAlignment.write_VTT_file(vtt,vtt_save_file_path)
+ 
+        vtt_save_file_path = str(file_root) + ".vtt"
+        json_save_file_path = str(file_root) + ".json"
+        ForcedAlignment.write_string_to_file(vtt,vtt_save_file_path)
+        ForcedAlignment.write_string_to_file(json,json_save_file_path)
         
         link_books(saved_book, new_book_id, models_books_objects)
     else:
@@ -223,13 +224,19 @@ def unlink_book(book_id, models_books_objects, django_max):
     keep_id = True
     book_values_from_db = models_books_objects.filter(bookId=book_id).values_list('id', 'medium', 'filefield')
     for element_id , medium, filefield in book_values_from_db:
-        if medium == "ebook":
+        if medium == "audiobook":
             file_root, file_ext = os.path.splitext(filefield)
             vtt_save_file = str(file_root) + ".vtt"
+            json_save_file = str(file_root) + ".json"
             try:
                 os.remove(vtt_save_file)
             except FileNotFoundError:
                 #no vtt to remove. Can happen when when books with identical name and author fail to align 
+                pass
+            try:
+                os.remove(json_save_file)
+            except FileNotFoundError:
+                #no json to remove. Can happen when when books with identical name and author fail to align 
                 pass
         if keep_id:
             keep_id = False

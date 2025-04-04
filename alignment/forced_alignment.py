@@ -456,16 +456,15 @@ class ForcedAlignment:
             except Exception as e:
                 print("vtt generation error:",e)
         try:
-            average_confidence,vtt_text = ForcedAlignment.gen_VTT_txt(processed_results)
-            average_confidence,vtt_text = ForcedAlignment.gen_VTT_txt(processed_results)
+            average_confidence,vtt_text, json_text = ForcedAlignment.gen_VTT_txt(processed_results)
         except Exception as e:
             print("vtt generation error:",e)
             average_confidence = 0
             vtt_text = ""
-        return average_confidence, vtt_text
+        return average_confidence, vtt_text, json_text
     
     def align_cfi_word_chunk_and_emissions(cfi_word_chunk, emissions, span_to_timestamp):
-        '''
+        ''' 
         align_cfi_word_chunk_and_emissions - takes in list of cfi and words and emissions and returns a list of tuples containing the alignment of the text to the emissions.
         Args:
             cfi_word_chunk - list of cfi and words to be aligned to the audio
@@ -501,27 +500,28 @@ class ForcedAlignment:
         milliseconds = int(round((secs - int(secs)) * 1000))
         return f"{hours:02d}:{minutes:02d}:{int(secs):02d}.{milliseconds:03d}"
 
-    def write_VTT_file(vtt_text: str, out_vtt_file_path):
+    def write_string_to_file(text: str, out_vtt_file_path):
         '''
-        write_VTT_file - creates a VTT file given a text and a write file location. Is a wrapper that writes text to a given file path 
+        write_string_t_file - creates a file given a text and a write file location. Is a wrapper that writes text to a given file path 
         Args:
             vtt_text - text to be written to the vtt file
             out_vtt_file_path - the path to write the VTT file to
         '''
 
         with open(out_vtt_file_path, 'w') as f_out:
-            f_out.write(vtt_text)
+            f_out.write(text)
 
     def gen_VTT_txt(results):
         '''
-        gen_VTT_txt - creates a VTT file given alignment data
+        gen_VTT_txt - creates a VTT file given alignment data, and a corrisponding json mapping
         Args:
             results - results from alignment already done that need a VTT. 
         Returns:
-            Tuple of float representing average confidence across all words in transcript, and vtt text
+            Tuple of float representing average confidence across all words in transcript, vtt text, and json text
         '''
         #list[(cfi,word_1,seconds_start,seconds_end,score))]
         vtt_text_list =[]
+        json_text_list = []
         vtt_text_list.append('WEBVTT\n\n')
         for result in results:
             cfi = result[0]
@@ -533,12 +533,16 @@ class ForcedAlignment:
             vtt_text_list.append(f"NOTE {word}\n\n")
             vtt_text_list.append(f"{formatted_start} --> {formatted_end}\n")
             vtt_text_list.append(f"{cfi}\n\n")
+            json_text_list.append(f'"{cfi}" : {start_time}')
         if len(results) != 0:
             average_confidence = sum([result[4] for result in results])/len(results)
         else:
             average_confidence = 0
+        
+        json_text = "{\n\t"+",\n\t".join(json_text_list) + "\n}"
+
         vtt_text = "".join(vtt_text_list)
-        return average_confidence, vtt_text
+        return average_confidence, vtt_text, json_text
 
     def load_spine_html(epub_path):
         """
