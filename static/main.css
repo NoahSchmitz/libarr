@@ -1725,3 +1725,8 @@ table {
 .tab button.active {
     background-color: gray;
 }
+
+#library_refresh {
+    float: left;
+    margin-top: 0.5rem;
+}

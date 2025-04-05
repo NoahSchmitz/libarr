@@ -4,7 +4,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("asyncForm");
     const dropContainer = document.getElementById("dropcontainer");
     var uploadText = document.getElementById('drop-title');
-    const inputFiles = document.getElementById("books");
+
+    var fileUploadError = "";
 
 
     // Check if the form exists
@@ -29,38 +30,22 @@ document.addEventListener("DOMContentLoaded", function () {
                 element.style.display = 'none';
             });
 
-
             for (const file of form.books.files){
                 upload_file(0, null, file);
             }
-            
-            // window.location.reload();
 
-            // const formData = new FormData(form);
-            // // Disable all input and button elements within the form
-            // inputsAndButtons.forEach(function (element) {
-            //     element.disabled = true;
-            //     element.style.display = 'none';
-            // });
+            inputsAndButtons.forEach(function (element) {
+                element.disabled = false;
+            });
 
-            // uploadText.innerText = "Uploading, Please Wait..."
-            // // Send the form data using the Fetch API
-            // fetch(form.action, {
-            //     method: "POST",
-            //     body: formData,
-            //     credentials: 'include', // Include cookies if needed (e.g., for CSRF tokens)
-            // })
-            //     .then(function (data) {
-            //         window.location.reload();
-            //     })
-            //     .catch(function (error) {
-            //         form.before = "<output>Upload Failed! Please rety.</output>";
-            //         console.error("An error occurred:", error);
-            //         // Re-enable the form elements to allow retry
-            //         inputsAndButtons.forEach(function (element) {
-            //             element.disabled = false;
-            //         });
-            //     });
+            if (fileUploadError === "")
+            {
+                dropContainer.innerHTML = "Upload Begun. Please hit 'Refresh' to see new books as they are uploaded.";
+            }
+            else
+            {
+                dropContainer.innerHTML = fileUploadError;
+            }
         });
     }
 
@@ -279,8 +264,9 @@ document.addEventListener("DOMContentLoaded", function () {
         })
     }
 
+    //Max size of a given chunk (20MB)
     const max_length = 1024*1024*20;
-
+    // Uploads files in chunks
     function upload_file(start, path, file) {
         var end;
         var existingPath = path;
@@ -298,8 +284,6 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.append('end', end);
         formData.append('existingPath', existingPath);
         formData.append('nextSlice', nextChunk);
-        // $('.filename').text(file.name)
-        // $('.textbox').text("Uploading file")
         $.ajaxSetup({
         // make sure to send the header
             headers: {
@@ -315,15 +299,13 @@ document.addEventListener("DOMContentLoaded", function () {
             contentType: false,
             data: formData,
             error: function (xhr) {
-                alert(xhr.statusText);
+                fileUploadError = "Possible error uploading file. Please refresh and try again.";
             },
             success: function (res) {
                 if (nextChunk < file.size) {
                     existingPath = res.existingPath;
                     upload_file(nextChunk, existingPath, file);
-                } else {
-                    // $('.textbox').text(res.data);
-                }
+                } 
             }
         })
     }
