@@ -744,6 +744,13 @@ def handle_file_upload(request):
             path = MEDIA_ROOT + '/temp/' + fileName
             with open(path, 'wb+') as destination:
                 destination.write(file)
+            # If old temp exists, delete it from temp folder/models.
+            try:
+                old = models.TempFile.objects.get(existingPath=fileName)
+                old.delete()
+            except:
+                pass
+            
             TempFile = models.TempFile()
             TempFile.existingPath = fileName
             TempFile.eof = end

@@ -6,6 +6,8 @@ document.addEventListener("DOMContentLoaded", function () {
     var uploadText = document.getElementById('drop-title');
 
     var fileUploadError = "";
+    var progressFiles = 0;
+    var totalFiles = 0;
 
 
     // Check if the form exists
@@ -23,7 +25,10 @@ document.addEventListener("DOMContentLoaded", function () {
         form.addEventListener("submit", function (event) {
             event.preventDefault(); // Prevent the default form submission
 
-            uploadText.innerText = "Uploading, Please Wait..."
+            if(form.books.files.length == 0)
+                return
+
+            totalFiles = form.books.files.length;
 
             inputsAndButtons.forEach(function (element) {
                 element.disabled = true;
@@ -38,11 +43,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 element.disabled = false;
             });
 
-            if (fileUploadError === "")
-            {
-                dropContainer.innerHTML = "Upload Begun. Please hit 'Refresh' to see new books as they are uploaded.";
-            }
-            else
+            dropContainer.innerHTML = "Please don't refresh until all books uploaded. Progress: 0/" + totalFiles.toString();
+
+            if (fileUploadError !== "")
             {
                 dropContainer.innerHTML = fileUploadError;
             }
@@ -305,7 +308,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (nextChunk < file.size) {
                     existingPath = res.existingPath;
                     upload_file(nextChunk, existingPath, file);
-                } 
+                }
+                else
+                {
+                    progressFiles++;
+                    dropContainer.innerHTML = "Please don't refresh until all books uploaded. Progress: " + progressFiles.toString() + "/" + totalFiles.toString();
+                }
             }
         })
     }
