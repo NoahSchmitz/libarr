@@ -263,6 +263,7 @@ def content(request):
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
+        'is_content_page': True
     }
 
     if request.user.is_superuser:
@@ -275,11 +276,6 @@ def content(request):
     if request.method == "POST":
         try:
             res = handle_file_upload(request)
-            # uploaded_files = request.FILES.getlist('books')
-            # if len(uploaded_files) > 0:
-            #     for uploaded_book_file in uploaded_files:
-            #         upload_and_save_book(uploaded_book_file)
-            # return redirect('/content/')
             return res
         except Exception as e:
             print(e)
@@ -750,7 +746,7 @@ def handle_file_upload(request):
                 old.delete()
             except:
                 pass
-            
+
             TempFile = models.TempFile()
             TempFile.existingPath = fileName
             TempFile.eof = end
