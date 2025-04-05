@@ -23,7 +23,9 @@ import os
 import json
 from math import floor
 from django.core.exceptions import PermissionDenied
+from threading import Lock
 
+lock = Lock()
 
 # Create your views here.
 @login_required
@@ -758,11 +760,13 @@ def handle_file_upload(request):
                 res = JsonResponse({'data': 'Uploaded Successfully', 'existingPath': fileName})
                 path = MEDIA_ROOT + '/temp/' + TempFile.existingPath
                 try:
+                    lock.acquire()
                     with open(path, 'rb') as uploaded_book_file:
                         upload_and_save_book(uploaded_book_file)
                 except Exception as e:
                     print(e)
                 finally:
+                    lock.release()
                     TempFile.delete()
             else:
                 res = JsonResponse({'existingPath': fileName})
@@ -779,12 +783,14 @@ def handle_file_upload(request):
                         model_id.eof = int(end)
                         model_id.save()
                         res = JsonResponse({'data':'Uploaded Successfully','existingPath':model_id.existingPath})
+                        lock.acquire()
                         try:
                             with open(path, 'rb') as uploaded_book_file:
                                 upload_and_save_book(uploaded_book_file)
                         except Exception as e:
                             print(e)                                
                         finally:
+                            lock.release()
                             model_id.delete()
                         
                     else:

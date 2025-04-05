@@ -4,6 +4,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("asyncForm");
     const dropContainer = document.getElementById("dropcontainer");
     var uploadText = document.getElementById('drop-title');
+    const refreshButton = document.getElementById('library_refresh');
+
 
     var fileUploadError = "";
     var progressFiles = 0;
@@ -38,6 +40,8 @@ document.addEventListener("DOMContentLoaded", function () {
             for (const file of form.books.files){
                 upload_file(0, null, file);
             }
+
+            refreshButton.disabled = true;
 
             inputsAndButtons.forEach(function (element) {
                 element.disabled = false;
@@ -313,6 +317,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 {
                     progressFiles++;
                     dropContainer.innerHTML = "Please don't refresh until all books uploaded. Progress: " + progressFiles.toString() + "/" + totalFiles.toString();
+                    if (progressFiles === totalFiles)
+                        refreshButton.disabled = false;
                 }
             }
         })
