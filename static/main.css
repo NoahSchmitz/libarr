@@ -877,26 +877,13 @@ svg {
 
 #font-size-controls {
     display: flex;
-    flex-direction: column;
-    margin-left: .25rem;
-}
-
-/* https: //stackoverflow.com/questions/15935837/how-to-display-a-range-input-slider-vertically */
-input[type=range][orient=vertical] {
-    position: fixed;
-    top: 7rem;
-    writing-mode: vertical-lr;
-    direction: rtl;
-    appearance: slider-vertical;
-    vertical-align: bottom;
-    z-index: 999;
+    flex-direction: row;
+    align-items: center;
+    gap: .25rem;
 }
 
 #font-size-controls span,
 #font-size-controls input {
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.3s ease;
     color: var(--text-or-stroke-color);
 }
 
@@ -1648,7 +1635,7 @@ table {
     border: none;
     padding: 0;
     margin: 0;
-    margin-right: .5rem;
+    margin-right: 0rem;
 }
 
 #home-row-order {
@@ -1711,6 +1698,15 @@ table {
     display: none;
 }
 
+p {
+    color: var(--text-or-stroke-color);
+}
+
+#font-value {
+    background-color: var(--secondary-color);
+    border: 1px solid var(--border-color);
+}
+
 .tab {
     overflow: hidden;
 }
@@ -1729,4 +1725,8 @@ table {
 #library_refresh {
     float: left;
     margin-top: 0.5rem;
+}
+
+#settingsBtn {
+    margin-left: .25rem;
 }

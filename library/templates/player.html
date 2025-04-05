@@ -1,9 +1,10 @@
 {% extends 'header.html' %}
 
 {% block content %}
-  <div class="overlay" id="overlay">
+  <div class="overlay" id="loading-overlay">
     <div id="loading">Please Wait While The Syncing Loads...</div>
   </div>
+  <div class="overlay" id="settings-overlay"></div>
   <meta name="bookFilepath" content="{{ book_filepath }}" />
   <meta name="book_id" content="{{ book_id }}" />
   <meta name="medium" content="{{ medium }}" />
@@ -31,14 +32,13 @@
         </option>
       {% endfor %}
     </select>
-    <div id="font-size-controls">
-      <div class="two-rem-icon" id="font-size-btn">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
-          <path fill="currentColor" d="m22 6l-3-4l-3 4h2v4h-2l3 4l3-4h-2V6zM9.307 4l-6 16h2.137l1.875-5h6.363l1.875 5h2.137l-6-16H9.307zm-1.239 9L10.5 6.515L12.932 13H8.068z"/>
-        </svg>
-      </div>
-      <span id="font-value">100%</span>
-      <input type="range" name="font-size" id="font-size" orient="vertical" min=".25" max="2" step="0.05" value="1">
+    <div class="two-rem-icon" id="settingsBtn">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15 15">
+        <g fill="none" fill-rule="evenodd" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path stroke-width="1.0" d="M7.5.5c.351 0 .697.026 1.034.076l.508 1.539c.445.127.868.308 1.26.536l1.46-.704c.517.397.977.865 1.365 1.389l-.73 1.447c.221.396.395.822.514 1.27l1.53.533a7.066 7.066 0 0 1-.017 1.948l-1.539.508a5.567 5.567 0 0 1-.536 1.26l.704 1.46a7.041 7.041 0 0 1-1.389 1.365l-1.447-.73a5.507 5.507 0 0 1-1.27.514l-.533 1.53a7.066 7.066 0 0 1-1.948-.017l-.508-1.539a5.567 5.567 0 0 1-1.26-.536l-1.46.704a7.041 7.041 0 0 1-1.365-1.389l.73-1.447a5.565 5.565 0 0 1-.514-1.27l-1.53-.534a7.066 7.066 0 0 1 .017-1.947l1.539-.508c.127-.445.308-.868.536-1.26l-.704-1.46a7.041 7.041 0 0 1 1.389-1.365l1.447.73a5.507 5.507 0 0 1 1.27-.514l.534-1.53A7.06 7.06 0 0 1 7.5.5z"></path>
+          <circle stroke-width="1.0" cx="7.5" cy="7.5" r="3"></circle>
+        </g>
+      </svg>
     </div>
   </div>
   <span id="reader-row" class="library-row">
@@ -57,6 +57,9 @@
   {% if audiobook != None %}
     {% include 'audioplayer.html' %}
   {% endif %}
+  <div id="epub-settings">
+    {% include 'epubsettingsmodal.html' %}
+  </div>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
   <script type="module" src="/static/js/epub.min.js"></script>
   <script type="module" src="/static/js/wispar-reader.js"></script>
