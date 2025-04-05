@@ -19,7 +19,8 @@ var currentEOP = undefined;
 var cuesProcessed = false;
 var next = document.getElementById("next");
 var prev = document.getElementById("prev");
-const overlay = document.getElementById('overlay');
+const loadingOverlay = document.getElementById("loading-overlay");
+const settingsOverlay = document.getElementById("settings-overlay")
 var custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
 
 // Render book to veiwer div
@@ -69,28 +70,57 @@ rendition.themes.register("Charcoal-Ember", "/static/injected.css");
 rendition.themes.register("Sunlit-Blush", "/static/injected.css");
 rendition.themes.register("Autumn-Fog", "/static/injected.css");
 
+rendition.themes.register("/static/fonts.css");
+
 const fontSize = document.getElementById("font-size");
-const fontValue = document.getElementById("font-value");
-const fontBtn = document.getElementById("font-size-btn");
+let fontValue = document.getElementById("font-value");
 
 fontSize.addEventListener("input", function () {
-    rendition.themes.fontSize(Math.trunc(fontSize.value * 100) + '%')
-    fontValue.textContent = Math.trunc(fontSize.value * 100) + '%';
+    let value = Math.trunc(fontSize.value) + '%';
+    rendition.themes.fontSize(value);
+    fontValue.value = Math.trunc(fontSize.value);
 });
 
-fontBtn.addEventListener("click", function () {
-    if (fontSize.style.visibility !== "visible") {
-        fontSize.style.visibility = "visible";
-        fontValue.style.visibility = "visible";
-        fontSize.style.opacity = "1";
-        fontValue.style.opacity = "1";
-    } else {
-        fontSize.style.visibility = "hidden";
-        fontValue.style.visibility = "hidden";
-        fontSize.style.opacity = "0";
-        fontValue.style.opacity = "0";
-    }
+fontValue.addEventListener("input", function () {
+    rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
+    fontSize.value = Math.trunc(fontValue.value);
+    //console.log(fontSize.value);
+    //console.log(fontValue.value);
 });
+
+let fontSelect = document.getElementById('font-fam');
+if (fontSelect) {
+    fontSelect.addEventListener('change', function () {
+        rendition.themes.font(fontSelect.value);
+        //console.log(fontSize.value);
+        //console.log(fontValue.value);
+    
+    });    
+}
+
+let leading = document.getElementById('leading');
+if (leading) {
+    leading.addEventListener('change', function () {
+        rendition.themes.override("line-height", leading.value);
+        //console.log(leading.value);
+    });    
+}
+
+let settingsBtn = document.getElementById("settingsBtn");
+let modal = document.getElementById("modal");
+
+settingsBtn.addEventListener("click", function (params) {
+    settingsOverlay.style.display = 'block';
+    modal.style.display = 'block';
+});
+
+settingsOverlay.addEventListener('click', closeModal);
+document.getElementById("donewsettings").addEventListener('click', closeModal);
+
+function closeModal() {
+    settingsOverlay.style.display = 'none';
+    modal.style.display = 'none'; 
+}
 
 // When the book is ready, define navigation gui and buttons
 book.ready.then(() => {
@@ -155,7 +185,7 @@ rendition.on("relocated", function (location) {
                 let after_page_start = epub_location.compare(cfi, rendition ? rendition.currentLocation().start.cfi : null);
                 let before_page_end = epub_location.compare(rendition ? rendition.currentLocation().end.cfi : null, cfi);
                 if (after_page_start && before_page_end) {
-                    console.log("No bkmrk on page");
+                    //console.log("No bkmrk on page");
                 } else {
                     currentPageIsBookmark = true;
                     
@@ -340,7 +370,7 @@ rendition.on("selected", function(cfiRange, contents, e) {
 
             const range = selection.getRangeAt(0)
             const { left, right, top, bottom } = getRect(range, contents.document.defaultView.frameElement)
-            console.log(left, right, top, bottom);
+            //console.log(left, right, top, bottom);
 
             showPopup(left, bottom, selectedText, cfiRange);
         }
@@ -500,7 +530,7 @@ document.addEventListener('click', function (e) {
 const audio = document.getElementById("audio-player");
 var track = undefined;
 if (audio) {
-    overlay.style.display = 'block';
+    loadingOverlay.style.display = 'block';
     const trackElement = document.getElementById('textTrack');
     // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element. 
     trackElement.track.mode = "hidden";
@@ -732,16 +762,16 @@ if (audio) {
             if (trackElement.readyState === 2) { // 2 = LOADED
                 console.log("Track Already Loaded!");
                 processCues(trackElement.track, rendition);
-                overlay.style.display = 'none';
+                loadingOverlay.style.display = 'none';
             } else if (trackElement.readyState === 3) {
-                overlay.style.display = 'none';
+                loadingOverlay.style.display = 'none';
                 console.log("VTT failed to load...");
             } else {
                 // Listen for the 'load' event on the track element
                 trackElement.addEventListener('load', () => {
                     console.log("waiting for the track...");
                     processCues(trackElement.track, rendition);
-                    overlay.style.display = 'none';
+                    loadingOverlay.style.display = 'none';
                 });
             }
         } else {
