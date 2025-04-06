@@ -89,6 +89,7 @@ class TitleLocation(models.Model):
         max_length=18,
         choices=[('custom_bookmark', 'cfi'), ('highlight', 'cfi'), ('last_read_position', 'last_read_position')]
     )
+    time_remaining = models.IntegerField(null=False, default=-1)
 
     class Meta:
         db_table = 'bookmarks'
