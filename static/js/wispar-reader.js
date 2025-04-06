@@ -14,148 +14,198 @@ var epubFilepath = document.getElementsByName('bookFilepath')[0].content;
 var epubURL = '/books/ebooks/' + epubFilepath;
 var rendition = undefined;
 var audioDuration = undefined;
-var book = ePub(epubURL);
 var currentEOP = undefined;
 var cuesProcessed = false;
-var next = document.getElementById("next");
-var prev = document.getElementById("prev");
 const loadingOverlay = document.getElementById("loading-overlay");
 const settingsOverlay = document.getElementById("settings-overlay")
 var custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+let ebook_loaded = false;
 const textSeachBar = document.getElementById("text-search-bar");
 const textSearchBtn = document.getElementById("search-button");
 const resultsModal = document.getElementById("search-results");
 const searchOverlay = document.getElementById("search-overlay");
 
-// Render book to veiwer div
-rendition = book.renderTo("viewer", {
-    width: "100%",
-    height: "100%",
-    spread: "always",
-});
+if (epubFilepath !== "None") {
+    var book = ePub(epubURL);
+    ebook_loaded = true;
+}
 
-rendition.themes.default({
-    '.active': {
-        'background-color': 'lightblue'
-    },
-});
+if (ebook_loaded) {
+    // Render book to veiwer div
+    rendition = book.renderTo("viewer", {
+        width: "100%",
+        height: "100%",
+        spread: "always",
+    });
 
-const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
+    const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
 
-rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined).then((section) => {
-    if (custom_epub_default) {
-        if (custom_epub_default === 'True') {
-            rendition.themes.select(currentTheme.replace(' ', '-'));
-        }
-    }
-    rendition.themes.fontSize("100%");
-})
-rendition.themes.register("Classic-Light", "/static/injected.css");
-rendition.themes.register("Modern-Light", "/static/injected.css");
-rendition.themes.register("Modern-Dark", "/static/injected.css");
-rendition.themes.register("Classic-Dark", "/static/injected.css");
-rendition.themes.register("Urban-Fog", "/static/injected.css");
-rendition.themes.register("Paperwhite", "/static/injected.css");
-rendition.themes.register("Void-Luminescence", "/static/injected.css");
-rendition.themes.register("Ocean-Depths", "/static/injected.css");
-rendition.themes.register("Emerald-Canopy", "/static/injected.css");
-rendition.themes.register("Twilight-Bloom", "/static/injected.css");
-rendition.themes.register("Frosted-Horizon", "/static/injected.css");
-rendition.themes.register("Sunset-Marina", "/static/injected.css");
-rendition.themes.register("Skyline-Mist", "/static/injected.css");
-rendition.themes.register("Velvet-Dusk", "/static/injected.css");
-rendition.themes.register("Meadow-Breeze", "/static/injected.css");
-rendition.themes.register("Golden-Ember", "/static/injected.css");
-rendition.themes.register("Seafoam-Serenity", "/static/injected.css");
-rendition.themes.register("Desert-Mirage", "/static/injected.css");
-rendition.themes.register("Golden-Harvest", "/static/injected.css");
-rendition.themes.register("Stormy-Harbor", "/static/injected.css");
-rendition.themes.register("Charcoal-Ember", "/static/injected.css");
-rendition.themes.register("Sunlit-Blush", "/static/injected.css");
-rendition.themes.register("Autumn-Fog", "/static/injected.css");
+    rendition.themes.register("/static/fonts.css");
 
-rendition.themes.register("/static/fonts.css");
+    const fontSize = document.getElementById("font-size");
+    let fontValue = document.getElementById("font-value");
 
-const fontSize = document.getElementById("font-size");
-let fontValue = document.getElementById("font-value");
+    fontSize.addEventListener("input", function () {
+        let value = Math.trunc(fontSize.value) + '%';
+        rendition.themes.fontSize(value);
+        fontValue.value = Math.trunc(fontSize.value);
+    });
 
-fontSize.addEventListener("input", function () {
-    let value = Math.trunc(fontSize.value) + '%';
-    rendition.themes.fontSize(value);
-    fontValue.value = Math.trunc(fontSize.value);
-});
-
-fontValue.addEventListener("input", function () {
-    rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
-    fontSize.value = Math.trunc(fontValue.value);
-    //console.log(fontSize.value);
-    //console.log(fontValue.value);
-});
-
-let fontSelect = document.getElementById('font-fam');
-if (fontSelect) {
-    fontSelect.addEventListener('change', function () {
-        rendition.themes.font(fontSelect.value);
+    fontValue.addEventListener("input", function () {
+        rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
+        fontSize.value = Math.trunc(fontValue.value);
         //console.log(fontSize.value);
         //console.log(fontValue.value);
-    
-    });    
-}
+    });
 
-let leading = document.getElementById('leading');
-if (leading) {
-    leading.addEventListener('change', function () {
-        rendition.themes.override("line-height", leading.value);
-        //console.log(leading.value);
-    });    
-}
+    let fontSelect = document.getElementById('font-fam');
+    if (fontSelect) {
+        fontSelect.addEventListener('change', function () {
+            rendition.themes.font(fontSelect.value);
+            //console.log(fontSize.value);
+            //console.log(fontValue.value);
+        
+        });    
+    }
 
-let settingsBtn = document.getElementById("settingsBtn");
-let modal = document.getElementById("modal");
+    let leading = document.getElementById('leading');
+    if (leading) {
+        leading.addEventListener('change', function () {
+            rendition.themes.override("line-height", leading.value);
+            //console.log(leading.value);
+        });    
+    }
 
-settingsBtn.addEventListener("click", function (params) {
-    settingsOverlay.style.display = 'block';
-    modal.style.display = 'block';
-});
+    let settingsBtn = document.getElementById("settingsBtn");
+    let modal = document.getElementById("modal");
 
-settingsOverlay.addEventListener('click', closeModal);
-searchOverlay.addEventListener('click', closeModal);
-document.getElementById("donewsettings").addEventListener('click', closeModal);
+    settingsBtn.addEventListener("click", function (params) {
+        settingsOverlay.style.display = 'block';
+        modal.style.display = 'block';
+    });
 
-function closeModal() {
+    settingsOverlay.addEventListener('click', closeModal);
+    document.getElementById("donewsettings").addEventListener('click', closeModal);
+
+    function closeModal() {
     settingsOverlay.style.display = 'none';
     modal.style.display = 'none'; 
     searchOverlay.style.display = 'none';
     resultsModal.style.display = 'none';
     resultsModal.innerHTML = '';
-}
+    }
 
-// When the book is ready, define navigation gui and buttons
-book.ready.then(() => {
-    fetchOrGenerateLocations(bookId);
-    next.addEventListener("click", function (e) {
-        book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-        e.preventDefault();
-    }, false);
-
-    prev.addEventListener("click", function (e) {
-        book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
-        e.preventDefault();
-    }, false);
-
-    var keyListener = function (e) {
-        // Left Key
-        if ((e.keyCode || e.which) == 37) {
-            book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
-        }
-        // Right Key
-        if ((e.keyCode || e.which) == 39) {
+    // When the book is ready, define navigation gui and buttons
+    book.ready.then(() => {
+        fetchOrGenerateLocations(bookId);
+        next.addEventListener("click", function (e) {
             book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-        }
-    };
+            e.preventDefault();
+        }, false);
 
-    rendition.on("keyup", keyListener);
-    document.addEventListener("keyup", keyListener, false);
+        prev.addEventListener("click", function (e) {
+            book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+            e.preventDefault();
+        }, false);
+
+        var keyListener = function (e) {
+            // Left Key
+            if ((e.keyCode || e.which) == 37) {
+                book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+            }
+            // Right Key
+            if ((e.keyCode || e.which) == 39) {
+                book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+            }
+        };
+
+        rendition.on("keyup", keyListener);
+        document.addEventListener("keyup", keyListener, false);
+    })
+
+    // Hide Next/Prev if at beggining or end
+    rendition.on("relocated", function (location) {
+        console.log('RELOCATED');
+        var toc = document.getElementById("toc");
+        toc.selectedIndex = 0;
+        updateEndOfPage(location);
+        var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
+        var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
+
+        if (location.atEnd) {
+            next.style.visibility = "hidden";
+        } else {
+            next.style.visibility = "visible";
+        }
+
+        if (location.atStart) {
+            prev.style.visibility = "hidden";
+        } else {
+            prev.style.visibility = "visible";
+        }
+
+        let currentPageIsBookmark = false;
+        // Is Bookmark after page start, but before end?
+        Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
+            var cfi = annotation.value;
+            let epub_location = new ePub.CFI();
+            if (cfi && cfi !== "Bookmarks") {
+                // Check if the option text starts with "H-"
+                if (annotation.textContent.trim().indexOf("B-") === 0) {
+                    //console.log("Beggining of Page: ", rendition ? rendition.currentLocation().start.cfi : null);
+                    //console.log("Bookmark         : ", cfi);
+                    //console.log("End of Page      : ", rendition ? rendition.currentLocation().end.cfi : null)
+                    let after_page_start = epub_location.compare(cfi, rendition ? rendition.currentLocation().start.cfi : null);
+                    let before_page_end = epub_location.compare(rendition ? rendition.currentLocation().end.cfi : null, cfi);
+                    if (after_page_start && before_page_end) {
+                        //console.log("No bkmrk on page");
+                    } else {
+                        currentPageIsBookmark = true;
+                        
+                    }
+                }
+            }
+        })
+
+        if (currentPageIsBookmark) {
+            pageIsBookmarked();
+        } else {
+            pageIsNotBookmarked();
+        }
+    });
+    rendition.themes.register("Classic-Light", "/static/injected.css");
+    rendition.themes.register("Modern-Light", "/static/injected.css");
+    rendition.themes.register("Modern-Dark", "/static/injected.css");
+    rendition.themes.register("Classic-Dark", "/static/injected.css");
+    rendition.themes.register("Urban-Fog", "/static/injected.css");
+    rendition.themes.register("Paperwhite", "/static/injected.css");
+    rendition.themes.register("Void-Luminescence", "/static/injected.css");
+    rendition.themes.register("Ocean-Depths", "/static/injected.css");
+    rendition.themes.register("Emerald-Canopy", "/static/injected.css");
+    rendition.themes.register("Twilight-Bloom", "/static/injected.css");
+    rendition.themes.register("Frosted-Horizon", "/static/injected.css");
+    rendition.themes.register("Sunset-Marina", "/static/injected.css");
+    rendition.themes.register("Skyline-Mist", "/static/injected.css");
+    rendition.themes.register("Velvet-Dusk", "/static/injected.css");
+    rendition.themes.register("Meadow-Breeze", "/static/injected.css");
+    rendition.themes.register("Golden-Ember", "/static/injected.css");
+    rendition.themes.register("Seafoam-Serenity", "/static/injected.css");
+    rendition.themes.register("Desert-Mirage", "/static/injected.css");
+    rendition.themes.register("Golden-Harvest", "/static/injected.css");
+    rendition.themes.register("Stormy-Harbor", "/static/injected.css");
+    rendition.themes.register("Charcoal-Ember", "/static/injected.css");
+    rendition.themes.register("Sunlit-Blush", "/static/injected.css");
+    rendition.themes.register("Autumn-Fog", "/static/injected.css");
+        
+    rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined).then((section) => {
+        if (custom_epub_default) {
+            if (custom_epub_default === 'True') {
+                rendition.themes.select(currentTheme.replace(' ', '-'));
+            }
+        }
+        rendition.themes.fontSize("100%");
+    })
+    
 
     textSearchBtn.addEventListener("click", function (e) {
         e.preventDefault();
@@ -193,402 +243,413 @@ book.ready.then(() => {
             book.spine.spineItems.map(item => item.load(book.load.bind(book)).then(item.find.bind(item, q)).finally(item.unload.bind(item)))
         ).then(results => Promise.resolve([].concat.apply([], results)));
     };
-})
 
-// Hide Next/Prev if at beggining or end
-rendition.on("relocated", function (location) {
-    console.log('RELOCATED');
-    var toc = document.getElementById("toc");
-    toc.selectedIndex = 0;
-    updateEndOfPage(location);
-    var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
-    var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
+    const bookmarkButton = document.getElementById("bookmark-page");
+    var notBookmarked = document.getElementById("not-bookmarked");
+    var isBookmarked = document.getElementById('is-bookmarked');
 
-    if (location.atEnd) {
-        next.style.visibility = "hidden";
-    } else {
-        next.style.visibility = "visible";
+    function pageIsBookmarked() {
+        // Bookmarked
+        isBookmarked.style.display = "block";
+        notBookmarked.style.display = "none";
     }
 
-    if (location.atStart) {
-        prev.style.visibility = "hidden";
-    } else {
-        prev.style.visibility = "visible";
+    function pageIsNotBookmarked() {
+        // Bookmarked
+        notBookmarked.style.display = "block";
+        isBookmarked.style.display = "none";
     }
 
-    let currentPageIsBookmark = false;
-    // Is Bookmark after page start, but before end?
-    Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
-        var cfi = annotation.value;
-        let epub_location = new ePub.CFI();
-        if (cfi && cfi !== "Bookmarks") {
-            // Check if the option text starts with "H-"
-            if (annotation.textContent.trim().indexOf("B-") === 0) {
-                //console.log("Beggining of Page: ", rendition ? rendition.currentLocation().start.cfi : null);
-                //console.log("Bookmark         : ", cfi);
-                //console.log("End of Page      : ", rendition ? rendition.currentLocation().end.cfi : null)
-                let after_page_start = epub_location.compare(cfi, rendition ? rendition.currentLocation().start.cfi : null);
-                let before_page_end = epub_location.compare(rendition ? rendition.currentLocation().end.cfi : null, cfi);
-                if (after_page_start && before_page_end) {
-                    //console.log("No bkmrk on page");
-                } else {
-                    currentPageIsBookmark = true;
-                    
-                }
-            }
+    bookmarkButton.addEventListener("click", function () {
+        if (isBookmarked.style.display !== "block") {
+            // Bookmarked
+            pageIsBookmarked();
+            bookmark(("" + rendition ? Math.floor(rendition.currentLocation().start.percentage * 100) + "%" : null), rendition ? rendition.currentLocation().start.cfi : null)
+        } else {// Not Bookmarked
+            pageIsNotBookmarked();
         }
     });
-    if (currentPageIsBookmark) {
-        pageIsBookmarked();
-    } else {
-        pageIsNotBookmarked();
+
+    var isFullscreen = false;
+    var fullscreen = document.getElementById("fullscreen");
+    // Attach event listener to the button
+    if (fullscreen) {
+        fullscreen.addEventListener("click", toggleFullscreen);
+        fullscreen.style.display = "flex";
     }
-});
 
-var isFullscreen = false;
-var fullscreen = document.getElementById("fullscreen");
-// Attach event listener to the button
-if (fullscreen) {
-    fullscreen.addEventListener("click", toggleFullscreen);
-    fullscreen.style.display = "flex";
-}
+    var navigation = document.getElementById("navigation");
+    var readerRow = document.getElementById("reader-row");
+    var view = document.getElementById("viewer");
+    var sidebar = document.getElementById("sidebar");
+    let toggleButton = document.getElementById("toggleSidebar");
 
-var navigation = document.getElementById("navigation");
-var readerRow = document.getElementById("reader-row");
-var view = document.getElementById("viewer");
-var sidebar = document.getElementById("sidebar");
-let toggleButton = document.getElementById("toggleSidebar");
+    document.addEventListener("fullscreenchange", function () {
+        if (document.fullscreenElement) {
+            readerRow.style.maxWidth = "100vw";
+            navigation.style.display = "none";
+            sidebar.style.display = "none";
+            view.style.maxWidth = "75vw";
+            toggleButton.style.opacity = 0;
+            isFullscreen = true;
+        } else {
+            readerRow.style.paddingBottom = "0rem";
+            readerRow.style.maxWidth = "100%";
+            readerRow.style.width = "unset";
+            navigation.style.display = "flex";
+            sidebar.style.display = "flex";
+            view.style.maxWidth = "75vw";
+            toggleButton.style.opacity = 1;
+            isFullscreen = false;
+        }
+    });
 
-document.addEventListener("fullscreenchange", function () {
-    if (document.fullscreenElement) {
-        readerRow.style.maxWidth = "100vw";
-        navigation.style.display = "none";
-        sidebar.style.display = "none";
-        view.style.maxWidth = "75vw";
-        toggleButton.style.opacity = 0;
-        isFullscreen = true;
-    } else {
-        readerRow.style.paddingBottom = "0rem";
-        readerRow.style.maxWidth = "100%";
-        readerRow.style.width = "unset";
-        navigation.style.display = "flex";
-        sidebar.style.display = "flex";
-        view.style.maxWidth = "75vw";
-        toggleButton.style.opacity = 1;
-        isFullscreen = false;
+    function toggleFullscreen () {
+        if (isFullscreen) {
+            document.exitFullscreen();
+        } else {
+            document.documentElement.requestFullscreen();
+        }
+        rendition.resize();
     }
-});
 
-function toggleFullscreen () {
-    if (isFullscreen) {
-        document.exitFullscreen();
-    }else {
-        document.documentElement.requestFullscreen();
+    function updateEndOfPage(location) {
+        currentEOP = location.end.cfi;
+        console.log('New EOP: ' + currentEOP.toString());
     }
-    rendition.resize();
-}
 
-function updateEndOfPage(location) {
-    currentEOP = location.end.cfi;
-    console.log('New EOP: ' + currentEOP.toString());
-}
+    // One the navigation is loaded, make TOC
+    book.loaded.navigation.then(function (toc) {
+        var $select = document.getElementById("toc");
+        var docfrag = document.createDocumentFragment();
 
-// One the navigation is loaded, make TOC
-book.loaded.navigation.then(function (toc) {
-    var $select = document.getElementById("toc");
-    var docfrag = document.createDocumentFragment();
-
-        let selectHeader = document.createElement("option"); 
-        selectHeader = document.createElement("option");
+        let selectHeader = document.createElement("option");
         selectHeader.textContent = "Table Of Contents";
 
         docfrag.appendChild(selectHeader);
 
-    toc.forEach(function (chapter) {
-        var option = document.createElement("option");
-        option.textContent = chapter.label;
-        option.setAttribute("ref", chapter.href);
+        toc.forEach(function (chapter) {
+            var option = document.createElement("option");
+            option.textContent = chapter.label;
+            option.setAttribute("ref", chapter.href);
 
-        docfrag.appendChild(option);
+            docfrag.appendChild(option);
+        });
+
+        $select.appendChild(docfrag);
+
+        $select.onchange = function () {
+            var index = $select.selectedIndex;
+            var url = $select.options[index].getAttribute("ref");
+            if (url) {
+                rendition.display(url);
+            }
+            return false;
+        };
+
+        // Annotations
+        Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
+            var cfi = annotation.value;
+
+            if (cfi && cfi !== "Bookmarks") {
+                // Check if the option text starts with "H-"
+                if (annotation.textContent.trim().indexOf("H-") === 0) {
+                    rendition.annotations.highlight(cfi, {}, function (e) {
+                        //console.log("Re-highlighted", e.target);
+                    });
+                }
+            }
+        });
     });
 
-    $select.appendChild(docfrag);
+    async function unloadBook() {
+        try {
+            if (rendition) {
+                await rendition.destroy(); // Detach and clean up the rendition
+                console.log("Rendition destroyed.");
+            }
+            if (book) {
+                await book.destroy(); // Clean up the book instance
+                console.log("Book destroyed.");
+            }
 
-    $select.onchange = function () {
-        var index = $select.selectedIndex;
-        var url = $select.options[index].getAttribute("ref");
-        if (url) {
-            rendition.display(url);   
+            // Clear the container
+            const container = document.getElementById("viewer");
+            if (container) {
+                container.innerHTML = "";
+                console.log("Viewer container cleared.");
+            }
+        } catch (error) {
+            console.error("Error while unloading the book:", error);
         }
-        return false;
-    };
+    }
 
-    // Annotations
-    Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
-        var cfi = annotation.value;
-
-        if (cfi && cfi !== "Bookmarks") {
-            // Check if the option text starts with "H-"
-            if (annotation.textContent.trim().indexOf("H-") === 0) {
-                rendition.annotations.highlight(cfi, {}, function (e) {
-                    //console.log("Re-highlighted", e.target);
-                });
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+            update_last_read_position();
+            if (ebook_loaded) {
+                unloadBook();
             }
         }
     });
-});
-
-window.addEventListener("unload", unloadBook);
-
-async function unloadBook() {
-    try {
-        update_last_read_position()
-        if (rendition) {
-            await rendition.destroy(); // Detach and clean up the rendition
-            console.log("Rendition destroyed.");
+    
+    // Fallback handler – in case visibilitychange isn’t supported or doesn’t fire
+    window.addEventListener("pagehide", () => {
+        update_last_read_position();
+        if (ebook_loaded) {
+            unloadBook();
         }
-        if (book) {
-            await book.destroy(); // Clean up the book instance
-            console.log("Book destroyed.");
-        }
+    });
 
-        // Clear the container
-        const container = document.getElementById("viewer");
-        if (container) {
-            container.innerHTML = "";
-            console.log("Viewer container cleared.");
-        }
-    } catch (error) {
-        console.error("Error while unloading the book:", error);
+    // Reference to the popup element
+    const popup = document.getElementById('textPopup');
+    const defineBtn = document.getElementById('defineBtn');
+    const wikiBtn = document.getElementById('wikiBtn');
+    const highlightBtn = document.getElementById('highlightBtn');
+    const bookmarkBtn = document.getElementById('bookmarkBtn');
+
+    // Update the button actions based on the current selected text.
+    function updateButtons(selectedText, cfiRange) {
+        defineBtn.onclick = () => queryDictionary(selectedText);
+        wikiBtn.onclick = () => searchWikipedia(selectedText);
+        highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
+        bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
     }
-}
 
-// Reference to the popup element
-const popup = document.getElementById('textPopup');
-const defineBtn = document.getElementById('defineBtn');
-const wikiBtn = document.getElementById('wikiBtn');
-const highlightBtn = document.getElementById('highlightBtn');
-const bookmarkBtn = document.getElementById('bookmarkBtn');
+    // Display the popup at the given coordinates.
+    function showPopup(x, y, selectedText, cfiRange) {
+        console.log(selectedText, " : ", cfiRange);
+        updateButtons(selectedText, cfiRange);
+        popup.style.left = x + 'px';
+        popup.style.top = y + 'px';
+        popup.style.display = 'block';
+    }
 
-// Update the button actions based on the current selected text.
-function updateButtons(selectedText, cfiRange) {
-    defineBtn.onclick = () => queryDictionary(selectedText);
-    wikiBtn.onclick = () => searchWikipedia(selectedText);
-    highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
-    bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
-}
+    // Hide the popup.
+    function hidePopup() {
+        popup.style.display = 'none';
+        document.getElementById("definition").style.display = 'none';
+    }
 
-// Display the popup at the given coordinates.
-function showPopup(x, y, selectedText, cfiRange) {
-    console.log(selectedText, " : ", cfiRange);
-    updateButtons(selectedText, cfiRange);
-    popup.style.left = x + 'px';
-    popup.style.top = y + 'px';
-    popup.style.display = 'block';
-}
+    rendition.on("selected", function (cfiRange, contents, e) {
+        setTimeout(() => {
+            // Get the Selection object from the iframe's window
+            const selection = contents.window.getSelection();
 
-// Hide the popup.
-function hidePopup() {
-    popup.style.display = 'none';
-    document.getElementById("definition").style.display = 'none';
-}
+            const getRect = (target, frame) => {
+                const rect = target.getBoundingClientRect()
+                const viewElementRect =
+                    frame ? frame.getBoundingClientRect() : { left: 0, top: 0 }
+                const left = rect.left + viewElementRect.left
+                const right = rect.right + viewElementRect.left
+                const top = rect.top + viewElementRect.top
+                const bottom = rect.bottom + viewElementRect.top
+                return { left, right, top, bottom }
+            }
 
-rendition.on("selected", function(cfiRange, contents, e) {
-    setTimeout(() => {
-        // Get the Selection object from the iframe's window
-        const selection = contents.window.getSelection();
-      
-        const getRect = (target, frame) => {
-            const rect = target.getBoundingClientRect()
-            const viewElementRect =
-                frame ? frame.getBoundingClientRect() : { left: 0, top: 0 }
-            const left = rect.left + viewElementRect.left
-            const right = rect.right + viewElementRect.left
-            const top = rect.top + viewElementRect.top
-            const bottom = rect.bottom + viewElementRect.top
-            return { left, right, top, bottom }
-        }
+            // If there is a valid selection
+            if (selection && selection.rangeCount > 0) {
+                const selectedText = selection.toString();
 
-        // If there is a valid selection
-        if (selection && selection.rangeCount > 0) {
-            const selectedText = selection.toString();
+                const range = selection.getRangeAt(0)
+                const { left, right, top, bottom } = getRect(range, contents.document.defaultView.frameElement)
+                console.log(left, right, top, bottom);
 
-            const range = selection.getRangeAt(0)
-            const { left, right, top, bottom } = getRect(range, contents.document.defaultView.frameElement)
-            //console.log(left, right, top, bottom);
-
-            showPopup(left, bottom, selectedText, cfiRange);
-        }
-    }, 10);
-    contents.document.addEventListener('mousedown', function () {
-        hidePopup();
-    });
-});
-  
-function saveHighlight(selectedText, cfiRange) {
-    // This does the epub.js built in highlighting
-    rendition.annotations.highlight(cfiRange, {}, function (e) {
-        //console.log("highlight clicked", e.target);
+                showPopup(left, bottom, selectedText, cfiRange);
+            }
+        }, 10);
+        contents.document.addEventListener('mousedown', function () {
+            hidePopup();
+        });
     });
 
-    // Get the selected text and add it as a highlight option
-    book.getRange(cfiRange).then(function (range) {
-        if (range) {
-            var text = range.toString();
-            var displayText = "H- " + text.slice(0, 20) + '...';
-            var option = document.createElement('option');
-            option.textContent = displayText;
-            option.value = cfiRange;
-            // Append the option to the bookmarks dropdown
-            document.getElementById('bookmarks').appendChild(option);
-            saveTitleLocation('custom_bookmark', cfiRange, displayText);
-        }
-    });
-}
+    function saveHighlight(selectedText, cfiRange) {
+        // This does the epub.js built in highlighting
+        rendition.annotations.highlight(cfiRange, {}, function (e) {
+            //console.log("highlight clicked", e.target);
+        });
 
-// Function to call the dictionary API for the selected word.
-function queryDictionary(word) {
-    // Construct the URL to the Django endpoint
-    const url = '/define/' + encodeURIComponent(word);
-    fetch(url)
-        .then(response => {
-            // Check if the request was successful
-            if (!response.ok) {
-                document.getElementById("definition").innerHTML = "Word not found";
+        // Get the selected text and add it as a highlight option
+        book.getRange(cfiRange).then(function (range) {
+            if (range) {
+                var text = range.toString();
+                var displayText = "H- " + text.slice(0, 20) + '...';
+                var option = document.createElement('option');
+                option.textContent = displayText;
+                option.value = cfiRange;
+                // Append the option to the bookmarks dropdown
+                document.getElementById('bookmarks').appendChild(option);
+                saveTitleLocation('custom_bookmark', cfiRange, displayText);
+            }
+        });
+    }
+
+    // Function to call the dictionary API for the selected word.
+    function queryDictionary(word) {
+        // Construct the URL to the Django endpoint
+        const url = '/define/' + encodeURIComponent(word);
+        fetch(url)
+            .then(response => {
+                // Check if the request was successful
+                if (!response.ok) {
+                    document.getElementById("definition").innerHTML = "Word not found";
+                    document.getElementById("definition").style.display = 'block';
+                }
+                return response.text(); // Parse the response as text
+            })
+            .then(definition => {
+                console.log("Definition:", definition);
+                // Place the definition into an element on your page
+                document.getElementById("definition").innerHTML = definition;
                 document.getElementById("definition").style.display = 'block';
-            }
-            return response.text(); // Parse the response as text
-        })
-        .then(definition => {
-            console.log("Definition:", definition);
-            // Place the definition into an element on your page
-            document.getElementById("definition").innerHTML = definition;
-            document.getElementById("definition").style.display = 'block';
-        })
-        .catch(error => {
-            console.error('Error:', error);
-            document.getElementById("definition").innerHTML = "Error: " + error.message;
-            document.getElementById("definition").style.display = 'block';
-        });
-}
-
-// Function to open a Wikipedia search for the selected word.
-function searchWikipedia(word) {
-    const url = 'https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(word);
-    window.open(url, '_blank');
-}
-
-document.addEventListener('click', function (e) {
-    if (!popup.contains(e.target)) {
-        hidePopup();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById("definition").innerHTML = "Error: " + error.message;
+                document.getElementById("definition").style.display = 'block';
+            });
     }
-});
 
-if (rendition != undefined) {
-    rendition.hooks.content.register(function (contents) {
-        // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
-        const el = contents.document.documentElement;
-        if (el) {
-            //Enable swipe gesture to flip a page
-            let start;
-            let end;
+    // Function to open a Wikipedia search for the selected word.
+    function searchWikipedia(word) {
+        const url = 'https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(word);
+        window.open(url, '_blank');
+    }
 
-            el.addEventListener('touchstart', (event) => {
-                start = event.changedTouches[0];
-                //console.log('Touch Event Start');
-            });
-
-            el.addEventListener('touchend', (event) => {
-                //console.log('Touch Event End');
-                end = event.changedTouches[0];
-                const bound = el.getBoundingClientRect();
-                const hr = (end.screenX - start.screenX) / bound.width;
-                const vr = Math.abs((end.screenY - start.screenY) / bound.height);
-                //console.log(`hr: ${hr}/.005, vr: ${vr}/.03`);
-                if (hr > 0.005 && vr > .005) return rendition.prev();
-                if (hr < -0.005 && vr > .005) return rendition.next();
-            });
+    document.addEventListener('click', function (e) {
+        if (!popup.contains(e.target)) {
+            hidePopup();
         }
     });
-}
 
-function bookmark(selectedText, cfiRange) {
-    // Get the selected text and add it as a bookmark option
-    book.getRange(cfiRange).then(function (range) {
-        if (range) {
-            console.log(selectedText);
-            
-            var displayText = "B- " + selectedText.slice(0, 20) + '...';
-            var option = document.createElement('option');
-            option.textContent = displayText;
-            option.value = cfiRange;
-            // Append the option to the bookmarks dropdown
-            document.getElementById('bookmarks').appendChild(option);
-            saveTitleLocation('highlight', cfiRange, displayText);
-        }
-    });
-    hidePopup();
-}
+    if (rendition != undefined) {
+        rendition.hooks.content.register(function (contents) {
+            // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
+            const el = contents.document.documentElement;
+            if (el) {
+                //Enable swipe gesture to flip a page
+                let start;
+                let end;
 
-// When a bookmark is selected, jump to that location
-document.getElementById('bookmarks').addEventListener("change", function (e) {
-    var selectEl = e.target;
-    var selectedOption = selectEl.options[selectEl.selectedIndex];
-    var cfi = selectedOption.value;
-    if (cfi && cfi !== "Bookmarks") {
-        rendition.display(cfi).then(function () {
-            console.log(selectedOption.textContent);
-            // Check if the option text starts with "H-"
-            if (selectedOption.textContent.trim().indexOf("H-") === 0) {
-                console.log('HIGHLIGHT!!!');
-                rendition.annotations.highlight(cfi, {}, function (e) {
-                    console.log("Re-highlighted", e.target);
+                el.addEventListener('touchstart', (event) => {
+                    start = event.changedTouches[0];
+                    //console.log('Touch Event Start');
+                });
+
+                el.addEventListener('touchend', (event) => {
+                    //console.log('Touch Event End');
+                    end = event.changedTouches[0];
+                    const bound = el.getBoundingClientRect();
+                    const hr = (end.screenX - start.screenX) / bound.width;
+                    const vr = Math.abs((end.screenY - start.screenY) / bound.height);
+                    //console.log(`hr: ${hr}/.005, vr: ${vr}/.03`);
+                    if (hr > 0.005 && vr > .005) return rendition.prev();
+                    if (hr < -0.005 && vr > .005) return rendition.next();
                 });
             }
         });
     }
-});
 
-// Helper function to send bookmark/highlight data to the backend (TitleLocation model)
-function saveTitleLocation(bookmark_type, cfiRange, displayText) {
-    var data = new FormData();
-    data.append('csrfmiddlewaretoken', getCSRFToken());
-    data.append('text_location', cfiRange);
-    data.append('location_text_snippet', displayText)
-    data.append('bookmark_type', bookmark_type);
-    // Include dummy values for these fields if needed
-    data.append('audio_location', 0);
-    data.append('vtt_location', 0);
-    data.append('progress_percentage', 0);
-    var bookId = document.getElementsByName('book_id')[0].content;
-    navigator.sendBeacon(`/books/bookmarks/${bookId}/`, data);
-}
-
-// Optional: Hide the popup when clicking elsewhere.
-document.addEventListener('click', function (e) {
-    if (!popup.contains(e.target)) {
+    function bookmark(selectedText, cfiRange) {
+        // Get the selected text and add it as a bookmark option
+        book.getRange(cfiRange).then(function (range) {
+            if (range) {
+                var displayText = "B- " + selectedText.slice(0, 20) + '...';
+                var option = document.createElement('option');
+                option.textContent = displayText;
+                option.value = cfiRange;
+                // Append the option to the bookmarks dropdown
+                document.getElementById('bookmarks').appendChild(option);
+                saveTitleLocation('highlight', cfiRange, displayText);
+            }
+        });
         hidePopup();
     }
-});
 
+    // When a bookmark is selected, jump to that location
+    document.getElementById('bookmarks').addEventListener("change", function (e) {
+        var selectEl = e.target;
+        var selectedOption = selectEl.options[selectEl.selectedIndex];
+        var cfi = selectedOption.value;
+        if (cfi && cfi !== "Bookmarks") {
+            rendition.display(cfi).then(function () {
+                console.log(selectedOption.textContent);
+                // Check if the option text starts with "H-"
+                if (selectedOption.textContent.trim().indexOf("H-") === 0) {
+                    console.log('HIGHLIGHT!!!');
+                    rendition.annotations.highlight(cfi, {}, function (e) {
+                        console.log("Re-highlighted", e.target);
+                    });
+                }
+            });
+        }
+    });
+
+    // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
+    function saveTitleLocation(bookmark_type, cfiRange, displayText) {
+        var data = new FormData();
+        data.append('csrfmiddlewaretoken', getCSRFToken());
+        data.append('text_location', cfiRange);
+        data.append('location_text_snippet', displayText)
+        data.append('bookmark_type', bookmark_type);
+        // Include dummy values for these fields if needed
+        data.append('audio_location', 0);
+        data.append('vtt_location', 0);
+        data.append('progress_percentage', 0);
+        var bookId = document.getElementsByName('book_id')[0].content;
+        navigator.sendBeacon(`/books/bookmarks/${bookId}/`, data);
+    }
+} else {
+    var poster = document.getElementById("player-bar-poster");
+    poster.style.transform = "translate(0,0)"
+}
 // Audio Playback
 const audio = document.getElementById("audio-player");
 var track = undefined;
 if (audio) {
-    loadingOverlay.style.display = 'block';
+    if (ebook_loaded) {
+        overlay.style.display = 'block';
+    }
     const trackElement = document.getElementById('textTrack');
-    // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element. 
-    trackElement.track.mode = "hidden";
+    // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element.
+    if (trackElement) {
+        trackElement.track.mode = "hidden";
+    }
     audio.onloadedmetadata = function () {
         audioDuration = audio.duration;
 
         var play = document.getElementById("play");
         var pause = document.getElementById("pause");
         var playing = false;
-        if (audioLocationSeconds) {
-            audio.currentTime = audioLocationSeconds !== "None" ? audioLocationSeconds : 0
-            console.log(audioLocationSeconds);
+
+        let resumeTimeStamp = 0;
+        const savedTimeStr = localStorage.getItem(bookId);
+        if (savedTimeStr !== null) {
+            const localTime = parseFloat(savedTimeStr);
+            const serverTime = parseFloat(audioLocationSeconds !== "None" ? audioLocationSeconds : 0);
+
+            if (!isNaN(serverTime)) {
+                if (localTime > serverTime) {
+                    console.log('Local progress is ahead of server progress.');
+                    resumeTimeStamp = localTime;
+                } else if (localTime < serverTime) {
+                    console.log('Server progress is ahead the local progress.');
+                    localStorage.setItem(bookId, serverTime);
+                    resumeTimeStamp = serverTime;
+                } else {
+                    console.log('Local and server progress are in sync.');
+                    resumeTimeStamp = serverTime;
+                }
+            } else {
+                console.log('Server progress not available.');
+            }
+        } else {
+            console.log('No saved progress found in localStorage.');
+            resumeTimeStamp = parseFloat(audioLocationSeconds !== "None" ? audioLocationSeconds : 0);
         }
+
+        audio.currentTime = resumeTimeStamp;
+        console.log(resumeTimeStamp);
 
         play.addEventListener("click", function (e) {
             play.style.display = "none";
@@ -663,8 +724,9 @@ if (audio) {
             sleepTimer.style.display = "none";
             collapseAudio.style.display = "none";
             expandAudio.style.display = "block";
-            playerBar.style.backgroundColor = "transparent"
+            controlRow.style.backgroundColor = "transparent"
             progressContainer.style.display = "none"
+            poster.style.display = "none"
         }
 
         function expand() {
@@ -672,8 +734,9 @@ if (audio) {
             sleepTimer.style.display = "flex";
             expandAudio.style.display = "none";
             collapseAudio.style.display = "block";
-            playerBar.style.backgroundColor = "rgba(var(--background-color), 0.75)"
+            controlRow.style.backgroundColor = "rgba(var(--background-color), 0.75)"
             progressContainer.style.display = "block"
+            poster.style.display = "block"
         }
 
         collapseAudio.addEventListener("click", collapse);
@@ -799,30 +862,32 @@ if (audio) {
             }, 3000);
         }
     }
-    rendition.hooks.render.register(function(view) {
-        console.log("hook");
-        if (rendition && !cuesProcessed) {
-            console.log("Rendition loaded, awaiting audio/vtt");
-            // Check if the track is already loaded
-            if (trackElement.readyState === 2) { // 2 = LOADED
-                console.log("Track Already Loaded!");
-                processCues(trackElement.track, rendition);
-                loadingOverlay.style.display = 'none';
-            } else if (trackElement.readyState === 3) {
-                loadingOverlay.style.display = 'none';
-                console.log("VTT failed to load...");
-            } else {
-                // Listen for the 'load' event on the track element
-                trackElement.addEventListener('load', () => {
-                    console.log("waiting for the track...");
+    if (ebook_loaded) {
+        rendition.hooks.render.register(function (view) {
+            console.log("hook");
+            if (rendition && !cuesProcessed) {
+                console.log("Rendition loaded, awaiting audio/vtt");
+                // Check if the track is already loaded
+                if (trackElement.readyState === 2) { // 2 = LOADED
+                    console.log("Track Already Loaded!");
                     processCues(trackElement.track, rendition);
-                    loadingOverlay.style.display = 'none';
-                });
+                    overlay.style.display = 'none';
+                } else if (trackElement.readyState === 3) {
+                    overlay.style.display = 'none';
+                    console.log("VTT failed to load...");
+                } else {
+                    // Listen for the 'load' event on the track element
+                    trackElement.addEventListener('load', () => {
+                        console.log("waiting for the track...");
+                        processCues(trackElement.track, rendition);
+                        overlay.style.display = 'none';
+                    });
+                }
+            } else {
+                console.warn("Annotations module not available yet.");
             }
-        } else {
-        console.warn("Annotations module not available yet.");
-        }
-    });
+        });
+    }
 }
 
 function processCues(track, rendition) {
@@ -857,7 +922,7 @@ function processCues(track, rendition) {
 
                 // End of Chapter
                 console.log("Last chap: ", last_chap, "current chap: ", curr_chap);
-                if (last_chap && (last_chap!== curr_chap) ) {
+                if (last_chap && (last_chap !== curr_chap)) {
                     console.log('Next Chapter!');
                     rendition.display(h_range);
                 }
@@ -869,11 +934,11 @@ function processCues(track, rendition) {
                     console.log('TURN PAGE!');
                     book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
                 }
-                
+
                 if (h_range) {
                     //console.log(EpubCFI.isCfiString(h_range), ": ", h_range);
                     if (rendition) {
-                        rendition.annotations.highlight(h_range, {}, (e) => { /*  */  });
+                        rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
                     }
                     old_word_highlights.push(h_range);
                 }
@@ -1006,27 +1071,15 @@ async function fetchOrGenerateLocations(bookId) {
         });
 
 }
-let bookmarkButton = document.getElementById("bookmark-page");
-let notBookmarked = document.getElementById("not-bookmarked");
-let isBookmarked = document.getElementById('is-bookmarked');
-bookmarkButton.addEventListener("click", function () {
-    if (isBookmarked.style.display !== "block") {
-        // Bookmarked
-        pageIsBookmarked();
-        bookmark(("" + rendition ? Math.floor(rendition.currentLocation().start.percentage * 100) + "%" : null), rendition ? rendition.currentLocation().start.cfi : null)
-    } else {// Not Bookmarked
-        pageIsNotBookmarked();
+
+// Function to save the current audio time to localStorage
+function saveAudioProgress() {
+    if (audio) {
+        const currentTime = audio.currentTime;
+        localStorage.setItem(bookId, currentTime);
+        //console.log(`Saved progress for ${bookId}: ${currentTime}`);
     }
-});
-
-function pageIsBookmarked() {
-    // Bookmarked
-    isBookmarked.style.display = "block";
-    notBookmarked.style.display = "none";
 }
 
-function pageIsNotBookmarked() {
-    // Bookmarked
-    notBookmarked.style.display = "block";
-    isBookmarked.style.display = "none";
-}
+// Save progress every 5 seconds (adjust as needed)
+setInterval(saveAudioProgress, 5000);
