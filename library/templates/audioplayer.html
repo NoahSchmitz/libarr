@@ -1,5 +1,6 @@
 {% load static %}
 <div id="player-bar" class="unselectable">
+    <img id="player-bar-poster" src="/books/cover/{{ book_id }}" />
     <div id="control-row">
         <div id="collapse-expand">
             <div id="collapse">
@@ -83,11 +84,13 @@
             </div>
         </div>
     </div>
-    <div id="progress-container">
-        <div id="progress-bar"></div>
-        <div id="progress-time">
-            <span id="current-time">0:00</span>
-            <span id="duration">0:00</span>
+    <div id="progress-background-wrapper">
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+            <div id="progress-time">
+                <span id="current-time">0:00</span>
+                <span id="duration">0:00</span>
+            </div>
         </div>
     </div>
 </div>
