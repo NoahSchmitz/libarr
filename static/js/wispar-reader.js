@@ -19,11 +19,19 @@ var cuesProcessed = false;
 const loadingOverlay = document.getElementById("loading-overlay");
 const settingsOverlay = document.getElementById("settings-overlay")
 var custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+var last_read_at = document.getElementsByName('last_read_at')[0].content;
+var progress_percentage = document.getElementsByName('progress_percentage')[0].content;
+var time_remaining = document.getElementsByName("time_remaining")[0].content;
+const time_remaining_p_tag = document.getElementById("time_remaining")
 let ebook_loaded = false;
 const textSeachBar = document.getElementById("text-search-bar");
 const textSearchBtn = document.getElementById("search-button");
 const resultsModal = document.getElementById("search-results");
 const searchOverlay = document.getElementById("search-overlay");
+
+if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
+    format_time_remaining(time_remaining)
+}
 
 if (epubFilepath !== "None") {
     var book = ePub(epubURL);
@@ -384,23 +392,6 @@ if (ebook_loaded) {
         }
     }
 
-    document.addEventListener("visibilitychange", () => {
-        if (document.visibilityState === "hidden") {
-            update_last_read_position();
-            if (ebook_loaded) {
-                unloadBook();
-            }
-        }
-    });
-    
-    // Fallback handler – in case visibilitychange isn’t supported or doesn’t fire
-    window.addEventListener("pagehide", () => {
-        update_last_read_position();
-        if (ebook_loaded) {
-            unloadBook();
-        }
-    });
-
     // Reference to the popup element
     const popup = document.getElementById('textPopup');
     const defineBtn = document.getElementById('defineBtn');
@@ -603,6 +594,27 @@ if (ebook_loaded) {
     var poster = document.getElementById("player-bar-poster");
     poster.style.transform = "translate(0,0)"
 }
+
+document.addEventListener("visibilitychange", () => {
+
+    if (document.visibilityState === "hidden") {
+        calculate_time_remaining()
+        update_last_read_position();
+        if (ebook_loaded) {
+            unloadBook();
+        }
+    }
+});
+
+// Fallback handler – in case visibilitychange isn’t supported or doesn’t fire
+window.addEventListener("pagehide", () => {
+    calculate_time_remaining()
+    update_last_read_position();
+    if (ebook_loaded) {
+        unloadBook();
+    }
+});
+
 // Audio Playback
 const audio = document.getElementById("audio-player");
 var track = undefined;
@@ -955,11 +967,13 @@ function processCues(track, rendition) {
 // loop to update user progress every 5 minutes in the database
 const updateInterval = 300000
 setTimeout(function () {
+    setInterval(calculate_time_remaining, updateInterval)
     setInterval(update_last_read_position, updateInterval)
+
 }, updateInterval)
 
 
-function update_last_read_position() {
+async function update_last_read_position() {
 
     const last_read_data = new FormData();
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
@@ -970,11 +984,54 @@ function update_last_read_position() {
     }
     last_read_data.append('vtt_location', 0);
     last_read_data.append('text_location', rendition ? rendition.currentLocation().start.cfi : null);
-    last_read_data.append('progress_percentage', get_percentage_progress(audio, rendition))
+    var curr_progress_percentage = get_percentage_progress(audio, rendition)
+    last_read_data.append('progress_percentage', curr_progress_percentage)
+
+    last_read_data.append('time_remaining', isFinite(time_remaining) ? time_remaining : -1)
     //send http request to update database
     navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
+    last_read_at = Date.now()
+    progress_percentage = curr_progress_percentage
 }
 
+async function calculate_time_remaining(){
+    var last_read_at_milliseconds = undefined
+    if (typeof(last_read_at) == "number") {
+        last_read_at_milliseconds = last_read_at
+    } else if (last_read_at != "None") {
+        last_read_at_milliseconds = Date.parse(last_read_at)
+    } else {
+        last_read_at_milliseconds = Date.now() - (updateInterval * 1000)
+    }
+    var curr_time = Date.now()
+    var curr_percentage = get_percentage_progress(audio, rendition)
+    var remaining_percentage = 100 - curr_percentage
+
+    if (time_remaining == -1 || time_remaining == 'None') { //calc time remaining for the first time
+        var curr_rate = curr_percentage / ((curr_time - last_read_at_milliseconds) / 1000)
+        time_remaining = Number(remaining_percentage / curr_rate)
+
+    } else {
+        var curr_rate = (curr_percentage - progress_percentage) / ((curr_time - last_read_at_milliseconds) / 1000)
+        var curr_time_remaining = Number(remaining_percentage / curr_rate)
+        time_remaining = isFinite(curr_time_remaining) ? curr_time_remaining : time_remaining
+    }
+
+    format_time_remaining(time_remaining)
+}
+
+
+function format_time_remaining(time_remaining) {
+    if (time_remaining > 3600){
+        var hours_remaining = (time_remaining / 3600).toFixed(1)
+        time_remaining_p_tag.innerHTML = `~${hours_remaining} hours remaining in this book`
+    } else if (time_remaining > 300) {
+        var minutes_remaining = (time_remaining / 60).toFixed(1)
+        time_remaining_p_tag.innerHTML = `~${minutes_remaining} minutes remaining in this book`
+    } else {
+        time_remaining_p_tag.innerHTML = `Less than 5 minutes remaining in this book`
+    }
+}
 
 
 function getCSRFToken() {

@@ -390,6 +390,9 @@ def player(request, book_id):
             'rounded_corners': determine_corners(request.user),
             'custom_epub_default': determine_epub_default(request.user),
             'bookmarks': past_bookmarks,
+            'progress_percentage': last_place_read.progress_percentage if last_place_read else None,
+            'last_read_at': str(last_place_read.last_read_at) if last_place_read else None,
+            'time_remaining': last_place_read.time_remaining if last_place_read else None,
         }
         return render(request, 'player.html', context)
     else:
@@ -409,6 +412,9 @@ def player(request, book_id):
                 'user_perms': check_user_permissions(request.user),
                 'custom_epub_default': determine_epub_default(request.user),
                 'bookmarks': past_bookmarks,
+                'progress_percentage': last_place_read.progress_percentage if last_place_read else None,
+                'last_read_at': str(last_place_read.last_read_at) if last_place_read else None,
+                'time_remaining': last_place_read.time_remaining if last_place_read else None,
             }
             return render(request, 'player.html', context)
         if curr_audiobook:
@@ -430,6 +436,9 @@ def player(request, book_id):
                 'custom_epub_default': determine_epub_default(request.user),
                 'bookmarks': past_bookmarks,
                 'library': books,
+                'progress_percentage': last_place_read.progress_percentage if last_place_read else None,
+                'last_read_at': str(last_place_read.last_read_at) if last_place_read else None,
+                'time_remaining': last_place_read.time_remaining if last_place_read else None,
             }
         missing_media = []
         if not curr_ebook:
