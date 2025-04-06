@@ -22,6 +22,10 @@ var prev = document.getElementById("prev");
 const loadingOverlay = document.getElementById("loading-overlay");
 const settingsOverlay = document.getElementById("settings-overlay")
 var custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+const textSeachBar = document.getElementById("text-search-bar");
+const textSearchBtn = document.getElementById("search-button");
+const resultsModal = document.getElementById("search-results");
+const searchOverlay = document.getElementById("search-overlay");
 
 // Render book to veiwer div
 rendition = book.renderTo("viewer", {
@@ -115,11 +119,15 @@ settingsBtn.addEventListener("click", function (params) {
 });
 
 settingsOverlay.addEventListener('click', closeModal);
+searchOverlay.addEventListener('click', closeModal);
 document.getElementById("donewsettings").addEventListener('click', closeModal);
 
 function closeModal() {
     settingsOverlay.style.display = 'none';
     modal.style.display = 'none'; 
+    searchOverlay.style.display = 'none';
+    resultsModal.style.display = 'none';
+    resultsModal.innerHTML = '';
 }
 
 // When the book is ready, define navigation gui and buttons
@@ -148,6 +156,43 @@ book.ready.then(() => {
 
     rendition.on("keyup", keyListener);
     document.addEventListener("keyup", keyListener, false);
+
+    textSearchBtn.addEventListener("click", function (e) {
+        e.preventDefault();
+        searchOverlay.style.display = "block";
+        doSearch(textSeachBar.value).then(results => {
+            if (results.length === 0) {
+                const p = document.createElement('p');
+                p.textContent = "No Results Found 😞";
+                resultsModal.appendChild(p);
+            }
+            results.forEach(result => {
+                // Create an anchor element
+                const link = document.createElement('a');
+                link.href = "#"; // Prevent default link navigation
+                link.textContent = result.excerpt;
+          
+                link.addEventListener('click', (event) => {
+                  event.preventDefault(); // Prevent page jump
+                  rendition.display(result.cfi);
+                  closeModal();
+                });
+          
+                // Append the link to the results div
+                resultsModal.appendChild(link);
+          
+                // Line break for spacing
+                resultsModal.appendChild(document.createElement('br'));
+                resultsModal.appendChild(document.createElement('br'));
+            });
+            resultsModal.style.display = "block";
+        })
+    })
+    function doSearch(q) {
+        return Promise.all(
+            book.spine.spineItems.map(item => item.load(book.load.bind(book)).then(item.find.bind(item, q)).finally(item.unload.bind(item)))
+        ).then(results => Promise.resolve([].concat.apply([], results)));
+    };
 })
 
 // Hide Next/Prev if at beggining or end
