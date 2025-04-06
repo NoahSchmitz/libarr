@@ -1112,7 +1112,8 @@ def update_or_create_last_read_bookmark(data):
                 user = data['user'],
                 book_id= data['book_id'],
                 bookmark_type = 'last_read_position',
-                progress_percentage = int(float(data['progress_percentage']))
+                progress_percentage = int(float(data['progress_percentage'])),
+                time_remaining = int(float(data['time_remaining']))
             )
             new_last_read_bookmark.save()
             print("successfully saved")
@@ -1123,6 +1124,7 @@ def update_or_create_last_read_bookmark(data):
             old_last_read_bookmark.vtt_location = data['vtt_location']
             old_last_read_bookmark.text_location = data['text_location']
             old_last_read_bookmark.progress_percentage = int(float(data['progress_percentage']))
+            old_last_read_bookmark.time_remaining = int(float(data['time_remaining']))
             old_last_read_bookmark.save()
         return True
     except Exception as e:
