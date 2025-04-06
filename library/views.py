@@ -412,6 +412,9 @@ def player(request, book_id):
             }
             return render(request, 'player.html', context)
         if curr_audiobook:
+            books = get_books_with_progress_percentage(request.user)
+            convert_last_read_at_to_hours(books)
+
             context = {
                 'audiobook': curr_audiobook.filefield.name,
                 'title': curr_audiobook.title,
@@ -426,6 +429,7 @@ def player(request, book_id):
                 'user_perms': check_user_permissions(request.user),
                 'custom_epub_default': determine_epub_default(request.user),
                 'bookmarks': past_bookmarks,
+                'library': books,
             }
         missing_media = []
         if not curr_ebook:

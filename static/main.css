@@ -19,10 +19,10 @@
     --text-or-stroke-color: #2c2c2c;
     --border-color: transparent;
     --background-color: 236, 239, 241;
-    --secondary-color:#90A4AE;
+    --secondary-color: #90A4AE;
     --default-font: "Inter";
     --optional-radius: 1rem;
-    --linear-grad1:#ECEFF1;
+    --linear-grad1: #ECEFF1;
     --show-hide: none;
     --drop-shadow-color: black;
 }
@@ -49,7 +49,7 @@
     --linear-grad2: white;
 }
 
-[data-theme="Urban Fog"]{
+[data-theme="Urban Fog"] {
     --text-or-stroke-color: rgb(163, 163, 163);
     --background-color: 50, 50, 50;
     --secondary-color: rgb(66, 66, 66);
@@ -64,7 +64,7 @@
     --linear-grad2: white;
 }
 
-    /* Would prefer to have the text be pure white, but must setup injection 
+/* Would prefer to have the text be pure white, but must setup injection 
     of darkmode into epub first. Otherwise page turn ui is hidden*/
 [data-theme="Void Luminescence"] {
     --text-or-stroke-color: rgb(212, 212, 212);
@@ -75,25 +75,25 @@
     --optional-rnd-rect-border-color: white;
 }
 
-[data-theme="Ocean Depths"]{
+[data-theme="Ocean Depths"] {
     --text-or-stroke-color: rgb(183, 226, 255);
-    --background-color:  49, 81, 150;
+    --background-color: 49, 81, 150;
     --secondary-color: rgb(78, 101, 152);
     --linear-grad1: rgb(49, 81, 150);
     --linear-grad2: rgb(78, 101, 152);
 }
 
-[data-theme="Emerald Canopy"]{
-    --text-or-stroke-color:rgb(212, 255, 199);
-    --background-color:  44, 110, 37;
+[data-theme="Emerald Canopy"] {
+    --text-or-stroke-color: rgb(212, 255, 199);
+    --background-color: 44, 110, 37;
     --secondary-color: rgb(34, 83, 28);
     --linear-grad1: rgb(44, 110, 37);
     --linear-grad2: rgb(67, 110, 62);
 }
 
-[data-theme="Twilight Bloom"]{
+[data-theme="Twilight Bloom"] {
     --text-or-stroke-color: rgb(245, 194, 255);
-    --background-color:  123, 66, 129;
+    --background-color: 123, 66, 129;
     --secondary-color: rgb(123, 103, 128);
     --linear-grad1: rgb(123, 66, 129);
     --linear-grad2: rgb(166, 99, 173);
@@ -102,7 +102,7 @@
 [data-theme="Frosted Horizon"] {
     --text-or-stroke-color: #051230;
     --border-color: #051230;
-    --background-color:  151, 172, 200;
+    --background-color: 151, 172, 200;
     --secondary-color: #b6bfc1;
     --linear-grad1: #97acc8;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -111,7 +111,7 @@
 [data-theme="Sunset Marina"] {
     --text-or-stroke-color: #eeb480;
     --border-color: #eeb480;
-    --background-color:  0, 91, 141;
+    --background-color: 0, 91, 141;
     --secondary-color: #7c4226;
     --linear-grad1: #005b8d;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -120,7 +120,7 @@
 [data-theme="Skyline Mist"] {
     --text-or-stroke-color: #064f6e;
     --border-color: #064f6e;
-    --background-color:  167, 212, 228;
+    --background-color: 167, 212, 228;
     --secondary-color: #c2ae93;
     --linear-grad1: #a7d4e4;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -128,17 +128,18 @@
 
 [data-theme="Velvet Dusk"] {
     --text-or-stroke-color: #b0b4c4;
-    --border-color:#b0b4c4;
-    --background-color:  140, 76, 98;
+    --border-color: #b0b4c4;
+    --background-color: 140, 76, 98;
     --secondary-color: #59256a;
     --linear-grad1: #8c4c62;
     /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Meadow Breeze"] {
-    --text-or-stroke-color: #333941; /* Original light blue too light */
-    --border-color:#333941;
-    --background-color:  150, 209, 170;
+    --text-or-stroke-color: #333941;
+    /* Original light blue too light */
+    --border-color: #333941;
+    --background-color: 150, 209, 170;
     --secondary-color: #8fa071;
     --linear-grad1: #96d1aa;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -147,7 +148,7 @@
 [data-theme="Golden Ember"] {
     --text-or-stroke-color: #111314;
     --border-color: #111314;
-    --background-color:  235, 211, 162;
+    --background-color: 235, 211, 162;
     --secondary-color: #d96629;
     --linear-grad1: #ebd3a2;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -156,7 +157,7 @@
 [data-theme="Seafoam Serenity"] {
     --text-or-stroke-color: #34454c;
     --border-color: #34454c;
-    --background-color:  181, 222, 204;
+    --background-color: 181, 222, 204;
     --secondary-color: #96d1aa;
     --linear-grad1: #b5decc;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -165,7 +166,7 @@
 [data-theme="Desert Mirage"] {
     --text-or-stroke-color: #111314;
     --border-color: #111314;
-    --background-color:  180, 205, 194;
+    --background-color: 180, 205, 194;
     --secondary-color: #a36752;
     --linear-grad1: #b4cdc2;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -174,7 +175,7 @@
 [data-theme="Golden Harvest"] {
     --text-or-stroke-color: #051230;
     --border-color: #051230;
-    --background-color:  166, 161, 89;
+    --background-color: 166, 161, 89;
     --secondary-color: #f68c50;
     --linear-grad1: #a6a159;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -183,7 +184,7 @@
 [data-theme="Stormy Harbor"] {
     --text-or-stroke-color: #005b8d;
     --border-color: #005b8d;
-    --background-color:  112, 114, 124;
+    --background-color: 112, 114, 124;
     --secondary-color: #b5b1d8;
     --linear-grad1: #70727c;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -192,7 +193,7 @@
 [data-theme="Charcoal Ember"] {
     --text-or-stroke-color: #111314;
     --border-color: #111314;
-    --background-color:  182, 191, 193;
+    --background-color: 182, 191, 193;
     --secondary-color: #a62c37;
     --linear-grad1: #b6bfc1;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -201,7 +202,7 @@
 [data-theme="Sunlit Blush"] {
     --text-or-stroke-color: #a62c37;
     --border-color: #a62c37;
-    --background-color:  255, 239, 174;
+    --background-color: 255, 239, 174;
     --secondary-color: #b6bfc1;
     --linear-grad1: #ffefae;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -210,7 +211,7 @@
 [data-theme="Autumn Fog"] {
     --text-or-stroke-color: #253122;
     --border-color: #253122;
-    --background-color:  182, 191, 193;
+    --background-color: 182, 191, 193;
     --secondary-color: #f3a257;
     --linear-grad1: #b6bfc1;
     /* --linear-grad2: rgb(123, 66, 129); */
@@ -447,7 +448,7 @@ body {
     display: flex;
     flex-direction: row;
     justify-content: center;
-    
+
     padding: 0rem;
     padding-top: 1rem;
     height: 100%;
@@ -468,9 +469,8 @@ body {
 main {
     display: flex;
     flex-direction: column;
-
     width: 100%;
-    max-width: 75vw;
+    max-width: 90vw;
 }
 
 @media screen and (max-width: 600px) {
@@ -501,7 +501,8 @@ main {
     #sidebar {
         min-width: 30px;
         max-width: 10vw;
-        position: fixed; /* fixed positioning overlays the content */
+        position: fixed;
+        /* fixed positioning overlays the content */
         top: 3rem;
         left: -.75rem;
         height: 100vh;
@@ -532,12 +533,12 @@ html body div#sidebar.sidebar-hidden {
     display: flex;
 }
 
-.sidebar-collapsed .sidebar-text{
+.sidebar-collapsed .sidebar-text {
     display: none;
     padding: 0rem;
 }
 
-.sidebar-collapsed #W-logo{
+.sidebar-collapsed #W-logo {
     display: flex;
 }
 
@@ -550,7 +551,7 @@ html body div#sidebar.sidebar-hidden {
 }
 
 /* Expanded */
-.sidebar-expanded #submenu{
+.sidebar-expanded #submenu {
     padding-left: 1.8rem;
 }
 
@@ -627,9 +628,10 @@ menu a:hover {
     align-items: center;
 
 }
+
 #submenu {
     display: none;
-    
+
     margin-top: 1rem;
     position: relative;
 
@@ -793,7 +795,7 @@ menu a:hover {
     min-width: 2rem;
 
     cursor: pointer;
-    
+
     background: none;
     border: none;
     padding: 0;
@@ -812,7 +814,7 @@ svg {
     flex-wrap: nowrap;
 }
 
-.svg-icon-text > svg {
+.svg-icon-text>svg {
     min-width: 1.5rem;
     min-height: 1.5rem;
     max-width: 1.5rem;
@@ -834,17 +836,17 @@ svg {
 
 @media screen and (max-width: 600px) {
     .arrow {
-            /* display: none; */
-            font-size: 2rem;
-            color: var(--text-or-stroke-color);
-        }
+        /* display: none; */
+        font-size: 2rem;
+        color: var(--text-or-stroke-color);
+    }
 }
 
 #reader-row {
     height: 100%;
     justify-content: center;
     padding: 0px;
-    padding-bottom: 3.5rem;
+    padding-bottom: 5.5rem;
     gap: 0;
 }
 
@@ -929,7 +931,9 @@ select:focus {
 
 #viewer {
     height: 100%;
+    max-height: 95vh;
     background-color: white;
+    width: 80vw;
 }
 
 #audioplayer {
@@ -956,13 +960,15 @@ select:focus {
 }
 
 #collapse-expand {
-    margin-right: auto; /* This pushes it to the far left */
+    margin-right: auto;
+    /* This pushes it to the far left */
 }
 
 
 #end-of-chapter-spacer {
     height: 4rem;
 }
+
 audio {
     width: 50%;
     min-height: 100%;
@@ -986,7 +992,9 @@ audio {
     color: var(--text-or-stroke-color);
 }
 
-#volume-ui input, #speed-ui input, #sleep-timer-ui input {
+#volume-ui input,
+#speed-ui input,
+#sleep-timer-ui input {
     cursor: pointer;
 }
 
@@ -1014,7 +1022,8 @@ audio {
 #sleep-timer-ui {
     display: flex;
     justify-content: flex-end;
-    margin-left: auto; /* This pushes it to the far right */
+    margin-left: auto;
+    /* This pushes it to the far right */
 }
 
 #sleep-timer-ui label,
@@ -1026,7 +1035,9 @@ audio {
     padding-right: .1rem;
 }
 
-#sleep-timer-ui input, #speed-ui input, #volume-ui input {
+#sleep-timer-ui input,
+#speed-ui input,
+#volume-ui input {
     max-width: 4rem;
     align-content: center;
 }
@@ -1061,7 +1072,7 @@ audio {
     min-height: 2rem;
     height: 2rem;
     color: var(--text-or-stroke-color);
-    
+
 }
 
 .one-rem-icon {
@@ -1101,8 +1112,12 @@ audio {
 }
 
 #control-row {
+    background-color: rgba(var(--background-color), 0.75);
     display: flex;
     padding-top: .5rem;
+    pointer-events: auto;
+    z-index: 100;
+    backdrop-filter: blur(5px);
 }
 
 #player-bar {
@@ -1112,7 +1127,7 @@ audio {
     width: 80vw;
     bottom: 0rem;
     align-self: center;
-    background-color: rgba(var(--background-color), 0.75);
+    pointer-events: none;
 }
 
 .unselectable {
@@ -1124,11 +1139,13 @@ audio {
 }
 
 @media screen and (max-width: 600px) {
+
     /* Larger audioplayer SVG buttons on mobile*/
-    #player-bar svg{
+    #player-bar svg {
         min-height: 3rem;
         min-width: 3rem;
     }
+
     #player-bar {
         width: 100vw;
     }
@@ -1171,7 +1188,7 @@ audio {
 }
 
 .settings-block {
-    
+
     border-radius: var(--optional-radius);
     margin: 1rem;
     background-color: var(--secondary-color);
@@ -1209,7 +1226,7 @@ audio {
     user-select: none;
 }
 
-  /* Hide the browser's default checkbox */
+/* Hide the browser's default checkbox */
 .container input {
     position: absolute;
     opacity: 0;
@@ -1217,8 +1234,8 @@ audio {
     height: 0;
     width: 0;
 }
-  
-  /* Create a custom checkbox */
+
+/* Create a custom checkbox */
 .checkmark {
     position: absolute;
     top: 0;
@@ -1227,29 +1244,29 @@ audio {
     width: 1.5rem;
     background-color: #eee;
 }
-  
-  /* On mouse-over, add a grey background color */
-.container:hover input ~ .checkmark {
+
+/* On mouse-over, add a grey background color */
+.container:hover input~.checkmark {
     background-color: #ccc;
 }
-  
-  /* When the checkbox is checked, add a blue background */
-.container input:checked ~ .checkmark {
+
+/* When the checkbox is checked, add a blue background */
+.container input:checked~.checkmark {
     background-color: #2196F3;
 }
-  
-  /* Create the checkmark/indicator (hidden when not checked) */
+
+/* Create the checkmark/indicator (hidden when not checked) */
 .checkmark:after {
     content: "";
     position: absolute;
     display: none;
 }
-  
+
 /* Show the checkmark when checked */
-.container input:checked ~ .checkmark:after {
+.container input:checked~.checkmark:after {
     display: block;
 }
-  
+
 /* Style the checkmark/indicator */
 .container .checkmark:after {
     left: 7px;
@@ -1296,6 +1313,7 @@ audio {
 .block-right button.new-role-hidden {
     display: none;
 }
+
 .block-right button.edit-role {
     margin-right: auto;
     margin-bottom: 1rem;
@@ -1312,16 +1330,16 @@ audio {
 }
 
 @media (max-width: 1100px) {
-  .block-left {
-      width: 100% !important;
-      margin-bottom: 1rem;
-  }
+    .block-left {
+        width: 100% !important;
+        margin-bottom: 1rem;
+    }
 
-  .settings-block.block-right {
-      width: 100% !important;
-      margin: 20px;
-      float: left;
-  }
+    .settings-block.block-right {
+        width: 100% !important;
+        margin: 20px;
+        float: left;
+    }
 }
 
 #upload_link {
@@ -1528,24 +1546,24 @@ button:active {
     margin-left: 1rem;
 }
 
-.password_invalid{
+.password_invalid {
     color: red;
 }
 
-.password_valid{
+.password_valid {
     color: green;
 }
 
-#password_requirements_message{
+#password_requirements_message {
     display: none;
 }
 
-#passwords_must_match{
+#passwords_must_match {
     display: none;
     color: red;
 }
 
- /* Based off CSS from here:  nikitahl.com/custom-styled-input-type-file */
+/* Based off CSS from here:  nikitahl.com/custom-styled-input-type-file */
 .drop-container {
     position: relative;
     display: flex;
@@ -1572,7 +1590,7 @@ button:active {
 }
 
 .drop-title {
-    color:var(--text-or-stroke-color);
+    color: var(--text-or-stroke-color);
     font-size: 20px;
     font-weight: bold;
     text-align: center;
@@ -1588,7 +1606,8 @@ button:active {
     color: #222;
 }
 
-th, td {
+th,
+td {
     border-right: 1px solid rgba(var(--background-color), 1);
 
 }
@@ -1609,7 +1628,7 @@ table {
 .visible_new_group_name_input {
     display: inline;
     margin: 1rem 0;
-    
+
 }
 
 #loading {
@@ -1661,6 +1680,7 @@ table {
 #home-row-order #library-id {
     cursor: not-allowed;
 }
+
 #home-row-order li::before {
     content: url("data:image/svg+xml,%3Csvg%20width%3D%2216%22%20height%3D%2216%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cg%3E%3Cpath%20d%3D%22m10%2C15.02492a1%2C1%200%201%201%200%2C-2a1%2C1%200%200%201%200%2C2zm0%2C-4a1%2C1%200%201%201%200%2C-2a1%2C1%200%200%201%200%2C2zm-4%2C4a1%2C1%200%201%201%200%2C-2a1%2C1%200%200%201%200%2C2zm5%2C-9a1%2C1%200%201%201%20-2%2C0a1%2C1%200%200%201%202%2C0zm-4%2C4a1%2C1%200%201%201%20-2%2C0a1%2C1%200%200%201%202%2C0zm-1%2C-3a1%2C1%200%201%201%200%2C-2a1%2C1%200%200%201%200%2C2z%22%20fill%3D%22currentColor%22/%3E%3C/g%3E%3C/svg%3E");
 }
@@ -1682,13 +1702,14 @@ table {
     border: 1px solid var(--text-or-stroke-color);
     color: var(--text-or-stroke-color);
     padding: 5px;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
     z-index: 9999;
     display: none;
     border-radius: 3px;
-  }
-  
-#textPopup button, #textPopup div {
+}
+
+#textPopup button,
+#textPopup div {
     margin-right: .5rem;
     margin-bottom: .5rem;
     cursor: pointer;
@@ -1729,4 +1750,39 @@ p {
 
 #settingsBtn {
     margin-left: .25rem;
+}
+
+#player-lib-grid {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 75vw;
+}
+
+#player-bar-poster {
+    max-width: 8rem;
+    position: relative;
+    box-shadow: 0 2px 4px black;
+    transform: translateY(10rem);
+    /* move it down so only a bit peeks out */
+    transition: transform 0.3s ease;
+    z-index: 1;
+    pointer-events: all;
+}
+
+#player-bar:hover #player-bar-poster {
+    transform: translateY(0);
+}
+
+#player-bar-poster:hover {
+    transform: translateY(0);
+}
+
+#progress-background-wrapper {
+    background-color: rgba(var(--background-color), 0.75);
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    z-index: 100;
+    backdrop-filter: blur(5px);
 }
