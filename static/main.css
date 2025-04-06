@@ -1743,6 +1743,15 @@ p {
     background-color: gray;
 }
 
+#library_refresh {
+    float: left;
+    margin-top: 0.5rem;
+}
+
+#settingsBtn {
+    margin-left: .25rem;
+}
+
 #player-lib-grid {
     display: flex;
     flex-direction: column;

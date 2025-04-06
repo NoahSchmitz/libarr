@@ -32,6 +32,7 @@ RUN useradd -m -r appuser && \
     mkdir /app/volume&& \
     mkdir /app/volume/staticfiles&& \
     mkdir /app/volume/books&& \
+    mkdir /app/volume/books/temp&& \
     chown -R appuser /app
 
 

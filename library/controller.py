@@ -1,5 +1,6 @@
 from math import floor
 from django.core.files.storage import default_storage
+from django.core.files.base import File
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, JsonResponse
 from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q
@@ -492,7 +493,6 @@ Returns:
 """
 def upload_and_save_book(book_file):
     file_root, file_ext = os.path.splitext(book_file.name)
-    book_file.name = file_root+file_ext
     
     #print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
@@ -506,7 +506,7 @@ def upload_and_save_book(book_file):
         isbn = '',
         publication_date = '1',
         language = '',
-        filefield = book_file,
+        filefield = File(book_file, name=os.path.basename(book_file.name)),
     )
     new_book.save()
     #print("Initial Save")
@@ -570,7 +570,6 @@ def upload_and_save_book(book_file):
         file_path = default_storage.path(saved_book.filefield.name)
         audio = MP4(file_path)
         
-        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.cache_audiobook,(file_path,))
         metadata = {
             'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
             'author': audio.tags.get('\xa9ART', ['Unknown'])[0],
@@ -621,6 +620,9 @@ def upload_and_save_book(book_file):
     except Exception as e:
         print("Exception while updating metadata: ", e)
         
+
+    if saved_book.medium == "audiobook":
+        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.cache_audiobook,(default_storage.path(saved_book.filefield.name),))
 
     forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
     
