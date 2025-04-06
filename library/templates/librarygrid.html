@@ -1,10 +1,7 @@
 {% if is_search_query %}
   <h2>Search Results</h2>
 {% else %}
-<h2>Library</h2>
-    {% if is_content_page %}
-    <button id="library_refresh" onclick="window.location.reload();">Refresh</button>
-    {% endif %}
+  <h2>Library</h2>
 {% endif %}
 <div class="library-grid">
   {% load mathfilters %}

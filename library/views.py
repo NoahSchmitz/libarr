@@ -265,7 +265,6 @@ def content(request):
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
-        'is_content_page': True
     }
 
     if request.user.is_superuser:

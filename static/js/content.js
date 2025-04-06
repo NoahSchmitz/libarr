@@ -4,7 +4,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const form = document.getElementById("asyncForm");
     const dropContainer = document.getElementById("dropcontainer");
     var uploadText = document.getElementById('drop-title');
-    const refreshButton = document.getElementById('library_refresh');
 
 
     var fileUploadError = "";
@@ -41,13 +40,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 upload_file(0, null, file);
             }
 
-            refreshButton.disabled = true;
-
             inputsAndButtons.forEach(function (element) {
                 element.disabled = false;
             });
 
-            dropContainer.innerHTML = "Please don't refresh until all books uploaded. Progress: 0/" + totalFiles.toString();
+            dropContainer.innerHTML = "Please don't refresh until all books have finished uploading. Progress: 0/" + totalFiles.toString();
 
             if (fileUploadError !== "")
             {
@@ -318,7 +315,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     progressFiles++;
                     dropContainer.innerHTML = "Please don't refresh until all books uploaded. Progress: " + progressFiles.toString() + "/" + totalFiles.toString();
                     if (progressFiles === totalFiles)
-                        refreshButton.disabled = false;
+                    {
+                        window.location.reload();
+                    }
+
                 }
             }
         })
