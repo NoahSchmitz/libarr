@@ -7,7 +7,10 @@ from Levenshtein import distance as edit_distance
 import os
 from epub2txt import epub2txt
 from tqdm import tqdm
+from wispar import settings
+
 job_queue = queue.Queue()
+use_align = settings.USE_ALIGN
 
 #TODO: Add case to split up text where eccesively large chapter in chunks or suspected discontinuities between text and audio.
 #TODO: Add server cleanup upon sudden shutdown and restart
@@ -119,6 +122,10 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
                     print(f"attempting matches for {saved_book.title} and {title}")
                     ebook_path = default_storage.path(filefield)
                     audiobook_path = default_storage.path(saved_book.filefield.name)
+
+                if not settings.USE_ALIGN:
+                    link_books(saved_book, bookId, models_books_objects)
+                    return  
                 
                 spine_items = ForcedAlignment.load_spine_html(ebook_path)
                 all_cfi_word_pairs = []

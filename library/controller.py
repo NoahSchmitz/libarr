@@ -9,7 +9,7 @@ from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
 from mutagen.mp4 import MP4, MP4Info
 from ebooklib import epub
-from wispar import models
+from wispar import models, settings
 from olclient.openlibrary import OpenLibrary
 import requests
 import os
@@ -621,7 +621,7 @@ def upload_and_save_book(book_file):
         print("Exception while updating metadata: ", e)
         
 
-    if saved_book.medium == "audiobook":
+    if saved_book.medium == "audiobook" and settings.USE_ALIGN:
         forced_alignment_worker.add_job_to_queue(forced_alignment_worker.cache_audiobook,(default_storage.path(saved_book.filefield.name),))
 
     forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
