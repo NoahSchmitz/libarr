@@ -249,9 +249,11 @@ Args:
     saved_book : book object that was just uploaded
 """
 def attempt_merge(saved_book, models_books_objects, default_storage, django_max):
-    difference_tolerance = 15
+    difference_tolerance = settings.EDIT_DISTANCE
     book_values_from_db = models_books_objects.exclude(bookId=1).values_list('bookId', 'title', 'author', 'medium', 'filefield')
     mediums_calculated = []
+    lowest_diff = None
+    closest_id = 0
 
     for bookId, title, author, medium, filefield in book_values_from_db:
         diff = calculate_difference(saved_book.title,title,saved_book.author, author)
@@ -273,23 +275,33 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
                     audiobook_path = default_storage.path(saved_book.filefield.name)
 
                 if not settings.USE_ALIGN:
-                    link_books(saved_book, bookId, models_books_objects)
-                    return  
-                
-                spine_items = ForcedAlignment.load_spine_html(ebook_path)
-                all_cfi_word_pairs = []
-                print("generating cfis")
-                for idx, item_id, html_str in spine_items:
-                    pairs = ForcedAlignment.build_word_cfis_for_spine_item(
-                        spine_index=idx,
-                        item_id=item_id,
-                        html_str=html_str,
-                        ignore_classes_or_ids=["pg-footer", "pg-header", "pg-header-heading", "pg-title-no-subtitle", "pg-machine-header"]
-                    )
-                    all_cfi_word_pairs.extend(pairs)
+                    if lowest_diff is None:
+                        lowest_diff = diff
+                        closest_id = bookId
+                    elif diff < lowest_diff:
+                        lowest_diff = diff
+                        closest_id = bookId
+                    
+                elif settings.USE_ALIGN:
+                    spine_items = ForcedAlignment.load_spine_html(ebook_path)
+                    all_cfi_word_pairs = []
+                    print("generating cfis")
+                    for idx, item_id, html_str in spine_items:
+                        pairs = ForcedAlignment.build_word_cfis_for_spine_item(
+                            spine_index=idx,
+                            item_id=item_id,
+                            html_str=html_str,
+                            ignore_classes_or_ids=["pg-footer", "pg-header", "pg-header-heading", "pg-title-no-subtitle", "pg-machine-header"]
+                        )
+                        all_cfi_word_pairs.extend(pairs)
 
-                confidence_score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(audiobook_path,all_cfi_word_pairs)
-                mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text, json_text))
+                    confidence_score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(audiobook_path,all_cfi_word_pairs)
+                    mediums_calculated.append((bookId, title, author, medium, filefield, confidence_score, vtt_text, json_text))
+                    
+    if not settings.USE_ALIGN:
+        if lowest_diff is not None:
+            link_books(saved_book, closest_id, models_books_objects)
+        return
 
     confidence_match_threshold = ForcedAlignment.confidence_match_threshold
     medium_calculated_index = 0
