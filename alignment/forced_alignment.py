@@ -38,6 +38,7 @@ class ForcedAlignment:
     tokenizer = bundle.get_tokenizer()
     aligner   = bundle.get_aligner()
     labels    = bundle.get_labels(star=None)
+    model_sample_rate = bundle.sample_rate
     stopwords = set(stopwords.words("english"))
     
     def resample_waveform(waveform :torch.tensor, old_sample_rate :int, chunk_size = 16000):
@@ -55,7 +56,7 @@ class ForcedAlignment:
         number_of_chunks = waveform.shape[1]//chunk_size + 1
         for chunk_index in tqdm(range(number_of_chunks)):
             new_waveform_chunk = waveform[:,chunk_index*chunk_size:(chunk_index+1)*chunk_size]
-            new_waveform_chunks.append(torchaudio.functional.resample(new_waveform_chunk,old_sample_rate,bundle.sample_rate))
+            new_waveform_chunks.append(torchaudio.functional.resample(new_waveform_chunk,old_sample_rate,ForcedAlignment.model_sample_rate))
         return torch.cat(new_waveform_chunks, dim=1) 
     
     def get_emissions_from_audio(audio_file_path, use_cache = True):
@@ -79,7 +80,7 @@ class ForcedAlignment:
             if os.path.exists(emissions_save_file) and not os.path.exists(waveform_size_save_file):
                 waveform, sample_rate = torchaudio.load(audio_file_path) # has ffmpeg and Sox system calls built-in
                 waveform = waveform.to(ForcedAlignment.device)
-                if sample_rate != bundle.sample_rate:
+                if sample_rate != ForcedAlignment.model_sample_rate:
                     waveform = ForcedAlignment.resample_waveform(waveform,sample_rate)
         
                 torch.save(waveform.size(1),waveform_size_save_file)
@@ -94,7 +95,7 @@ class ForcedAlignment:
         
         waveform, sample_rate = torchaudio.load(audio_file_path)  # has ffmpeg and Sox system calls built-in
         waveform = waveform.to(ForcedAlignment.device)
-        if sample_rate != bundle.sample_rate:
+        if sample_rate != ForcedAlignment.model_sample_rate:
             waveform = ForcedAlignment.resample_waveform(waveform,sample_rate)
         
         with torch.inference_mode(): # Use model with promise of not training it (for performance reasons)
@@ -420,7 +421,7 @@ class ForcedAlignment:
         #Get emissions from each channel putting forth the highest confidence from each channel. If someone speaks in the left earm and then someone speaks in the right, we want the confidence from both to be processed and on the same channel.
         emissions = torch.max(emissions, dim=0,keepdim=True)[0]
         waveform_emission_ratio = waveform_size/emissions.size(1)  #Used to convert emission frame counts to timestamps
-        span_to_timestamp = lambda span: (waveform_emission_ratio*span)/bundle.sample_rate
+        span_to_timestamp = lambda span: (waveform_emission_ratio*span)/ForcedAlignment.model_sample_rate
         cfi_word_pairs = ForcedAlignment.remove_chapter_headers(cfi_word_pairs)
         print("Preprocessing text")
         preprocessed_cfi_word_pairs = ForcedAlignment.preprocess_transcript(cfi_word_pairs)
