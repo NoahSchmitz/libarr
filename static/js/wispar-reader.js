@@ -28,6 +28,9 @@ const textSeachBar = document.getElementById("text-search-bar");
 const textSearchBtn = document.getElementById("search-button");
 const resultsModal = document.getElementById("search-results");
 const searchOverlay = document.getElementById("search-overlay");
+const bookmarkAndAnnotations = document.getElementById('bookmarks');
+const deleteAnnotationBtn = document.getElementById("delete-annotation");
+var currentPageIsBookmark = false;
 
 if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
     format_time_remaining(time_remaining)
@@ -131,6 +134,39 @@ if (ebook_loaded) {
         document.addEventListener("keyup", keyListener, false);
     })
 
+    function removeBookmarksOnPage() {
+        let bkmrkToDelete = []
+        Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
+            var cfi = annotation.value;
+            let epub_location = new ePub.CFI();
+            if (cfi && cfi !== "Bookmarks") {
+                // Check if the option text starts with "B-"
+                if (annotation.textContent.trim().indexOf("B-") === 0) {
+                    let after_page_start = epub_location.compare(cfi, rendition ? rendition.currentLocation().start.cfi : null);
+                    let before_page_end = epub_location.compare(rendition ? rendition.currentLocation().end.cfi : null, cfi);
+                    if (after_page_start && before_page_end) {
+                        console.log("No bkmrk on page");
+                    } else {
+                        bkmrkToDelete.push(annotation)
+                    }
+                }
+            }
+        });
+        const bookmarkList= document.getElementById('bookmarks');
+        bkmrkToDelete.forEach(function (bookmark) {
+            for (var i = 0; i < bookmarkList.length; i++) {
+                if (bookmarkList.options[i].value == bookmark.value) {
+                    if (bookmarkList.options[i].textContent.trim().indexOf("B-") === 0) {
+                        rendition.annotations.remove(bookmarkList.options[i].value, "bookmark");
+                        removeTitleLocation("bookmark", bookmarkList.options[i].value)
+                    }
+                    bookmarkList.remove(i);
+                }
+            }
+        });
+        return;
+    }    
+
     // Hide Next/Prev if at beggining or end
     rendition.on("relocated", function (location) {
         console.log('RELOCATED');
@@ -152,7 +188,7 @@ if (ebook_loaded) {
             prev.style.visibility = "visible";
         }
 
-        let currentPageIsBookmark = false;
+        currentPageIsBookmark = false;
         // Is Bookmark after page start, but before end?
         Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
             var cfi = annotation.value;
@@ -177,6 +213,7 @@ if (ebook_loaded) {
 
         if (currentPageIsBookmark) {
             pageIsBookmarked();
+            deleteAnnotationBtn.disabled = false;
         } else {
             pageIsNotBookmarked();
         }
@@ -266,6 +303,7 @@ if (ebook_loaded) {
         // Bookmarked
         notBookmarked.style.display = "block";
         isBookmarked.style.display = "none";
+        removeBookmarksOnPage();
     }
 
     bookmarkButton.addEventListener("click", function () {
@@ -275,6 +313,7 @@ if (ebook_loaded) {
             bookmark(("" + rendition ? Math.floor(rendition.currentLocation().start.percentage * 100) + "%" : null), rendition ? rendition.currentLocation().start.cfi : null)
         } else {// Not Bookmarked
             pageIsNotBookmarked();
+            deleteAnnotationBtn.disabled = true;
         }
     });
 
@@ -355,8 +394,9 @@ if (ebook_loaded) {
             return false;
         };
 
+        var userAnnotations = document.getElementById('bookmarks');
         // Annotations
-        Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
+        Array.from(userAnnotations.options).forEach(function (annotation) {
             var cfi = annotation.value;
 
             if (cfi && cfi !== "Bookmarks") {
@@ -370,6 +410,41 @@ if (ebook_loaded) {
         });
     });
 
+    deleteAnnotationBtn.addEventListener('click', function (e) {
+        console.log("[",bookmarkAndAnnotations.value,"] ", currentPageIsBookmark)
+        if (bookmarkAndAnnotations.value === "Bookmarks" && !currentPageIsBookmark) {
+            return;
+        }
+        removeBookmarksOnPage();
+        for (var i = 0; i < bookmarkAndAnnotations.length; i++) {
+            if (bookmarkAndAnnotations.options[i].value == bookmarkAndAnnotations.value && bookmarkAndAnnotations.value !== "Bookmarks") {
+                if (bookmarkAndAnnotations.options[i].textContent.trim().indexOf("H-") === 0) {
+                    rendition.annotations.remove(bookmarkAndAnnotations.options[i].value, "highlight");
+                    removeTitleLocation("highlight", bookmarkAndAnnotations.options[i].value)
+                } else {
+                    rendition.annotations.remove(bookmarkAndAnnotations.options[i].value, "bookmark");
+                    removeTitleLocation("bookmark", bookmarkAndAnnotations.options[i].value)
+                }
+                bookmarkAndAnnotations.remove(i);
+                notBookmarked.style.display = "block";
+                isBookmarked.style.display = "none";
+            }
+        }
+        bookmarkAndAnnotations.value = bookmarkAndAnnotations.options[0].value;
+        deleteAnnotationBtn.disabled = true;
+    });
+    
+    bookmarkAndAnnotations.onchange = function () {
+        console.log('lol');
+        if (bookmarkAndAnnotations.value === "Bookmarks") {
+            deleteAnnotationBtn.disabled = true;    
+        } else {
+            deleteAnnotationBtn.disabled = false;
+        }
+    };
+    
+
+    window.addEventListener("unload", unloadBook);
     async function unloadBook() {
         try {
             if (rendition) {
@@ -464,13 +539,13 @@ if (ebook_loaded) {
         book.getRange(cfiRange).then(function (range) {
             if (range) {
                 var text = range.toString();
-                var displayText = "H- " + text.slice(0, 20) + '...';
+                var displayText = "H- " + text.slice(0, 20);
                 var option = document.createElement('option');
                 option.textContent = displayText;
                 option.value = cfiRange;
                 // Append the option to the bookmarks dropdown
                 document.getElementById('bookmarks').appendChild(option);
-                saveTitleLocation('custom_bookmark', cfiRange, displayText);
+                saveTitleLocation('highlight', cfiRange, displayText);
             }
         });
     }
@@ -545,13 +620,13 @@ if (ebook_loaded) {
         // Get the selected text and add it as a bookmark option
         book.getRange(cfiRange).then(function (range) {
             if (range) {
-                var displayText = "B- " + selectedText.slice(0, 20) + '...';
+                var displayText = "B- " + selectedText.slice(0, 20);
                 var option = document.createElement('option');
                 option.textContent = displayText;
                 option.value = cfiRange;
                 // Append the option to the bookmarks dropdown
                 document.getElementById('bookmarks').appendChild(option);
-                saveTitleLocation('highlight', cfiRange, displayText);
+                saveTitleLocation('bookmark', cfiRange, displayText);
             }
         });
         hidePopup();
@@ -565,13 +640,6 @@ if (ebook_loaded) {
         if (cfi && cfi !== "Bookmarks") {
             rendition.display(cfi).then(function () {
                 console.log(selectedOption.textContent);
-                // Check if the option text starts with "H-"
-                if (selectedOption.textContent.trim().indexOf("H-") === 0) {
-                    console.log('HIGHLIGHT!!!');
-                    rendition.annotations.highlight(cfi, {}, function (e) {
-                        console.log("Re-highlighted", e.target);
-                    });
-                }
             });
         }
     });
@@ -590,6 +658,16 @@ if (ebook_loaded) {
         var bookId = document.getElementsByName('book_id')[0].content;
         navigator.sendBeacon(`/books/bookmarks/${bookId}/`, data);
     }
+
+    function removeTitleLocation(bookmark_type, cfiRange) {
+        var data = new FormData();
+        data.append('csrfmiddlewaretoken', getCSRFToken());
+        data.append('text_location', cfiRange);
+        data.append('bookmark_type', bookmark_type);
+        var bookId = document.getElementsByName('book_id')[0].content;
+        navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
+    }
+    
 } else {
     var poster = document.getElementById("player-bar-poster");
     poster.style.transform = "translate(0,0)"

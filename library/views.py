@@ -640,6 +640,23 @@ def new_bookmark(request, book_id):
         return HttpResponse(status=500)
 
 @login_required
+def delete_bookmark(request, book_id):
+    user = request.user
+    try:
+        bookmark_data = request.POST.dict()
+        # Try to get the bookmark for the current user with the given book_id.
+        bookmark = models.TitleLocation.objects.get(user=user, book_id=book_id, bookmark_type=bookmark_data['bookmark_type'], text_location=bookmark_data['text_location'])
+        bookmark.delete()
+        return HttpResponse(status=200)
+    except models.TitleLocation.DoesNotExist:
+        # Return 404 if no such bookmark exists.
+        return HttpResponse(status=404)
+    except Exception as e:
+        print("Failed to remove bookmark:", e)
+        return HttpResponse(status=500)
+
+
+@login_required
 def save_locations_json(request, book_id):
     locations_directory_filepath = os.path.join(MEDIA_ROOT, 'locations')
     if request.method == 'GET':

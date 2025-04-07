@@ -870,11 +870,13 @@ svg {
     display: flex;
     justify-content: center;
     align-items: center;
+    width: 75vw;
+    align-self: center;
 }
 
 .custom-select select {
     min-width: 40%;
-    max-width: 50%;
+    max-width: 45%;
 }
 
 #font-size-controls {
@@ -1483,7 +1485,7 @@ button {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
     border-style: solid;
     border-width: 1px;
-    border-color: var(--optional-rnd-rect-border-color);
+    border: 1px solid var(--optional-rnd-rect-border-color);
 }
 
 button[type="submit"] {
@@ -1491,14 +1493,17 @@ button[type="submit"] {
     color: white;
 }
 
-button:hover {
+/* Hover and active states for enabled buttons only */
+
+button:not(:disabled):hover {
     opacity: 0.9;
 }
 
-button:active {
+button:not(:disabled):active {
     opacity: 1.2;
     box-shadow: none;
 }
+
 
 /* The dimmed background overlay */
 .overlay {
@@ -1785,4 +1790,29 @@ p {
     pointer-events: auto;
     z-index: 100;
     backdrop-filter: blur(5px);
+}
+
+#delete-annotation {
+    margin-right: unset;
+    margin-left: 5rem;
+    align-self: center;
+}
+
+#delete-annotation:disabled,
+#delete-annotation[disabled] {
+    border: 1px solid #999999;
+    background-color: #cccccc;
+    color: #666666;
+    pointer-events: none;  /* Prevents hover/active events */
+}
+
+/* Edisabled delete annotation should not change on hover/active */
+#delete-annotation:disabled:hover,
+#delete-annotation[disabled]:hover,
+#delete-annotation:disabled:active,
+#delete-annotation[disabled]:active {
+    border: 1px solid #999999;
+    background-color: #cccccc;
+    color: #666666;
+    pointer-events: none;
 }
