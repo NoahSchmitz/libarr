@@ -1,6 +1,7 @@
 from django.test import TestCase
 from library.controller import *
-
+from alignment.forced_alignment_worker import *
+import subprocess
 # Create your tests here.
 valid_isbn_10 = [
     "0-306-40615-2",
@@ -79,3 +80,24 @@ class UtilsTestCase(TestCase):
             if validate_isbn(isbn):
                 all_correct = False
         self.assertTrue(all_incorrect)
+
+class FileConversionTests(TestCase):
+    def testing_ffmpeg(self):
+        '''testing_ffmpeg- ensures ffmpeg has the correct codecs to translate from mp3 to m4b'''
+        
+        print("testing parsing ffmpeg outputs and codec availability to input mp3")
+        set_of_supported_file_extentions = get_ffmpeg_supported_inputs()
+        self.assertTrue(".mp3" in set_of_supported_file_extentions)
+        
+        print("testing codec availability to output m4b")
+        ffmpeg_muxer_details = subprocess.run(
+            ["ffmpeg",          # application being invoked
+             "-hide_banner",    # Removes copy right disclaimer from output
+             "-muxers",         # Requests list of muxers  
+            "|", "grep", "mp4"  # Returns the lines in the list that only contain mp4 
+            ],
+            capture_output=True,# Output the results of the command here instead of to stdout (the server console)
+            text=True           # Output is a string instead of binary output.
+        ).stdout                # store only the output of the subprocess
+        
+        self.assertTrue("mp4" in ffmpeg_muxer_details) # mp4 should exist in the output of the command
