@@ -70,6 +70,16 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
             else:
                 break
 
+    while True:
+        align_answer = input('\nWould you like to align your ebook/audiobook content? [y/n] \nWARNING: THIS REQUIRES AT LEAST 24GB OF MEMORY BE AVAILABLE TO FUNCTION.\n')
+        if align_answer == 'y':
+            use_align = True
+            break
+        elif align_answer == 'n':
+            use_align = False
+            break
+        else:
+            print("Error! Please enter 'y' or 'n' for your answer!\n")
 
     env_file_path.touch(mode=0o600, exist_ok=True)
 
@@ -85,5 +95,6 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
     set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_USERNAME", value_to_set=str(wispar_user), quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_PASSWORD", value_to_set=str(wispar_pw), quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_EMAIL", value_to_set="", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="USE_ALIGN", value_to_set=use_align, quote_mode="never")
 
 subprocess.Popen(["docker", "compose", "-f", "docker-compose-prod.yaml", "up", "-d", "--build"])
