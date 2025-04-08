@@ -1792,6 +1792,14 @@ p {
     backdrop-filter: blur(5px);
 }
 
+.home-nav {
+    align-self: center;
+}
+
+.nav-row {
+    display: flex;
+    flex-direction: row;
+
 #delete-annotation {
     margin-right: unset;
     margin-left: 5rem;
