@@ -12,7 +12,6 @@ from num2words import num2words
 #See for more details: https://pytorch.org/audio/stable/generated/torchaudio.pipelines.MMS_FA.html
 from torchaudio.pipelines import MMS_FA as bundle # Get pretrained multi-language model
 import numpy as np
-import re
 from ebooklib import epub
 from bs4 import BeautifulSoup, NavigableString
 
@@ -43,9 +42,9 @@ class ForcedAlignment:
     
     def resample_waveform(waveform :torch.tensor, old_sample_rate :int, chunk_size = 16000):
         '''
-        resample_waveform - resamples the waveform to match the model bundle waveform and uses chunking to make it more memory efficient
+        resample_waveform - resamples the waveform to match the model bundle waveform and deletes old waveform and uses chunking to make it more memory efficient
         Args:
-            waveform - waveform tensor to resample
+            waveform - waveform tensor to resample and delete
             old_sample_rate - existing sample rate of the waveform 
             chunk_size - size of each chunk used to resample the waveform
         Return:
@@ -57,6 +56,7 @@ class ForcedAlignment:
         for chunk_index in tqdm(range(number_of_chunks)):
             new_waveform_chunk = waveform[:,chunk_index*chunk_size:(chunk_index+1)*chunk_size]
             new_waveform_chunks.append(torchaudio.functional.resample(new_waveform_chunk,old_sample_rate,ForcedAlignment.model_sample_rate))
+        del waveform
         return torch.cat(new_waveform_chunks, dim=1) 
     
     def get_emissions_from_audio(audio_file_path, use_cache = True):
@@ -101,7 +101,6 @@ class ForcedAlignment:
         with torch.inference_mode(): # Use model with promise of not training it (for performance reasons)
             emissions = []
             first_pass = True
-            print("Processing audiofile")
             print("Processing audiofile")
             for waveform_index in tqdm(range(0,waveform.size(1),int(context_size))):
                 start_of_waveform = int(waveform_index - ( context_overlap if not first_pass else 0))
@@ -186,7 +185,8 @@ class ForcedAlignment:
         
         return new_cfi_and_words
 
-    def preprocess_transcript(cfi_word_pairs: list, replace_numbers_with_text = True) -> list:
+    #TODO: Fix "replace_numbers_with_text". Sometimes returns decimal.conversionsytax exceptions
+    def preprocess_transcript(cfi_word_pairs: list, replace_numbers_with_text = False) -> list:
         '''
         preprocess_transcript - takes in a list of cfis and words and returns the 
             list of cfis with words that the forced alignemnt model can recognize (latin alphabet).
@@ -268,16 +268,11 @@ class ForcedAlignment:
         # Take the emissions and find which letters are associated with the emission at each point slice of audio (indicies are mapped associated with specific letters)
         greedy_token_indicies = torch.flatten(torch.argmax(emissions,dim=-1))
         #find where letters are associated and skip over where there are no letters in the audio. More technically, assume emission None token is mapped to 0
-        #find where letters are associated and skip over where there are no letters in the audio. More technically, assume emission None token is mapped to 0
         indicies_of_clean_tokens_indicies = torch.where(greedy_token_indicies)[0]
-        #these are the indicies (to map to letters) of the slices of audio that have letters associated with them
         #these are the indicies (to map to letters) of the slices of audio that have letters associated with them
         cleaned_tokens_indicies = greedy_token_indicies[indicies_of_clean_tokens_indicies]
         #These are the letters in the audio
-        #These are the letters in the audio
         labeled_tokens = [ForcedAlignment.labels[index] for index in cleaned_tokens_indicies]
-        
-        #converting the letters into a string 
         
         #converting the letters into a string 
         characters_from_audio = "".join(labeled_tokens)

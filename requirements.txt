@@ -57,6 +57,7 @@ nvidia-nvjitlink-cu12==12.4.127
 nvidia-nvtx-cu12==12.4.127
 openlibrary-client @ git+https://github.com/internetarchive/openlibrary-client.git@7e45d512d031970d2bf4f56ca23f6247f205a0a8
 packaging==24.2
+persist-queue==1.0.0 
 pillow==11.0.0
 pyee==12.0.0
 python-magic==0.4.27
