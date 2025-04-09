@@ -32,13 +32,16 @@
             <input type="text" id="language" name="language" placeholder="{{ book.language }}" />
 
             {% if user_perms.is_superuser %}
-            <p>Content Visible to Roles: </p>
-            {% for group in groups %}
-            <label class="container">
-                {{ group.name }}<input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %}checked{% endif %}/>
-                <span class="checkmark"></span>
-            </label>
-            {% endfor %}
+            <p class="permissions-title">Content Visible to Roles: </p>
+            <div class="permissions-boxes">
+                {% for group in groups %}
+                <label class="container permissions">
+                    {{ group.name }}<input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %}checked{% endif %}/>
+                    <span class="checkmark"></span>
+                </label>
+                {% endfor %}
+            </div>
+ 
 
             {% endif %}
 

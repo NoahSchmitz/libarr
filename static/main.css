@@ -1816,3 +1816,17 @@ p {
     color: #666666;
     pointer-events: none;
 }
+
+.container.permissions {
+    margin: 1rem 0
+}
+
+.permissions-boxes {
+    margin-bottom: 1rem ;
+}
+
+.permissions-title {
+    font-weight: bold;
+    margin-bottom:0;
+    text-decoration: underline;
+}
