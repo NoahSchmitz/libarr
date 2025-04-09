@@ -1104,27 +1104,26 @@ Returns:
 def update_or_create_last_read_bookmark(data):
     try:
         existing_last_read_bookmark = models.TitleLocation.objects.filter(user_id=data['user'].id).filter(book_id=data['book_id']).filter(bookmark_type="last_read_position")
+        progress_percent = int(float(data['progress_percentage'] or 0))
+        time_remain = int(float(data['time_remaining'] or 0))
         if len(existing_last_read_bookmark) == 0:
             new_last_read_bookmark = models.TitleLocation(
                 audio_location = data['audio_location'],
-                vtt_location = data['vtt_location'],
                 text_location = data['text_location'],
                 user = data['user'],
                 book_id= data['book_id'],
                 bookmark_type = 'last_read_position',
-                progress_percentage = int(float(data['progress_percentage'])),
-                time_remaining = int(float(data['time_remaining']))
+                progress_percentage = progress_percent,
+                time_remaining = time_remain
             )
             new_last_read_bookmark.save()
             print("successfully saved")
         else:
             old_last_read_bookmark = existing_last_read_bookmark[0]
-
             old_last_read_bookmark.audio_location = data['audio_location']
-            old_last_read_bookmark.vtt_location = data['vtt_location']
             old_last_read_bookmark.text_location = data['text_location']
-            old_last_read_bookmark.progress_percentage = int(float(data['progress_percentage']))
-            old_last_read_bookmark.time_remaining = int(float(data['time_remaining']))
+            old_last_read_bookmark.progress_percentage = progress_percent
+            old_last_read_bookmark.time_remaining = time_remain
             old_last_read_bookmark.save()
         return True
     except Exception as e:

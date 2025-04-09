@@ -383,7 +383,6 @@ def player(request, book_id):
             'audio_location': str(last_place_read.audio_location) if last_place_read else None, 
             #convert time to string otherwise javascript butchers it and converts 00:00:00 to midnight
             'ebook_location': last_place_read.text_location if last_place_read else None,
-            'vtt_location': last_place_read.vtt_location if last_place_read else None,
             'ui_font': determine_font(request.user),
             'user_perms': check_user_permissions(request.user),
             'rounded_corners': determine_corners(request.user),
@@ -395,7 +394,7 @@ def player(request, book_id):
         }
         return render(request, 'player.html', context)
     else:
-        # Handle the case where one or both books are not found
+        # Handle the case where one or both mediums are not found
         if curr_ebook:
             context = {
                 'audiobook': None,
@@ -405,7 +404,6 @@ def player(request, book_id):
                 'book_id': book_id,
                 'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it
                 'ebook_location': last_place_read.text_location if last_place_read else None,
-                'vtt_location': last_place_read.vtt_location if last_place_read else None,
                 'ui_font': determine_font(request.user),
                 'rounded_corners': determine_corners(request.user),
                 'user_perms': check_user_permissions(request.user),
@@ -428,7 +426,6 @@ def player(request, book_id):
                 'book_id': book_id,
                 'audio_location': str(last_place_read.audio_location) if last_place_read else None, #convert time to string otherwise javascript butchers it
                 'ebook_location': last_place_read.text_location if last_place_read else None,
-                'vtt_location': last_place_read.vtt_location if last_place_read else None,
                 'ui_font': determine_font(request.user),
                 'rounded_corners': determine_corners(request.user),
                 'user_perms': check_user_permissions(request.user),
@@ -831,8 +828,6 @@ def handle_file_upload(request):
                     return res
             else:
                 res = JsonResponse({'data':'No such file exists in the existingPath'})
-        
-            
 
 @login_required
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
@@ -841,3 +836,16 @@ def download_books(request):
         'user_perms': check_user_permissions(request.user),
     }
     return render(request, "downloader.html", context)
+
+@login_required
+def serve_cfi_json(request, filename): 
+    # Construct the file path 
+    file_path = os.path.join(MEDIA_ROOT, filename)
+    if not os.path.exists(file_path): 
+        return HttpResponse("File not found", status=404) 
+    
+    # Open the file in binary mode and return it as a response 
+    with open(file_path, 'rb') as json_file: 
+        response = HttpResponse(json_file.read(), content_type='application/json') 
+        response['Content-Disposition'] = f'inline; filename="{filename}"' 
+        return response
