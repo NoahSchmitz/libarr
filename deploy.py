@@ -81,6 +81,13 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
         else:
             print("Error! Please enter 'y' or 'n' for your answer!\n")
 
+    while True:
+        secret_key = input('\nPlease navigate to https://djecrety.ir/ and generate a secret key. Once that has been done, please enter it here.\n')
+        if secret_key == '':
+            continue
+        else:
+            break
+
     env_file_path.touch(mode=0o600, exist_ok=True)
 
     set_key(dotenv_path=env_file_path, key_to_set="DEBUG", value_to_set="0", quote_mode="never")
@@ -96,5 +103,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
     set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_PASSWORD", value_to_set=str(wispar_pw), quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SUPERUSER_EMAIL", value_to_set="", quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="USE_ALIGN", value_to_set=use_align, quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DJANGO_SECRET_KEY", value_to_set=secret_key, quote_mode="never")
+
 
 subprocess.Popen(["docker", "compose", "-f", "docker-compose-prod.yaml", "up", "-d", "--build"])
