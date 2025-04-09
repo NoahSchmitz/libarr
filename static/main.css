@@ -1799,10 +1799,11 @@ p {
 .nav-row {
     display: flex;
     flex-direction: row;
+}
 
 #delete-annotation {
     margin-right: unset;
-    margin-left: 5rem;
+    margin-left: 2rem;
     align-self: center;
 }
 
@@ -1814,7 +1815,7 @@ p {
     pointer-events: none;  /* Prevents hover/active events */
 }
 
-/* Edisabled delete annotation should not change on hover/active */
+/* disabled delete annotation should not change on hover/active */
 #delete-annotation:disabled:hover,
 #delete-annotation[disabled]:hover,
 #delete-annotation:disabled:active,

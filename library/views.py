@@ -621,7 +621,6 @@ def new_bookmark(request, book_id):
 
         new_last_read_bookmark = models.TitleLocation(
         audio_location = bookmark_data['audio_location'],
-        vtt_location = bookmark_data['vtt_location'],
         text_location = bookmark_data['text_location'],
         location_text_snippet = bookmark_data['location_text_snippet'],
         user = bookmark_data['user'],
