@@ -494,6 +494,13 @@ Returns:
 def upload_and_save_book(book_file):
     file_root, file_ext = os.path.splitext(book_file.name)
     
+    try:
+        saved_book = models.Book.objects.get(bookId='1')
+        delete_book(1)
+        
+    except:
+        print("No book with ID 1")
+
     #print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
     #print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')

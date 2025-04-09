@@ -117,8 +117,8 @@ class ContentRestrictions(models.Model):
 
 
 class TempFile(models.Model):
-    existingPath = models.CharField(unique=True, max_length=100)
-    name = models.CharField(max_length=50)
+    existingPath = models.CharField(unique=True, max_length=511)
+    name = models.CharField(max_length=511)
     eof = models.BooleanField()
 
     def delete(self, *args, **kwargs):
