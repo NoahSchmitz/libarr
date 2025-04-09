@@ -423,7 +423,10 @@ if (ebook_loaded) {
                     removeTitleLocation("highlight", bookmarkAndAnnotations.options[i].value)
                 } else {
                     rendition.annotations.remove(bookmarkAndAnnotations.options[i].value, "bookmark");
-                    removeTitleLocation("bookmark", bookmarkAndAnnotations.options[i].value)
+                    if (bookmarkAndAnnotations.options[i].textContent.trim().indexOf("B-") === 0) {
+                        removeTitleLocation("bookmark", bookmarkAndAnnotations.options[i].value)
+                    }
+                    
                 }
                 bookmarkAndAnnotations.remove(i);
                 notBookmarked.style.display = "block";
