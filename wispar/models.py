@@ -76,8 +76,6 @@ class Book(models.Model):
 class TitleLocation(models.Model):
     # Timestamp
     audio_location = models.FloatField(null=True)
-    # Number of current char offset from beggining of file
-    vtt_location = models.IntegerField()
     # CFI string eg. "book.epub#epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"
     # https://idpf.org/epub/linking/cfi/
     text_location = models.CharField(max_length=255, null=True)
@@ -88,7 +86,7 @@ class TitleLocation(models.Model):
     last_read_at = models.DateTimeField(auto_now=True)
     bookmark_type = models.CharField(
         max_length=18,
-        choices=[('custom_bookmark', 'cfi'), ('highlight', 'cfi'), ('last_read_position', 'last_read_position')]
+                choices=[('bookmark', 'cfi'), ('highlight', 'cfi'), ('last_read_position', 'last_read_position')]
     )
     time_remaining = models.IntegerField(null=False, default=-1)
 
