@@ -375,7 +375,7 @@ def player(request, book_id):
         print(f'VTT Filepath: {vtt_filepath}')
         context = {
             'vtt': vtt_filepath,
-            'audiobook': curr_audiobook.filefield.path,
+            'audiobook': curr_audiobook.filefield,
             'title': curr_ebook.title,
             'medium': curr_ebook.medium,
             'book_filepath': curr_ebook.filefield.name,
@@ -419,7 +419,7 @@ def player(request, book_id):
             convert_last_read_at_to_hours(books)
 
             context = {
-                'audiobook': curr_audiobook.filefield.name,
+                'audiobook': curr_audiobook.filefield,
                 'title': curr_audiobook.title,
                 'medium': curr_audiobook.medium,
                 'book_filepath': None,
