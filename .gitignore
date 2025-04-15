@@ -6,7 +6,5 @@ autotester
 *~
 .vscode/launch.json
 books/*
-tests/vtt_out/
-tests/output.vtt
 volume/*
 *.env
