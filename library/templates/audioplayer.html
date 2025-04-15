@@ -62,7 +62,7 @@
             <audio id="audio-player" preload="auto">
                 {% if audiobook %}
     
-                    <source src="/books/audiobooks/{{ audiobook }}" type="audio/mpeg">
+                    <source src="{% url 'stream_audio' audiobook.path %}" type="audio/mpeg">
                 {% endif %}
                 {% if vtt %}
                     <track id="textTrack" kind="subtitles" src="/books/vtt/{{ vtt }}" srclang="en" label="English">

@@ -770,13 +770,37 @@ if (audio) {
 
         rewindButton.addEventListener("click", function (e) {
             // Move back 10 seconds, but not below 0.
-            audio.currentTime = Math.max(0, audio.currentTime - 10);
+            if (audio.readyState >= 1) {
+                audio.currentTime = Math.max(0, audio.currentTime - 10);
+            }
+            else 
+            {
+                audio.addEventListener('loadedmetadata', () =>
+                {
+                    let newTime = audio.currentTime - 10;
+                    newTime = Math.max(0, newTime);
+                    audio.currentTime = newTime;
+                }, {once: true});
+            }
             e.preventDefault();
         });
 
         fastForwardButton.addEventListener("click", function (e) {
             // Move forward 30 seconds, but not past the audio duration.
-            audio.currentTime = Math.min(audio.duration, audio.currentTime + 30);
+            
+            if (audio.readyState >= 1) {
+                audio.currentTime = Math.min(audio.duration, audio.currentTime + 30);
+            }
+            else 
+            {
+                audio.addEventListener('loadedmetadata', () =>
+                {
+                    let newTime = audio.currentTime + 30;
+                    newTime = Math.min(audio.duration, newTime);
+                    audio.currentTime = newTime;
+                }, {once: true});
+            }
+            
             e.preventDefault();
         });
 
