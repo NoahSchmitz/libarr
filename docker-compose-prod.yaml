@@ -55,6 +55,7 @@ services:
       DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL}
       USE_ALIGN: ${USE_ALIGN}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+      EDIT_DISTANCE: ${EDIT_DISTANCE}
     env_file:
      - .env
 

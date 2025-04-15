@@ -2,7 +2,7 @@ from django.contrib.auth.models import User, Group, AnonymousUser
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
-from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.http import url_has_allowed_host_and_scheme, http_date
 from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, HttpResponse, Http404, JsonResponse, StreamingHttpResponse, FileResponse
 from django.views.decorators.http import require_GET
 from .forms import UploadFileForm
@@ -375,7 +375,7 @@ def player(request, book_id):
         print(f'VTT Filepath: {vtt_filepath}')
         context = {
             'vtt': vtt_filepath,
-            'audiobook': curr_audiobook.filefield.name,
+            'audiobook': curr_audiobook.filefield,
             'title': curr_ebook.title,
             'medium': curr_ebook.medium,
             'book_filepath': curr_ebook.filefield.name,
@@ -419,7 +419,7 @@ def player(request, book_id):
             convert_last_read_at_to_hours(books)
 
             context = {
-                'audiobook': curr_audiobook.filefield.name,
+                'audiobook': curr_audiobook.filefield,
                 'title': curr_audiobook.title,
                 'medium': curr_audiobook.medium,
                 'book_filepath': None,
@@ -848,3 +848,37 @@ def serve_cfi_json(request, filename):
         response = HttpResponse(json_file.read(), content_type='application/json') 
         response['Content-Disposition'] = f'inline; filename="{filename}"' 
         return response
+
+
+
+def stream_audio(request, filename):
+    print(filename)
+    path = filename
+
+    if not os.path.exists(path):
+        return HttpResponse(status=404)
+
+    file_size = os.path.getsize(path)
+    content_type = 'audio/m4b'  # or 'audio/mp4' depending on the browser
+
+    range_header = request.headers.get('Range', '')
+    if range_header:
+        start, end = range_header.strip().split('=')[1].split('-')
+        start = int(start)
+        end = int(end) if end else file_size - 1
+        length = end - start + 1
+
+        with open(path, 'rb') as f:
+            f.seek(start)
+            data = f.read(length)
+
+        response = HttpResponse(data, status=206, content_type=content_type)
+        response['Content-Range'] = f'bytes {start}-{end}/{file_size}'
+        response['Content-Length'] = str(length)
+    else:
+        response = FileResponse(open(path, 'rb'), content_type=content_type)
+        response['Content-Length'] = str(file_size)
+
+    response['Accept-Ranges'] = 'bytes'
+    response['Last-Modified'] = http_date(os.path.getmtime(path))
+    return response
