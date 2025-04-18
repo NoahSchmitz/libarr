@@ -1852,4 +1852,8 @@ p {
 filter: blur(0em);
 transition: filter 0.5s;
 }
+
+#speedValue, #volumeValue, #timer-value {
+    min-width: 3rem;
+}
   
