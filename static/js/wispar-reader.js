@@ -1202,12 +1202,12 @@ async function calculate_time_remaining(){
 function format_time_remaining(time_remaining) {
     if (time_remaining > 3600){
         var hours_remaining = (time_remaining / 3600).toFixed(1)
-        time_remaining_p_tag.innerHTML = `~${hours_remaining} hours remaining in this book`
+        time_remaining_p_tag.innerHTML = `~${hours_remaining} hrs remaining`
     } else if (time_remaining > 300) {
         var minutes_remaining = (time_remaining / 60).toFixed(1)
-        time_remaining_p_tag.innerHTML = `~${minutes_remaining} minutes remaining in this book`
+        time_remaining_p_tag.innerHTML = `~${minutes_remaining} mins remaining`
     } else {
-        time_remaining_p_tag.innerHTML = `Less than 5 minutes remaining in this book`
+        time_remaining_p_tag.innerHTML = `Less than 5 minutes remaining`
     }
 }
 
