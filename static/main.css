@@ -287,8 +287,8 @@ h4 {
 }
 
 .search {
-    padding-left: 2rem;
-    padding-right: 2rem;
+/*     padding-left: 2rem;
+    padding-right: 2rem; */
     display: flex;
     flex-wrap: nowrap;
     flex-grow: 1;
@@ -424,6 +424,7 @@ body {
 
     font-family: var(--default-font), system-ui;
     line-height: 1;
+    justify-content: space-between;
 }
 
 .actionBox {
@@ -453,7 +454,7 @@ body {
     padding: 0rem;
     padding-top: 1rem;
     height: 100%;
-    width: 100%;
+    max-width: calc(100vw - 140px);
 
     border-color: var(--border-color);
     border-style: solid;
@@ -464,6 +465,7 @@ body {
 @media screen and (max-width: 600px) {
     .centermain {
         padding: 0rem;
+        max-width: 98vw;
     }
 }
 
@@ -471,7 +473,7 @@ main {
     display: flex;
     flex-direction: column;
     width: 100%;
-    max-width: 90vw;
+    /* max-width: 90vw; */
 }
 
 @media screen and (max-width: 600px) {
@@ -481,6 +483,7 @@ main {
 }
 
 #sidebar {
+    top: 1rem;
     position: sticky;
     display: flex;
     flex-direction: column;
@@ -488,13 +491,8 @@ main {
     padding-right: .5rem;
     border-radius: var(--optional-radius);
     height: 97vh;
-    width: 55px;
     min-width: fit-content;
-    max-width: 5vw;
     background-color: var(--secondary-color);
-    margin-right: .1rem;
-    margin-top: 1rem;
-    margin-left: 1rem;
     color: var(--text-or-stroke-color);
 }
 
@@ -505,7 +503,6 @@ main {
         position: fixed;
         /* fixed positioning overlays the content */
         top: 5rem;
-        left: -.75rem;
         height: 100vh;
         z-index: 999;
     }
@@ -549,6 +546,15 @@ html body div#sidebar.sidebar-hidden {
 
 .sidebar-collapsed #submenu {
     padding-left: 0rem;
+}
+
+@media screen and (max-width: 600px) {
+    .sidebar-collapsed #sidebar-menu{
+        gap: 3rem;
+    }
+    .sidebar-collapsed #submenu li {
+        padding-top: 2rem;
+    }
 }
 
 /* Expanded */

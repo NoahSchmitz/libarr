@@ -335,7 +335,8 @@ if (ebook_loaded) {
         if (document.fullscreenElement) {
             readerRow.style.maxWidth = "100vw";
             navigation.style.display = "none";
-            sidebar.style.display = "none";
+            sidebar.style.opacity = 0;
+            sidebar.style.pointerEvents = "none";
             view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 0;
             isFullscreen = true;
@@ -344,7 +345,8 @@ if (ebook_loaded) {
             readerRow.style.maxWidth = "100%";
             readerRow.style.width = "unset";
             navigation.style.display = "flex";
-            sidebar.style.display = "flex";
+            sidebar.style.opacity = 1;
+            sidebar.style.pointerEvents = "visible";
             view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 1;
             isFullscreen = false;

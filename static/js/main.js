@@ -145,7 +145,7 @@ window.addEventListener('scroll', () => {
             lastScrollY = currentScrollY;
             //console.log("setting last scroll to: " + lastScrollY);
             if (header) {
-                header.style.top = '-3.5rem';
+                header.style.top = '-4.25rem';
             }
             if (sidebar) {
                 sidebar.style.top = '1rem';
@@ -162,7 +162,7 @@ window.addEventListener('scroll', () => {
             }
             if (sidebar) {
                 if (getDeviceType() === 'phone') {
-                    sidebar.style.top = '3rem';
+                    sidebar.style.top = '4rem';
                 } else {
                     sidebar.style.top = '1rem';
                 }

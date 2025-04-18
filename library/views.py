@@ -218,8 +218,9 @@ def users(request):
 
     context ={
         'title': 'User Settings',
-        'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
+        'ui_font': determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
         'users': all_users,
         'groups_list': [group for group in groups_and_permissions],
         'groups_dict_json': json.dumps(groups_and_permissions),
@@ -830,6 +831,8 @@ def handle_file_upload(request):
 def download_books(request):
     context = {
         'user_perms': check_user_permissions(request.user),
+        'ui_font': determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
     }
     return render(request, "downloader.html", context)
 
