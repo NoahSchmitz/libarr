@@ -28,6 +28,18 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    // Idea From: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Tutorials/js13kGames/Loading#images
+    let imagesToLoad = document.querySelectorAll("img[data-src]");
+    const loadImages = (image) => {
+    image.setAttribute("src", image.getAttribute("data-src"));
+    image.onload = () => {
+        image.removeAttribute("data-src");
+    };
+    };
+
+    imagesToLoad.forEach((img) => {
+        loadImages(img);
+      });
 });
 
 
