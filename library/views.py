@@ -173,11 +173,11 @@ def personal(request):
 def homepage(request):
     user = request.user
     if request.method == "POST":
-        print('Updating Homepage')
+        #print('Updating Homepage')
         if request.POST.get('row_order'):
             row_order = request.POST.get('row_order')
         else:
-            print('what the fuck')
+            print('error')
         recently_read_row = request.POST.get('recently_read')
         recently_added_row = request.POST.get('recently_added')
         recent_release_row = request.POST.get('recent_release')
@@ -202,7 +202,7 @@ def homepage(request):
             library_visible = True
         else:
             library_visible = False
-        print(row_order)
+        #print(row_order)
         update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user)
     return HttpResponse("Changed Homescreen!", status=200) 
         
@@ -283,7 +283,7 @@ def content(request):
             context["error_message"] = str(e)
             return render(request, 'content.html', context)
     elif request.method == "DELETE":
-        print('Trying to delete...')
+        #print('Trying to delete...')
         try:
             data = json.loads(request.body)
             bookId = data.get('bookId')
@@ -300,7 +300,7 @@ def content(request):
             return render(request, 'content.html', context)
     # Update Title Metadata
     elif request.method == 'PUT':
-        print('Updating metadata...')
+        #print('Updating metadata...')
         data = json.loads(request.body)
         title = data.get('title')
         bookId = data.get('bookId')
@@ -361,7 +361,7 @@ def player(request, book_id):
 
     # Retrieve the bookmarks
     past_bookmarks = models.TitleLocation.objects.filter(book_id=book_id, user=request.user)
-    print(len(past_bookmarks))
+    #print(len(past_bookmarks))
     if not past_bookmarks:
         print("No previous bookmarks.")
 
@@ -372,7 +372,7 @@ def player(request, book_id):
         # Remove file extension
         vtt_filepath = ''.join(vtt_filepath[:len(vtt_filepath) - 1])
         vtt_filepath = vtt_filepath + '.vtt'
-        print(f'VTT Filepath: {vtt_filepath}')
+        #print(f'VTT Filepath: {vtt_filepath}')
         context = {
             'vtt': vtt_filepath,
             'audiobook': curr_audiobook.filefield,
@@ -475,11 +475,9 @@ def ui_font(request):
             # Reads from post request to change user's preferred font
             font = request.POST.get("interface-font-select","")
             # Change Font
-            print(font)
             user_settings.ui_font = font
             # Save the changes to the database
             user_settings.save()
-            print(user_settings.ui_font)
             return render(request, 'personal.html', context)
             
         except Exception as e:
@@ -490,7 +488,6 @@ def determine_font(user):
     user_settings = None
     try:
         user_settings, created = models.PersonalSettings.objects.get_or_create(user=user)
-        print(f'Saved User font is: {user_settings.ui_font}')
         return user_settings.ui_font
     except Exception as e:
         # Log error but still return the template
@@ -706,7 +703,7 @@ def add_user_group(request):
     
 def custom_epub_default(request):
     custom_epub_default = request.POST.get('custom-epub-default')
-    print(custom_epub_default)
+    #print(custom_epub_default)
     # Retrieve or create the PersonalSettings instance for the user
     user_settings, created = models.PersonalSettings.objects.get_or_create(user=request.user)
 
@@ -852,7 +849,7 @@ def serve_cfi_json(request, filename):
 
 
 def stream_audio(request, filename):
-    print(filename)
+    #print(filename)
     path = filename
 
     if not os.path.exists(path):

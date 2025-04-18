@@ -12,7 +12,7 @@
             <div class="library-row" id="row-one">
               {% for book in row_one %}
                 <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
-                  <img src="../books/cover/{{ book.bookId }}" />
+                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}" loading="lazy" alt="{{ book.title }}"/>
                   <div class="book-details">
                     <h3>{{ book.title|truncatechars:15 }}</h3>
                     <h4>{{ book.author|truncatechars:20 }}</h4>
@@ -79,7 +79,7 @@
             <div class="library-row" id="row-two">
               {% for book in row_two %}
                 <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
-                  <img src="../books/cover/{{ book.bookId }}" />
+                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}" loading="lazy" alt="{{ book.title }}"/>
                   <div class="book-details">
                     <h3>{{ book.title|truncatechars:15 }}</h3>
                     <h4>{{ book.author|truncatechars:20 }}</h4>
@@ -146,7 +146,7 @@
             <div class="library-row" id="row-three">
               {% for book in row_three %}
                 <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
-                  <img src="../books/cover/{{ book.bookId }}" />
+                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}" loading="lazy" alt="{{ book.title }}"/>
                   <div class="book-details">
                     <h3>{{ book.title|truncatechars:15 }}</h3>
                     <h4>{{ book.author|truncatechars:20 }}</h4>

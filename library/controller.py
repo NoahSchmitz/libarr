@@ -524,7 +524,7 @@ def upload_and_save_book(book_file):
 
     if saved_book.medium == "ebook":
         try:
-            print(f'Loading Book at: {saved_book.filefield.path}')
+            #print(f'Loading Book at: {saved_book.filefield.path}')
             book_meta = epub.read_epub(saved_book.filefield.path)
             # Look in metadata for ISBN id
             isbn = "Unknown"
@@ -534,7 +534,7 @@ def upload_and_save_book(book_file):
                     # Ensure identifier is not None and has at least one element
                     if identifier and identifier[0]:
                         possible_isbn = identifier[0][:14]
-                        print(f'Possible ISBN: {possible_isbn}')
+                        #print(f'Possible ISBN: {possible_isbn}')
                         if validate_isbn(possible_isbn):
                             isbn = possible_isbn
                             break
@@ -611,7 +611,7 @@ def upload_and_save_book(book_file):
 
     # Update missing metadata
     try:
-        print("Checking for unkown metadata...")
+        #print("Checking for unkown metadata...")
         metadata['filepath'] = saved_book.filefield
         if saved_book.medium == "ebook":
             metadata = fix_missing_metadata(metadata)
@@ -622,7 +622,7 @@ def upload_and_save_book(book_file):
         saved_book.language = metadata['language']
         new_book_id = get_book_id(saved_book)
         saved_book.bookId = new_book_id
-        print("Corrected New Book ID: ", new_book_id)
+        #print("Corrected New Book ID: ", new_book_id)
         saved_book.save()
     except Exception as e:
         print("Exception while updating metadata: ", e)
@@ -747,18 +747,18 @@ Args: isbn (str): ISBN to validate.
 Returns: bool: True if valid, False otherwise.
 """
 def validate_isbn(isbn):
-    print(f'Validating ISBN: "{isbn}"')
+    #print(f'Validating ISBN: "{isbn}"')
     isbn = sanitize_isbn(isbn)
 
     if len(isbn) == 10:
-        print('Doing ISBN-10 check digit check')
+        #print('Doing ISBN-10 check digit check')
         is_valid = validate_isbn_10(isbn)
-        print(f'ISBN-10: {isbn} validity is {is_valid}')
+        #print(f'ISBN-10: {isbn} validity is {is_valid}')
         return is_valid
     elif len(isbn) == 13 and isbn.isdigit():
-        print('Doing ISBN-13 check digit check')
+        #print('Doing ISBN-13 check digit check')
         is_valid = validate_isbn_13(isbn)
-        print(f'ISBN-13: {isbn} validity is {is_valid}')
+        #print(f'ISBN-13: {isbn} validity is {is_valid}')
         return is_valid
     else:
         print("Not a 10 or 13 digit number")
@@ -831,8 +831,7 @@ def get_cover(bookId):
             response['Content-Disposition'] = f'inline; filename="{file_name}"'
             return response
     except Exception as e:
-        print()
-        #print(f"No locally cached image: {str(e)}")
+        print(f"No locally cached image: {str(e)}")
     if saved_book.medium == "ebook":
         try:
             # Read the EPUB file
@@ -936,10 +935,10 @@ def get_cover_options(bookId):
         data = google_books_api_query(query)
         #print(JsonResponse(data))
     if 'items' in data and data['items']:
-        print('Sorting...')
+        #print('Sorting...')
         # Sort items by prioritize function (descending order)
         sorted_books = sorted(data['items'], key=prioritize, reverse=True)
-        print("Returning: ", len(sorted_books), " cover options...")
+        #print("Returning: ", len(sorted_books), " cover options...")
         cover_urls = {'images': []}
         sorted_books[0].get('volumeInfo', {})
         for title in sorted_books:
@@ -954,14 +953,14 @@ def get_cover_options(bookId):
                     cover_urls['images'].append(image_url)
         if len(cover_urls) > 0:
             return JsonResponse(cover_urls)
-    print("Looking with title for cover...")
+    #print("Looking with title for cover...")
     query = f'intitle:{title}+inauthor:{author}'
     data = google_books_api_query(query)
     if 'items' in data and data['items']:
-        print('Sorting...')
+        #print('Sorting...')
         # Sort items by prioritize function (descending order)
         sorted_books = sorted(data['items'], key=prioritize, reverse=True)
-        print("Returning: ", len(sorted_books), " cover options...")
+        #print("Returning: ", len(sorted_books), " cover options...")
         cover_urls = {'images': []}
         sorted_books[0].get('volumeInfo', {})
         for title in sorted_books:
@@ -1012,7 +1011,7 @@ def get_online_cover(saved_book):
                 else:
                     print("No ISBN  cover match,")
 '''
-        print("Looking with title for cover...")
+        #print("Looking with title for cover...")
         query = f'intitle:{title}+inauthor:{author}'
         data = google_books_api_query(query)
         title_cover_response  = select_best_cover(data, saved_book)
@@ -1079,7 +1078,7 @@ def select_best_cover(data, saved_book):
     if 'items' in data and data['items']:
         # Sort items by prioritize function (descending order)
         sorted_books = sorted(data['items'], key=prioritize, reverse=True)
-        print("Selecting best availible cover from: ", len(sorted_books), " options...")
+        #print("Selecting best availible cover from: ", len(sorted_books), " options...")
         
         # Pick the best match
         best_book_info = sorted_books[0].get('volumeInfo', {})
@@ -1124,7 +1123,7 @@ def update_or_create_last_read_bookmark(data):
                 time_remaining = time_remain
             )
             new_last_read_bookmark.save()
-            print("successfully saved")
+            #print("successfully saved")
         else:
             old_last_read_bookmark = existing_last_read_bookmark[0]
             old_last_read_bookmark.audio_location = data['audio_location']
