@@ -538,10 +538,6 @@ html body div#sidebar.sidebar-hidden {
     padding: 0rem;
 }
 
-.sidebar-text p {
-    margin-left: -.5rem;
-}
-
 .sidebar-collapsed #W-logo {
     display: flex;
 }
