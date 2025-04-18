@@ -1010,13 +1010,11 @@ audio {
 }
 
 #speed-ui,
-#volume-ui {
+#volume-ui,
+#extra-speed-ui,
+#extra-volume-ui {
     display: flex;
     align-items: center;
-}
-
-#speed-ui {
-    padding-left: 4rem;
 }
 
 #volume-ui span,
@@ -1029,7 +1027,10 @@ audio {
 
 #volume-ui input,
 #speed-ui input,
-#sleep-timer-ui input {
+#sleep-timer-ui input,
+#extra-volume-ui input,
+#extra-speed-ui input,
+#extra-sleep-timer-ui input {
     cursor: pointer;
 }
 
@@ -1059,6 +1060,11 @@ audio {
     justify-content: flex-end;
     margin-left: auto;
     /* This pushes it to the far right */
+}
+
+#extra-sleep-timer-ui {
+    display: flex;
+    flex-direction: row;
 }
 
 #sleep-timer-ui label,
@@ -1900,4 +1906,18 @@ transition: filter 0.5s;
 #more-menu {
     display: none;
     cursor: pointer;
+}
+
+#more-menu-controls {
+    display: none;
+    flex-direction: column;
+    background-color: rgba(var(--background-color), 0.75);
+    padding-top: .5rem;
+    pointer-events: auto;
+    z-index: 100;
+    backdrop-filter: blur(5px);
+}
+
+#more-menu-controls input {
+    width: 100%;
 }

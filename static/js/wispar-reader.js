@@ -836,11 +836,12 @@ if (audio) {
             speedValue.textContent = speedControl.value + 'x';
         });
 
+        let moreMenuControls = document.getElementById('more-menu-controls');
         var collapseAudio = document.getElementById("collapse");
         var expandAudio = document.getElementById("expand");
         var audioPlayer = document.getElementById("audioplayer");
         var sleepTimer = document.getElementById("sleep-timer-ui");
-        var playerBar = document.getElementById("player-bar")
+        var playerBar = document.getElementById("player-bar");
         var controlRow = document.getElementById("control-row");
         var progressContainer = document.getElementById('progress-container');
 
@@ -849,9 +850,9 @@ if (audio) {
             sleepTimer.style.display = "none";
             collapseAudio.style.display = "none";
             expandAudio.style.display = "block";
-            controlRow.style.backgroundColor = "transparent"
-            progressContainer.style.display = "none"
-            poster.style.display = "none"
+            controlRow.style.backgroundColor = "transparent";
+            progressContainer.style.display = "none";
+            moreMenuControls.style.display = "none";
         }
 
         function expand() {
@@ -861,9 +862,8 @@ if (audio) {
             }
             expandAudio.style.display = "none";
             collapseAudio.style.display = "block";
-            controlRow.style.backgroundColor = "rgba(var(--background-color), 0.75)"
-            progressContainer.style.display = "block"
-            poster.style.display = "block"
+            controlRow.style.backgroundColor = "rgba(var(--background-color), 0.75)";
+            progressContainer.style.display = "block";
         }
 
         collapseAudio.addEventListener("click", collapse);
@@ -944,8 +944,16 @@ if (audio) {
             speedUI.style.display = "none";
             sleepUI.style.display = "none";
             volUI.style.display = "none";
-            moreMenu.style.display = "block";
+            moreMenu.style.display = "flex";
         }
+
+        moreMenu.addEventListener('click', function() {
+            if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
+                moreMenuControls.style.display = "flex";
+            } else {
+                moreMenuControls.style.display = "none";
+            }
+        });
 
         // Progress bar elements
         const progressBar = document.getElementById('progress-bar');
