@@ -1,15 +1,15 @@
 :root {
     /* color-scheme: light dark; */
-    --text-or-stroke-color: black;
-    --border-color: black;
+    --text-or-stroke-color: #2c2c2c;
+    --border-color: transparent;
     /* This line is done differently so the opacity can be changed elsewhere lol */
-    --background-color: 255, 255, 255;
-    --secondary-color: rgb(173, 171, 171);
-    --linear-grad1: white;
+    --background-color: 236, 239, 241;
+    --secondary-color: #90A4AE;
+    --linear-grad1: #ECEFF1;
     --linear-grad2: black;
     --optional-rnd-rect-border-color: rgba(0, 0, 0, 0);
     --default-font: "Roboto Slab";
-    --optional-radius: 0px;
+    --optional-radius: 1rem;
     --drop-shadow-color: black;
     --show-hide: block;
     overscroll-behavior: none;
@@ -39,7 +39,13 @@
     --drop-shadow-color: transparent
 }
 
-/* Data theme which allows us to create different theme types */
+[data-theme="Classic Light"] {
+    --text-or-stroke-color: black;
+    --border-color: black;
+    --background-color: 255, 255, 255;
+    --secondary-color: rgb(173, 171, 171);
+    --linear-grad1: white;
+}
 
 [data-theme="Classic Dark"] {
     --text-or-stroke-color: rgb(163, 163, 163);
@@ -450,6 +456,7 @@ body {
     display: flex;
     flex-direction: row;
     justify-content: center;
+    align-self: center;
 
     padding: 0rem;
     padding-top: 1rem;
@@ -1888,4 +1895,9 @@ transition: filter 0.5s;
 
 #text-search-form {
     max-width: 40vw;
+}
+
+#more-menu {
+    display: none;
+    cursor: pointer;
 }

@@ -1,3 +1,18 @@
+const PHONE_MAX = 600;
+const TABLET_MAX = 1024;
+
+// Helper: determine device type by window width
+function getDeviceType() {
+    const width = window.innerWidth;
+    if (width < PHONE_MAX) {
+        return "phone";
+    } else if (width < TABLET_MAX) {
+        return "tablet";
+    } else {
+        return "desktop";
+    }
+}
+
 // Based off sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
 var params = URLSearchParams && new URLSearchParams(document.location.search.substring(1));
@@ -841,7 +856,9 @@ if (audio) {
 
         function expand() {
             audioPlayer.style.display = "flex";
-            sleepTimer.style.display = "flex";
+            if (deviceType !== "phone") {
+                sleepTimer.style.display = "flex";   
+            }
             expandAudio.style.display = "none";
             collapseAudio.style.display = "block";
             controlRow.style.backgroundColor = "rgba(var(--background-color), 0.75)"
@@ -914,6 +931,20 @@ if (audio) {
                     audio.volume = initialVolume; // Reset volume for future
                 }
             }, fadeStepTime);
+        }
+
+        let speedUI = document.getElementById('speed-ui');
+        let sleepUI = document.getElementById('sleep-timer-ui');
+        let volUI = document.getElementById('volume-ui');
+        let moreMenu = document.getElementById('more-menu');
+        const deviceType = getDeviceType();
+        
+        if (deviceType === "phone") {
+            console.log(deviceType);
+            speedUI.style.display = "none";
+            sleepUI.style.display = "none";
+            volUI.style.display = "none";
+            moreMenu.style.display = "block";
         }
 
         // Progress bar elements
