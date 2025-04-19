@@ -1235,6 +1235,7 @@ audio {
     border-radius: var(--optional-radius);
     margin: 1rem;
     background-color: var(--secondary-color);
+    min-width: max-content;
 }
 
 .settings-block-inner {
