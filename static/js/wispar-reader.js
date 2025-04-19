@@ -64,7 +64,7 @@ if (ebook_loaded) {
         flow: "paginated",
     });
     const viewer  = document.getElementById("viewer");
-
+    // Loosley based around/inspired by: https://intity.github.io/epub-js/examples/layout.html
     const layoutSelect        = document.getElementById("layout");
     const flowSelect          = document.getElementById("flow");
     const spreadSelect        = document.getElementById("spread");
