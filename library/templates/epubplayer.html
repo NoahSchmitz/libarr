@@ -10,8 +10,9 @@
       </svg>
     </div>
   </div>
-  <select id="toc" value='toc'></select>
-  <button class="delete" name="delete-annotation" id="delete-annotation" disabled>X</button>
+  <select id="toc">
+  </select>
+  <button class="delete" name="delete-annotation" id="delete-annotation" disabled="disabled" >X</button>
   <select id="bookmarks">
     <option value="Bookmarks" selected>Bookmarks</option>
     {% for bookmark in bookmarks %}
@@ -26,12 +27,15 @@
     </svg>
   </div>
 </div>
-<span id="reader-row" class="library-row">
+<div id="epub-player-and-controls">
   <a id="prev" class="unselectable arrow" href="#prev">‹</a>
-  <main id="viewer" class="spreads"></main>
+  <div id="reader-row">
+    <div id="divider" style="display: block;"></div>
+    <div id="viewer" class="spreads"></div>
+    <div id="end-of-chapter-spacer"></div>
+  </div>
   <a id="next" class="unselectable arrow" href="#next">›</a>
-  <div id="end-of-chapter-spacer"></div>
-</span>
+</div>
 <div id="textPopup">
   <button id="defineBtn">Define</button>
   <button id="wikiBtn">Wiki</button>

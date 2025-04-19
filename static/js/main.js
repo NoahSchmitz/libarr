@@ -91,7 +91,8 @@ function toggleState() {
     // Get current state from localStorage or use default if not set.
     let currentState = localStorage.getItem("sidebarState") || getDefaultState(deviceType);
 
-    if (deviceType === "phone") {
+    if (deviceType === "phone" || deviceType === "tablet") {
+        // For phones and tablets: toggle between hidden and collapsed.
         // For phones: toggle between hidden and collapsed.
         if (currentState === "hidden") {
             setSidebarState("collapsed");

@@ -10,3 +10,4 @@ tests/vtt_out/
 tests/output.vtt
 volume/*
 *.env
+.vscode/settings.json

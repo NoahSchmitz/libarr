@@ -61,8 +61,69 @@ if (ebook_loaded) {
     rendition = book.renderTo("viewer", {
         width: "100%",
         height: "100%",
-        spread: "always",
+        flow: "paginated",
     });
+    const viewer  = document.getElementById("viewer");
+
+    const layoutSelect        = document.getElementById("layout");
+    const flowSelect          = document.getElementById("flow");
+    const spreadSelect        = document.getElementById("spread");
+    const minSpreadWidthInput = document.getElementById("minSpreadWidth");
+    const directionSelect     = document.getElementById("direction");
+
+    rendition.display().then(() => {
+        // Now that the view manager exists, these methods work:
+        if (getDeviceType() === "phone") {
+            rendition.spread("none", 0);    
+        } else {
+            rendition.spread("auto", 0);
+        }
+        const w = viewer.clientWidth;
+        const h = viewer.clientHeight;
+        rendition.resize(w, h);
+      });
+    
+    // Layout selection
+    layoutSelect.onchange = (e) => {
+        const name = e.target.value;
+    
+        if (name === "pre-paginated") {
+        // Pre-paginated (fixed) layout
+        rendition.layout({ name: "pre-paginated" });
+        rendition.flow("scrolled-doc");
+        rendition.spread("none", parseInt(minSpreadWidthInput.value));
+    
+        flowSelect.disabled   = true;
+        spreadSelect.disabled = true;
+        } else {
+        // Reflowable
+        rendition.layout({ name });
+        flowSelect.disabled = false;
+        }
+    };
+    
+    // Flow mode selection
+    flowSelect.onchange = (e) => {
+        const mode = e.target.value;
+        rendition.flow(mode);
+    
+        if (mode === "paginated") {
+        spreadSelect.disabled = false;
+        } else {
+        rendition.spread("none", parseInt(minSpreadWidthInput.value));
+        spreadSelect.disabled = true;
+        }
+    };
+    
+    // Spread width selection
+    spreadSelect.onchange = (e) => {
+        rendition.spread(e.target.value, parseInt(minSpreadWidthInput.value)); // spread :contentReference[oaicite:10]{index=10}
+    };
+    
+    // Direction (ltr/rtl)
+    directionSelect.onchange = (e) => {
+        viewer.setAttribute("dir", e.target.value);                    // direction :contentReference[oaicite:11]{index=11}
+    };
 
     const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
 
@@ -348,7 +409,6 @@ if (ebook_loaded) {
 
     document.addEventListener("fullscreenchange", function () {
         if (document.fullscreenElement) {
-            readerRow.style.maxWidth = "100vw";
             navigation.style.display = "none";
             sidebar.style.opacity = 0;
             sidebar.style.pointerEvents = "none";
@@ -356,9 +416,6 @@ if (ebook_loaded) {
             toggleButton.style.opacity = 0;
             isFullscreen = true;
         } else {
-            readerRow.style.paddingBottom = "0rem";
-            readerRow.style.maxWidth = "100%";
-            readerRow.style.width = "unset";
             navigation.style.display = "flex";
             sidebar.style.opacity = 1;
             sidebar.style.pointerEvents = "visible";
@@ -374,7 +431,13 @@ if (ebook_loaded) {
         } else {
             document.documentElement.requestFullscreen();
         }
-        rendition.resize();
+        const viewer  = document.getElementById("viewer");
+        rendition.resize(viewer.clientWidth, viewer.clientHeight);
+        if (getDeviceType() === "phone") {
+            rendition.spread("none", 0);    
+        } else {
+            rendition.spread("auto", 0);
+        }
     }
 
     function updateEndOfPage(location) {
@@ -662,11 +725,21 @@ if (ebook_loaded) {
         var bookId = document.getElementsByName('book_id')[0].content;
         navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
     }
-    
+    // rendition.resize();
 } else {
     var poster = document.getElementById("player-bar-poster");
     poster.style.transform = "translate(0,0)"
 }
+
+window.addEventListener("resize", () => {
+    const viewer  = document.getElementById("viewer");
+    rendition.resize(viewer.clientWidth, viewer.clientHeight);
+    if (getDeviceType() === "phone") {
+        rendition.spread("none", 0);    
+    } else {
+        rendition.spread("auto", 0);
+    }
+});
 
 window.addEventListener("unload", unloadBook);
 async function unloadBook() {

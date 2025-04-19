@@ -1,0 +1,15 @@
+main {
+    display: flex;
+    flex-direction: column;
+    width: 90vw;
+}
+
+@media screen and (max-width: 600px) {
+    main {
+        max-width: unset;
+    }
+}
+
+.epub-view {
+    width: 100%;
+}
