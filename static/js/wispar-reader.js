@@ -1122,7 +1122,7 @@ function processCues(track, rendition) {
         var old_word_highlights = [];
         var last_chap = undefined;
         track.addEventListener('cuechange', () => {
-            console.log('New Cue: ');
+            //console.log('New Cue: ');
             old_word_highlights.forEach(cfiRange => {
                 // Remove prev highlighted CFIs
                 //console.log("Removing: ", cfiRange);
@@ -1143,7 +1143,7 @@ function processCues(track, rendition) {
                 let curr_chap = h_range.split('/')[2];
 
                 // End of Chapter
-                console.log("Last chap: ", last_chap, "current chap: ", curr_chap);
+                //console.log("Last chap: ", last_chap, "current chap: ", curr_chap);
                 if (last_chap && (last_chap !== curr_chap)) {
                     console.log('Next Chapter!');
                     rendition.display(h_range);
