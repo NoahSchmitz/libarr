@@ -139,23 +139,3 @@ input[type='file'] {
     gap: 10px;
 }
 
-.container {
-    display: block;
-    position: relative;
-    padding-left: 2rem;
-    margin-bottom: 1rem;
-    cursor: pointer;
-    -webkit-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-    user-select: none;
-}
-
-/* Hide the browser's default checkbox */
-.container input {
-    position: absolute;
-    opacity: 0;
-    cursor: pointer;
-    height: 0;
-    width: 0;
-}

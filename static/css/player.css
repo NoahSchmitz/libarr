@@ -377,9 +377,14 @@ select:focus {
 
 #epub-player-and-controls {
     display: flex;
-    /* max-width: 75vw; */
     height: 100%;
     align-items: center;
+}
+
+@media screen and (max-width: 600px) {
+    #epub-player-and-controls {
+        width: 85%;
+    }
 }
 
 #loading {

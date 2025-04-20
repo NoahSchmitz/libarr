@@ -40,7 +40,7 @@
             </form>
           {% endif %}
           {% if book_id %}
-          <p id="time_remaining">Please continue reading for a time remaining estimate.</p>
+          <p id="time_remaining"></p>
             <form class="search" id="text-search-form" action="/books/{{ book_id }}/search/" method="POST">
               <input id="text-search-bar" type="text" placeholder="Search" style="min-width: unset; max-width: 45vw; margin-left: auto" name="search_input" />
               <button id="search-button" type="submit">

@@ -1,7 +1,3 @@
-.container.permissions {
-    margin: 1rem 0
-}
-
 .permissions-boxes {
     margin-bottom: 1rem;
 }
@@ -21,7 +17,12 @@
     font-size: 1rem;
 }
 
-/* Button styles */
+#users-parent {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    flex-direction: row;
+}
 
 th,
 td {
