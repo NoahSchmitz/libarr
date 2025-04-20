@@ -96,7 +96,12 @@ nav a {
     border-radius: 20px;
     padding-left: 10px;
     margin-left: 1rem;
+    background-color: var(--secondary-color);
     transition: color 0.2s ease;
+}
+
+.search input::placeholder {
+    color: var(--text-or-stroke-color);
 }
 
 .search input:focus::placeholder {
