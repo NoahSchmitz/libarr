@@ -42,8 +42,6 @@ document.addEventListener("DOMContentLoaded", function () {
       });
 });
 
-
-
 // Define breakpoints (adjust as needed)
 const PHONE_MAX = 600;
 const TABLET_MAX = 1024;
