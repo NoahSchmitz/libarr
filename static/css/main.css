@@ -226,6 +226,12 @@ main {
     text-decoration: none;
 
     border: 2px solid var(--optional-rnd-rect-border-color);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.rounded-rectangle:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 8px var(--drop-shadow-color);
 }
 
 .rounded-rectangle img[data-src] {
