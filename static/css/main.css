@@ -181,6 +181,7 @@ h4 {
     .centermain {
         padding: 0rem;
         max-width: 98vw;
+        width: 100%;
     }
 }
 
@@ -288,8 +289,8 @@ main {
 
 @media screen and (max-width: 600px) {
     #toggleSidebar {
-        min-height: 4rem;
-        min-width: 4rem;
+        min-height: 3rem;
+        min-width: 3rem;
     }
 }
 
@@ -336,7 +337,7 @@ svg {
 @media screen and (max-width: 600px) {
     .arrow {
         /* display: none; */
-        font-size: 2rem;
+        font-size: 5rem;
         color: var(--text-or-stroke-color);
     }
 }
