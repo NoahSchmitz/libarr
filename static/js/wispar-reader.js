@@ -172,14 +172,15 @@ if (ebook_loaded) {
     });
 
     settingsOverlay.addEventListener('click', closeModal);
+    searchOverlay.addEventListener('click', closeModal);
     document.getElementById("donewsettings").addEventListener('click', closeModal);
 
     function closeModal() {
-    settingsOverlay.style.display = 'none';
-    modal.style.display = 'none'; 
-    searchOverlay.style.display = 'none';
-    resultsModal.style.display = 'none';
-    resultsModal.innerHTML = '';
+        settingsOverlay.style.display = 'none';
+        modal.style.display = 'none'; 
+        searchOverlay.style.display = 'none';
+        resultsModal.style.display = 'none';
+        resultsModal.innerHTML = '';
     }
 
     // When the book is ready, define navigation gui and buttons

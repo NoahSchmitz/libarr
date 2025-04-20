@@ -1,0 +1,49 @@
+.container.permissions {
+    margin: 1rem 0
+}
+
+.permissions-boxes {
+    margin-bottom: 1rem;
+}
+
+.permissions-title {
+    font-weight: bold;
+    margin-bottom: 0;
+    text-decoration: underline;
+}
+
+#select-role {
+    max-width: 80%;
+}
+
+.roles-header {
+    padding: 1rem;
+    font-size: 1rem;
+}
+
+/* Button styles */
+
+th,
+td {
+    border-right: 1px solid rgba(var(--background-color), 1);
+
+}
+
+th {
+    text-align: left;
+}
+
+table {
+    width: 100%;
+    color: var(--text-or-stroke-color);
+}
+
+.hidden_new_group_name_input {
+    display: none;
+}
+
+.visible_new_group_name_input {
+    display: inline;
+    margin: 1rem 0;
+
+}
