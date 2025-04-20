@@ -96,6 +96,11 @@ nav a {
     border-radius: 20px;
     padding-left: 10px;
     margin-left: 1rem;
+    transition: color 0.2s ease;
+}
+
+.search input:focus::placeholder {
+    color: transparent;
 }
 
 .search #search-button {

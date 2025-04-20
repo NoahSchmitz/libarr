@@ -729,11 +729,18 @@ def define(request, word):
     with open(file_path, 'r', encoding='utf-8') as file:
         # Step 2: Convert the JSON content to a dictionary
         data = json.load(file)
-    if word.strip().upper() in data:
-        # Step 3: View the loaded data
-        return HttpResponse(data[word.strip().upper()], status=200) 
-    else:    
-        return HttpResponse("Word not found", status=404) 
+    words = [word.strip().upper()]
+    
+    common_endings = ["ING", "ED", "S", "ES", "LY", "ER", "EST", "TION", "NESS", "MENT", "ABLE", "IBLE", "FUL", "LESS", "OUS", "ISH", "IVE", "AL", "IC", "ANT", "ENT", "ANCE", "ENCE", "ITY", "TY", "Y"]
+    if any(word.strip().upper().endswith(ending) for ending in common_endings):
+        for ending in common_endings:
+            words.append(word.strip().upper().removesuffix(ending))
+    
+    for w in words:
+        if w in data:
+            # Step 3: View the loaded data
+            return HttpResponse(data[w], status=200)
+    return HttpResponse("Word not found", status=404)
  
 @login_required
 def toggle_registrations(request):
