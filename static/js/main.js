@@ -44,7 +44,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // Define breakpoints (adjust as needed)
 const PHONE_MAX = 600;
-const TABLET_MAX = 1024;
+const TABLET_MAX = 850;
 
 const sidebar = document.getElementById("sidebar");
 const toggleButton = document.getElementById("toggleSidebar");
@@ -79,7 +79,7 @@ function setSidebarState(state) {
 // Return the default state based on the device type.
 function getDefaultState(deviceType) {
     if (deviceType === "phone") return "hidden";
-    if (deviceType === "tablet") return "collapsed";
+    if (deviceType === "tablet") return "hidden";
     if (deviceType === "desktop") return "expanded";
 }
 
@@ -91,7 +91,6 @@ function toggleState() {
 
     if (deviceType === "phone" || deviceType === "tablet") {
         // For phones and tablets: toggle between hidden and collapsed.
-        // For phones: toggle between hidden and collapsed.
         if (currentState === "hidden") {
             setSidebarState("collapsed");
         } else {
@@ -111,7 +110,7 @@ function toggleState() {
 document.addEventListener("DOMContentLoaded", function () {
     const deviceType = getDeviceType();
     let savedState = localStorage.getItem("sidebarState");
-    if (deviceType === "phone") {
+    if (deviceType === "phone" ) {
         savedState = "hidden"
     } else
     if (!savedState || savedState === "hidden") {

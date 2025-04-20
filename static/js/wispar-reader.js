@@ -1,5 +1,5 @@
 const PHONE_MAX = 600;
-const TABLET_MAX = 1024;
+const TABLET_MAX = 850;
 
 // Helper: determine device type by window width
 function getDeviceType() {
@@ -117,12 +117,12 @@ if (ebook_loaded) {
     
     // Spread width selection
     spreadSelect.onchange = (e) => {
-        rendition.spread(e.target.value, parseInt(minSpreadWidthInput.value)); // spread :contentReference[oaicite:10]{index=10}
+        rendition.spread(e.target.value, parseInt(minSpreadWidthInput.value));
     };
     
     // Direction (ltr/rtl)
     directionSelect.onchange = (e) => {
-        viewer.setAttribute("dir", e.target.value);                    // direction :contentReference[oaicite:11]{index=11}
+        viewer.setAttribute("dir", e.target.value);
     };
 
     const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
@@ -424,21 +424,22 @@ if (ebook_loaded) {
             toggleButton.style.opacity = 1;
             isFullscreen = false;
         }
+        rendition.resize(viewer.clientWidth, viewer.clientHeight);
     });
 
     function toggleFullscreen () {
+        if (getDeviceType() === "phone") {
+            rendition.spread("none", 0);    
+        } else {
+            rendition.spread("auto", 0);
+        }
+        
         if (isFullscreen) {
             document.exitFullscreen();
         } else {
             document.documentElement.requestFullscreen();
         }
         const viewer  = document.getElementById("viewer");
-        rendition.resize(viewer.clientWidth, viewer.clientHeight);
-        if (getDeviceType() === "phone") {
-            rendition.spread("none", 0);    
-        } else {
-            rendition.spread("auto", 0);
-        }
     }
 
     function updateEndOfPage(location) {
@@ -726,21 +727,20 @@ if (ebook_loaded) {
         var bookId = document.getElementsByName('book_id')[0].content;
         navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
     }
-    // rendition.resize();
+    window.addEventListener("resize", () => {
+        const viewer  = document.getElementById("viewer");
+        console.log(window.innerWidth, " : ", minSpreadWidthInput.value);
+        if (window.innerWidth < minSpreadWidthInput.value) {
+            rendition.spread("none", 0);    
+        } else {
+            rendition.spread("auto", 0);
+        }
+        rendition.resize(viewer.clientWidth, viewer.clientHeight);
+    });
 } else {
     var poster = document.getElementById("player-bar-poster");
     poster.style.transform = "translate(0,0)"
 }
-
-window.addEventListener("resize", () => {
-    const viewer  = document.getElementById("viewer");
-    rendition.resize(viewer.clientWidth, viewer.clientHeight);
-    if (getDeviceType() === "phone") {
-        rendition.spread("none", 0);    
-    } else {
-        rendition.spread("auto", 0);
-    }
-});
 
 window.addEventListener("unload", unloadBook);
 async function unloadBook() {
