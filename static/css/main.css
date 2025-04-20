@@ -338,7 +338,7 @@ svg {
 }
 
 .arrow {
-    display: none;
+    display: flex;
 
     font-size: 10rem;
     text-decoration: none;

@@ -513,3 +513,20 @@ select:focus {
 #is-bookmarked {
     display: none;
 }
+
+#page-turn {
+    display: flex;
+    flex-direction: row;
+    /* justify-content: space-between; */
+    z-index: 999;
+    position: absolute;
+    column-gap: 75vw;
+    margin-left: -3rem;
+}
+
+@media screen and (max-width: 700px) {
+    #page-turn {
+        column-gap: calc(85vw);
+        margin-left: -2rem;
+    }
+}

@@ -73,14 +73,12 @@ if (ebook_loaded) {
 
     rendition.display().then(() => {
         // Now that the view manager exists, these methods work:
-        if (getDeviceType() === "phone") {
+        if (window.innerWidth < minSpreadWidthInput.value) {
             rendition.spread("none", 0);    
         } else {
             rendition.spread("auto", 0);
         }
-        const w = viewer.clientWidth;
-        const h = viewer.clientHeight;
-        rendition.resize(w, h);
+        rendition.resize(viewer.clientWidth, viewer.clientHeight);
       });
     
     // Layout selection

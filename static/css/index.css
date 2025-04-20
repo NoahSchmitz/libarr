@@ -45,7 +45,7 @@
     background: linear-gradient(to left, var(--linear-grad1), transparent);
 }
 
-.home-nav {
+.nav-row .home-nav {
     align-self: center;
     font-size: 4rem;
     padding: 0rem;
