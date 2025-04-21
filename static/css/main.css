@@ -27,6 +27,7 @@ body {
     background-color: rgba(var(--background-color), 1.0);
 
     font-family: var(--default-font), system-ui;
+    color: var(--text-or-stroke-color);
     line-height: 1;
     justify-content: space-between;
 }
