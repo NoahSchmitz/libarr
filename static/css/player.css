@@ -517,11 +517,11 @@ select:focus {
 #page-turn {
     display: flex;
     flex-direction: row;
-    /* justify-content: space-between; */
-    z-index: 999;
     position: absolute;
     column-gap: 75vw;
     margin-left: -3rem;
+    pointer-events: painted;
+    cursor: pointer;
 }
 
 @media screen and (max-width: 700px) {

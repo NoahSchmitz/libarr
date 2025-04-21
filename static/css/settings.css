@@ -142,3 +142,12 @@
     margin-right: 1rem;
     gap: .5rem;
 }
+
+input[type="text" i] {
+    cursor: text;
+}
+
+
+input, select {
+    cursor: pointer;
+}
