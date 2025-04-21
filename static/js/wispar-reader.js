@@ -126,7 +126,7 @@ if (ebook_loaded) {
 
     const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
 
-    rendition.themes.register("/static/fonts.css");
+    rendition.themes.register("/static/css/fonts.css");
 
     const fontSize = document.getElementById("font-size");
     let fontValue = document.getElementById("font-value");
@@ -294,29 +294,29 @@ if (ebook_loaded) {
             pageIsNotBookmarked();
         }
     });
-    rendition.themes.register("Classic-Light", "/static/injected.css");
-    rendition.themes.register("Modern-Light", "/static/injected.css");
-    rendition.themes.register("Modern-Dark", "/static/injected.css");
-    rendition.themes.register("Classic-Dark", "/static/injected.css");
-    rendition.themes.register("Urban-Fog", "/static/injected.css");
-    rendition.themes.register("Paperwhite", "/static/injected.css");
-    rendition.themes.register("Void-Luminescence", "/static/injected.css");
-    rendition.themes.register("Ocean-Depths", "/static/injected.css");
-    rendition.themes.register("Emerald-Canopy", "/static/injected.css");
-    rendition.themes.register("Twilight-Bloom", "/static/injected.css");
-    rendition.themes.register("Frosted-Horizon", "/static/injected.css");
-    rendition.themes.register("Sunset-Marina", "/static/injected.css");
-    rendition.themes.register("Skyline-Mist", "/static/injected.css");
-    rendition.themes.register("Velvet-Dusk", "/static/injected.css");
-    rendition.themes.register("Meadow-Breeze", "/static/injected.css");
-    rendition.themes.register("Golden-Ember", "/static/injected.css");
-    rendition.themes.register("Seafoam-Serenity", "/static/injected.css");
-    rendition.themes.register("Desert-Mirage", "/static/injected.css");
-    rendition.themes.register("Golden-Harvest", "/static/injected.css");
-    rendition.themes.register("Stormy-Harbor", "/static/injected.css");
-    rendition.themes.register("Charcoal-Ember", "/static/injected.css");
-    rendition.themes.register("Sunlit-Blush", "/static/injected.css");
-    rendition.themes.register("Autumn-Fog", "/static/injected.css");
+    rendition.themes.register("Classic-Light", "/static/css/injected.css");
+    rendition.themes.register("Modern-Light", "/static/css/injected.css");
+    rendition.themes.register("Modern-Dark", "/static/css/injected.css");
+    rendition.themes.register("Classic-Dark", "/static/css/injected.css");
+    rendition.themes.register("Urban-Fog", "/static/css/injected.css");
+    rendition.themes.register("Paperwhite", "/static/css/injected.css");
+    rendition.themes.register("Void-Luminescence", "/static/css/injected.css");
+    rendition.themes.register("Ocean-Depths", "/static/css/injected.css");
+    rendition.themes.register("Emerald-Canopy", "/static/css/injected.css");
+    rendition.themes.register("Twilight-Bloom", "/static/css/injected.css");
+    rendition.themes.register("Frosted-Horizon", "/static/css/injected.css");
+    rendition.themes.register("Sunset-Marina", "/static/css/injected.css");
+    rendition.themes.register("Skyline-Mist", "/static/css/injected.css");
+    rendition.themes.register("Velvet-Dusk", "/static/css/injected.css");
+    rendition.themes.register("Meadow-Breeze", "/static/css/injected.css");
+    rendition.themes.register("Golden-Ember", "/static/css/injected.css");
+    rendition.themes.register("Seafoam-Serenity", "/static/css/injected.css");
+    rendition.themes.register("Desert-Mirage", "/static/css/injected.css");
+    rendition.themes.register("Golden-Harvest", "/static/css/injected.css");
+    rendition.themes.register("Stormy-Harbor", "/static/css/injected.css");
+    rendition.themes.register("Charcoal-Ember", "/static/css/injected.css");
+    rendition.themes.register("Sunlit-Blush", "/static/css/injected.css");
+    rendition.themes.register("Autumn-Fog", "/static/css/injected.css");
         
     rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined).then((section) => {
         if (custom_epub_default) {

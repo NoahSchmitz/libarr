@@ -1,5 +1,11 @@
 var sidebarHidden = 'no';
 
+window.oncontextmenu = function(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    return false;
+};
+
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
     // Set theme from local storage on page load
