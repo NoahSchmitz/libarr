@@ -560,6 +560,9 @@ if (ebook_loaded) {
 
     rendition.on("selected", function (cfiRange, contents, e) {
         setTimeout(() => {
+            document.querySelector('iframe').contentWindow.document.oncontextmenu = function(){
+                return false;
+            };
             // Get the Selection object from the iframe's window
             const selection = contents.window.getSelection();
 
