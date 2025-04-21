@@ -534,6 +534,7 @@ if (ebook_loaded) {
     const wikiBtn = document.getElementById('wikiBtn');
     const highlightBtn = document.getElementById('highlightBtn');
     const bookmarkBtn = document.getElementById('bookmarkBtn');
+    const copyBtn = document.getElementById('copyBtn');
 
     // Update the button actions based on the current selected text.
     function updateButtons(selectedText, cfiRange) {
@@ -541,6 +542,7 @@ if (ebook_loaded) {
         wikiBtn.onclick = () => searchWikipedia(selectedText);
         highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
         bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
+        copyBtn.onclick = () => navigator.clipboard.writeText(selectedText);
     }
 
     // Display the popup at the given coordinates.
