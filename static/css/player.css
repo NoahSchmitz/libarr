@@ -530,3 +530,19 @@ select:focus {
         margin-left: -2rem;
     }
 }
+
+
+.epubjs-ul line {
+    stroke: var(--text-or-stroke-color);
+    stroke-width: 4;
+}
+
+.epubjs-hl,
+.epubjs-hl g {
+  fill: var(--secondary-color);
+}
+
+#sync-word-style {
+    display: flex;
+    flex-direction: column;
+}

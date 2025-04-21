@@ -79,6 +79,7 @@ if (ebook_loaded) {
             rendition.spread("auto", 0);
         }
         rendition.resize(viewer.clientWidth, viewer.clientHeight);
+        //console.log(viewer.clientWidth, " x " ,viewer.clientHeight);
       });
     
     // Layout selection
@@ -422,7 +423,7 @@ if (ebook_loaded) {
             toggleButton.style.opacity = 1;
             isFullscreen = false;
         }
-        rendition.resize(viewer.clientWidth, viewer.clientHeight);
+        // rendition.resize(viewer.clientWidth, viewer.clientHeight);
     });
 
     function toggleFullscreen () {
@@ -431,13 +432,14 @@ if (ebook_loaded) {
         } else {
             rendition.spread("auto", 0);
         }
-        
+        const viewer  = document.getElementById("viewer");
         if (isFullscreen) {
             document.exitFullscreen();
+            // Why does putting a 1 there be the only thing to reliably prevent weird vertical scalling? IDK.
+            rendition.resize(viewer.clientWidth, 1);
         } else {
             document.documentElement.requestFullscreen();
         }
-        const viewer  = document.getElementById("viewer");
     }
 
     function updateEndOfPage(location) {
@@ -727,7 +729,6 @@ if (ebook_loaded) {
     }
     window.addEventListener("resize", () => {
         const viewer  = document.getElementById("viewer");
-        console.log(window.innerWidth, " : ", minSpreadWidthInput.value);
         if (window.innerWidth < minSpreadWidthInput.value) {
             rendition.spread("none", 0);    
         } else {
@@ -1163,7 +1164,6 @@ if (audio) {
 function processCues(track, rendition) {
     if (track && rendition) {
         console.log('vtt track Ready');
-
         var cues = track.cues;
         //console.log("Number of Cues: ", cues.length);
 
@@ -1171,10 +1171,11 @@ function processCues(track, rendition) {
         var last_chap = undefined;
         track.addEventListener('cuechange', () => {
             //console.log('New Cue: ');
-            old_word_highlights.forEach(cfiRange => {
+            old_word_highlights.forEach(h_range => {
                 // Remove prev highlighted CFIs
                 //console.log("Removing: ", cfiRange);
-                rendition.annotations.remove(cfiRange, "highlight");
+                rendition.annotations.remove(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', "highlight");
+                rendition.annotations.remove(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', "underline");
             });
             // To account for rapid DOM updating keep a log of the last several and ensure they have been removed
             if (old_word_highlights.length > 10) {
@@ -1206,9 +1207,14 @@ function processCues(track, rendition) {
                 }
 
                 if (h_range) {
-                    //console.log(EpubCFI.isCfiString(h_range), ": ", h_range);
-                    if (rendition) {
-                        rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
+                    // Instead of this ridiculous cut and paste job, we may want to simply extend the cfi on the backend by 2 chars.
+                    //console.log(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')');
+                    //console.log(document.getElementById("highlight-synced").checked);
+                    if (rendition && document.getElementById("highlight-synced").checked) {
+                        rendition.annotations.highlight(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', {}, (e) => { /*  */ });
+                    }
+                    if (rendition && document.getElementById("underline-synced").checked) {
+                        rendition.annotations.underline(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', {}, (e) => { /*  */ });
                     }
                     old_word_highlights.push(h_range);
                 }
