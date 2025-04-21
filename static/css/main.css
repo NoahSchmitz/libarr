@@ -252,19 +252,21 @@ main {
 .rounded-rectangle img {
     filter: blur(0em);
     transition: filter 0.5s;
-}
-
-.rounded-rectangle img {
     /* min-width: 5rem; */
     min-height: 10rem;
-    box-shadow: 0 2px 4px black;
+    box-shadow: 0 2px 4px var(--drop-shadow-color);
 
     max-width: 8rem;
     max-height: 12rem;
 
     position: relative;
     top: -.5rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
 
+.rounded-rectangle:hover img {
+    transform: scale(1.025);
+    box-shadow: 0 4px 8px var(--drop-shadow-color);
 }
 
 .book-details p {
