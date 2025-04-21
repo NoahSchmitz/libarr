@@ -693,7 +693,7 @@ const audio = document.getElementById("audio-player");
 var track = undefined;
 if (audio) {
     if (ebook_loaded) {
-        overlay.style.display = 'block';
+        loadingOverlay.style.display = 'block';
     }
     // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element.
     if (trackElement) {
@@ -979,16 +979,16 @@ if (audio) {
                 if (trackElement.readyState === 2) { // 2 = LOADED
                     console.log("Track Already Loaded!");
                     processCues(trackElement.track, rendition);
-                    overlay.style.display = 'none';
+                    loadingOverlay.style.display = 'none';
                 } else if (trackElement.readyState === 3) {
-                    overlay.style.display = 'none';
+                    loadingOverlay.style.display = 'none';
                     console.log("VTT failed to load...");
                 } else {
                     // Listen for the 'load' event on the track element
                     trackElement.addEventListener('load', () => {
                         console.log("waiting for the track...");
                         processCues(trackElement.track, rendition);
-                        overlay.style.display = 'none';
+                        loadingOverlay.style.display = 'none';
                     });
                 }
             } else {
