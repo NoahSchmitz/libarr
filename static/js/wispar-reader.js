@@ -901,6 +901,13 @@ if (audio) {
             volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
         });
 
+        const extraVolumeControl = document.getElementById("extra-volumeControl");
+        const extraVolumeValue = document.getElementById("extra-volumeValue");
+        extraVolumeControl.addEventListener("input", function () {
+            audio.volume = parseFloat(extraVolumeControl.value);
+            extraVolumeValue.textContent = Math.trunc(extraVolumeControl.value * 100) + '%';
+        });
+
         const speedControl = document.getElementById("speedControl");
         const speedValue = document.getElementById("speedValue");
         speedControl.addEventListener("input", function () {
@@ -908,12 +915,18 @@ if (audio) {
             speedValue.textContent = speedControl.value + 'x';
         });
 
+        const extraSpeedControl = document.getElementById("extra-speedControl");
+        const extraSpeedValue = document.getElementById("extra-speedValue");
+        extraSpeedControl.addEventListener("input", function () {
+            audio.playbackRate = parseFloat(extraSpeedControl.value);
+            extraSpeedValue.textContent = extraSpeedControl.value + 'x';
+        });
+
         let moreMenuControls = document.getElementById('more-menu-controls');
         var collapseAudio = document.getElementById("collapse");
         var expandAudio = document.getElementById("expand");
         var audioPlayer = document.getElementById("audioplayer");
         var sleepTimer = document.getElementById("sleep-timer-ui");
-        var playerBar = document.getElementById("player-bar");
         var controlRow = document.getElementById("control-row");
         var progressContainer = document.getElementById('progress-container');
 
@@ -948,6 +961,11 @@ if (audio) {
         const sleepTimerInput = document.getElementById('sleep-timer-duration');
         const timerValue = document.getElementById('timer-value');
         const startTimerButton = document.getElementById('sleep-timer');
+
+        const extraSleepTimerInput = document.getElementById('extra-sleep-timer-duration');
+        const extraTimerValue = document.getElementById('extra-timer-value');
+        const extraStartTimerButton = document.getElementById('extra-sleep-timer');
+
         const toast = document.getElementById('toast');
 
         let timer;
@@ -957,12 +975,38 @@ if (audio) {
             timerValue.textContent = sleepTimerInput.value;
         });
 
+        extraSleepTimerInput.addEventListener('input', () => {
+            extraTimerValue.textContent = extraSleepTimerInput.value;
+        });
+
         var sleepTimerRunning = false;
         // Start timer when button is clicked
         startTimerButton.addEventListener('click', () => {
             sleepTimerRunning = true;
             if (playing) {
                 const minutes = parseInt(sleepTimerInput.value, 10);
+                const milliseconds = minutes * 60 * 1000;
+
+                clearPreviousTimer();
+
+                showToast(`Sleep timer started for ${minutes} minutes.`);
+                console.log("starting timer");
+
+                timer = setTimeout(() => {
+                    console.log("Timer is up, fading...");
+                    sleepTimerRunning = false;
+                    fadeOutAudio();
+                }, milliseconds);
+            }
+            else {
+                showToast("Resume Playback to Start Timer");
+            }
+        });
+
+        extraStartTimerButton.addEventListener('click', () => {
+            sleepTimerRunning = true;
+            if (playing) {
+                const minutes = parseInt(extraSleepTimerInput.value, 10);
                 const milliseconds = minutes * 60 * 1000;
 
                 clearPreviousTimer();
@@ -1012,7 +1056,6 @@ if (audio) {
         const deviceType = getDeviceType();
         
         if (deviceType === "phone") {
-            console.log(deviceType);
             speedUI.style.display = "none";
             sleepUI.style.display = "none";
             volUI.style.display = "none";
@@ -1021,6 +1064,12 @@ if (audio) {
 
         moreMenu.addEventListener('click', function() {
             if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
+                extraSleepTimerInput.value = sleepTimerInput.vlaue;
+                extraSpeedControl.value = speedControl.value;
+                extraSpeedValue.textContent = speedValue.textContent;
+                extraTimerValue.textContent = timerValue.textContent;
+                extraVolumeControl.value = timerValue.value;
+                extraVolumeValue.textContent = volumeValue.textContent;
                 moreMenuControls.style.display = "flex";
             } else {
                 moreMenuControls.style.display = "none";
