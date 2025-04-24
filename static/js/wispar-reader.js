@@ -1,3 +1,18 @@
+const PHONE_MAX = 600;
+const TABLET_MAX = 850;
+
+// Helper: determine device type by window width
+function getDeviceType() {
+    const width = window.innerWidth;
+    if (width < PHONE_MAX) {
+        return "phone";
+    } else if (width < TABLET_MAX) {
+        return "tablet";
+    } else {
+        return "desktop";
+    }
+}
+
 // Based off sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
 var params = URLSearchParams && new URLSearchParams(document.location.search.substring(1));
@@ -46,12 +61,72 @@ if (ebook_loaded) {
     rendition = book.renderTo("viewer", {
         width: "100%",
         height: "100%",
-        spread: "always",
+        flow: "paginated",
     });
+    const viewer  = document.getElementById("viewer");
+    // Loosley based around/inspired by: https://intity.github.io/epub-js/examples/layout.html
+    const layoutSelect        = document.getElementById("layout");
+    const flowSelect          = document.getElementById("flow");
+    const spreadSelect        = document.getElementById("spread");
+    const minSpreadWidthInput = document.getElementById("minSpreadWidth");
+    const directionSelect     = document.getElementById("direction");
+
+    rendition.display().then(() => {
+        // Now that the view manager exists, these methods work:
+        if (window.innerWidth < minSpreadWidthInput.value) {
+            rendition.spread("none", 0);    
+        } else {
+            rendition.spread("auto", 0);
+        }
+        rendition.resize(viewer.clientWidth, viewer.clientHeight);
+        //console.log(viewer.clientWidth, " x " ,viewer.clientHeight);
+      });
+    
+    // Layout selection
+    layoutSelect.onchange = (e) => {
+        const name = e.target.value;
+    
+        if (name === "pre-paginated") {
+        // Pre-paginated (fixed) layout
+        rendition.layout({ name: "pre-paginated" });
+        rendition.flow("scrolled-doc");
+        rendition.spread("none", parseInt(minSpreadWidthInput.value));
+    
+        flowSelect.disabled   = true;
+        spreadSelect.disabled = true;
+        } else {
+        // Reflowable
+        rendition.layout({ name });
+        flowSelect.disabled = false;
+        }
+    };
+    
+    // Flow mode selection
+    flowSelect.onchange = (e) => {
+        const mode = e.target.value;
+        rendition.flow(mode);
+    
+        if (mode === "paginated") {
+        spreadSelect.disabled = false;
+        } else {
+        rendition.spread("none", parseInt(minSpreadWidthInput.value));
+        spreadSelect.disabled = true;
+        }
+    };
+    
+    // Spread width selection
+    spreadSelect.onchange = (e) => {
+        rendition.spread(e.target.value, parseInt(minSpreadWidthInput.value));
+    };
+    
+    // Direction (ltr/rtl)
+    directionSelect.onchange = (e) => {
+        viewer.setAttribute("dir", e.target.value);
+    };
 
     const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
 
-    rendition.themes.register("/static/fonts.css");
+    rendition.themes.register("/static/css/fonts.css");
 
     const fontSize = document.getElementById("font-size");
     let fontValue = document.getElementById("font-value");
@@ -96,14 +171,15 @@ if (ebook_loaded) {
     });
 
     settingsOverlay.addEventListener('click', closeModal);
+    searchOverlay.addEventListener('click', closeModal);
     document.getElementById("donewsettings").addEventListener('click', closeModal);
 
     function closeModal() {
-    settingsOverlay.style.display = 'none';
-    modal.style.display = 'none'; 
-    searchOverlay.style.display = 'none';
-    resultsModal.style.display = 'none';
-    resultsModal.innerHTML = '';
+        settingsOverlay.style.display = 'none';
+        modal.style.display = 'none'; 
+        searchOverlay.style.display = 'none';
+        resultsModal.style.display = 'none';
+        resultsModal.innerHTML = '';
     }
 
     // When the book is ready, define navigation gui and buttons
@@ -218,29 +294,29 @@ if (ebook_loaded) {
             pageIsNotBookmarked();
         }
     });
-    rendition.themes.register("Classic-Light", "/static/injected.css");
-    rendition.themes.register("Modern-Light", "/static/injected.css");
-    rendition.themes.register("Modern-Dark", "/static/injected.css");
-    rendition.themes.register("Classic-Dark", "/static/injected.css");
-    rendition.themes.register("Urban-Fog", "/static/injected.css");
-    rendition.themes.register("Paperwhite", "/static/injected.css");
-    rendition.themes.register("Void-Luminescence", "/static/injected.css");
-    rendition.themes.register("Ocean-Depths", "/static/injected.css");
-    rendition.themes.register("Emerald-Canopy", "/static/injected.css");
-    rendition.themes.register("Twilight-Bloom", "/static/injected.css");
-    rendition.themes.register("Frosted-Horizon", "/static/injected.css");
-    rendition.themes.register("Sunset-Marina", "/static/injected.css");
-    rendition.themes.register("Skyline-Mist", "/static/injected.css");
-    rendition.themes.register("Velvet-Dusk", "/static/injected.css");
-    rendition.themes.register("Meadow-Breeze", "/static/injected.css");
-    rendition.themes.register("Golden-Ember", "/static/injected.css");
-    rendition.themes.register("Seafoam-Serenity", "/static/injected.css");
-    rendition.themes.register("Desert-Mirage", "/static/injected.css");
-    rendition.themes.register("Golden-Harvest", "/static/injected.css");
-    rendition.themes.register("Stormy-Harbor", "/static/injected.css");
-    rendition.themes.register("Charcoal-Ember", "/static/injected.css");
-    rendition.themes.register("Sunlit-Blush", "/static/injected.css");
-    rendition.themes.register("Autumn-Fog", "/static/injected.css");
+    rendition.themes.register("Classic-Light", "/static/css/injected.css");
+    rendition.themes.register("Modern-Light", "/static/css/injected.css");
+    rendition.themes.register("Modern-Dark", "/static/css/injected.css");
+    rendition.themes.register("Classic-Dark", "/static/css/injected.css");
+    rendition.themes.register("Urban-Fog", "/static/css/injected.css");
+    rendition.themes.register("Paperwhite", "/static/css/injected.css");
+    rendition.themes.register("Void-Luminescence", "/static/css/injected.css");
+    rendition.themes.register("Ocean-Depths", "/static/css/injected.css");
+    rendition.themes.register("Emerald-Canopy", "/static/css/injected.css");
+    rendition.themes.register("Twilight-Bloom", "/static/css/injected.css");
+    rendition.themes.register("Frosted-Horizon", "/static/css/injected.css");
+    rendition.themes.register("Sunset-Marina", "/static/css/injected.css");
+    rendition.themes.register("Skyline-Mist", "/static/css/injected.css");
+    rendition.themes.register("Velvet-Dusk", "/static/css/injected.css");
+    rendition.themes.register("Meadow-Breeze", "/static/css/injected.css");
+    rendition.themes.register("Golden-Ember", "/static/css/injected.css");
+    rendition.themes.register("Seafoam-Serenity", "/static/css/injected.css");
+    rendition.themes.register("Desert-Mirage", "/static/css/injected.css");
+    rendition.themes.register("Golden-Harvest", "/static/css/injected.css");
+    rendition.themes.register("Stormy-Harbor", "/static/css/injected.css");
+    rendition.themes.register("Charcoal-Ember", "/static/css/injected.css");
+    rendition.themes.register("Sunlit-Blush", "/static/css/injected.css");
+    rendition.themes.register("Autumn-Fog", "/static/css/injected.css");
         
     rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined).then((section) => {
         if (custom_epub_default) {
@@ -333,31 +409,37 @@ if (ebook_loaded) {
 
     document.addEventListener("fullscreenchange", function () {
         if (document.fullscreenElement) {
-            readerRow.style.maxWidth = "100vw";
             navigation.style.display = "none";
-            sidebar.style.display = "none";
+            sidebar.style.opacity = 0;
+            sidebar.style.pointerEvents = "none";
             view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 0;
             isFullscreen = true;
         } else {
-            readerRow.style.paddingBottom = "0rem";
-            readerRow.style.maxWidth = "100%";
-            readerRow.style.width = "unset";
             navigation.style.display = "flex";
-            sidebar.style.display = "flex";
+            sidebar.style.opacity = 1;
+            sidebar.style.pointerEvents = "visible";
             view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 1;
             isFullscreen = false;
         }
+        // rendition.resize(viewer.clientWidth, viewer.clientHeight);
     });
 
     function toggleFullscreen () {
+        if (getDeviceType() === "phone") {
+            rendition.spread("none", 0);    
+        } else {
+            rendition.spread("auto", 0);
+        }
+        const viewer  = document.getElementById("viewer");
         if (isFullscreen) {
             document.exitFullscreen();
+            // Why does putting a 1 there be the only thing to reliably prevent weird vertical scalling? IDK.
+            rendition.resize(viewer.clientWidth, 1);
         } else {
             document.documentElement.requestFullscreen();
         }
-        rendition.resize();
     }
 
     function updateEndOfPage(location) {
@@ -452,6 +534,7 @@ if (ebook_loaded) {
     const wikiBtn = document.getElementById('wikiBtn');
     const highlightBtn = document.getElementById('highlightBtn');
     const bookmarkBtn = document.getElementById('bookmarkBtn');
+    const copyBtn = document.getElementById('copyBtn');
 
     // Update the button actions based on the current selected text.
     function updateButtons(selectedText, cfiRange) {
@@ -459,6 +542,7 @@ if (ebook_loaded) {
         wikiBtn.onclick = () => searchWikipedia(selectedText);
         highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
         bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
+        copyBtn.onclick = () => navigator.clipboard.writeText(selectedText);
     }
 
     // Display the popup at the given coordinates.
@@ -478,6 +562,9 @@ if (ebook_loaded) {
 
     rendition.on("selected", function (cfiRange, contents, e) {
         setTimeout(() => {
+            document.querySelector('iframe').contentWindow.document.oncontextmenu = function(){
+                return false;
+            };
             // Get the Selection object from the iframe's window
             const selection = contents.window.getSelection();
 
@@ -645,7 +732,15 @@ if (ebook_loaded) {
         var bookId = document.getElementsByName('book_id')[0].content;
         navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
     }
-    
+    window.addEventListener("resize", () => {
+        const viewer  = document.getElementById("viewer");
+        if (window.innerWidth < minSpreadWidthInput.value) {
+            rendition.spread("none", 0);    
+        } else {
+            rendition.spread("auto", 0);
+        }
+        rendition.resize(viewer.clientWidth, viewer.clientHeight);
+    });
 } else {
     var poster = document.getElementById("player-bar-poster");
     poster.style.transform = "translate(0,0)"
@@ -812,6 +907,13 @@ if (audio) {
             volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
         });
 
+        const extraVolumeControl = document.getElementById("extra-volumeControl");
+        const extraVolumeValue = document.getElementById("extra-volumeValue");
+        extraVolumeControl.addEventListener("input", function () {
+            audio.volume = parseFloat(extraVolumeControl.value);
+            extraVolumeValue.textContent = Math.trunc(extraVolumeControl.value * 100) + '%';
+        });
+
         const speedControl = document.getElementById("speedControl");
         const speedValue = document.getElementById("speedValue");
         speedControl.addEventListener("input", function () {
@@ -819,11 +921,18 @@ if (audio) {
             speedValue.textContent = speedControl.value + 'x';
         });
 
+        const extraSpeedControl = document.getElementById("extra-speedControl");
+        const extraSpeedValue = document.getElementById("extra-speedValue");
+        extraSpeedControl.addEventListener("input", function () {
+            audio.playbackRate = parseFloat(extraSpeedControl.value);
+            extraSpeedValue.textContent = extraSpeedControl.value + 'x';
+        });
+
+        let moreMenuControls = document.getElementById('more-menu-controls');
         var collapseAudio = document.getElementById("collapse");
         var expandAudio = document.getElementById("expand");
         var audioPlayer = document.getElementById("audioplayer");
         var sleepTimer = document.getElementById("sleep-timer-ui");
-        var playerBar = document.getElementById("player-bar")
         var controlRow = document.getElementById("control-row");
         var progressContainer = document.getElementById('progress-container');
 
@@ -832,19 +941,20 @@ if (audio) {
             sleepTimer.style.display = "none";
             collapseAudio.style.display = "none";
             expandAudio.style.display = "block";
-            controlRow.style.backgroundColor = "transparent"
-            progressContainer.style.display = "none"
-            poster.style.display = "none"
+            controlRow.style.backgroundColor = "transparent";
+            progressContainer.style.display = "none";
+            moreMenuControls.style.display = "none";
         }
 
         function expand() {
             audioPlayer.style.display = "flex";
-            sleepTimer.style.display = "flex";
+            if (deviceType !== "phone") {
+                sleepTimer.style.display = "flex";   
+            }
             expandAudio.style.display = "none";
             collapseAudio.style.display = "block";
-            controlRow.style.backgroundColor = "rgba(var(--background-color), 0.75)"
-            progressContainer.style.display = "block"
-            poster.style.display = "block"
+            controlRow.style.backgroundColor = "rgba(var(--background-color), 0.75)";
+            progressContainer.style.display = "block";
         }
 
         collapseAudio.addEventListener("click", collapse);
@@ -857,6 +967,11 @@ if (audio) {
         const sleepTimerInput = document.getElementById('sleep-timer-duration');
         const timerValue = document.getElementById('timer-value');
         const startTimerButton = document.getElementById('sleep-timer');
+
+        const extraSleepTimerInput = document.getElementById('extra-sleep-timer-duration');
+        const extraTimerValue = document.getElementById('extra-timer-value');
+        const extraStartTimerButton = document.getElementById('extra-sleep-timer');
+
         const toast = document.getElementById('toast');
 
         let timer;
@@ -866,12 +981,38 @@ if (audio) {
             timerValue.textContent = sleepTimerInput.value;
         });
 
+        extraSleepTimerInput.addEventListener('input', () => {
+            extraTimerValue.textContent = extraSleepTimerInput.value;
+        });
+
         var sleepTimerRunning = false;
         // Start timer when button is clicked
         startTimerButton.addEventListener('click', () => {
             sleepTimerRunning = true;
             if (playing) {
                 const minutes = parseInt(sleepTimerInput.value, 10);
+                const milliseconds = minutes * 60 * 1000;
+
+                clearPreviousTimer();
+
+                showToast(`Sleep timer started for ${minutes} minutes.`);
+                console.log("starting timer");
+
+                timer = setTimeout(() => {
+                    console.log("Timer is up, fading...");
+                    sleepTimerRunning = false;
+                    fadeOutAudio();
+                }, milliseconds);
+            }
+            else {
+                showToast("Resume Playback to Start Timer");
+            }
+        });
+
+        extraStartTimerButton.addEventListener('click', () => {
+            sleepTimerRunning = true;
+            if (playing) {
+                const minutes = parseInt(extraSleepTimerInput.value, 10);
                 const milliseconds = minutes * 60 * 1000;
 
                 clearPreviousTimer();
@@ -913,6 +1054,33 @@ if (audio) {
                 }
             }, fadeStepTime);
         }
+
+        let speedUI = document.getElementById('speed-ui');
+        let sleepUI = document.getElementById('sleep-timer-ui');
+        let volUI = document.getElementById('volume-ui');
+        let moreMenu = document.getElementById('more-menu');
+        const deviceType = getDeviceType();
+        
+        if (deviceType === "phone") {
+            speedUI.style.display = "none";
+            sleepUI.style.display = "none";
+            volUI.style.display = "none";
+            moreMenu.style.display = "flex";
+        }
+
+        moreMenu.addEventListener('click', function() {
+            if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
+                extraSleepTimerInput.value = sleepTimerInput.vlaue;
+                extraSpeedControl.value = speedControl.value;
+                extraSpeedValue.textContent = speedValue.textContent;
+                extraTimerValue.textContent = timerValue.textContent;
+                extraVolumeControl.value = timerValue.value;
+                extraVolumeValue.textContent = volumeValue.textContent;
+                moreMenuControls.style.display = "flex";
+            } else {
+                moreMenuControls.style.display = "none";
+            }
+        });
 
         // Progress bar elements
         const progressBar = document.getElementById('progress-bar');
@@ -1001,18 +1169,18 @@ if (audio) {
 function processCues(track, rendition) {
     if (track && rendition) {
         console.log('vtt track Ready');
-
         var cues = track.cues;
         //console.log("Number of Cues: ", cues.length);
 
         var old_word_highlights = [];
         var last_chap = undefined;
         track.addEventListener('cuechange', () => {
-            console.log('New Cue: ');
-            old_word_highlights.forEach(cfiRange => {
+            //console.log('New Cue: ');
+            old_word_highlights.forEach(h_range => {
                 // Remove prev highlighted CFIs
                 //console.log("Removing: ", cfiRange);
-                rendition.annotations.remove(cfiRange, "highlight");
+                rendition.annotations.remove(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', "highlight");
+                rendition.annotations.remove(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', "underline");
             });
             // To account for rapid DOM updating keep a log of the last several and ensure they have been removed
             if (old_word_highlights.length > 10) {
@@ -1029,7 +1197,7 @@ function processCues(track, rendition) {
                 let curr_chap = h_range.split('/')[2];
 
                 // End of Chapter
-                console.log("Last chap: ", last_chap, "current chap: ", curr_chap);
+                //console.log("Last chap: ", last_chap, "current chap: ", curr_chap);
                 if (last_chap && (last_chap !== curr_chap)) {
                     console.log('Next Chapter!');
                     rendition.display(h_range);
@@ -1044,9 +1212,14 @@ function processCues(track, rendition) {
                 }
 
                 if (h_range) {
-                    //console.log(EpubCFI.isCfiString(h_range), ": ", h_range);
-                    if (rendition) {
-                        rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
+                    // Instead of this ridiculous cut and paste job, we may want to simply extend the cfi on the backend by 2 chars.
+                    //console.log(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')');
+                    //console.log(document.getElementById("highlight-synced").checked);
+                    if (rendition && document.getElementById("highlight-synced").checked) {
+                        rendition.annotations.highlight(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', {}, (e) => { /*  */ });
+                    }
+                    if (rendition && document.getElementById("underline-synced").checked) {
+                        rendition.annotations.underline(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', {}, (e) => { /*  */ });
                     }
                     old_word_highlights.push(h_range);
                 }
@@ -1202,12 +1375,12 @@ async function calculate_time_remaining(){
 function format_time_remaining(time_remaining) {
     if (time_remaining > 3600){
         var hours_remaining = (time_remaining / 3600).toFixed(1)
-        time_remaining_p_tag.innerHTML = `~${hours_remaining} hours remaining in this book`
+        time_remaining_p_tag.innerHTML = `~${hours_remaining} hrs remaining`
     } else if (time_remaining > 300) {
         var minutes_remaining = (time_remaining / 60).toFixed(1)
-        time_remaining_p_tag.innerHTML = `~${minutes_remaining} minutes remaining in this book`
+        time_remaining_p_tag.innerHTML = `~${minutes_remaining} mins remaining`
     } else {
-        time_remaining_p_tag.innerHTML = `Less than 5 minutes remaining in this book`
+        time_remaining_p_tag.innerHTML = `Less than 5 minutes remaining`
     }
 }
 

@@ -218,8 +218,9 @@ def users(request):
 
     context ={
         'title': 'User Settings',
-        'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
+        'ui_font': determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
         'users': all_users,
         'groups_list': [group for group in groups_and_permissions],
         'groups_dict_json': json.dumps(groups_and_permissions),
@@ -728,11 +729,18 @@ def define(request, word):
     with open(file_path, 'r', encoding='utf-8') as file:
         # Step 2: Convert the JSON content to a dictionary
         data = json.load(file)
-    if word.strip().upper() in data:
-        # Step 3: View the loaded data
-        return HttpResponse(data[word.strip().upper()], status=200) 
-    else:    
-        return HttpResponse("Word not found", status=404) 
+    words = [word.strip().upper()]
+    
+    common_endings = ["ING", "ED", "S", "ES", "LY", "ER", "EST", "TION", "NESS", "MENT", "ABLE", "IBLE", "FUL", "LESS", "OUS", "ISH", "IVE", "AL", "IC", "ANT", "ENT", "ANCE", "ENCE", "ITY", "TY", "Y"]
+    if any(word.strip().upper().endswith(ending) for ending in common_endings):
+        for ending in common_endings:
+            words.append(word.strip().upper().removesuffix(ending))
+    
+    for w in words:
+        if w in data:
+            # Step 3: View the loaded data
+            return HttpResponse(data[w], status=200)
+    return HttpResponse("Word not found", status=404)
  
 @login_required
 def toggle_registrations(request):
@@ -830,6 +838,8 @@ def handle_file_upload(request):
 def download_books(request):
     context = {
         'user_perms': check_user_permissions(request.user),
+        'ui_font': determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
     }
     return render(request, "downloader.html", context)
 

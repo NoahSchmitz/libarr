@@ -1,0 +1,485 @@
+
+/* For screens narrower than 600px */
+@media (max-width: 600px) {
+    html {
+        font-size: 14px;
+        /* Scales down rem units */
+    }
+}
+
+html {
+    margin: 0rem;
+    padding: 0rem;
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: row;
+
+    overflow-x: hidden;
+
+    margin: 0rem;
+    padding: 0rem;
+    min-height: 100vh;
+    width: 100%;
+    background-color: rgba(var(--background-color), 1.0);
+
+    font-family: var(--default-font), system-ui;
+    color: var(--text-or-stroke-color);
+    line-height: 1;
+    justify-content: space-between;
+}
+
+header {
+    position: sticky;
+    top: 0rem;
+    z-index: 2;
+
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+
+    /*width: 100%;*/
+    max-width: 100%;
+    margin: 0rem;
+    margin-bottom: .5rem;
+    padding-top: .25rem;
+    padding-bottom: .25rem;
+    padding-left: 0rem;
+
+    border-color: var(--border-color);
+    border-style: solid;
+    border-width: 0px 0px 0px 0px;
+
+    color: var(--text-or-stroke-color);
+    background-color: rgba(var(--background-color), .75);
+}
+
+header nav {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    /* gap: 1rem; */
+
+    width: 100%;
+
+}
+
+nav a {
+    display: flex;
+
+    font-size: 1.25rem;
+    color: var(--text-or-stroke-color);
+    text-decoration: none;
+}
+
+.search {
+    /*     padding-left: 2rem;
+    padding-right: 2rem; */
+    display: flex;
+    flex-wrap: nowrap;
+    flex-grow: 1;
+    justify-content: center;
+    width: 75vw;
+    min-height: 2rem;
+}
+
+.search input {
+    border-color: var(--border-color);
+    border-width: 1px;
+    border-style: solid;
+    border-radius: 20px;
+    padding-left: 10px;
+    margin-left: 1rem;
+    background-color: var(--secondary-color);
+    transition: color 0.2s ease;
+    width: 70%;
+}
+
+.search input::placeholder {
+    color: var(--text-or-stroke-color);
+}
+
+.search input:focus::placeholder {
+    color: transparent;
+}
+
+.search #search-button {
+    position: relative;
+    padding: .3rem 0.5rem;
+    margin: 0;
+
+    min-height: 100%;
+    min-width: 1.5rem;
+    left: -2.75rem;
+
+    background: none;
+    border: none;
+
+    cursor: pointer;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+header nav a:last-of-type {
+    display: flex;
+    justify-content: flex-end;
+}
+
+nav a:hover {
+    text-decoration: underline solid var(--text-or-stroke-color);
+}
+
+/*Site Title*/
+h1 {
+    margin: 0;
+    padding-top: .5rem;
+
+    font-size: 1.25rem;
+    font-weight: bold;
+    color: var(--text-or-stroke-color);
+}
+
+/*Page Title*/
+h2 {
+    margin: 0rem;
+    border-bottom: 1px solid var(--border-color);
+
+    font-size: 1.5rem;
+    color: var(--text-or-stroke-color);
+}
+
+/*Book Title*/
+h3 {
+    font-size: 1rem;
+    color: var(--text-or-stroke-color);
+    margin: 0;
+    margin-bottom: .25rem;
+}
+
+h4 {
+    display: flex;
+    font-size: .75rem;
+    color: var(--text-or-stroke-color);
+    margin: 0;
+    margin-bottom: 1rem;
+}
+
+.centermain {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    align-self: center;
+
+    padding: 0rem;
+    padding-top: 1rem;
+    height: 100%;
+    max-width: calc(100vw - 15rem);
+    min-width: 75vw;
+
+    border-color: var(--border-color);
+    border-style: solid;
+    border-width: 0px 0px 0px 0px;
+    background-color: rgba(var(--background-color), 1.0);
+}
+
+@media screen and (max-width: 600px) {
+    .centermain {
+        padding: 0rem;
+        max-width: 98vw;
+        width: 100%;
+    }
+}
+
+.page-content {
+    display: flex;
+    flex-direction: column;
+    margin-top: 1rem;
+    width: 100%;
+}
+
+main {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    max-width: 90vw;
+}
+
+@media screen and (max-width: 600px) {
+    main {
+        max-width: 96vw;
+        /* Setting this to center on mobile causes lateral scrolling, idk why exactly */
+        align-items: unset;
+    }
+}
+
+.rounded-rectangle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+
+    /* white-space: wrap; */
+    padding: .5rem;
+
+    /* min-width: 10rem; */
+    max-width: 10rem;
+    min-height: 15rem;
+    max-height: 15rem;
+    background-color: var(--secondary-color);
+
+    border-radius: var(--optional-radius);
+    box-shadow: 0 2px 4px var(--drop-shadow-color);
+    text-decoration: none;
+
+    border: 2px solid var(--optional-rnd-rect-border-color);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.rounded-rectangle:hover {
+    transform: scale(1.05);
+    box-shadow: 0 4px 8px var(--drop-shadow-color);
+}
+
+.rounded-rectangle img[data-src] {
+    filter: blur(0.2em);
+}
+
+.rounded-rectangle img {
+    filter: blur(0em);
+    transition: filter 0.5s;
+    /* min-width: 5rem; */
+    min-height: 10rem;
+    box-shadow: 0 2px 4px var(--drop-shadow-color);
+
+    max-width: 8rem;
+    max-height: 12rem;
+
+    position: relative;
+    top: -.5rem;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.rounded-rectangle:hover img {
+    transform: scale(1.025);
+    box-shadow: 0 4px 8px var(--drop-shadow-color);
+}
+
+.book-details p {
+    display: flex;
+    font-size: .75rem;
+    color: var(--text-or-stroke-color);
+    margin: 0;
+    margin-bottom: .5rem;
+}
+
+.last-read-and-formats {
+    display: flex;
+    flex-direction: row;
+    justify-content: flex-start;
+
+    border: 0;
+    border-top: var(--border-color);
+    border-top-width: 1px;
+    border-style: solid;
+
+    width: 100%;
+}
+
+#toggleSidebar {
+    display: flex;
+
+    min-height: 100%;
+    min-width: 2rem;
+
+    cursor: pointer;
+
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    margin-left: .5rem;
+    align-self: normal;
+}
+
+@media screen and (max-width: 600px) {
+    #toggleSidebar {
+        min-height: 3rem;
+        min-width: 3rem;
+    }
+}
+
+svg {
+    min-height: 100%;
+    fill: var(--text-or-stroke-color);
+}
+
+.svg-icon-text {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+}
+
+.svg-icon-text>svg {
+    min-width: 1.5rem;
+    min-height: 1.5rem;
+    max-width: 1.5rem;
+    max-height: 1.5rem;
+}
+
+@media screen and (max-width: 600px) {
+    .svg-icon-text>svg {
+        min-width: 3rem;
+        min-height: 3rem;
+        max-width: 3rem;
+        max-height: 3rem;
+    }
+}
+
+.arrow {
+    display: flex;
+
+    font-size: 10rem;
+    text-decoration: none;
+    color: var(--text-or-stroke-color);
+    opacity: .2;
+}
+
+.arrow:hover {
+    opacity: 1;
+}
+
+@media screen and (max-width: 600px) {
+    .arrow {
+        /* display: none; */
+        font-size: 5rem;
+        color: var(--text-or-stroke-color);
+    }
+}
+
+button {
+    padding: 8px 16px;
+    border: none;
+    cursor: pointer;
+    border-radius: 4px;
+    background-color: var(--secondary-color);
+    color: var(--text-or-stroke-color);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    border-style: solid;
+    border-width: 1px;
+    border: 1px solid var(--optional-rnd-rect-border-color);
+}
+
+button[type="submit"] {
+    background-color: #4CAF50;
+    color: white;
+}
+
+/* Hover and active states for enabled buttons only */
+
+button:not(:disabled):hover {
+    opacity: 0.9;
+}
+
+button:not(:disabled):active {
+    opacity: 1.2;
+    box-shadow: none;
+}
+
+.two-rem-icon {
+    min-width: 2rem;
+    width: 2rem;
+    min-height: 2rem;
+    height: 2rem;
+    color: var(--text-or-stroke-color);
+
+}
+
+.one-rem-icon {
+    width: 1rem;
+    height: 1rem;
+}
+
+
+/* Style for the Delete button */
+.delete {
+    margin-right: auto;
+    /* Pushes it to the left */
+    background-color: #f44336;
+    color: white;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+/* The dimmed background overlay */
+.overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    /* Hidden by default - shown when modal is triggered */
+    display: none;
+    z-index: 999;
+    /* so it’s on top of the main page */
+}
+
+p {
+    color: var(--text-or-stroke-color);
+}
+
+/* The modal container */
+.modal {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    /* Translate -50%, -50% to center the modal on screen */
+    transform: translate(-50%, -50%);
+    width: 400px;
+    max-width: 95vw;
+    max-height: 95vh;
+    overflow-y: scroll;
+    background-color: rgba(var(--background-color), 0.9);
+    border-radius: 4px;
+    padding: 20px;
+    display: none;
+    /* Hidden by default */
+    z-index: 1000;
+    /* Above the overlay */
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* Modal heading */
+.modal h2 {
+    margin-bottom: 16px;
+}
+
+/* Form elements inside the modal */
+.modal form {
+    display: flex;
+    flex-direction: column;
+}
+
+.modal label {
+    margin-bottom: 4px;
+    font-weight: bold;
+}
+
+.modal input[type="text"],
+.modal input[type="date"] {
+    margin-bottom: 12px;
+    padding: 8px;
+    border: 1px solid var(--text-or-stroke-color);
+    border-radius: 4px;
+}
+
+#loadOverlay {
+    display: none;
+}

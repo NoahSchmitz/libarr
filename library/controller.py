@@ -831,7 +831,9 @@ def get_cover(bookId):
             response['Content-Disposition'] = f'inline; filename="{file_name}"'
             return response
     except Exception as e:
-        print(f"No locally cached image: {str(e)}")
+        pass
+        #print(f"No locally cached image: {str(e)}")
+        
     if saved_book.medium == "ebook":
         try:
             # Read the EPUB file

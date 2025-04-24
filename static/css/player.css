@@ -1,0 +1,548 @@
+main {
+    display: flex;
+    flex-direction: column;
+    width: 90vw;
+}
+
+@media screen and (max-width: 600px) {
+    main {
+        max-width: unset;
+    }
+}
+
+.epub-view {
+    width: 100%;
+}
+
+#epub-render {
+    margin: 0 auto;
+    min-width: 100%;
+    min-height: 300vh;
+
+    border: 0;
+    border-left: var(--border-color);
+    border-left-width: 2px;
+    border-style: solid;
+}
+
+#reader-row {
+    display: flex;
+    height: 90%;
+    justify-content: center;
+    padding: 0px;
+    margin-bottom: 3rem;
+    gap: 0;
+    width: 100%;
+}
+
+@media screen and (max-width: 600px) {
+    #reader-row {
+        display: flex;
+        flex-direction: column;
+    }
+}
+
+#toc {
+    position: sticky;
+    top: 0rem;
+    z-index: 1;
+
+    padding-left: 1rem;
+    padding-right: 1rem;
+}
+
+#navigation {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 75vw;
+    align-self: center;
+}
+
+.custom-select select {
+    min-width: 40%;
+    max-width: 45%;
+}
+
+#font-size-controls {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: .25rem;
+}
+
+#font-size-controls span,
+#font-size-controls input {
+    color: var(--text-or-stroke-color);
+}
+
+#viewer {
+    height: 100%;
+    max-height: 95vh;
+    background-color: white;
+    width: 100%;
+}
+
+#audioplayer {
+    flex: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-evenly;
+}
+
+#collapse {
+    cursor: pointer;
+    padding-left: 1rem;
+    height: 100%;
+}
+
+#expand {
+    display: none;
+    cursor: pointer;
+    padding-left: 1rem;
+
+    height: 100%;
+    width: 2rem;
+}
+
+#collapse-expand {
+    margin-right: auto;
+    /* This pushes it to the far left */
+}
+
+
+#end-of-chapter-spacer {
+    height: 4rem;
+}
+
+audio {
+    width: 50%;
+    min-height: 100%;
+}
+
+#speed-ui,
+#volume-ui,
+#extra-speed-ui,
+#extra-volume-ui {
+    display: flex;
+    align-items: center;
+}
+
+#volume-ui span,
+#volume-ui input {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    color: var(--text-or-stroke-color);
+}
+
+#volume-ui input,
+#speed-ui input,
+#sleep-timer-ui input,
+#extra-volume-ui input,
+#extra-speed-ui input,
+#extra-sleep-timer-ui input {
+    cursor: pointer;
+}
+
+#volume-ui:hover span,
+#volume-ui:hover input {
+    visibility: visible;
+    opacity: 1;
+    color: var(--text-or-stroke-color);
+}
+
+#speed-ui span,
+#speed-ui input {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    color: var(--text-or-stroke-color);
+}
+
+#speed-ui:hover span,
+#speed-ui:hover input {
+    visibility: visible;
+    opacity: 1;
+}
+
+#sleep-timer-ui {
+    display: flex;
+    justify-content: flex-end;
+    margin-left: auto;
+    /* This pushes it to the far right */
+}
+
+#extra-sleep-timer-ui {
+    display: flex;
+    flex-direction: row;
+}
+
+#sleep-timer-ui label,
+#sleep-timer-ui input {
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    align-content: center;
+    padding-right: .1rem;
+}
+
+#sleep-timer-ui input,
+#speed-ui input,
+#volume-ui input {
+    max-width: 4rem;
+    align-content: center;
+}
+
+#sleep-timer-ui:hover label,
+#sleep-timer-ui:hover input {
+    visibility: visible;
+    opacity: 1;
+}
+
+#sleep-timer,
+#pause,
+#play,
+#fastforward,
+#rewind {
+    cursor: pointer;
+    border: none;
+    background-color: transparent;
+}
+
+#sleep-timer {
+    margin-right: 2rem;
+}
+
+#pause {
+    display: none;
+}
+
+#progress-container {
+    width: 70vw;
+    height: 5px;
+    align-self: center;
+    background-color: #ddd;
+    margin-bottom: 1rem;
+    margin-top: .5rem;
+    cursor: pointer;
+    position: relative;
+}
+
+#progress-bar {
+    height: 100%;
+    background-color: var(--text-or-stroke-color);
+    width: 0%;
+    transition: width 0.1s linear;
+}
+
+#progress-time {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: #666;
+    padding-left: 1rem;
+    padding-right: 2rem;
+}
+
+#control-row {
+    background-color: rgba(var(--background-color), 0.75);
+    display: flex;
+    padding-top: .5rem;
+    pointer-events: auto;
+    z-index: 100;
+    backdrop-filter: blur(5px);
+}
+
+#player-bar {
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    width: 80vw;
+    bottom: 0rem;
+    align-self: center;
+    pointer-events: none;
+}
+
+.unselectable {
+    -moz-user-select: -moz-none;
+    -khtml-user-select: none;
+    -webkit-user-select: none;
+    -o-user-select: none;
+    user-select: none;
+}
+
+@media screen and (max-width: 600px) {
+
+    /* Larger audioplayer SVG buttons on mobile*/
+    #player-bar svg {
+        min-height: 3rem;
+        min-width: 3rem;
+    }
+
+    #player-bar {
+        width: 100vw;
+    }
+}
+
+.toast {
+    z-index: 3;
+    position: fixed;
+    bottom: 20px;
+    left: 75%;
+    transform: translateX(-50%);
+    background-color: rgba(var(--background-color), 1.0);
+    color: var(--text-or-stroke-color);
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-size: 1rem;
+    opacity: 0;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.toast.hidden {
+    transform: translateX(-50%) translateY(20px);
+}
+
+select {
+    /* Remove default styling in most browsers */
+    appearance: none;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+
+    /* Base styles */
+    background-color: #fff;
+    border: 1px solid #ccc;
+    border-radius: var(--optional-radius);
+
+    padding: 10px 38px 10px 12px;
+    /* extra right padding for the arrow */
+    cursor: pointer;
+
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 0L5 6L10 0H0Z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    /* adjust horizontally as needed */
+    background-size: 1rem auto;
+    margin-bottom: .25rem;
+}
+
+select:focus {
+    outline: none;
+    border-color: #66afe9;
+    box-shadow: 0 0 4px rgba(102, 175, 233, 0.6);
+    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
+}
+
+#speedValue,
+#volumeValue,
+#timer-value {
+    min-width: 3rem;
+}
+
+#time_remaining {
+    font-size: .75rem;
+    margin: 0rem;
+    min-width: 3rem;
+    padding: 0rem; 
+    flex-grow: 1;
+    padding-left: .25rem;
+}
+
+#text-search-form {
+    min-width: 1rem;
+    width: 6rem;
+}
+
+#text-search-bar {
+    margin-left: auto;
+    max-width: 45vw;
+}
+
+#more-menu {
+    display: none;
+    cursor: pointer;
+}
+
+#more-menu-controls {
+    display: none;
+    flex-direction: column;
+    background-color: rgba(var(--background-color), 0.75);
+    padding-top: .5rem;
+    pointer-events: auto;
+    z-index: 100;
+    backdrop-filter: blur(5px);
+}
+
+#more-menu-controls input {
+    width: 100%;
+}
+
+#epub-player-and-controls {
+    width: 75vw;
+    display: flex;
+    height: 100%;
+    align-items: center;
+    align-self: center;
+}
+
+@media screen and (max-width: 600px) {
+    #epub-player-and-controls {
+        width: 85%;
+    }
+}
+
+#loading {
+    font-size: 5rem;
+    background-color: rgba(var(--background-color), 0.75);
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    /* Translate -50%, -50% to center the modal on screen */
+    transform: translate(-50%, -50%);
+}
+
+#fullscreen {
+    display: none;
+    align-content: center;
+
+    min-height: 100%;
+    min-width: 2rem;
+
+    cursor: pointer;
+
+    background: none;
+    border: none;
+    padding: 0;
+    margin: 0;
+    margin-right: .5rem;
+}
+
+#settingsBtn {
+    margin-left: .25rem;
+}
+
+#player-lib-grid {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 75vw;
+}
+
+#player-bar-poster {
+    max-width: 8rem;
+    position: relative;
+    box-shadow: 0 2px 4px black;
+    transform: translateY(10rem);
+    /* move it down so only a bit peeks out */
+    transition: transform 0.3s ease;
+    z-index: 1;
+    pointer-events: all;
+}
+
+#player-bar:hover #player-bar-poster {
+    transform: translateY(0);
+}
+
+#player-bar-poster:hover {
+    transform: translateY(0);
+}
+
+#progress-background-wrapper {
+    background-color: rgba(var(--background-color), 0.75);
+    display: flex;
+    flex-direction: column;
+    pointer-events: auto;
+    z-index: 100;
+    backdrop-filter: blur(5px);
+}
+
+
+#delete-annotation {
+    margin-right: unset;
+    margin-left: 2rem;
+    align-self: center;
+}
+
+#delete-annotation:disabled,
+#delete-annotation[disabled] {
+    border: 1px solid #999999;
+    background-color: #cccccc;
+    color: #666666;
+    pointer-events: none;
+    /* Prevents hover/active events */
+}
+
+/* disabled delete annotation should not change on hover/active */
+#delete-annotation:disabled:hover,
+#delete-annotation[disabled]:hover,
+#delete-annotation:disabled:active,
+#delete-annotation[disabled]:active {
+    border: 1px solid #999999;
+    background-color: #cccccc;
+    color: #666666;
+    pointer-events: none;
+}
+
+#textPopup {
+    position: absolute;
+    background: rgba(var(--background-color), 1);
+    border: 1px solid var(--text-or-stroke-color);
+    color: var(--text-or-stroke-color);
+    padding: 5px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    z-index: 9999;
+    display: none;
+    border-radius: 3px;
+}
+
+#textPopup button,
+#textPopup div {
+    margin-right: .5rem;
+    margin-bottom: .5rem;
+    cursor: pointer;
+}
+
+#is-bookmarked {
+    display: none;
+}
+
+#page-turn {
+    display: flex;
+    flex-direction: row;
+    position: absolute;
+    column-gap: 75vw;
+    margin-left: -3rem;
+    pointer-events: painted;
+    cursor: pointer;
+}
+
+@media screen and (max-width: 700px) {
+    #page-turn {
+        column-gap: calc(85vw);
+        margin-left: -2rem;
+    }
+}
+
+
+.epubjs-ul line {
+    stroke: var(--text-or-stroke-color);
+    stroke-width: 4;
+}
+
+.epubjs-hl,
+.epubjs-hl g {
+  fill: var(--secondary-color);
+}
+
+#sync-word-style {
+    display: flex;
+    flex-direction: column;
+}

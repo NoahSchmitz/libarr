@@ -18,7 +18,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.documentElement.style.setProperty('--default-font', uiFont);
     }
 
-    var rounded_corners = document.getElementsByName('rounded_corners')[0].content
+    var rounded_corners = document.getElementsByName('rounded_corners')[0].content;
     if (rounded_corners) {
         if (rounded_corners === 'True') {
             document.documentElement.style.setProperty('--optional-radius', '1rem');
@@ -42,11 +42,9 @@ document.addEventListener("DOMContentLoaded", function () {
       });
 });
 
-
-
 // Define breakpoints (adjust as needed)
 const PHONE_MAX = 600;
-const TABLET_MAX = 1024;
+const TABLET_MAX = 850;
 
 const sidebar = document.getElementById("sidebar");
 const toggleButton = document.getElementById("toggleSidebar");
@@ -81,7 +79,7 @@ function setSidebarState(state) {
 // Return the default state based on the device type.
 function getDefaultState(deviceType) {
     if (deviceType === "phone") return "hidden";
-    if (deviceType === "tablet") return "collapsed";
+    if (deviceType === "tablet") return "hidden";
     if (deviceType === "desktop") return "expanded";
 }
 
@@ -91,8 +89,8 @@ function toggleState() {
     // Get current state from localStorage or use default if not set.
     let currentState = localStorage.getItem("sidebarState") || getDefaultState(deviceType);
 
-    if (deviceType === "phone") {
-        // For phones: toggle between hidden and collapsed.
+    if (deviceType === "phone" || deviceType === "tablet") {
+        // For phones and tablets: toggle between hidden and collapsed.
         if (currentState === "hidden") {
             setSidebarState("collapsed");
         } else {
@@ -112,7 +110,7 @@ function toggleState() {
 document.addEventListener("DOMContentLoaded", function () {
     const deviceType = getDeviceType();
     let savedState = localStorage.getItem("sidebarState");
-    if (deviceType === "phone") {
+    if (deviceType === "phone" ) {
         savedState = "hidden"
     } else
     if (!savedState || savedState === "hidden") {
@@ -145,10 +143,10 @@ window.addEventListener('scroll', () => {
             lastScrollY = currentScrollY;
             //console.log("setting last scroll to: " + lastScrollY);
             if (header) {
-                header.style.top = '-3.5rem';
+                header.style.top = '-4.25rem';
             }
             if (sidebar) {
-                sidebar.style.top = '-.25rem';
+                sidebar.style.top = '1rem';
             }
             if (toc) {
                 toc.style.top = '0rem';
@@ -162,7 +160,7 @@ window.addEventListener('scroll', () => {
             }
             if (sidebar) {
                 if (getDeviceType() === 'phone') {
-                    sidebar.style.top = '3rem';
+                    sidebar.style.top = '4rem';
                 } else {
                     sidebar.style.top = '1rem';
                 }
@@ -175,4 +173,10 @@ window.addEventListener('scroll', () => {
     });
     scheduled = true;
   }
+});
+
+window.addEventListener("load", (event) => {
+    document.oncontextmenu = function(){
+        return false;
+    };
 });

@@ -1,0 +1,57 @@
+.fade-wrapper {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+}
+
+.library-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+    row-gap: 2.5rem;
+
+    padding: 1rem;
+    padding-top: 3rem;
+
+    flex: 1 1 auto;
+    /* Allows the div to grow and shrink based on content */
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+}
+
+.fade-wrapper::before,
+.fade-wrapper::after {
+    content: "";
+    position: absolute;
+    top: 0rem;
+    bottom: 0;
+    width: 20px;
+    /* Adjust width as needed */
+    pointer-events: none;
+    /* Allow interaction with content behind */
+    z-index: 1;
+}
+
+.fade-wrapper:before {
+    left: 0;
+    background: linear-gradient(to right, var(--linear-grad1), transparent);
+
+}
+
+.fade-wrapper::after {
+    right: 0;
+    background: linear-gradient(to left, var(--linear-grad1), transparent);
+}
+
+.nav-row .home-nav {
+    align-self: center;
+    font-size: 4rem;
+    padding: 0rem;
+}
+
+.nav-row {
+    display: flex;
+    flex-direction: row;
+}
