@@ -59,6 +59,13 @@
       <path d="M 256 344 L 280 359 L 256 344 L 280 359 L 400 428 L 400 428 L 400 48 L 400 48 L 112 48 L 112 48 L 112 428 L 112 428 L 232 359 L 232 359 L 256 344 L 256 344 Z M 112 484 L 64 512 L 112 484 L 64 512 L 64 456 L 64 456 L 64 48 L 64 48 L 64 0 L 64 0 L 112 0 L 448 0 L 448 48 L 448 48 L 448 456 L 448 456 L 448 512 L 448 512 L 400 484 L 400 484 L 256 400 L 256 400 L 112 484 L 112 484 Z" />
     </svg>
   </button>
+  {% if audiobook %}
+    <button id="audio-sync-btn">
+      <svg xmlns="http://www.w3.org/2000/svg" class="one-rem-icon" viewBox="0 0 32 32">
+        <path fill="currentColor" d="M16 5C9.937 5 5 9.938 5 16v8c0 1.645 1.355 3 3 3h3v-9H7v-2c0-4.984 4.016-9 9-9s9 4.016 9 9v2h-4v9h3c1.645 0 3-1.355 3-3v-8c0-6.063-4.938-11-11-11zM7 20h2v5H8c-.566 0-1-.434-1-1zm16 0h2v4c0 .566-.434 1-1 1h-1z" />
+      </svg>
+    </button>
+  {% endif %}
   <div id="definition"></div>
 </div>
 <div id="epub-settings">

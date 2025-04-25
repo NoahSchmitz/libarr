@@ -47,6 +47,8 @@ const bookmarkAndAnnotations = document.getElementById('bookmarks');
 const trackElement = document.getElementById('textTrack');
 const deleteAnnotationBtn = document.getElementById("delete-annotation");
 var currentPageIsBookmark = false;
+var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
+const audio = document.getElementById("audio-player");
 
 if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
     format_time_remaining(time_remaining)
@@ -537,6 +539,7 @@ if (ebook_loaded) {
     const highlightBtn = document.getElementById('highlightBtn');
     const bookmarkBtn = document.getElementById('bookmarkBtn');
     const copyBtn = document.getElementById('copyBtn');
+    const audioSyncBtn = document.getElementById('audio-sync-btn');
 
     // Update the button actions based on the current selected text.
     function updateButtons(selectedText, cfiRange) {
@@ -545,6 +548,9 @@ if (ebook_loaded) {
         highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
         bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
         copyBtn.onclick = () => navigator.clipboard.writeText(selectedText);
+        if (audioSyncBtn) {
+            audioSyncBtn.onclick = () => playAudioAtCfi(cfiRange);   
+        }
     }
 
     // Display the popup at the given coordinates.
@@ -596,6 +602,10 @@ if (ebook_loaded) {
             hidePopup();
         });
     });
+
+    function playAudioAtCfi(cfiRange) {
+        audio.currentTime = updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1;
+    }
 
     function saveHighlight(selectedText, cfiRange) {
         // This does the epub.js built in highlighting
@@ -786,7 +796,6 @@ window.addEventListener("pagehide", () => {
 });
 
 // Audio Playback
-const audio = document.getElementById("audio-player");
 var track = undefined;
 if (audio) {
     if (ebook_loaded) {
@@ -1321,7 +1330,6 @@ async function update_last_read_position() {
         if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
             console.log("Text is ahead of audio!");
             // Update audio location to match
-            const mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
             timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
         }
         last_read_data.append('audio_location', timestamp);
