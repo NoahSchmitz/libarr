@@ -1,4 +1,4 @@
-.library-grid {
+#library-grid {
     margin-top: 1rem;
     display: inline-flex;
     flex-wrap: wrap;
@@ -8,6 +8,13 @@
     width: 100%;
 }
 
-.library-grid .rounded-rectangle {
+#library-grid .rounded-rectangle {
     margin-top: 1.5rem;
+}
+
+#sort-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
 }
