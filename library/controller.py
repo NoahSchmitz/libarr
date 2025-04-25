@@ -850,15 +850,18 @@ def get_cover(bookId):
             print("Cover Not Found:", e)
 
     elif saved_book.medium == "audiobook":
-        audio = MP4(saved_book.filefield)
-        cover = audio.tags.get('covr')
-        if cover:
-            #print("cover exists!")
-            cover_img = cover[0]
-            # Return the cover image as an HTTP response
-            response = HttpResponse(cover_img, content_type='image/png')
-            response['Content-Disposition'] = f'inline; filename="cover.png"'
-            return response
+        try:
+            audio = MP4(saved_book.filefield)
+            cover = audio.tags.get('covr')
+            if cover:
+                #print("cover exists!")
+                cover_img = cover[0]
+                # Return the cover image as an HTTP response
+                response = HttpResponse(cover_img, content_type='image/png')
+                response['Content-Disposition'] = f'inline; filename="cover.png"'
+                return response
+        except Exception as e:
+            print("Error reading file audiobook cover:", e)
     # Finally:
     #print("No local cover :(")
     # Fetch cover image from Google Books API based on the isbn or title

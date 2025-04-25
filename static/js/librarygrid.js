@@ -1,6 +1,11 @@
 document.addEventListener('DOMContentLoaded', () => {
     const container = document.getElementById('library-grid');
     const select    = document.getElementById('sort-select');
+    const mediaSelect = document.getElementById('media-select');
+    
+    mediaSelect.addEventListener('change', () => {
+        container.className = 'filter-' + mediaSelect.value; // e.g. 'filter-audio'
+    });
 
     select.addEventListener('change', () => {
     // 1. Gather items

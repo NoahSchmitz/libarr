@@ -11,12 +11,24 @@
       <option value="title">Title</option>
       <option value="author">Author</option>
     </select>
+    <label for="media-select">Show:</label>
+    <select id="media-select">
+      <option value="both">All</option>
+      <option value="audio">Audio Only</option>
+      <option value="text">Text Only</option>
+      <option value="synced">Synced</option>
+    </select>
   </span>
 </span>
 <div id="library-grid">
   {% load mathfilters %}
   {% for book in library %}
-    <a href="/player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}" data-title="{{ book.title|escape }}" data-author="{{ book.author|escape }}">
+    <a href="/player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}" 
+    data-audio="{% if book.medium == 'audiobook' %}true{% else %}false{% endif %}"
+    data-text="{% if book.medium == 'ebook' %}true{% else %}false{% endif %}"
+    data-synced="{% if book.linked_medium == True %}true{% else %}false{% endif %}"
+    data-title="{{ book.title|escape }}" data-author="{{ book.author|escape }}">
+
       <img src="/static/placeholder.png" data-src="/books/cover/{{ book.bookId }}" loading="lazy" alt="{{ book.title }}" />
       <div class="book-details">
         <h3>{{ book.title|truncatechars:15 }}</h3>
