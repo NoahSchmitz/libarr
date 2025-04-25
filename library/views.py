@@ -36,11 +36,13 @@ def index(request):
     books = get_books_with_progress_percentage(user)
     convert_last_read_at_to_hours(books)
  
-    # Get the most recent reads (keeping original added order)
-    recently_read = books[:100]
+    # Get the most recent reads
+    recently_read = (models.Book.objects.filter(title_locations__user=request.user, title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:100])
+    # Should consult Gabe why this breaks for this query, but is required for the other two
+    #convert_last_read_at_to_hours(recently_read)
+
     # Reverse the order of recently added books (Show last added first)
     recently_added = books.order_by('-id')[:100]
-
     convert_last_read_at_to_hours(recently_added)  
 
     recent_release = books.order_by('-publication_date')[:100]
@@ -338,9 +340,12 @@ def player(request, book_id):
     curr_audiobook = None
     last_place_read = None
     past_bookmarks = None
+    book = None
 
     if not can_access_book(request.user, book_id) and not request.user.is_superuser:
         raise Http404
+    
+    book = models.Book.objects.filter(bookId=book_id).first()
     
     # Retrieve the ebook
     curr_ebook = models.Book.objects.filter(bookId=book_id, medium='ebook').first()
@@ -356,12 +361,12 @@ def player(request, book_id):
     if not curr_audiobook and not curr_ebook:
         raise Http404
     # Retrieve the last place read
-    last_place_read = models.TitleLocation.objects.filter(book_id=book_id, user=request.user, bookmark_type='last_read_position').first()
+    last_place_read = models.TitleLocation.objects.filter(book=book, user=request.user, bookmark_type='last_read_position').first()
     if not last_place_read:
         print("No previous last place read found.")
 
     # Retrieve the bookmarks
-    past_bookmarks = models.TitleLocation.objects.filter(book_id=book_id, user=request.user)
+    past_bookmarks = models.TitleLocation.objects.filter(book=book, user=request.user)
     #print(len(past_bookmarks))
     if not past_bookmarks:
         print("No previous bookmarks.")
@@ -594,11 +599,12 @@ def serve_vtt(request, filename):
 @login_required
 def update_last_read_progress(request, book_id):
     user = request.user
+    book = models.Book.objects.filter(bookId=book_id).first()
 
     try:
         bookmark_data = request.POST.dict()
         bookmark_data['user'] = user
-        bookmark_data['book_id'] = book_id
+        bookmark_data['book'] = book
 
         if update_or_create_last_read_bookmark(bookmark_data):
             return HttpResponse(status=200)
@@ -611,18 +617,19 @@ def update_last_read_progress(request, book_id):
 @login_required
 def new_bookmark(request, book_id):
     user = request.user
+    book = models.Book.objects.filter(bookId=book_id).first()
 
     try:
         bookmark_data = request.POST.dict()
         bookmark_data['user'] = user
-        bookmark_data['book_id'] = book_id
+        bookmark_data['book'] = book
 
         new_last_read_bookmark = models.TitleLocation(
         audio_location = bookmark_data['audio_location'],
         text_location = bookmark_data['text_location'],
         location_text_snippet = bookmark_data['location_text_snippet'],
         user = bookmark_data['user'],
-        book_id= bookmark_data['book_id'],
+        book = bookmark_data['book'],
         bookmark_type = bookmark_data['bookmark_type'],
         progress_percentage = int(float(bookmark_data['progress_percentage']))
         )
@@ -636,10 +643,11 @@ def new_bookmark(request, book_id):
 @login_required
 def delete_bookmark(request, book_id):
     user = request.user
+    book = models.Book.objects.filter(bookId=book_id).first()
     try:
         bookmark_data = request.POST.dict()
         # Try to get the bookmark for the current user with the given book_id.
-        bookmark = models.TitleLocation.objects.get(user=user, book_id=book_id, bookmark_type=bookmark_data['bookmark_type'], text_location=bookmark_data['text_location'])
+        bookmark = models.TitleLocation.objects.get(user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], text_location=bookmark_data['text_location'])
         bookmark.delete()
         return HttpResponse(status=200)
     except models.TitleLocation.DoesNotExist:

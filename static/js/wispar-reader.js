@@ -47,10 +47,13 @@ const bookmarkAndAnnotations = document.getElementById('bookmarks');
 const trackElement = document.getElementById('textTrack');
 const deleteAnnotationBtn = document.getElementById("delete-annotation");
 var currentPageIsBookmark = false;
-var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
 const audio = document.getElementById("audio-player");
 const next = document.getElementById("next");
 const prev = document.getElementById("prev");
+
+if (audioFilepath) {
+    var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
+}
 
 if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
     format_time_remaining(time_remaining)
@@ -85,6 +88,8 @@ if (ebook_loaded) {
         }
         rendition.resize(viewer.clientWidth, viewer.clientHeight);
         //console.log(viewer.clientWidth, " x " ,viewer.clientHeight);
+
+        update_last_read_position();
       });
     
     // Layout selection
@@ -1314,6 +1319,7 @@ async function fetchAudioMapping(filename) {
 }
 
 async function update_last_read_position() {
+    console.log("Updating last read position...");
     let EpubCFI = new ePub.CFI();
     const last_read_data = new FormData();
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
@@ -1325,7 +1331,8 @@ async function update_last_read_position() {
         // Is audiostamp ahead of text?
         audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
         console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
-        audioTimestampToCFI = audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')';
+        audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []) .slice(0, 2) .join('') + ')';
+        //audioTimestampToCFI = audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')';
         console.log(EpubCFI.compare(EpubCFI.parse(epubLoc), EpubCFI.parse(audioTimestampToCFI)));
         if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
             console.log("audio is ahead of text!");
@@ -1347,6 +1354,7 @@ async function update_last_read_position() {
     var curr_progress_percentage = get_percentage_progress(audio, rendition);
     last_read_data.append('progress_percentage', curr_progress_percentage);
     last_read_data.append('time_remaining', isFinite(time_remaining) ? time_remaining : -1)
+    last_read_data.append('last_read_at', new Date().toISOString());
 
     //send http request to update database
     navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);

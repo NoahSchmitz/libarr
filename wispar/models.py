@@ -81,7 +81,7 @@ class TitleLocation(models.Model):
     text_location = models.CharField(max_length=255, null=True)
     location_text_snippet = models.CharField(max_length=255, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    book_id = models.IntegerField(null=False, blank=False, default=1)
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='title_locations')
     progress_percentage = models.IntegerField(null=True)
     last_read_at = models.DateTimeField(auto_now=True)
     bookmark_type = models.CharField(
