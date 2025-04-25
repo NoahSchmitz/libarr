@@ -29,6 +29,7 @@ var epubURL = '/books/ebooks/' + epubFilepath;
 var rendition = undefined;
 var audioDuration = undefined;
 var currentEOP = undefined;
+var currentBOP = undefined;
 var cuesProcessed = false;
 const loadingOverlay = document.getElementById("loading-overlay");
 const settingsOverlay = document.getElementById("settings-overlay")
@@ -444,7 +445,8 @@ if (ebook_loaded) {
 
     function updateEndOfPage(location) {
         currentEOP = location.end.cfi;
-        console.log('New EOP: ' + currentEOP.toString());
+        currentBOP = location.start.cfi;
+        //console.log('New EOP: ' + currentEOP.toString());
     }
 
     // One the navigation is loaded, make TOC
@@ -1198,26 +1200,16 @@ function processCues(track, rendition) {
                 const h_range = activeCue.text;
                 var EpubCFI = new ePub.CFI();
 
-                let curr_chap = h_range.split('/')[2];
-
-                // End of Chapter
-                //console.log("Last chap: ", last_chap, "current chap: ", curr_chap);
-                if (last_chap && (last_chap !== curr_chap)) {
-                    console.log('Next Chapter!');
+                // If current EOP is before the currently highlighted/playing range, then display the new range
+                if (EpubCFI.compare(currentEOP, h_range) !== 1) {
+                    rendition.display(h_range);
+                }
+                // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
+                if (EpubCFI.compare(h_range, currentBOP) !== 1) {
                     rendition.display(h_range);
                 }
 
-                last_chap = curr_chap;
-
-                // Turn Page
-                if (EpubCFI.compare(currentEOP, h_range) !== 1) {
-                    console.log('TURN PAGE!');
-                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-                }
-
                 if (h_range) {
-                    // Instead of this ridiculous cut and paste job, we may want to simply extend the cfi on the backend by 2 chars.
-                    //console.log(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')');
                     //console.log(document.getElementById("highlight-synced").checked);
                     if (rendition && document.getElementById("highlight-synced").checked) {
                         rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
