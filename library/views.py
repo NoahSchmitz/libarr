@@ -208,8 +208,6 @@ def homepage(request):
         update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user)
     return HttpResponse("Changed Homescreen!", status=200) 
         
-
-
 @login_required
 @user_passes_test(can_access_permissions_page, login_url="/", redirect_field_name=None)
 def users(request):
@@ -571,19 +569,6 @@ def serve_epub(request, filename):
         return response
 
 @login_required
-@require_GET
-def serve_audiobook(request, filename):
-    file_path = os.path.join(MEDIA_ROOT, filename)
-    if not os.path.exists(file_path):
-        return HttpResponse("File not found", status=404)
-
-    response = StreamingHttpResponse(open(file_path, 'rb'), content_type='audio/mpeg')
-    response['Content-Disposition'] = f'inline; filename="{filename}"'
-    response['Accept-Ranges'] = 'bytes' # Inform client that range requests are supported
-
-    return response
-
-@login_required
 def serve_vtt(request, filename): 
     # Construct the file path 
     file_path = os.path.join(MEDIA_ROOT, filename)
@@ -657,7 +642,6 @@ def delete_bookmark(request, book_id):
         print("Failed to remove bookmark:", e)
         return HttpResponse(status=500)
 
-
 @login_required
 def save_locations_json(request, book_id):
     locations_directory_filepath = os.path.join(MEDIA_ROOT, 'locations')
@@ -683,7 +667,6 @@ def save_locations_json(request, book_id):
             print("failed to save locations json: ", e)
             return HttpResponse(status=500)
         
-
 @login_required
 def search_library(request):
     search_string = request.POST.get('search_input')
@@ -761,7 +744,6 @@ def toggle_registrations(request):
     else:
         registration_toggle.save()
         return HttpResponse(status=200)
-
 
 def handle_file_upload(request):
     file = request.FILES['file'].read()
@@ -863,8 +845,6 @@ def serve_cfi_json(request, filename):
         response = HttpResponse(json_file.read(), content_type='application/json') 
         response['Content-Disposition'] = f'inline; filename="{filename}"' 
         return response
-
-
 
 def stream_audio(request, filename):
     #print(filename)
