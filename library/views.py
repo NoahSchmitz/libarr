@@ -866,7 +866,7 @@ def stream_audio(request, filename):
         return HttpResponse(status=404)
 
     file_size = os.path.getsize(path)
-    content_type = 'audio/m4b'  # or 'audio/mp4' depending on the browser
+    content_type = 'audio/mp4'  # or 'audio/mp4' depending on the browser
 
     range_header = request.headers.get('Range', '')
     if range_header:
