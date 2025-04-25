@@ -29,6 +29,7 @@ var epubURL = '/books/ebooks/' + epubFilepath;
 var rendition = undefined;
 var audioDuration = undefined;
 var currentEOP = undefined;
+var currentBOP = undefined;
 var cuesProcessed = false;
 const loadingOverlay = document.getElementById("loading-overlay");
 const settingsOverlay = document.getElementById("settings-overlay")
@@ -46,6 +47,8 @@ const bookmarkAndAnnotations = document.getElementById('bookmarks');
 const trackElement = document.getElementById('textTrack');
 const deleteAnnotationBtn = document.getElementById("delete-annotation");
 var currentPageIsBookmark = false;
+var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
+const audio = document.getElementById("audio-player");
 
 if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
     format_time_remaining(time_remaining)
@@ -444,7 +447,8 @@ if (ebook_loaded) {
 
     function updateEndOfPage(location) {
         currentEOP = location.end.cfi;
-        console.log('New EOP: ' + currentEOP.toString());
+        currentBOP = location.start.cfi;
+        //console.log('New EOP: ' + currentEOP.toString());
     }
 
     // One the navigation is loaded, make TOC
@@ -535,6 +539,7 @@ if (ebook_loaded) {
     const highlightBtn = document.getElementById('highlightBtn');
     const bookmarkBtn = document.getElementById('bookmarkBtn');
     const copyBtn = document.getElementById('copyBtn');
+    const audioSyncBtn = document.getElementById('audio-sync-btn');
 
     // Update the button actions based on the current selected text.
     function updateButtons(selectedText, cfiRange) {
@@ -543,6 +548,9 @@ if (ebook_loaded) {
         highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
         bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
         copyBtn.onclick = () => navigator.clipboard.writeText(selectedText);
+        if (audioSyncBtn) {
+            audioSyncBtn.onclick = () => playAudioAtCfi(cfiRange);   
+        }
     }
 
     // Display the popup at the given coordinates.
@@ -594,6 +602,10 @@ if (ebook_loaded) {
             hidePopup();
         });
     });
+
+    function playAudioAtCfi(cfiRange) {
+        audio.currentTime = updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1;
+    }
 
     function saveHighlight(selectedText, cfiRange) {
         // This does the epub.js built in highlighting
@@ -784,7 +796,6 @@ window.addEventListener("pagehide", () => {
 });
 
 // Audio Playback
-const audio = document.getElementById("audio-player");
 var track = undefined;
 if (audio) {
     if (ebook_loaded) {
@@ -1179,8 +1190,12 @@ function processCues(track, rendition) {
             old_word_highlights.forEach(h_range => {
                 // Remove prev highlighted CFIs
                 //console.log("Removing: ", cfiRange);
-                rendition.annotations.remove(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', "highlight");
-                rendition.annotations.remove(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', "underline");
+                try {
+                    rendition.annotations.remove(h_range, "highlight");
+                    rendition.annotations.remove(h_range, "underline");
+                } catch (error) {
+                    pass;
+                }
             });
             // To account for rapid DOM updating keep a log of the last several and ensure they have been removed
             if (old_word_highlights.length > 10) {
@@ -1194,32 +1209,22 @@ function processCues(track, rendition) {
                 const h_range = activeCue.text;
                 var EpubCFI = new ePub.CFI();
 
-                let curr_chap = h_range.split('/')[2];
-
-                // End of Chapter
-                //console.log("Last chap: ", last_chap, "current chap: ", curr_chap);
-                if (last_chap && (last_chap !== curr_chap)) {
-                    console.log('Next Chapter!');
+                // If current EOP is before the currently highlighted/playing range, then display the new range
+                if (EpubCFI.compare(currentEOP, h_range) !== 1) {
+                    rendition.display(h_range);
+                }
+                // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
+                if (EpubCFI.compare(h_range, currentBOP) !== 1) {
                     rendition.display(h_range);
                 }
 
-                last_chap = curr_chap;
-
-                // Turn Page
-                if (EpubCFI.compare(currentEOP, h_range) !== 1) {
-                    console.log('TURN PAGE!');
-                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
-                }
-
                 if (h_range) {
-                    // Instead of this ridiculous cut and paste job, we may want to simply extend the cfi on the backend by 2 chars.
-                    //console.log(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')');
                     //console.log(document.getElementById("highlight-synced").checked);
                     if (rendition && document.getElementById("highlight-synced").checked) {
-                        rendition.annotations.highlight(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', {}, (e) => { /*  */ });
+                        rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
                     }
                     if (rendition && document.getElementById("underline-synced").checked) {
-                        rendition.annotations.underline(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', {}, (e) => { /*  */ });
+                        rendition.annotations.underline(h_range, {}, (e) => { /*  */ });
                     }
                     old_word_highlights.push(h_range);
                 }
@@ -1325,7 +1330,6 @@ async function update_last_read_position() {
         if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
             console.log("Text is ahead of audio!");
             // Update audio location to match
-            const mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
             timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
         }
         last_read_data.append('audio_location', timestamp);

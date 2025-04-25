@@ -1,3 +1,4 @@
+* { -webkit-tap-highlight-color: rgba(0,0,0,0); }
 
 /* For screens narrower than 600px */
 @media (max-width: 600px) {

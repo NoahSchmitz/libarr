@@ -610,7 +610,7 @@ class ForcedAlignment:
 
             # Construct the partial range
             start_cfi = f"{container_path},/{text_step}:{start_offset}"
-            end_cfi   = f",/{text_step}:{start_offset + len(word)}"
+            end_cfi   = f",/{text_step}:{start_offset + len(word) + 1}"
             partial_range = f"{start_cfi}{end_cfi}"
 
             word_level_cfis.append((partial_range, word))
