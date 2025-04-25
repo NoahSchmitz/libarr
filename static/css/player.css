@@ -59,7 +59,9 @@ main {
     align-self: center;
 }
 
-#font-size-controls {
+#font-size-controls,
+#font-family-controls,
+#leading-controls {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -90,6 +92,7 @@ main {
     cursor: pointer;
     padding-left: 1rem;
     height: 100%;
+    pointer-events: all;
 }
 
 #expand {
@@ -99,6 +102,8 @@ main {
 
     height: 100%;
     width: 2rem;
+
+    z-index: 9999;
 }
 
 #collapse-expand {
@@ -119,9 +124,28 @@ audio {
 #speed-ui,
 #volume-ui,
 #extra-speed-ui,
-#extra-volume-ui {
+#extra-volume-ui,
+#extra-sleep-timer-ui {
     display: flex;
     align-items: center;
+}
+
+#extra-speed-ui,
+#extra-volume-ui,
+#extra-sleep-timer-ui {
+    width: 90%;
+}
+
+/* #extra-sleep-timer-ui {
+    display: flex;
+    flex-direction: row;
+    width: 90%;
+} */
+
+#extra-speedValue, 
+#extra-volumeValue,
+#extra-timer-value {
+    width: 3rem;
 }
 
 #volume-ui span,
@@ -169,11 +193,6 @@ audio {
     /* This pushes it to the far right */
 }
 
-#extra-sleep-timer-ui {
-    display: flex;
-    flex-direction: row;
-}
-
 #sleep-timer-ui label,
 #sleep-timer-ui input {
     visibility: hidden;
@@ -218,7 +237,8 @@ audio {
     width: 70vw;
     height: 5px;
     align-self: center;
-    background-color: #ddd;
+    /* background-color:rgba(var(--background-color), 1); */
+    background-color: var(--secondary-color);
     margin-bottom: 1rem;
     margin-top: .5rem;
     cursor: pointer;
@@ -236,7 +256,7 @@ audio {
     display: flex;
     justify-content: space-between;
     font-size: 0.8rem;
-    color: #666;
+    color: var(--text-or-stroke-color);
     padding-left: 1rem;
     padding-right: 2rem;
 }
@@ -258,6 +278,11 @@ audio {
     bottom: 0rem;
     align-self: center;
     pointer-events: none;
+}
+
+#bar-drop-shadow {
+    box-shadow: 0px 0px 2rem 1px #000000;
+    z-index: 100;
 }
 
 .unselectable {
@@ -402,22 +427,26 @@ audio {
 }
 
 #player-bar-poster {
+    z-index: 1;
     max-width: 8rem;
     position: relative;
     box-shadow: 0 2px 4px black;
     transform: translateY(10rem);
     /* move it down so only a bit peeks out */
-    transition: transform 0.3s ease;
-    z-index: 1;
-    pointer-events: all;
+    transition: transform 0.3s ease, z-index 0s linear;
+    pointer-events: visiblePainted;
 }
 
 #player-bar:hover #player-bar-poster {
     transform: translateY(0);
+    z-index: 200;  /* this will apply after the 0.3s translate */
+    transition: transform 0.3s ease, z-index 0s linear 0.3s;
 }
 
 #player-bar-poster:hover {
     transform: translateY(0);
+    z-index: 200;  /* this will apply after the 0.3s translate */
+    transition: transform 0.3s ease, z-index 0s linear 0.3s;
 }
 
 #progress-background-wrapper {

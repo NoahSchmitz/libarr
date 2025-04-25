@@ -927,15 +927,15 @@ if (audio) {
         const volumeControl = document.getElementById("volumeControl");
         const volumeValue = document.getElementById("volumeValue");
         volumeControl.addEventListener("input", function () {
-            audio.volume = parseFloat(volumeControl.value);
-            volumeValue.textContent = Math.trunc(volumeControl.value * 100) + '%';
+            audio.volume = parseFloat(volumeControl.value / 100);
+            volumeValue.textContent = volumeControl.value + '%';
         });
 
         const extraVolumeControl = document.getElementById("extra-volumeControl");
         const extraVolumeValue = document.getElementById("extra-volumeValue");
         extraVolumeControl.addEventListener("input", function () {
-            audio.volume = parseFloat(extraVolumeControl.value);
-            extraVolumeValue.textContent = Math.trunc(extraVolumeControl.value * 100) + '%';
+            audio.volume = parseFloat(extraVolumeControl.value / 100);
+            extraVolumeValue.textContent = extraVolumeControl.value + '%';
         });
 
         const speedControl = document.getElementById("speedControl");
@@ -959,6 +959,8 @@ if (audio) {
         var sleepTimer = document.getElementById("sleep-timer-ui");
         var controlRow = document.getElementById("control-row");
         var progressContainer = document.getElementById('progress-container');
+        let barDropShadow = document.getElementById('bar-drop-shadow');
+        let poster = document.getElementById("player-bar-poster");
 
         function collapse() {
             audioPlayer.style.display = "none";
@@ -968,6 +970,8 @@ if (audio) {
             controlRow.style.backgroundColor = "transparent";
             progressContainer.style.display = "none";
             moreMenuControls.style.display = "none";
+            barDropShadow.style.boxShadow = "unset";
+            poster.style.display = "none";
         }
 
         function expand() {
@@ -979,6 +983,8 @@ if (audio) {
             collapseAudio.style.display = "block";
             controlRow.style.backgroundColor = "rgba(var(--background-color), 0.75)";
             progressContainer.style.display = "block";
+            poster.style.display = "block";
+            barDropShadow.style.boxShadow = "0px 0px 2rem 1px #000000";
         }
 
         collapseAudio.addEventListener("click", collapse);
@@ -1006,7 +1012,7 @@ if (audio) {
         });
 
         extraSleepTimerInput.addEventListener('input', () => {
-            extraTimerValue.textContent = extraSleepTimerInput.value;
+            extraTimerValue.textContent = extraSleepTimerInput.value + " min";
         });
 
         var sleepTimerRunning = false;
@@ -1094,12 +1100,12 @@ if (audio) {
 
         moreMenu.addEventListener('click', function() {
             if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
-                extraSleepTimerInput.value = sleepTimerInput.vlaue;
-                extraSpeedControl.value = speedControl.value;
-                extraSpeedValue.textContent = speedValue.textContent;
-                extraTimerValue.textContent = timerValue.textContent;
-                extraVolumeControl.value = timerValue.value;
-                extraVolumeValue.textContent = volumeValue.textContent;
+                // extraSleepTimerInput.value = sleepTimerInput.vlaue;
+                // extraSpeedControl.value = speedControl.value;
+                // extraSpeedValue.textContent = speedValue.textContent;
+                // extraTimerValue.textContent = timerValue.textContent;
+                // extraVolumeControl.value = volumeValue.value;
+                // extraVolumeValue.textContent = volumeValue.textContent;
                 moreMenuControls.style.display = "flex";
             } else {
                 moreMenuControls.style.display = "none";
@@ -1332,10 +1338,10 @@ async function update_last_read_position() {
     if (audio) {
         // Is audiostamp ahead of text?
         audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
-        console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
+        //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
         audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []) .slice(0, 2) .join('') + ')';
         //audioTimestampToCFI = audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')';
-        console.log(EpubCFI.compare(EpubCFI.parse(epubLoc), EpubCFI.parse(audioTimestampToCFI)));
+        //console.log(EpubCFI.compare(EpubCFI.parse(epubLoc), EpubCFI.parse(audioTimestampToCFI)));
         if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
             console.log("audio is ahead of text!");
             // If so, update text location to match

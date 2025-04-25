@@ -92,7 +92,7 @@ nav a {
     border-color: var(--border-color);
     border-width: 1px;
     border-style: solid;
-    border-radius: 20px;
+    border-radius: var(--optional-radius);
     padding-left: 10px;
     margin-left: 1rem;
     background-color: var(--secondary-color);
