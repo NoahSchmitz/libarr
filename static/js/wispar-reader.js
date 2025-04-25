@@ -1179,8 +1179,12 @@ function processCues(track, rendition) {
             old_word_highlights.forEach(h_range => {
                 // Remove prev highlighted CFIs
                 //console.log("Removing: ", cfiRange);
-                rendition.annotations.remove(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', "highlight");
-                rendition.annotations.remove(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', "underline");
+                try {
+                    rendition.annotations.remove(h_range, "highlight");
+                    rendition.annotations.remove(h_range, "underline");
+                } catch (error) {
+                    pass;
+                }
             });
             // To account for rapid DOM updating keep a log of the last several and ensure they have been removed
             if (old_word_highlights.length > 10) {
@@ -1216,10 +1220,10 @@ function processCues(track, rendition) {
                     //console.log(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')');
                     //console.log(document.getElementById("highlight-synced").checked);
                     if (rendition && document.getElementById("highlight-synced").checked) {
-                        rendition.annotations.highlight(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', {}, (e) => { /*  */ });
+                        rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
                     }
                     if (rendition && document.getElementById("underline-synced").checked) {
-                        rendition.annotations.underline(h_range.split(':')[0]+':'+h_range.split(':')[1]+':'+(parseInt(h_range.split(':')[2].slice(0, -1)) + 2)+')', {}, (e) => { /*  */ });
+                        rendition.annotations.underline(h_range, {}, (e) => { /*  */ });
                     }
                     old_word_highlights.push(h_range);
                 }
