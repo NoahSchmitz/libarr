@@ -303,6 +303,8 @@ if (ebook_loaded) {
         } else {
             pageIsNotBookmarked();
         }
+
+        update_last_read_position();
     });
     rendition.themes.register("Classic-Light", "/static/css/injected.css");
     rendition.themes.register("Modern-Light", "/static/css/injected.css");
