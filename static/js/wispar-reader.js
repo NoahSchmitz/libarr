@@ -49,6 +49,8 @@ const deleteAnnotationBtn = document.getElementById("delete-annotation");
 var currentPageIsBookmark = false;
 var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
 const audio = document.getElementById("audio-player");
+const next = document.getElementById("next");
+const prev = document.getElementById("prev");
 
 if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
     format_time_remaining(time_remaining)
@@ -846,6 +848,8 @@ if (audio) {
             pause.style.display = "block";
             playing = true;
             playAudio();
+            prev.style.display = "none";
+            next.style.display = "none";
             e.preventDefault();
         }, false);
 
@@ -859,6 +863,8 @@ if (audio) {
                 clearPreviousTimer();
                 sleepTimerRunning = false;
             }
+            prev.style.display = "block";
+            next.style.display = "block";
             e.preventDefault();
         }, false);
 
