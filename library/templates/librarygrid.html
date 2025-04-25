@@ -14,8 +14,8 @@
     <label for="media-select">Show:</label>
     <select id="media-select">
       <option value="both">All</option>
-      <option value="audio">Audio Only</option>
-      <option value="text">Text Only</option>
+      <option value="audio">Audio</option>
+      <option value="text">Text</option>
       <option value="synced">Synced</option>
     </select>
   </span>
@@ -23,10 +23,18 @@
 <div id="library-grid">
   {% load mathfilters %}
   {% for book in library %}
-    <a href="/player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}" 
-    data-audio="{% if book.medium == 'audiobook' %}true{% else %}false{% endif %}"
-    data-text="{% if book.medium == 'ebook' %}true{% else %}false{% endif %}"
-    data-synced="{% if book.linked_medium == True %}true{% else %}false{% endif %}"
+    <a href="/player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}"
+    {% if book.linked_medium == True %}
+      data-audio="true" data-text="true" data-synced="true"
+    {% else %}
+      {% if book.medium == 'ebook' %}
+        data-audio="false" data-text="true" data-synced="false"
+      {% else %}
+        {% if book.medium == 'audiobook' %}
+          data-audio="true" data-text="false" data-synced="false"
+        {% endif %}
+      {% endif %}
+    {% endif %}
     data-title="{{ book.title|escape }}" data-author="{{ book.author|escape }}">
 
       <img src="/static/placeholder.png" data-src="/books/cover/{{ book.bookId }}" loading="lazy" alt="{{ book.title }}" />
