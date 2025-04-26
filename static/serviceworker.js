@@ -51,6 +51,28 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const req = event.request;
 
+  // Handle HTML requests with network-first strategy
+  if (req.destination === 'document') {
+    event.respondWith((async () => {
+      try {
+        const netResponse = await fetch(req);
+        // If the response is successful, cache it for offline use
+        if (netResponse.status === 200) {
+          const cache = await caches.open('html-cache-v1');
+          const netClone = netResponse.clone();
+          event.waitUntil(cache.put(req, netClone));  // Cache the cloned response
+        }
+        return netResponse;
+      } catch (err) {
+        console.error('Error fetching HTML:', err);
+        const cache = await caches.open('html-cache-v1');
+        const cachedResponse = await cache.match(req);
+        return cachedResponse || caches.match('/offline/'); // Fallback to offline page if cache is empty
+      }
+    })());
+    return;
+  }
+
   // Audio runtime caching
   if (req.destination === 'audio') {
     event.respondWith((async () => {
@@ -74,7 +96,7 @@ self.addEventListener('fetch', event => {
   }
 
   // Cache VTT and JSON files
-  if (req.url.endsWith('.vtt') || req.url.endsWith('.json/') || req.url.endsWith('.epub')) {
+  if (req.url.endsWith('.png') ||req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
     event.respondWith((async () => {
       const cache = await caches.open('media-cache-v1');
       const match = await cache.match(req);
@@ -88,7 +110,7 @@ self.addEventListener('fetch', event => {
         }
         return net;  // Return the original response
       } catch (err) {
-        console.error('Error fetching VTT/JSON/ePub:', err);
+        console.error('Error fetching VTT/JSON/ePub/PNG:', err);
         return caches.match('/offline/'); // Fallback if fetch fails
       }
     })());

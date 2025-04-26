@@ -36,7 +36,8 @@ urlpatterns = [
     path("personal/uifont", views.ui_font),
     path("users/", views.users),
     path("content/", views.content),
-    path('books/cover/<int:bookId>', views.show_cover),
+    # I realize that the cover may not be a png, but for now, let's keep it simple
+    path('books/cover/<int:bookId>-cover.png', views.show_cover),
     path('books/cover/<int:bookId>/options', views.get_covers),
     path('books/ebooks/<str:filename>/', views.serve_epub),
     path('books/vtt/<str:filename>/', views.serve_vtt),
