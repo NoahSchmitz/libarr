@@ -5,9 +5,6 @@ from forced_alignment import ForcedAlignment
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
 import os
-#these two imports have been moved down into file_conversion_worker() to prevent circular imports
-#from library.controller import identify_file_type
-#from library.controller import upload_and_save_book
 from tqdm import tqdm
 from wispar import settings
 import subprocess
@@ -15,6 +12,9 @@ from django.core.files import File
 use_align = settings.USE_ALIGN
 from wispar.settings import MEDIA_ROOT
 import numpy as np
+import uuid
+from wispar.models import Job
+
 job_queue = Queue(path=MEDIA_ROOT+"/job queue",tempdir =MEDIA_ROOT+"/job queue")
 
 server_crashes_until_skip_task = 5
@@ -59,7 +59,14 @@ def job_queue_worker():
         except Exception as e:
             print("Job Queue Worker Thread Exception:", e)
         finally:
+            print(f"Job Queue Worker Thread finished job {job}({args})")
             job_queue.task_done()
+
+            finished_job = Job.objects.filter(arguments=str(args[0]), function=job.__name__).first()
+            if finished_job:
+                print("job completed!!!")
+                finished_job.status = 'completed'
+                finished_job.save()
             server_restart_count=0
 
 def get_ffmpeg_supported_inputs() -> set:
@@ -252,6 +259,36 @@ def add_job_to_queue(function, args):
             function - function to be added to the job queue
             args - parameters to be passed into the function  
     '''
+    job_id = str(uuid.uuid4())
+    print(f"Creating job {job_id} for function {function.__name__}")
+    if function.__name__ == "cache_audiobook":
+        print("Adding cache_audiobook to the job queue")
+        # Create a job record in the database
+        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(args[0]), status='queued', progress=0, result=None, error=None)
+        job.save()
+        pass
+    elif function.__name__ == "attempt_merge":
+        print("Adding attempt_merge to the job queue")
+            # Create a job record in the database
+        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(args[0]), status='queued', progress=0, result=None, error=None)
+        job.save()
+        pass
+    elif function.__name__ == "unlink_book":
+        print("Adding unlink_book to the job queue")
+        pass
+    elif function.__name__ == "link_books":
+        print("Adding link_books to the job queue")
+        pass
+    elif function.__name__ == "get_vtt_path":
+        print("Adding get_vtt_path to the job queue")
+        pass
+    elif function.__name__ == "get_json_path":
+        print("Adding get_json_path to the job queue")
+        pass
+    elif function.__name__ == "calculate_difference":
+        print("Adding calculate_difference to the job queue")
+        pass
+
     job_queue.put((function,*args))
 
 def cache_audiobook(book_path):
@@ -260,7 +297,11 @@ def cache_audiobook(book_path):
         Args:
             book_path - Path to the audiobook to be processes
     '''
+    print("Caching emissions for forced alignment")
+    job = Job.objects.filter(arguments=book_path).first()
+    print("Job ID: ", job.job_id)
     ForcedAlignment.get_emissions_from_audio(book_path)
+    print("Finished caching emissions for forced alignment")
 
 def attempt_merge(saved_book, models_books_objects, default_storage, django_max):
     """

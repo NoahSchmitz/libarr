@@ -901,3 +901,16 @@ def stream_audio(request, filename):
     response['Last-Modified']    = http_date(last_mod)
 
     return response
+
+@login_required
+def jobs(request):
+    # Initialize the queue
+    all_jobs = models.Job.objects.all()
+    context = {
+        'jobs': all_jobs,
+        'user_perms': check_user_permissions(request.user),
+        'ui_font': determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
+        "title": 'Jobs - Wisparr',
+    }
+    return render(request, "jobs.html", context)

@@ -125,3 +125,26 @@ class TempFile(models.Model):
             # Ensure the file path is correct and exists
             os.remove(MEDIA_ROOT + '/temp/' + self.existingPath)
         super(TempFile, self).delete(*args, **kwargs)
+
+class Job(models.Model):
+    STATUS_CHOICES = [
+        ('queued', 'Queued'),
+        ('in_progress', 'In Progress'),
+        ('completed', 'Completed'),
+        ('failed', 'Failed'),
+    ]
+    job_id = models.CharField(max_length=255, unique=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='queued')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    function = models.CharField(max_length=255)
+    arguments = models.TextField(null=True, blank=True)
+    progress = models.IntegerField(null=True, blank=True)
+    result = models.TextField(null=True, blank=True)
+    error = models.TextField(null=True, blank=True)
+    class Meta:
+        db_table = 'jobs'
+        app_label = 'wispar'
+
+    def __str__(self):
+        return f"Job {self.job_id} - {self.status}"

@@ -52,4 +52,5 @@ urlpatterns = [
     path('downloader/', views.download_books),
     path('books/delete-bookmark/<int:book_id>/', views.delete_bookmark),
     path('audio/<path:filename>/', views.stream_audio, name='stream_audio'),
+    path("jobs/", views.jobs),
 ]

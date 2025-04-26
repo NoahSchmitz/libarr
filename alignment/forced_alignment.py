@@ -97,7 +97,7 @@ class ForcedAlignment:
         waveform = waveform.to(ForcedAlignment.device)
         if sample_rate != ForcedAlignment.model_sample_rate:
             waveform = ForcedAlignment.resample_waveform(waveform,sample_rate)
-        
+
         with torch.inference_mode(): # Use model with promise of not training it (for performance reasons)
             emissions = []
             first_pass = True
@@ -106,15 +106,16 @@ class ForcedAlignment:
                 start_of_waveform = int(waveform_index - ( context_overlap if not first_pass else 0))
                 end_of_waveform = int(waveform_index + context_size + context_overlap)
                 waveform_to_process = waveform[:, start_of_waveform : end_of_waveform]
+
                 emissions_to_process , _ = ForcedAlignment.model(waveform_to_process)
                 waveform_to_emisison_coefficent = emissions_to_process.size(1)/waveform_to_process.size(1)
                 emission_start = (int(waveform_to_emisison_coefficent*context_overlap) if not first_pass else 0)
                 emission_end = emission_start + int(waveform_to_emisison_coefficent*context_size)
                 trimmed_emissions = emissions_to_process[:,emission_start:emission_end]
+
                 emissions.append(trimmed_emissions)
                 if first_pass:
                     first_pass = False
-            
             emissions  = torch.cat(emissions,dim=1)
             
             if use_cache:
