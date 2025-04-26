@@ -1,5 +1,5 @@
 """
-ASGI config for wispar project.
+ASGI config for wisparr project.
 
 It exposes the ASGI callable as a module-level variable named ``application``.
 

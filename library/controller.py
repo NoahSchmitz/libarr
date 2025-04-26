@@ -634,7 +634,7 @@ def upload_and_save_book(book_file):
     forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
     
 """
-Returns a ID number unique to Wispar instance
+Returns a ID number unique to Wisparrinstance
 - Implementation looks for exact matches
 Args:
     saved_book : book object with metadata contining a valid title and author

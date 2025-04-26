@@ -51,10 +51,6 @@ const audio = document.getElementById("audio-player");
 const next = document.getElementById("next");
 const prev = document.getElementById("prev");
 
-if (audioFilepath) {
-    var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
-}
-
 if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
     format_time_remaining(time_remaining)
 }
@@ -65,6 +61,9 @@ if (epubFilepath !== "None") {
 }
 
 if (ebook_loaded) {
+    if (audioFilepath) {
+        var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
+    }    
     // Render book to veiwer div
     rendition = book.renderTo("viewer", {
         width: "100%",
@@ -859,16 +858,21 @@ if (audio) {
         console.log(resumeTimeStamp);
 
         play.addEventListener("click", function (e) {
+            e.preventDefault();
             play.style.display = "none";
             pause.style.display = "block";
             playing = true;
             playAudio();
-            prev.style.display = "none";
-            next.style.display = "none";
-            e.preventDefault();
+            if (prev) {
+                prev.style.display = "none";
+            }
+            if (next) {
+                next.style.display = "none";
+            }
         }, false);
 
         pause.addEventListener("click", function (e) {
+            e.preventDefault();
             pauseAudio();
             pause.style.display = "none";
             play.style.display = "block";
@@ -878,9 +882,12 @@ if (audio) {
                 clearPreviousTimer();
                 sleepTimerRunning = false;
             }
-            prev.style.display = "block";
-            next.style.display = "block";
-            e.preventDefault();
+            if (prev) {
+                prev.style.display = "block";
+            }
+            if (next) {
+                next.style.display = "block";
+            }
         }, false);
 
         function playAudio() {

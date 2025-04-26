@@ -24,7 +24,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
                 db_pw += secrets.choice(string.ascii_uppercase)
                 db_pw += secrets.choice(string.digits)
                 db_pw += secrets.choice(symbols)
-            print("Your database password is " + db_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your wispar project directory.")
+            print("Your database password is " + db_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your wisparr project directory.")
             break
         if not re.match("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$", db_pw):
             print ("Error! Password must consist of eight characters, with one letter, number and special character!\n")
@@ -38,9 +38,9 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
             else:
                 break
 
-    # Validates the user's wispar username
+    # Validates the user's wisparr username
     while True:
-        wispar_user = input('\nPlease enter the username for your Wispar admin account (leave empty for admin):\n')
+        wispar_user = input('\nPlease enter the username for your Wisparradmin account (leave empty for admin):\n')
         if not wispar_user:
             wispar_user = "admin"
             break
@@ -52,11 +52,11 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
 
 
     while True:
-        wispar_pw = getpass.getpass('\nPlease enter a password for your Wispar account.\nPassword must be at least eight characters long, with one letter, number and special character (leave empty for a randomly generated password):\n')
+        wispar_pw = getpass.getpass('\nPlease enter a password for your Wisparraccount.\nPassword must be at least eight characters long, with one letter, number and special character (leave empty for a randomly generated password):\n')
         if not wispar_pw:
             alphabet = string.ascii_letters + string.digits
             wispar_pw = ''.join(secrets.choice(alphabet) for i in range(13))
-            print("Your admin user password is " + wispar_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your wispar project directory.\n")
+            print("Your admin user password is " + wispar_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your wisparr project directory.\n")
             break
         if not re.match("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$", wispar_pw):
             print ("Error! Password must consist of eight characters, with one letter, number and special character!\n")
