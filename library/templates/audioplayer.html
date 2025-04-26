@@ -88,7 +88,6 @@
                 </div>
                 <audio id="audio-player">
                     {% if audiobook %}
-        
                         <source src="{% url 'stream_audio' audiobook.path %}" type="audio/mpeg">
                     {% endif %}
                     {% if vtt %}

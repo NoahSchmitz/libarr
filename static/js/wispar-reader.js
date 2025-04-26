@@ -309,7 +309,7 @@ if (ebook_loaded) {
         }
 
         try {
-            update_last_read_position();   
+            update_last_read_position();
         } catch (error) {
             pass;
         }

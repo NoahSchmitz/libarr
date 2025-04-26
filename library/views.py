@@ -1,11 +1,9 @@
-from django.contrib.auth.models import User, Group, AnonymousUser
+from django.contrib.auth.models import User, Group
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
-from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, HttpResponse, Http404, JsonResponse, StreamingHttpResponse, FileResponse
-from django.views.decorators.http import require_GET
-from .forms import UploadFileForm
+from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified
 from wispar import models
 from wispar.settings import MEDIA_ROOT
 from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
@@ -13,17 +11,13 @@ from library.controller import cache_online_cover_locally, upload_and_save_book,
       get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
       can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book
 from django.contrib.auth.decorators import login_required
-from ebooklib import epub
 from django.core.files.storage import default_storage
 from mutagen.mp4 import MP4
-import requests
-from io import BytesIO
-from PIL import Image
-import os
-import json
+import os, hashlib, json
 from math import floor
 from django.core.exceptions import PermissionDenied
 from threading import Lock
+from django.conf import settings
 
 lock = Lock()
 
@@ -853,33 +847,57 @@ def serve_cfi_json(request, filename):
         return response
 
 def stream_audio(request, filename):
-    #print(filename)
-    path = filename
-
+    # Resolve full path
+    path = os.path.join(settings.MEDIA_ROOT, filename)
     if not os.path.exists(path):
         return HttpResponse(status=404)
 
-    file_size = os.path.getsize(path)
-    content_type = 'audio/mp4'  # or 'audio/mp4' depending on the browser
+    # Compute validators
+    file_stat = os.stat(path)
+    total_size = file_stat.st_size
+    last_mod = file_stat.st_mtime
+    # ETag as MD5 of last-modified timestamp + path
+    etag_raw = f"{last_mod}-{filename}".encode()
+    etag = hashlib.md5(etag_raw).hexdigest()
 
+    # Check conditional headers (only when not requesting a Range)
+    if 'Range' not in request.headers:
+        if_match = request.headers.get('If-None-Match')
+        if if_match == f'"{etag}"':
+            return HttpResponseNotModified()
+        if request.headers.get('If-Modified-Since') == http_date(last_mod):
+            return HttpResponseNotModified()
+
+    # Handle byte ranges for streaming
     range_header = request.headers.get('Range', '')
     if range_header:
-        start, end = range_header.strip().split('=')[1].split('-')
-        start = int(start)
-        end = int(end) if end else file_size - 1
+        # Parse e.g. "bytes=0-1023"
+        _, bytes_range = range_header.split('=', 1)
+        start_str, end_str = bytes_range.split('-')
+        start = int(start_str)
+        end = int(end_str) if end_str else total_size - 1
         length = end - start + 1
 
         with open(path, 'rb') as f:
             f.seek(start)
-            data = f.read(length)
+            chunk = f.read(length)
 
-        response = HttpResponse(data, status=206, content_type=content_type)
-        response['Content-Range'] = f'bytes {start}-{end}/{file_size}'
+        response = HttpResponse(
+            chunk,
+            status=206,
+            content_type='audio/mp4'
+        )
+        response['Content-Range'] = f'bytes {start}-{end}/{total_size}'
         response['Content-Length'] = str(length)
     else:
-        response = FileResponse(open(path, 'rb'), content_type=content_type)
-        response['Content-Length'] = str(file_size)
+        # Full-file response stream
+        response = FileResponse(open(path, 'rb'), content_type='audio/mp4')
+        response['Content-Length'] = str(total_size)
 
-    response['Accept-Ranges'] = 'bytes'
-    response['Last-Modified'] = http_date(os.path.getmtime(path))
+    # Common caching headers
+    response['Accept-Ranges']    = 'bytes'
+    response['Cache-Control']    = 'public, max-age=31536000, immutable'
+    response['ETag']             = f'"{etag}"'
+    response['Last-Modified']    = http_date(last_mod)
+
     return response
