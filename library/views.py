@@ -137,7 +137,6 @@ def library(request):
     }
     return render(request, 'library.html', context)
 
-
 @login_required
 def personal(request):
     themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite", 
@@ -306,6 +305,7 @@ def content(request):
         title = data.get('title')
         bookId = data.get('bookId')
         cover_url = data.get(f'selectedImage-{bookId}')
+        linked = data.get('linked-medium')
         cache_online_cover_locally(cover_url, bookId)
         books_to_update = models.Book.objects.filter(bookId=bookId)
         for title in books_to_update:
@@ -318,7 +318,13 @@ def content(request):
             if data['pub-date']:
                 title.publication_date = data["pub-date"]
             if data['language']:
-                title.language = data['language']  
+                title.language = data['language']
+            if data['bookId']:
+                title.bookId = data['bookId']
+            if linked:
+                title.linked_medium = True
+            else:
+                title.linked_medium = False
             title.save()
             if request.user.is_superuser:
                 for group in Group.objects.all():
