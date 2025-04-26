@@ -271,6 +271,46 @@ main {
     box-shadow: 0 4px 8px var(--drop-shadow-color);
 }
 
+
+.marquee-container {
+    width: 8rem;
+    overflow: hidden;
+}
+
+.marquee-text {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+@keyframes scroll-left {
+    to {
+      transform: translateX(
+        calc(-1 * max(100% - 8rem, 0px))
+      );
+    }
+  }
+  
+
+.marquee-title-info {
+    display: none;
+}
+
+.truncated-title-info {
+    display: block;
+}
+
+.truncated-title-info span {
+    width: 8rem;
+}
+
+.rounded-rectangle:hover .truncated-title-info {
+    display: none;
+}
+
+.rounded-rectangle:hover .marquee-title-info {
+    display: block;
+}
+
 .book-details p {
     display: flex;
     font-size: .75rem;

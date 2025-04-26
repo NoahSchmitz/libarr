@@ -89,7 +89,11 @@ if (ebook_loaded) {
         rendition.resize(viewer.clientWidth, viewer.clientHeight);
         //console.log(viewer.clientWidth, " x " ,viewer.clientHeight);
 
-        update_last_read_position();
+        try {
+            update_last_read_position();   
+        } catch (error) {
+            pass;
+        }
       });
     
     // Layout selection
@@ -304,7 +308,11 @@ if (ebook_loaded) {
             pageIsNotBookmarked();
         }
 
-        update_last_read_position();
+        try {
+            update_last_read_position();   
+        } catch (error) {
+            pass;
+        }
     });
     rendition.themes.register("Classic-Light", "/static/css/injected.css");
     rendition.themes.register("Modern-Light", "/static/css/injected.css");
