@@ -914,3 +914,17 @@ def jobs(request):
         "title": 'Jobs - Wisparr',
     }
     return render(request, "jobs.html", context)
+
+@login_required
+def delete_job(request, job_id):
+    if request.method == 'DELETE':
+        try:
+            job = models.Job.objects.get(id=job_id)
+            job.delete()
+            return HttpResponse(status=200)
+        except models.Job.DoesNotExist:
+            return HttpResponse(status=404)
+        except Exception as e:
+            print(f"Error deleting job: {e}")
+            return HttpResponse(status=500)
+    return HttpResponse(status=405)

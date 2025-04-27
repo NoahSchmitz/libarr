@@ -14,19 +14,19 @@
                             <th>Job Type</th>
                             <th>Created At</th>
                             <th>Status</th>
-                            <th>Progress</th>
+                            {% comment %} <th>Progress</th> {% endcomment %}
                             <th>Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for job in jobs %}
-                        <tr>
+                        <tr class="job-item{{ job.id }}">
                             <td>{{ job.id }}</td>
-                            <td>{{ job.function }}</td>
+                            <td>{{ job.function }}: {{ job.arguments }}</td>
                             <td>{{ job.created_at }}</td>
                             <td>{{ job.status }}</td>
-                            <td>{{ job.progress }}%</td>
-                            <td><button class="cancel-job delete" data-job-id="{{ job.id }}">Cancel</button></td>
+                            {% comment %} <td>{{ job.progress }}%</td> {% endcomment %}
+                            <td><button class="clear-job delete" data-job-id="{{ job.id }}">Clear</button></td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -37,5 +37,5 @@
 </div>
 <link rel="stylesheet" type="text/css" href="/static/css/settings.css" />
 <link rel="stylesheet" type="text/css" href="/static/css/users.css" />
-<script type="module" src="/static/js/users.js"></script>
+<script type="module" src="/static/js/jobs.js"></script>
 {% endblock %}

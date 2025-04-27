@@ -50,6 +50,10 @@ def job_queue_worker():
         np.save(task_failed_counter_directory,server_restart_count)
         try:
             job, *args = job_queue.get()
+            finished_job = Job.objects.filter(arguments=str(args[0]), function=job.__name__).first()
+            if finished_job:
+                finished_job.status = 'running'
+                finished_job.save()
             if server_restart_count<server_crashes_until_skip_task:
                 result = job(*args)
                 if result != None:
@@ -62,7 +66,6 @@ def job_queue_worker():
             print(f"Job Queue Worker Thread finished job {job}({args})")
             job_queue.task_done()
 
-            finished_job = Job.objects.filter(arguments=str(args[0]), function=job.__name__).first()
             if finished_job:
                 print("job completed!!!")
                 finished_job.status = 'completed'
@@ -269,25 +272,34 @@ def add_job_to_queue(function, args):
         pass
     elif function.__name__ == "attempt_merge":
         print("Adding attempt_merge to the job queue")
-            # Create a job record in the database
+        # Create a job record in the database
         job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(args[0]), status='queued', progress=0, result=None, error=None)
         job.save()
-        pass
     elif function.__name__ == "unlink_book":
         print("Adding unlink_book to the job queue")
-        pass
+        # Create a job record in the database
+        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(args[0]), status='queued', progress=0, result=None, error=None)
+        job.save()
     elif function.__name__ == "link_books":
         print("Adding link_books to the job queue")
-        pass
+        # Create a job record in the database
+        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(args[0]), status='queued', progress=0, result=None, error=None)
+        job.save()
     elif function.__name__ == "get_vtt_path":
         print("Adding get_vtt_path to the job queue")
-        pass
+        # Create a job record in the database
+        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(args[0]), status='queued', progress=0, result=None, error=None)
+        job.save()
     elif function.__name__ == "get_json_path":
         print("Adding get_json_path to the job queue")
-        pass
+        # Create a job record in the database
+        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(args[0]), status='queued', progress=0, result=None, error=None)
+        job.save()
     elif function.__name__ == "calculate_difference":
         print("Adding calculate_difference to the job queue")
-        pass
+        # Create a job record in the database
+        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(args[0]), status='queued', progress=0, result=None, error=None)
+        job.save()
 
     job_queue.put((function,*args))
 

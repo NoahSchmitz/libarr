@@ -53,4 +53,5 @@ urlpatterns = [
     path('books/delete-bookmark/<int:book_id>/', views.delete_bookmark),
     path('audio/<path:filename>/', views.stream_audio, name='stream_audio'),
     path("jobs/", views.jobs),
+    path("jobs/clear/<int:job_id>/", views.delete_job),
 ]
