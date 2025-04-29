@@ -11,3 +11,4 @@ tests/output.vtt
 volume/*
 *.env
 .vscode/settings.json
+wisparr.code-workspace
