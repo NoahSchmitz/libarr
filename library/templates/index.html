@@ -12,10 +12,24 @@
             <div class="library-row" id="row-one">
               {% for book in row_one %}
                 <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
-                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}" loading="lazy" alt="{{ book.title }}"/>
+                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover.png" loading="lazy" alt="{{ book.title }}"/>
                   <div class="book-details">
-                    <h3>{{ book.title|truncatechars:15 }}</h3>
-                    <h4>{{ book.author|truncatechars:20 }}</h4>
+                    <div class="truncated-title-info">
+                      <h3><span>{{ book.title|truncatechars:13 }}</span></h3>
+                      <h4><span>{{ book.author|truncatechars:20 }}</span></h4>
+                    </div>
+                    <div class="marquee-title-info">
+                      <h3 class="marquee-container">
+                        <span class="marquee-text">
+                          {{ book.title }}
+                        </span>
+                      </h3>
+                      <h4 class="marquee-container">
+                        <span class="marquee-text">
+                          {{ book.author }}
+                        </span>
+                      </h4>    
+                    </div>                
                     <p>{{ book.progress_percentage|floatformat:'0' }}% Completed</p>
                     {% if book.last_read_hours_ago %}
                       {% if book.last_read_hours_ago < 1 %}
@@ -79,10 +93,24 @@
             <div class="library-row" id="row-two">
               {% for book in row_two %}
                 <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
-                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}" loading="lazy" alt="{{ book.title }}"/>
+                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover.png" loading="lazy" alt="{{ book.title }}"/>
                   <div class="book-details">
-                    <h3>{{ book.title|truncatechars:15 }}</h3>
-                    <h4>{{ book.author|truncatechars:20 }}</h4>
+                    <div class="truncated-title-info">
+                      <h3><span>{{ book.title|truncatechars:13 }}</span></h3>
+                      <h4><span>{{ book.author|truncatechars:20 }}</span></h4>
+                    </div>
+                    <div class="marquee-title-info">
+                      <h3 class="marquee-container">
+                        <span class="marquee-text">
+                          {{ book.title }}
+                        </span>
+                      </h3>
+                      <h4 class="marquee-container">
+                        <span class="marquee-text">
+                          {{ book.author }}
+                        </span>
+                      </h4>    
+                    </div>    
                     <p>{{ book.progress_percentage|floatformat:'0' }}% Completed</p>
                     {% if book.last_read_hours_ago %}
                       {% if book.last_read_hours_ago < 1 %}
@@ -146,10 +174,24 @@
             <div class="library-row" id="row-three">
               {% for book in row_three %}
                 <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
-                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}" loading="lazy" alt="{{ book.title }}"/>
+                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover.png" loading="lazy" alt="{{ book.title }}"/>
                   <div class="book-details">
-                    <h3>{{ book.title|truncatechars:15 }}</h3>
-                    <h4>{{ book.author|truncatechars:20 }}</h4>
+                    <div class="truncated-title-info">
+                      <h3><span>{{ book.title|truncatechars:13 }}</span></h3>
+                      <h4><span>{{ book.author|truncatechars:20 }}</span></h4>
+                    </div>
+                    <div class="marquee-title-info">
+                      <h3 class="marquee-container">
+                        <span class="marquee-text">
+                          {{ book.title }}
+                        </span>
+                      </h3>
+                      <h4 class="marquee-container">
+                        <span class="marquee-text">
+                          {{ book.author }}
+                        </span>
+                      </h4>    
+                    </div>
                     <p>{{ book.progress_percentage|floatformat:'0' }}% Completed</p>
                     {% if book.last_read_hours_ago %}
                       {% if book.last_read_hours_ago < 1 %}

@@ -1,6 +1,6 @@
 from library import views
 """
-URL configuration for wispar project.
+URL configuration for wisparr project.
 
 The `urlpatterns` list routes URLs to views. For more information please see:
     https://docs.djangoproject.com/en/5.1/topics/http/urls/
@@ -36,10 +36,10 @@ urlpatterns = [
     path("personal/uifont", views.ui_font),
     path("users/", views.users),
     path("content/", views.content),
-    path('books/cover/<int:bookId>', views.show_cover),
+    # I realize that the cover may not be a png, but for now, let's keep it simple
+    path('books/cover/<int:bookId>-cover.png', views.show_cover),
     path('books/cover/<int:bookId>/options', views.get_covers),
     path('books/ebooks/<str:filename>/', views.serve_epub),
-    path('books/audiobooks/<str:filename>/', views.serve_audiobook),
     path('books/vtt/<str:filename>/', views.serve_vtt),
     path('books/json/<str:filename>/', views.serve_cfi_json),
     path('books/progress/<int:book_id>/', views.update_last_read_progress),
@@ -52,4 +52,6 @@ urlpatterns = [
     path('downloader/', views.download_books),
     path('books/delete-bookmark/<int:book_id>/', views.delete_bookmark),
     path('audio/<path:filename>/', views.stream_audio, name='stream_audio'),
+    path("jobs/", views.jobs),
+    path("jobs/clear/<int:job_id>/", views.delete_job),
 ]

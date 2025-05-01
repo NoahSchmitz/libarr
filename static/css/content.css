@@ -137,5 +137,25 @@ input[type='file'] {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
+    margin-top: 1rem;
 }
 
+
+.advanced-toggle {
+    margin-top: 1rem;
+    padding: 0.5em;
+}
+
+.advanced-toggle summary {
+    cursor: pointer;
+    font-weight: bold;
+    outline: none;
+}
+
+.advanced-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0;
+    padding-top: 1rem;
+}

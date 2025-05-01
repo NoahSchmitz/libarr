@@ -31,15 +31,38 @@ document.addEventListener("DOMContentLoaded", function () {
     // Idea From: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Tutorials/js13kGames/Loading#images
     let imagesToLoad = document.querySelectorAll("img[data-src]");
     const loadImages = (image) => {
-    image.setAttribute("src", image.getAttribute("data-src"));
-    image.onload = () => {
-        image.removeAttribute("data-src");
-    };
+        image.setAttribute("src", image.getAttribute("data-src"));
+        image.onload = () => {
+            image.removeAttribute("data-src");
+        };
     };
 
     imagesToLoad.forEach((img) => {
         loadImages(img);
-      });
+    });
+    
+    function scaleValue(x, n = 20) {
+        const maxInput  = 100;
+        const maxOutput = 30;
+      
+        // 1. Clamp x into the valid domain [0, maxInput]
+        const clamped = Math.max(0, Math.min(x, maxInput));
+      
+        // 2. Normalize to [0,1]
+        const ratio = clamped / maxInput;
+      
+        // 3. Apply power-law: ratio^n (Math.pow or ** both work) :contentReference[oaicite:1]{index=1}
+        return maxOutput * Math.pow(ratio, n);
+        // alternatively: return maxOutput * (ratio ** n);
+    }
+
+    const marqueeTexts = document.querySelectorAll(".marquee-text");
+    marqueeTexts.forEach((marqueeText) => {
+        // Check overflow
+        if (marqueeText.textContent.trim().length > 15) {
+            marqueeText.style.animation = `scroll-left ${scaleValue( marqueeText.textContent.trim().length, 2 )}s linear forwards`;
+        }
+    });
 });
 
 // Define breakpoints (adjust as needed)
@@ -110,14 +133,14 @@ function toggleState() {
 document.addEventListener("DOMContentLoaded", function () {
     const deviceType = getDeviceType();
     let savedState = localStorage.getItem("sidebarState");
-    if (deviceType === "phone" ) {
+    if (deviceType === "phone") {
         savedState = "hidden"
     } else
-    if (!savedState || savedState === "hidden") {
-        // Use default state based on device if none saved.
-        savedState = getDefaultState(deviceType);
-        localStorage.setItem("sidebarState", savedState);
-    }
+        if (!savedState || savedState === "hidden") {
+            // Use default state based on device if none saved.
+            savedState = getDefaultState(deviceType);
+            localStorage.setItem("sidebarState", savedState);
+        }
     setSidebarState(savedState);
 });
 
@@ -131,52 +154,52 @@ var lastScrollY = 0;
 let scheduled = false;
 
 window.addEventListener('scroll', () => {
-  if (!scheduled) {
-    requestAnimationFrame(() => {
-      
-        //console.log('last scrollY: ' + lastScrollY)
-        let currentScrollY = window.scrollY;
-        //console.log('current scrollY: ' + currentScrollY)
-        if (currentScrollY > lastScrollY + 100) {
-            // Scrolling down
-            //console.log("Down: " + scrollY)
-            lastScrollY = currentScrollY;
-            //console.log("setting last scroll to: " + lastScrollY);
-            if (header) {
-                header.style.top = '-4.25rem';
-            }
-            if (sidebar) {
-                sidebar.style.top = '1rem';
-            }
-            if (toc) {
-                toc.style.top = '0rem';
-            }
-        } else if (currentScrollY < lastScrollY - 100) {
-            // Scrolling up
-            //console.log("Up: " + scrollY)
-            lastScrollY = currentScrollY;
-            if (header) {
-                header.style.top = '0';
-            }
-            if (sidebar) {
-                if (getDeviceType() === 'phone') {
-                    sidebar.style.top = '4rem';
-                } else {
+    if (!scheduled) {
+        requestAnimationFrame(() => {
+
+            //console.log('last scrollY: ' + lastScrollY)
+            let currentScrollY = window.scrollY;
+            //console.log('current scrollY: ' + currentScrollY)
+            if (currentScrollY > lastScrollY + 100) {
+                // Scrolling down
+                //console.log("Down: " + scrollY)
+                lastScrollY = currentScrollY;
+                //console.log("setting last scroll to: " + lastScrollY);
+                if (header) {
+                    header.style.top = '-4.25rem';
+                }
+                if (sidebar) {
                     sidebar.style.top = '1rem';
                 }
+                if (toc) {
+                    toc.style.top = '0rem';
+                }
+            } else if (currentScrollY < lastScrollY - 100) {
+                // Scrolling up
+                //console.log("Up: " + scrollY)
+                lastScrollY = currentScrollY;
+                if (header) {
+                    header.style.top = '0';
+                }
+                if (sidebar) {
+                    if (getDeviceType() === 'phone') {
+                        sidebar.style.top = '4rem';
+                    } else {
+                        sidebar.style.top = '1rem';
+                    }
+                }
+                if (toc) {
+                    toc.style.top = '3rem';
+                }
             }
-            if (toc) {
-                toc.style.top = '3rem';
-            }
-        }
-        scheduled = false;
-    });
-    scheduled = true;
-  }
+            scheduled = false;
+        });
+        scheduled = true;
+    }
 });
 
 window.addEventListener("load", (event) => {
-    document.oncontextmenu = function(){
+    document.oncontextmenu = function () {
         return false;
     };
 });

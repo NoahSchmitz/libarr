@@ -13,7 +13,7 @@
                     <label for="author">Author: {{ book.author }}</label>
                     <input type="text" id="author" name="author" placeholder="{{ book.author }}" />
                 </div>
-                <img id="edit-cover-{{ book.bookId }}" class="edit-cover" src="../books/cover/{{ book.bookId }}">
+                <img id="edit-cover-{{ book.bookId }}" class="edit-cover" src="../books/cover/{{ book.bookId }}-cover.png">
             </div>
             <div id="cover-images-{{ book.bookId }}" class="cover-images">
                 <input type="hidden" id="selectedImage-{{ book.bookId }}" name="selectedImage-{{ book.bookId }}">
@@ -36,16 +36,36 @@
             <div class="permissions-boxes">
                 {% for group in groups %}
                 <label class="container permissions">
-                    {{ group.name }}<input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %}checked{% endif %}/>
+                    {{ group.name }}
+                    <input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %}checked{% endif %}/>
                     <span class="checkmark"></span>
                 </label>
                 {% endfor %}
             </div>
- 
-
             {% endif %}
+            
+            <details class="advanced-toggle">
+                <summary>Show Advanced</summary>
+                <div class="advanced-content">
+                    <div>
+                        <label for="linked-medium">Linked Medium:</label>
+                        <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" {% if book.linked_medium %}checked{% endif %}/>
+                    </div>
 
-            <input hidden="True" type="number" id="bookId" name="bookId" value="{{ book.bookId }}"/>
+                  <div>
+                    <label for="bookId">Book ID:</label>
+                    <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" />
+                  </div>
+
+                  <div>
+                    <label for="filefield">File Name:</label>
+                    <input type="text" id="filefield" name="filefield" placeholder="File Field" value="{{ book.filefield }}" disabled/>
+                  </div>
+                  
+                </div>
+              </details>
+              
+            {% comment %} <input hidden="True" type="number" id="bookId" name="bookId" value="{{ book.bookId }}"/> {% endcomment %}
             <!-- Buttons -->
             <div class="buttons">
                 {% if user_perms.is_superuser or user_perms.can_delete_books %}

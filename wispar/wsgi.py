@@ -1,5 +1,5 @@
 """
-WSGI config for wispar project.
+WSGI config for wisparr project.
 
 It exposes the WSGI callable as a module-level variable named ``application``.
 

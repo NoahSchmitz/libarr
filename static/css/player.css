@@ -59,12 +59,9 @@ main {
     align-self: center;
 }
 
-.custom-select select {
-    min-width: 40%;
-    max-width: 45%;
-}
-
-#font-size-controls {
+#font-size-controls,
+#font-family-controls,
+#leading-controls {
     display: flex;
     flex-direction: row;
     align-items: center;
@@ -95,6 +92,7 @@ main {
     cursor: pointer;
     padding-left: 1rem;
     height: 100%;
+    pointer-events: all;
 }
 
 #expand {
@@ -104,6 +102,8 @@ main {
 
     height: 100%;
     width: 2rem;
+
+    z-index: 9999;
 }
 
 #collapse-expand {
@@ -124,9 +124,28 @@ audio {
 #speed-ui,
 #volume-ui,
 #extra-speed-ui,
-#extra-volume-ui {
+#extra-volume-ui,
+#extra-sleep-timer-ui {
     display: flex;
     align-items: center;
+}
+
+#extra-speed-ui,
+#extra-volume-ui,
+#extra-sleep-timer-ui {
+    width: 90%;
+}
+
+/* #extra-sleep-timer-ui {
+    display: flex;
+    flex-direction: row;
+    width: 90%;
+} */
+
+#extra-speedValue, 
+#extra-volumeValue,
+#extra-timer-value {
+    width: 3rem;
 }
 
 #volume-ui span,
@@ -174,11 +193,6 @@ audio {
     /* This pushes it to the far right */
 }
 
-#extra-sleep-timer-ui {
-    display: flex;
-    flex-direction: row;
-}
-
 #sleep-timer-ui label,
 #sleep-timer-ui input {
     visibility: hidden;
@@ -223,7 +237,8 @@ audio {
     width: 70vw;
     height: 5px;
     align-self: center;
-    background-color: #ddd;
+    /* background-color:rgba(var(--background-color), 1); */
+    background-color: var(--secondary-color);
     margin-bottom: 1rem;
     margin-top: .5rem;
     cursor: pointer;
@@ -241,7 +256,7 @@ audio {
     display: flex;
     justify-content: space-between;
     font-size: 0.8rem;
-    color: #666;
+    color: var(--text-or-stroke-color);
     padding-left: 1rem;
     padding-right: 2rem;
 }
@@ -263,6 +278,11 @@ audio {
     bottom: 0rem;
     align-self: center;
     pointer-events: none;
+}
+
+#bar-drop-shadow {
+    box-shadow: 0px 0px 2rem 1px #000000;
+    z-index: 100;
 }
 
 .unselectable {
@@ -309,36 +329,6 @@ audio {
 
 .toast.hidden {
     transform: translateX(-50%) translateY(20px);
-}
-
-select {
-    /* Remove default styling in most browsers */
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: none;
-
-    /* Base styles */
-    background-color: #fff;
-    border: 1px solid #ccc;
-    border-radius: var(--optional-radius);
-
-    padding: 0.6rem 2.4rem 0.6rem 0.8rem;
-    /* extra right padding for the arrow */
-    cursor: pointer;
-
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 0L5 6L10 0H0Z'/%3E%3C/svg%3E");
-    background-repeat: no-repeat;
-    background-position: right 12px center;
-    /* adjust horizontally as needed */
-    background-size: 1rem auto;
-    margin-bottom: .25rem;
-}
-
-select:focus {
-    outline: none;
-    border-color: #66afe9;
-    box-shadow: 0 0 4px rgba(102, 175, 233, 0.6);
-    background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
 }
 
 #speedValue,
@@ -437,22 +427,26 @@ select:focus {
 }
 
 #player-bar-poster {
+    z-index: 1;
     max-width: 8rem;
     position: relative;
     box-shadow: 0 2px 4px black;
     transform: translateY(10rem);
     /* move it down so only a bit peeks out */
-    transition: transform 0.3s ease;
-    z-index: 1;
-    pointer-events: all;
+    transition: transform 0.3s ease, z-index 0s linear;
+    pointer-events: visiblePainted;
 }
 
 #player-bar:hover #player-bar-poster {
     transform: translateY(0);
+    z-index: 200;  /* this will apply after the 0.3s translate */
+    transition: transform 0.3s ease, z-index 0s linear 0.3s;
 }
 
 #player-bar-poster:hover {
     transform: translateY(0);
+    z-index: 200;  /* this will apply after the 0.3s translate */
+    transition: transform 0.3s ease, z-index 0s linear 0.3s;
 }
 
 #progress-background-wrapper {

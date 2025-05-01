@@ -1,4 +1,4 @@
-.library-grid {
+#library-grid {
     margin-top: 1rem;
     display: inline-flex;
     flex-wrap: wrap;
@@ -8,6 +8,20 @@
     width: 100%;
 }
 
-.library-grid .rounded-rectangle {
+#library-grid .rounded-rectangle {
     margin-top: 1.5rem;
 }
+
+#sort-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+/* Hide any .rounded-rectangle that doesn’t match the container’s filter */
+.filter-audio  .rounded-rectangle:not([data-audio="true"])  { display: none; }
+.filter-text   .rounded-rectangle:not([data-text="true"])   { display: none; }
+.filter-synced .rounded-rectangle:not([data-synced="true"]) { display: none; }
+.filter-both   .rounded-rectangle                            { display: flex; /* default */ }
+/* No filter class or .filter-both shows all items */

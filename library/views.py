@@ -1,11 +1,9 @@
-from django.contrib.auth.models import User, Group, AnonymousUser
+from django.contrib.auth.models import User, Group
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
-from django.http import HttpResponseRedirect, Http404, HttpResponseBadRequest, HttpResponse, Http404, JsonResponse, StreamingHttpResponse, FileResponse
-from django.views.decorators.http import require_GET
-from .forms import UploadFileForm
+from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified
 from wispar import models
 from wispar.settings import MEDIA_ROOT
 from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
@@ -13,17 +11,13 @@ from library.controller import cache_online_cover_locally, upload_and_save_book,
       get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
       can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book
 from django.contrib.auth.decorators import login_required
-from ebooklib import epub
 from django.core.files.storage import default_storage
 from mutagen.mp4 import MP4
-import requests
-from io import BytesIO
-from PIL import Image
-import os
-import json
+import os, hashlib, json
 from math import floor
 from django.core.exceptions import PermissionDenied
 from threading import Lock
+from django.conf import settings
 
 lock = Lock()
 
@@ -36,11 +30,13 @@ def index(request):
     books = get_books_with_progress_percentage(user)
     convert_last_read_at_to_hours(books)
  
-    # Get the most recent reads (keeping original added order)
-    recently_read = books[:100]
+    # Get the most recent reads
+    recently_read = (models.Book.objects.filter(title_locations__user=request.user, title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:100])
+    # Should consult Gabe why this breaks for this query, but is required for the other two
+    #convert_last_read_at_to_hours(recently_read)
+
     # Reverse the order of recently added books (Show last added first)
     recently_added = books.order_by('-id')[:100]
-
     convert_last_read_at_to_hours(recently_added)  
 
     recent_release = books.order_by('-publication_date')[:100]
@@ -135,7 +131,6 @@ def library(request):
     }
     return render(request, 'library.html', context)
 
-
 @login_required
 def personal(request):
     themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite", 
@@ -206,8 +201,6 @@ def homepage(request):
         update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user)
     return HttpResponse("Changed Homescreen!", status=200) 
         
-
-
 @login_required
 @user_passes_test(can_access_permissions_page, login_url="/", redirect_field_name=None)
 def users(request):
@@ -306,6 +299,7 @@ def content(request):
         title = data.get('title')
         bookId = data.get('bookId')
         cover_url = data.get(f'selectedImage-{bookId}')
+        linked = data.get('linked-medium')
         cache_online_cover_locally(cover_url, bookId)
         books_to_update = models.Book.objects.filter(bookId=bookId)
         for title in books_to_update:
@@ -318,7 +312,13 @@ def content(request):
             if data['pub-date']:
                 title.publication_date = data["pub-date"]
             if data['language']:
-                title.language = data['language']  
+                title.language = data['language']
+            if data['bookId']:
+                title.bookId = data['bookId']
+            if linked:
+                title.linked_medium = True
+            else:
+                title.linked_medium = False
             title.save()
             if request.user.is_superuser:
                 for group in Group.objects.all():
@@ -338,9 +338,12 @@ def player(request, book_id):
     curr_audiobook = None
     last_place_read = None
     past_bookmarks = None
+    book = None
 
     if not can_access_book(request.user, book_id) and not request.user.is_superuser:
         raise Http404
+    
+    book = models.Book.objects.filter(bookId=book_id).first()
     
     # Retrieve the ebook
     curr_ebook = models.Book.objects.filter(bookId=book_id, medium='ebook').first()
@@ -356,12 +359,12 @@ def player(request, book_id):
     if not curr_audiobook and not curr_ebook:
         raise Http404
     # Retrieve the last place read
-    last_place_read = models.TitleLocation.objects.filter(book_id=book_id, user=request.user, bookmark_type='last_read_position').first()
+    last_place_read = models.TitleLocation.objects.filter(book=book, user=request.user, bookmark_type='last_read_position').first()
     if not last_place_read:
         print("No previous last place read found.")
 
     # Retrieve the bookmarks
-    past_bookmarks = models.TitleLocation.objects.filter(book_id=book_id, user=request.user)
+    past_bookmarks = models.TitleLocation.objects.filter(book=book, user=request.user)
     #print(len(past_bookmarks))
     if not past_bookmarks:
         print("No previous bookmarks.")
@@ -566,19 +569,6 @@ def serve_epub(request, filename):
         return response
 
 @login_required
-@require_GET
-def serve_audiobook(request, filename):
-    file_path = os.path.join(MEDIA_ROOT, filename)
-    if not os.path.exists(file_path):
-        return HttpResponse("File not found", status=404)
-
-    response = StreamingHttpResponse(open(file_path, 'rb'), content_type='audio/mpeg')
-    response['Content-Disposition'] = f'inline; filename="{filename}"'
-    response['Accept-Ranges'] = 'bytes' # Inform client that range requests are supported
-
-    return response
-
-@login_required
 def serve_vtt(request, filename): 
     # Construct the file path 
     file_path = os.path.join(MEDIA_ROOT, filename)
@@ -594,11 +584,12 @@ def serve_vtt(request, filename):
 @login_required
 def update_last_read_progress(request, book_id):
     user = request.user
+    book = models.Book.objects.filter(bookId=book_id).first()
 
     try:
         bookmark_data = request.POST.dict()
         bookmark_data['user'] = user
-        bookmark_data['book_id'] = book_id
+        bookmark_data['book'] = book
 
         if update_or_create_last_read_bookmark(bookmark_data):
             return HttpResponse(status=200)
@@ -611,18 +602,19 @@ def update_last_read_progress(request, book_id):
 @login_required
 def new_bookmark(request, book_id):
     user = request.user
+    book = models.Book.objects.filter(bookId=book_id).first()
 
     try:
         bookmark_data = request.POST.dict()
         bookmark_data['user'] = user
-        bookmark_data['book_id'] = book_id
+        bookmark_data['book'] = book
 
         new_last_read_bookmark = models.TitleLocation(
         audio_location = bookmark_data['audio_location'],
         text_location = bookmark_data['text_location'],
         location_text_snippet = bookmark_data['location_text_snippet'],
         user = bookmark_data['user'],
-        book_id= bookmark_data['book_id'],
+        book = bookmark_data['book'],
         bookmark_type = bookmark_data['bookmark_type'],
         progress_percentage = int(float(bookmark_data['progress_percentage']))
         )
@@ -636,10 +628,11 @@ def new_bookmark(request, book_id):
 @login_required
 def delete_bookmark(request, book_id):
     user = request.user
+    book = models.Book.objects.filter(bookId=book_id).first()
     try:
         bookmark_data = request.POST.dict()
         # Try to get the bookmark for the current user with the given book_id.
-        bookmark = models.TitleLocation.objects.get(user=user, book_id=book_id, bookmark_type=bookmark_data['bookmark_type'], text_location=bookmark_data['text_location'])
+        bookmark = models.TitleLocation.objects.get(user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], text_location=bookmark_data['text_location'])
         bookmark.delete()
         return HttpResponse(status=200)
     except models.TitleLocation.DoesNotExist:
@@ -648,7 +641,6 @@ def delete_bookmark(request, book_id):
     except Exception as e:
         print("Failed to remove bookmark:", e)
         return HttpResponse(status=500)
-
 
 @login_required
 def save_locations_json(request, book_id):
@@ -675,7 +667,6 @@ def save_locations_json(request, book_id):
             print("failed to save locations json: ", e)
             return HttpResponse(status=500)
         
-
 @login_required
 def search_library(request):
     search_string = request.POST.get('search_input')
@@ -753,7 +744,6 @@ def toggle_registrations(request):
     else:
         registration_toggle.save()
         return HttpResponse(status=200)
-
 
 def handle_file_upload(request):
     file = request.FILES['file'].read()
@@ -856,36 +846,85 @@ def serve_cfi_json(request, filename):
         response['Content-Disposition'] = f'inline; filename="{filename}"' 
         return response
 
-
-
 def stream_audio(request, filename):
-    #print(filename)
-    path = filename
-
+    # Resolve full path
+    path = os.path.join(settings.MEDIA_ROOT, filename)
     if not os.path.exists(path):
         return HttpResponse(status=404)
 
-    file_size = os.path.getsize(path)
-    content_type = 'audio/mp4'  # or 'audio/mp4' depending on the browser
+    # Compute validators
+    file_stat = os.stat(path)
+    total_size = file_stat.st_size
+    last_mod = file_stat.st_mtime
+    # ETag as MD5 of last-modified timestamp + path
+    etag_raw = f"{last_mod}-{filename}".encode()
+    etag = hashlib.md5(etag_raw).hexdigest()
 
+    # Check conditional headers (only when not requesting a Range)
+    if 'Range' not in request.headers:
+        if_match = request.headers.get('If-None-Match')
+        if if_match == f'"{etag}"':
+            return HttpResponseNotModified()
+        if request.headers.get('If-Modified-Since') == http_date(last_mod):
+            return HttpResponseNotModified()
+
+    # Handle byte ranges for streaming
     range_header = request.headers.get('Range', '')
     if range_header:
-        start, end = range_header.strip().split('=')[1].split('-')
-        start = int(start)
-        end = int(end) if end else file_size - 1
+        # Parse e.g. "bytes=0-1023"
+        _, bytes_range = range_header.split('=', 1)
+        start_str, end_str = bytes_range.split('-')
+        start = int(start_str)
+        end = int(end_str) if end_str else total_size - 1
         length = end - start + 1
 
         with open(path, 'rb') as f:
             f.seek(start)
-            data = f.read(length)
+            chunk = f.read(length)
 
-        response = HttpResponse(data, status=206, content_type=content_type)
-        response['Content-Range'] = f'bytes {start}-{end}/{file_size}'
+        response = HttpResponse(
+            chunk,
+            status=206,
+            content_type='audio/mp4'
+        )
+        response['Content-Range'] = f'bytes {start}-{end}/{total_size}'
         response['Content-Length'] = str(length)
     else:
-        response = FileResponse(open(path, 'rb'), content_type=content_type)
-        response['Content-Length'] = str(file_size)
+        # Full-file response stream
+        response = FileResponse(open(path, 'rb'), content_type='audio/mp4')
+        response['Content-Length'] = str(total_size)
 
-    response['Accept-Ranges'] = 'bytes'
-    response['Last-Modified'] = http_date(os.path.getmtime(path))
+    # Common caching headers
+    response['Accept-Ranges']    = 'bytes'
+    response['Cache-Control']    = 'public, max-age=31536000, immutable'
+    response['ETag']             = f'"{etag}"'
+    response['Last-Modified']    = http_date(last_mod)
+
     return response
+
+@login_required
+def jobs(request):
+    # Initialize the queue
+    all_jobs = models.Job.objects.all()
+    context = {
+        'jobs': all_jobs,
+        'user_perms': check_user_permissions(request.user),
+        'ui_font': determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
+        "title": 'Jobs - Wisparr',
+    }
+    return render(request, "jobs.html", context)
+
+@login_required
+def delete_job(request, job_id):
+    if request.method == 'DELETE':
+        try:
+            job = models.Job.objects.get(id=job_id)
+            job.delete()
+            return HttpResponse(status=200)
+        except models.Job.DoesNotExist:
+            return HttpResponse(status=404)
+        except Exception as e:
+            print(f"Error deleting job: {e}")
+            return HttpResponse(status=500)
+    return HttpResponse(status=405)

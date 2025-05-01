@@ -81,7 +81,7 @@ class TitleLocation(models.Model):
     text_location = models.CharField(max_length=255, null=True)
     location_text_snippet = models.CharField(max_length=255, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    book_id = models.IntegerField(null=False, blank=False, default=1)
+    book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='title_locations')
     progress_percentage = models.IntegerField(null=True)
     last_read_at = models.DateTimeField(auto_now=True)
     bookmark_type = models.CharField(
@@ -125,3 +125,27 @@ class TempFile(models.Model):
             # Ensure the file path is correct and exists
             os.remove(MEDIA_ROOT + '/temp/' + self.existingPath)
         super(TempFile, self).delete(*args, **kwargs)
+
+class Job(models.Model):
+    STATUS_CHOICES = [
+        ('queued', 'Queued'),
+        ('in_progress', 'In Progress'),
+        ('completed', 'Completed'),
+        ('failed', 'Failed'),
+        ('cancelled', 'Cancelled'),
+    ]
+    job_id = models.CharField(max_length=255, unique=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='queued')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    function = models.CharField(max_length=255)
+    arguments = models.TextField(null=True, blank=True)
+    progress = models.IntegerField(null=True, blank=True)
+    result = models.TextField(null=True, blank=True)
+    error = models.TextField(null=True, blank=True)
+    class Meta:
+        db_table = 'jobs'
+        app_label = 'wispar'
+
+    def __str__(self):
+        return f"Job {self.job_id} - {self.status}"

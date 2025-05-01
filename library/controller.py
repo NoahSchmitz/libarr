@@ -634,7 +634,7 @@ def upload_and_save_book(book_file):
     forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
     
 """
-Returns a ID number unique to Wispar instance
+Returns a ID number unique to Wisparrinstance
 - Implementation looks for exact matches
 Args:
     saved_book : book object with metadata contining a valid title and author
@@ -850,15 +850,18 @@ def get_cover(bookId):
             print("Cover Not Found:", e)
 
     elif saved_book.medium == "audiobook":
-        audio = MP4(saved_book.filefield)
-        cover = audio.tags.get('covr')
-        if cover:
-            #print("cover exists!")
-            cover_img = cover[0]
-            # Return the cover image as an HTTP response
-            response = HttpResponse(cover_img, content_type='image/png')
-            response['Content-Disposition'] = f'inline; filename="cover.png"'
-            return response
+        try:
+            audio = MP4(saved_book.filefield)
+            cover = audio.tags.get('covr')
+            if cover:
+                #print("cover exists!")
+                cover_img = cover[0]
+                # Return the cover image as an HTTP response
+                response = HttpResponse(cover_img, content_type='image/png')
+                response['Content-Disposition'] = f'inline; filename="cover.png"'
+                return response
+        except Exception as e:
+            print("Error reading file audiobook cover:", e)
     # Finally:
     #print("No local cover :(")
     # Fetch cover image from Google Books API based on the isbn or title
@@ -1111,7 +1114,7 @@ Returns:
 """
 def update_or_create_last_read_bookmark(data):
     try:
-        existing_last_read_bookmark = models.TitleLocation.objects.filter(user_id=data['user'].id).filter(book_id=data['book_id']).filter(bookmark_type="last_read_position")
+        existing_last_read_bookmark = models.TitleLocation.objects.filter(user_id=data['user'].id).filter(book=data['book']).filter(bookmark_type="last_read_position")
         progress_percent = int(float(data['progress_percentage'] or 0))
         time_remain = int(float(data['time_remaining'] or 0))
         if len(existing_last_read_bookmark) == 0:
@@ -1119,7 +1122,7 @@ def update_or_create_last_read_bookmark(data):
                 audio_location = data['audio_location'],
                 text_location = data['text_location'],
                 user = data['user'],
-                book_id= data['book_id'],
+                book = data['book'],
                 bookmark_type = 'last_read_position',
                 progress_percentage = progress_percent,
                 time_remaining = time_remain
@@ -1138,48 +1141,73 @@ def update_or_create_last_read_bookmark(data):
         print("Error updating or creating bookmark: ", e)
         return False
     
-def get_books_with_progress_percentage(user, search_string = None):
-    percentages = models.TitleLocation.objects.filter(
-        book_id=OuterRef('bookId'),
-        bookmark_type='last_read_position',
-        user=user
-    ).values('progress_percentage')[:1]
+def get_books_with_progress_percentage(user, search_string=None):
+    # Subqueries on the new ForeignKey relation
+    percentage_sq = (
+        models.TitleLocation.objects
+        .filter(book=OuterRef('pk'),
+                user=user,
+                bookmark_type='last_read_position')
+        .values('progress_percentage')[:1]
+    )
+    last_read_sq = (
+        models.TitleLocation.objects
+        .filter(book=OuterRef('pk'),
+                user=user,
+                bookmark_type='last_read_position')
+        .values('last_read_at')[:1]
+    )
 
-    last_read_datetimes = models.TitleLocation.objects.filter(
-        book_id=OuterRef('bookId'),
-        bookmark_type='last_read_position',
-        user=user
-    ).values('last_read_at')[:1]
-
+    # Group-based content restriction logic
     if not user.is_superuser:
-        current_user_group = user.groups.all()[0]
-        current_group_restrictions = models.ContentRestrictions.objects.filter(group=current_user_group).values("book").all()
-        if len(current_group_restrictions) > 0:
-            group_restricted_book_ids = [restriction["book"] for restriction in current_group_restrictions]
-            book_ids = models.Book.objects.exclude(id__in=group_restricted_book_ids).values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+        group = user.groups.first()
+        restricted_ids = models.ContentRestrictions.objects\
+            .filter(group=group)\
+            .values_list('book', flat=True)
+        if restricted_ids:
+            book_ids = (
+                models.Book.objects
+                .exclude(id__in=restricted_ids)
+                .values('bookId')
+                .annotate(min_id=Min('id'))
+                .values_list('min_id', flat=True)
+            )
         else:
-            book_ids = models.Book.objects.filter().values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+            book_ids = (
+                models.Book.objects
+                .values('bookId')
+                .annotate(min_id=Min('id'))
+                .values_list('min_id', flat=True)
+            )
     else:
-        # Get the minimum id for each bookId
-        book_ids = models.Book.objects.filter().values('bookId').annotate(min_id=Min('id')).values_list('min_id', flat=True)
+        book_ids = (
+            models.Book.objects
+            .values('bookId')
+            .annotate(min_id=Min('id'))
+            .values_list('min_id', flat=True)
+        )
 
-    current_time = timezone.now()
+    # Annotate with progress, last-read timestamp, and hours-ago
+    now = timezone.now()
+    books = (
+        models.Book.objects
+        .annotate(
+            progress_percentage=Coalesce(Subquery(percentage_sq), 0),
+            last_read_at=Subquery(last_read_sq),
+            last_read_hours_ago=ExpressionWrapper(
+                F('last_read_at') - now,
+                output_field=DurationField()
+            )
+        )
+        .filter(id__in=book_ids)
+    )
 
-    # Retrieve Book objects with these ids
+    # Apply search if provided
     if search_string:
-        books = models.Book.objects.annotate(
-            progress_percentage=Coalesce(Subquery(percentages), 0),
-            last_read_hours_at = Subquery(last_read_datetimes),
-            last_read_hours_ago = ExpressionWrapper(F('last_read_hours_at') - current_time, output_field=DurationField())
-        ).filter(Q(title__icontains=search_string) | Q(author__icontains=search_string),
-                 id__in=book_ids
-                 )
-    else:
-        books = models.Book.objects.annotate(
-            progress_percentage=Coalesce(Subquery(percentages), 0),
-            last_read_hours_at = Subquery(last_read_datetimes),
-            last_read_hours_ago = ExpressionWrapper(F('last_read_hours_at') - current_time, output_field=DurationField())
-        ).filter(id__in=book_ids)
+        books = books.filter(
+            Q(title__icontains=search_string) |
+            Q(author__icontains=search_string)
+        )
 
     return books
 
