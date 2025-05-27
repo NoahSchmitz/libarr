@@ -1,4 +1,4 @@
-const PHONE_MAX = 600;
+const PHONE_MAX = 720;
 const TABLET_MAX = 850;
 
 // Helper: determine device type by window width
@@ -768,6 +768,7 @@ if (ebook_loaded) {
             rendition.spread("auto", 0);
         }
         rendition.resize(viewer.clientWidth, viewer.clientHeight);
+        resizeControls();
     });
 } else {
     var poster = document.getElementById("player-bar-poster");
@@ -804,6 +805,27 @@ document.addEventListener("visibilitychange", () => {
         update_last_read_position();
     }
 });
+
+function resizeControls() {
+    console.log("Resizing controls");
+    let speedUI = document.getElementById('speed-ui');
+    let sleepUI = document.getElementById('sleep-timer-ui');
+    let volUI = document.getElementById('volume-ui');
+    let moreMenu = document.getElementById('more-menu');
+    const deviceType = getDeviceType();
+    console.log("Device Type: ", deviceType);
+    if (deviceType === "phone") {
+        speedUI.style.display = "none";
+        sleepUI.style.display = "none";
+        volUI.style.display = "none";
+        moreMenu.style.display = "flex";
+    } else {
+        speedUI.style.display = "flex";
+        sleepUI.style.display = "flex";
+        volUI.style.display = "flex";
+        moreMenu.style.display = "none";
+    }
+}
 
 // Fallback handler – in case visibilitychange isn’t supported or doesn’t fire
 window.addEventListener("pagehide", () => {
@@ -1100,18 +1122,8 @@ if (audio) {
             }, fadeStepTime);
         }
 
-        let speedUI = document.getElementById('speed-ui');
-        let sleepUI = document.getElementById('sleep-timer-ui');
-        let volUI = document.getElementById('volume-ui');
         let moreMenu = document.getElementById('more-menu');
         const deviceType = getDeviceType();
-        
-        if (deviceType === "phone") {
-            speedUI.style.display = "none";
-            sleepUI.style.display = "none";
-            volUI.style.display = "none";
-            moreMenu.style.display = "flex";
-        }
 
         moreMenu.addEventListener('click', function() {
             if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
@@ -1210,6 +1222,8 @@ if (audio) {
         });
     }
 }
+
+resizeControls();
 
 function processCues(track, rendition) {
     if (track && rendition) {
