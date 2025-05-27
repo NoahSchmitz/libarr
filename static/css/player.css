@@ -51,6 +51,10 @@ main {
     padding-right: 1rem;
 }
 
+/* #bookmarks {
+
+} */
+
 #navigation {
     display: flex;
     justify-content: center;
@@ -465,16 +469,18 @@ audio {
 
 
 #delete-annotation {
-    margin-right: .25rem;
-    margin-left: 2rem;
+    margin-right: -5vw;
+    margin-left: .3rem;
     align-self: center;
+    z-index: 100;
 }
 
 #delete-annotation:disabled,
 #delete-annotation[disabled] {
-    border: 1px solid #999999;
+    /* border: 1px solid #999999;
     background-color: #cccccc;
-    color: #666666;
+    color: #666666; */
+    display: none;
     pointer-events: none;
     /* Prevents hover/active events */
 }

@@ -302,9 +302,10 @@ if (ebook_loaded) {
 
         if (currentPageIsBookmark) {
             pageIsBookmarked();
-            deleteAnnotationBtn.disabled = false;
+            //deleteAnnotationBtn.disabled = false;
         } else {
             pageIsNotBookmarked();
+            deleteAnnotationBtn.disabled = true;
         }
 
         try {
@@ -544,7 +545,7 @@ if (ebook_loaded) {
         if (bookmarkAndAnnotations.value === "Bookmarks") {
             deleteAnnotationBtn.disabled = true;    
         } else {
-            deleteAnnotationBtn.disabled = false;
+            // deleteAnnotationBtn.disabled = false;
         }
     };
 
@@ -553,7 +554,7 @@ if (ebook_loaded) {
     const defineBtn = document.getElementById('defineBtn');
     const wikiBtn = document.getElementById('wikiBtn');
     const highlightBtn = document.getElementById('highlightBtn');
-    const bookmarkBtn = document.getElementById('bookmarkBtn');
+    // const bookmarkBtn = document.getElementById('bookmarkBtn');
     const copyBtn = document.getElementById('copyBtn');
     const audioSyncBtn = document.getElementById('audio-sync-btn');
 
@@ -562,7 +563,7 @@ if (ebook_loaded) {
         defineBtn.onclick = () => queryDictionary(selectedText);
         wikiBtn.onclick = () => searchWikipedia(selectedText);
         highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
-        bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
+        // bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
         copyBtn.onclick = () => navigator.clipboard.writeText(selectedText);
         if (audioSyncBtn) {
             audioSyncBtn.onclick = () => playAudioAtCfi(cfiRange);   
@@ -815,15 +816,31 @@ function resizeControls() {
     const deviceType = getDeviceType();
     console.log("Device Type: ", deviceType);
     if (deviceType === "phone") {
-        speedUI.style.display = "none";
-        sleepUI.style.display = "none";
-        volUI.style.display = "none";
-        moreMenu.style.display = "flex";
+        if (speedUI) {
+            speedUI.style.display = "none";
+        }
+        if (sleepUI) {
+            sleepUI.style.display = "none";
+        }
+        if (volUI) {
+            volUI.style.display = "none";
+        }
+        if (moreMenu) {
+            moreMenu.style.display = "flex";
+        }
     } else {
-        speedUI.style.display = "flex";
-        sleepUI.style.display = "flex";
-        volUI.style.display = "flex";
-        moreMenu.style.display = "none";
+        if (speedUI) {
+            speedUI.style.display = "flex";
+        }
+        if (sleepUI) {
+            sleepUI.style.display = "flex";
+        }
+        if (volUI) {
+            volUI.style.display = "flex";
+        }
+        if (moreMenu) {
+            moreMenu.style.display = "none";
+        }
     }
 }
 
@@ -1223,8 +1240,6 @@ if (audio) {
     }
 }
 
-resizeControls();
-
 function processCues(track, rendition) {
     if (track && rendition) {
         console.log('vtt track Ready');
@@ -1534,6 +1549,8 @@ async function fetchOrGenerateLocations(bookId) {
         });
 
 }
+
+resizeControls();
 
 // Function to save the current audio time to localStorage
 function saveAudioProgress() {
