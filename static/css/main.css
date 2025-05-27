@@ -92,7 +92,7 @@ nav a {
     border-color: var(--border-color);
     border-width: 1px;
     border-style: solid;
-    border-radius: var(--optional-radius);
+    border-radius: calc(var(--optional-radius) * 0.75);
     padding-left: 10px;
     margin-left: 1rem;
     background-color: var(--secondary-color);
@@ -484,7 +484,7 @@ p {
     left: 50%;
     /* Translate -50%, -50% to center the modal on screen */
     transform: translate(-50%, -50%);
-    width: 400px;
+    min-width: 50vw;
     max-width: 95vw;
     max-height: 95vh;
     overflow-y: scroll;
@@ -535,14 +535,14 @@ p {
 
 select {
     /* Remove default styling in most browsers */
-    appearance: none;
     -webkit-appearance: none;
     -moz-appearance: none;
-
+    appearance: none;
+    
     /* Base styles */
     background-color: #fff;
     border: 1px solid #ccc;
-    border-radius: var(--optional-radius);
+    border-radius: calc(var(--optional-radius) * 0.75);
 
     padding: 0.6rem 2.4rem 0.6rem 0.8rem;
     /* extra right padding for the arrow */
@@ -553,7 +553,6 @@ select {
     background-position: right 12px center;
     /* adjust horizontally as needed */
     background-size: 1rem auto;
-    margin-bottom: .25rem;
 }
 
 select:focus {
