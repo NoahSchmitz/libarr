@@ -515,6 +515,10 @@ audio {
     cursor: pointer;
 }
 
+#removeHighlightBtn {
+    display: none;
+}
+
 #is-bookmarked {
     display: none;
 }

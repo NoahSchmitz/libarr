@@ -61,6 +61,16 @@ if (epubFilepath !== "None") {
 }
 
 if (ebook_loaded) {
+
+    console.log("Document loaded, setting up event listeners...");
+    document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
+        console.log("Clicked on body");
+        // Hide the popup if it is currently displayed
+        if (document.getElementById("textPopup").style.display === "block" ){
+            hidePopup();
+        }
+    });
+
     if (audioFilepath) {
         var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
     }    
@@ -221,6 +231,16 @@ if (ebook_loaded) {
 
         rendition.on("keyup", keyListener);
         document.addEventListener("keyup", keyListener, false);
+
+        rendition.on("click", function (contents, e) {
+            //console.log("Clicked on rendition, contents: [", contents, "]");
+                // Hide the popup if it is currently displayed)
+                let selection = contents.view.window.getSelection();
+                console.log("selection type: [", selection.type, "]");
+                if ( selection.type === "Caret" && popup && popup.style.display === "block" && !popup.contains(e.target)){
+                    hidePopup();
+                }
+        });
     })
 
     function removeBookmarksOnPage() {
@@ -507,6 +527,7 @@ if (ebook_loaded) {
                 if (annotation.textContent.trim().indexOf("H-") === 0) {
                     rendition.annotations.highlight(cfi, {}, function (e) {
                         //console.log("Re-highlighted", e.target);
+                        showPopup(e.target.getBoundingClientRect().left, e.target.getBoundingClientRect().bottom, "clickedhighlight", cfi);
                     });
                 }
             }
@@ -514,7 +535,7 @@ if (ebook_loaded) {
     });
 
     deleteAnnotationBtn.addEventListener('click', function (e) {
-        console.log("[",bookmarkAndAnnotations.value,"] ", currentPageIsBookmark)
+        //console.log("[",bookmarkAndAnnotations.value,"] ", currentPageIsBookmark)
         if (bookmarkAndAnnotations.value === "Bookmarks" && !currentPageIsBookmark) {
             return;
         }
@@ -541,7 +562,6 @@ if (ebook_loaded) {
     });
     
     bookmarkAndAnnotations.onchange = function () {
-        console.log('lol');
         if (bookmarkAndAnnotations.value === "Bookmarks") {
             deleteAnnotationBtn.disabled = true;    
         } else {
@@ -557,14 +577,32 @@ if (ebook_loaded) {
     // const bookmarkBtn = document.getElementById('bookmarkBtn');
     const copyBtn = document.getElementById('copyBtn');
     const audioSyncBtn = document.getElementById('audio-sync-btn');
+    const removeHighlightBtn = document.getElementById("removeHighlightBtn");
 
     // Update the button actions based on the current selected text.
     function updateButtons(selectedText, cfiRange) {
-        defineBtn.onclick = () => queryDictionary(selectedText);
-        wikiBtn.onclick = () => searchWikipedia(selectedText);
-        highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
-        // bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
-        copyBtn.onclick = () => navigator.clipboard.writeText(selectedText);
+        //console.log("Updating buttons for: [", selectedText.trim(), "] : ", cfiRange);
+        if (selectedText.trim() === "clickedhighlight") {
+            //console.log("No text selected, show highlight deletion!");
+            defineBtn.style.display = "none";
+            wikiBtn.style.display = "none";
+            copyBtn.style.display = "none";
+            highlightBtn.style.display = "none";
+            removeHighlightBtn.style.display = "block";
+        }
+        else {
+            defineBtn.style.display = "block";
+            wikiBtn.style.display = "block";
+            copyBtn.style.display = "block";
+            highlightBtn.style.display = "block";
+            removeHighlightBtn.style.display = "none";
+            
+            defineBtn.onclick = () => queryDictionary(selectedText);
+            wikiBtn.onclick = () => searchWikipedia(selectedText);
+            highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
+            // bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
+            copyBtn.onclick = () => navigator.clipboard.writeText(selectedText);
+        }
         if (audioSyncBtn) {
             audioSyncBtn.onclick = () => playAudioAtCfi(cfiRange);   
         }
@@ -572,11 +610,13 @@ if (ebook_loaded) {
 
     // Display the popup at the given coordinates.
     function showPopup(x, y, selectedText, cfiRange) {
-        console.log(selectedText, " : ", cfiRange);
-        updateButtons(selectedText, cfiRange);
-        popup.style.left = x + 'px';
-        popup.style.top = y + 'px';
-        popup.style.display = 'block';
+        //console.log(selectedText, " : ", cfiRange);
+        if (selectedText.trim().length > 1) {
+            updateButtons(selectedText, cfiRange);
+            popup.style.left = x + 'px';
+            popup.style.top = y + 'px';
+            popup.style.display = 'block';
+        }
     }
 
     // Hide the popup.
@@ -610,24 +650,26 @@ if (ebook_loaded) {
 
                 const range = selection.getRangeAt(0)
                 const { left, right, top, bottom } = getRect(range, contents.document.defaultView.frameElement)
-                console.log(left, right, top, bottom);
+                //console.log(left, right, top, bottom);
 
                 showPopup(left, bottom, selectedText, cfiRange);
             }
         }, 10);
-        contents.document.addEventListener('mousedown', function () {
-            hidePopup();
-        });
     });
 
     function playAudioAtCfi(cfiRange) {
         audio.currentTime = updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1;
+        hidePopup();
     }
 
     function saveHighlight(selectedText, cfiRange) {
         // This does the epub.js built in highlighting
         rendition.annotations.highlight(cfiRange, {}, function (e) {
-            //console.log("highlight clicked", e.target);
+            this.addEventListener('click', function (e) {
+                e.preventDefault();
+                //console.log("highlight clicked", e.target);
+            });
+            
         });
 
         // Get the selected text and add it as a highlight option
@@ -643,6 +685,8 @@ if (ebook_loaded) {
                 saveTitleLocation('highlight', cfiRange, displayText);
             }
         });
+
+        hidePopup();
     }
 
     // Function to call the dictionary API for the selected word.
@@ -669,18 +713,21 @@ if (ebook_loaded) {
                 document.getElementById("definition").innerHTML = "Error: " + error.message;
                 document.getElementById("definition").style.display = 'block';
             });
+        hidePopup();
     }
 
     // Function to open a Wikipedia search for the selected word.
     function searchWikipedia(word) {
         const url = 'https://en.wikipedia.org/wiki/Special:Search?search=' + encodeURIComponent(word);
         window.open(url, '_blank');
+        hidePopup();
     }
 
     document.addEventListener('click', function (e) {
-        if (!popup.contains(e.target)) {
-            hidePopup();
-        }
+        console.log("Clicked on ??? document");
+        // if (!popup.contains(e.target)) {
+        //     hidePopup();
+        // }
     });
 
     if (rendition != undefined) {
@@ -808,7 +855,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 function resizeControls() {
-    console.log("Resizing controls");
+    //console.log("Resizing controls");
     let speedUI = document.getElementById('speed-ui');
     let sleepUI = document.getElementById('sleep-timer-ui');
     let volUI = document.getElementById('volume-ui');
@@ -1167,7 +1214,7 @@ if (audio) {
             currentTimeDisplay.textContent = formatTime(audio.currentTime);
         } else {
             // Listen for the 'load' event on the track element
-            console.log("Audio Load Event")
+            //console.log("Audio Load Event")
             audio.addEventListener('load', () => {
                 durationDisplay.textContent = formatTime(audio.duration);
                 currentTimeDisplay.textContent = formatTime(audio.currentTime);
@@ -1214,12 +1261,12 @@ if (audio) {
     }
     if (ebook_loaded) {
         rendition.hooks.render.register(function (view) {
-            console.log("hook");
+            //console.log("hook");
             if (rendition && !cuesProcessed) {
-                console.log("Rendition loaded, awaiting audio/vtt");
+                //console.log("Rendition loaded, awaiting audio/vtt");
                 // Check if the track is already loaded
                 if (trackElement.readyState === 2) { // 2 = LOADED
-                    console.log("Track Already Loaded!");
+                    //console.log("Track Already Loaded!");
                     processCues(trackElement.track, rendition);
                     loadingOverlay.style.display = 'none';
                 } else if (trackElement.readyState === 3) {
@@ -1242,7 +1289,7 @@ if (audio) {
 
 function processCues(track, rendition) {
     if (track && rendition) {
-        console.log('vtt track Ready');
+        //console.log('vtt track Ready');
         var cues = track.cues;
         //console.log("Number of Cues: ", cues.length);
 
@@ -1325,7 +1372,7 @@ function CfiFromTimestamp(textTrack, currentTime) {
         right = mid - 1;
       }
     }
-    console.log(left < cues.length ? cues[left].text : null);
+    //console.log(left < cues.length ? cues[left].text : null);
     // left now points to the next cue or cues.length if none exists
     return left < cues.length ? cues[left].text : null;
 }
@@ -1351,7 +1398,7 @@ function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
     const newTimestamp = mapping[selectedKey];
     
     // Update the audio element's currentTime.
-    console.log(`Updated audio time to ${newTimestamp} seconds, based on text location ${selectedKey}`);
+    //console.log(`Updated audio time to ${newTimestamp} seconds, based on text location ${selectedKey}`);
     return newTimestamp;
 }
 
@@ -1371,7 +1418,7 @@ async function fetchAudioMapping(filename) {
 }
 
 async function update_last_read_position() {
-    console.log("Updating last read position...");
+    //console.log("Updating last read position...");
     let EpubCFI = new ePub.CFI();
     const last_read_data = new FormData();
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
