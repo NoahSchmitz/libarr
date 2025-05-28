@@ -148,8 +148,8 @@ menu a:hover {
     flex-direction: column;
     padding-bottom: 1rem;
 
-    border-top: thin solid var(--border-color);
-    border-bottom: thin solid var(--border-color);
+    border-top: thin solid var(--text-or-stroke-color);
+    border-bottom: thin solid var(--text-or-stroke-color);
 }
 
 #sidebar-settings a {

@@ -360,6 +360,7 @@ if (ebook_loaded) {
         if (custom_epub_default) {
             if (custom_epub_default === 'True') {
                 rendition.themes.select(currentTheme.replace(' ', '-'));
+                document.getElementById("viewer").style.boxShadow = "0 0 0 0 transparent";
             }
         }
         rendition.themes.fontSize("100%");
