@@ -26,8 +26,8 @@
                                 <table class="sortable">
                                     <thead>
                                     <tr>
-                                        <th class="sort-column">User</th>
-                                        <th class="sort-column">Role</th>
+                                        <th class="sort-column" role="columnheader">User</th>
+                                        <th class="sort-column" role="columnheader">Role</th>
                                         {% if request.user.is_superuser %}
                                         <th></th>
                                         {% endif %}
@@ -38,7 +38,7 @@
                                         <tr>
                                         <td>{{ user.username }}</td>
                                         <td>
-                                            <select class="custom-select" name="{{ user.username }}-select-role" id="{{ user.username}}-select-role">
+                                            <select class="custom-select" name="{{ user.username }}-select-role" title="{{ user.username }}-select-role" id="{{ user.username}}-select-role">
                                                 <option value="{{ user.group_name }}"> {{ user.group_name }}</option>
                                                 {% for group_name in groups_list %}
                                                 {% if group_name != user.group_name %}
@@ -69,7 +69,7 @@
                         <div class="settings-header-inner">
                             <h2>Role:</h2>
                         </div>
-                        <select class="custom-select" name="select-role" id="select-role">
+                        <select class="custom-select" name="select-role" title="select-role" id="select-role">
                             <option value="">--Choose a Role--</option>
                             <option value="createNewGroup">Create a new group</option>
                             {% for group_name in groups_list %}

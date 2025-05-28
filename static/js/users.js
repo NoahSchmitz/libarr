@@ -4,7 +4,7 @@ function makeTableSortable(table) {
     const sortableColumns = table.querySelectorAll("thead tr .sort-column");
 
     sortableColumns.forEach(header => {
-        header.setAttribute("role", "button");
+        header.setAttribute("tabindex","0");
         header.setAttribute("aria-sort", "none");
 
         header.addEventListener("click", function () {

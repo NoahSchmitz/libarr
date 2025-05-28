@@ -1,12 +1,15 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // Library Grid Elements
     const container = document.getElementById('library-grid');
     const select    = document.getElementById('sort-select');
     const mediaSelect = document.getElementById('media-select');
     
+    // Filter Library Grid by Media Type
     mediaSelect.addEventListener('change', () => {
-        container.className = 'filter-' + mediaSelect.value; // e.g. 'filter-audio'
+        container.className = 'filter-' + mediaSelect.value;
     });
 
+    // Sort Library Grid by Added/Title/Author
     select.addEventListener('change', () => {
     // 1. Gather items
     const items = Array.from(container.children);

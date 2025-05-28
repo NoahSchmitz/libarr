@@ -80,6 +80,7 @@ html body div#sidebar.sidebar-hidden {
 }
 
 .sidebar-expanded .sidebar-text {
+    padding: 0rem;
     padding-top: .5rem;
     display: flex;
 }
@@ -127,7 +128,7 @@ menu {
     list-style: none;
 }
 
-menu li a {
+menu li a, lh {
     display: flex;
 
     font-size: 1.25rem;

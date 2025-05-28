@@ -23,12 +23,10 @@
                     <label for="user_name">User Name:</label>
                     <input type="text" id="user_name" readonly="readonly" value=" {{ user }}">
                 </div>
-
                 <div class="settings-form">
-                    <label class="settings-header-label" for="theme">Theme:</label>
-                    
                     <form id="theme" name="theme" enctype="multipart/form-data" action="/personal/theme" method="POST">
                         {% csrf_token %}
+                        <h3 class="settings-header-label">Theme:</h3>
                         {% for theme in themes %}
                         <div>
                             <input type="radio" id="{{ theme }}_theme" name="wispar_theme" value="{{ theme }}">
@@ -38,8 +36,7 @@
                     </form>
                 </div>
                 <div class="settings-form">
-                    <label class="settings-header-label" for="radius">UI Style:</label>
-                    
+                    <h3 class="settings-header-label">UI Style:</h3>
                     <form id="radius" name="radius" enctype="multipart/form-data" action="/personal/radius" method="POST">
                         {% csrf_token %}
                         <div>
@@ -53,8 +50,8 @@
                 <div class="settings-form">
                     <form id="uiFont" name="uiFont" enctype="multipart/form-data" action="/personal/uifont" method="POST">
                         {% csrf_token %}
-                        <label for="uiFont">Interface Font:</label>
-                        <select name="interface-font-select" id="interface-font-select">
+                        <h3 for="uiFont">Interface Font:</h3>
+                        <select name="interface-font-select" id="interface-font-select" title="Interface Font">
                             <option value="Libre Baskerville">Libre Baskerville</option>
                             <option value="EB Garamond">EB Garamond</option>
                             <option value="Zilla Slab">Zilla Slab</option>

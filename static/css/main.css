@@ -78,8 +78,6 @@ nav a {
 }
 
 .search {
-    /*     padding-left: 2rem;
-    padding-right: 2rem; */
     display: flex;
     flex-wrap: nowrap;
     flex-grow: 1;
@@ -254,12 +252,11 @@ main {
 
 .rounded-rectangle img[data-src] {
     filter: blur(0.2em);
+    transform: scale(1.1);
 }
 
 .rounded-rectangle img {
     filter: blur(0em);
-    transition: filter 0.5s;
-    /* min-width: 5rem; */
     min-height: 10rem;
     box-shadow: 0 2px 4px var(--drop-shadow-color);
 

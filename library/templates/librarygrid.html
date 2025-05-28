@@ -37,7 +37,7 @@
     {% endif %}
     data-title="{{ book.title|escape }}" data-author="{{ book.author|escape }}">
 
-      <img src="/static/placeholder.png" data-src="/books/cover/{{ book.bookId }}-cover.png" loading="lazy" alt="{{ book.title }}" />
+      <img src="/static/placeholder.png" data-src="/books/cover/{{ book.bookId }}-cover" loading="lazy" alt="{{ book.title }}" />
       <div class="book-details">
         <div class="truncated-title-info">
           <h3><span>{{ book.title|truncatechars:13 }}</span></h3>

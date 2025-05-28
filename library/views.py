@@ -827,6 +827,7 @@ def handle_file_upload(request):
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def download_books(request):
     context = {
+        'title': 'Download Books - Wisparr',
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
         'rounded_corners': determine_corners(request.user),

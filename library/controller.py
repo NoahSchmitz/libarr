@@ -18,12 +18,10 @@ import io
 from bs4 import BeautifulSoup
 import magic
 import zipfile
-import tempfile
-import shutil
 from datetime import datetime
 from django.contrib.contenttypes.models import ContentType
-
 import sys
+
 sys.path.append("alignment")
 import forced_alignment_worker #type: ignore
 
@@ -827,8 +825,8 @@ def get_cover(bookId):
         # Open the file in binary mode
         with open(file_path, 'rb') as file:
             # Create an HTTP response with the image content
-            response = HttpResponse(file.read(), content_type='image/png')
-            response['Content-Disposition'] = f'inline; filename="{file_name}"'
+            response = HttpResponse(file.read(), content_type='image/jpeg')
+            response['Content-Disposition'] = f'inline; filename="{"cover.jpeg"}"'
             return response
     except Exception as e:
         pass
@@ -989,45 +987,48 @@ Args: saved_book (wispar book model): book information to used in searching for 
 Returns: cover (Http Response): Cover image, or 404 if none found, or 500 server error on exception
 """
 def get_online_cover(saved_book):
-    try:
-        isbn = saved_book.isbn
-        title = saved_book.title
-        author = saved_book.author
+    with open(f'{settings.STATICFILES_DIRS[0]}/placeholder.png', 'rb') as file:
+        try:
+            isbn = saved_book.isbn
+            title = saved_book.title
+            author = saved_book.author
 
-        if validate_isbn(isbn):
-            #print(f'ISBN: {isbn} validated, looking for cover...')
-            query = f'isbn:{sanitize_isbn(isbn)}'
-            data = google_books_api_query(query)
-            isbn_cover_response  = select_best_cover(data, saved_book)
-        
-            if isbn_cover_response:
-                #print(f'Found cover based on ISBN: {isbn}, returning...')
-                return isbn_cover_response
-            '''
-            else:
-                # Open Library
-                cover_url = f'https://covers.openlibrary.org/b/ISBN/{isbn}-L.jpg"
-                image_response = requests.get(cover_url)
-                if image_response.status_code == 200:
-                    response = HttpResponse(image_response.content, content_type='image/jpeg')
-                    response['Content-Disposition'] = 'inline; filename="cover.jpg"'
-                    print('OPEN LIBRARY')
-                    return response
+            if validate_isbn(isbn):
+                #print(f'ISBN: {isbn} validated, looking for cover...')
+                query = f'isbn:{sanitize_isbn(isbn)}'
+                data = google_books_api_query(query)
+                isbn_cover_response  = select_best_cover(data, saved_book)
+            
+                if isbn_cover_response:
+                    #print(f'Found cover based on ISBN: {isbn}, returning...')
+                    return isbn_cover_response
+                '''
                 else:
-                    print("No ISBN  cover match,")
-'''
-        #print("Looking with title for cover...")
-        query = f'intitle:{title}+inauthor:{author}'
-        data = google_books_api_query(query)
-        title_cover_response  = select_best_cover(data, saved_book)
-        if title_cover_response:
-            #print("Found cover based on title, returning cover...")
-            return title_cover_response
-        
-        return HttpResponse("File not found", status=404) 
-    except Exception as e:
-        print("Error fetching cover from Google Books API:", e)
-        return HttpResponse('Error fetching cover image', status=500)
+                    # Open Library
+                    cover_url = f'https://covers.openlibrary.org/b/ISBN/{isbn}-L.jpg"
+                    image_response = requests.get(cover_url)
+                    if image_response.status_code == 200:
+                        response = HttpResponse(image_response.content, content_type='image/jpeg')
+                        response['Content-Disposition'] = 'inline; filename="cover.jpg"'
+                        print('OPEN LIBRARY')
+                        return response
+                    else:
+                        print("No ISBN  cover match,")
+                '''
+            #print("Looking with title for cover...")
+            query = f'intitle:{title}+inauthor:{author}'
+            data = google_books_api_query(query)
+            title_cover_response  = select_best_cover(data, saved_book)
+            if title_cover_response:
+                #print("Found cover based on title, returning cover...")
+                return title_cover_response
+            response = HttpResponse(file.read(), content_type='image/png', status=404)
+        except Exception as e:
+            print("Error fetching cover from Google Books API:", e)
+            response = HttpResponse(file.read(), content_type='image/png', status=500)
+
+    response['Content-Disposition'] = f'inline; filename="{"cover.png"}"'
+    return response
 
 def cache_online_cover_locally(url, bookId):
     try:
@@ -1035,7 +1036,7 @@ def cache_online_cover_locally(url, bookId):
         if response.status_code == 200:
             #print('Caching image...')
             # Extract the file name from the URL
-            file_name = f'{bookId}-cover.jpg'
+            file_name = f'{bookId}-cover.jpeg'
             file_path = default_storage.path(file_name)
 
             # Save the image

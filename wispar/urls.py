@@ -37,7 +37,7 @@ urlpatterns = [
     path("users/", views.users),
     path("content/", views.content),
     # I realize that the cover may not be a png, but for now, let's keep it simple
-    path('books/cover/<int:bookId>-cover.png', views.show_cover),
+    path('books/cover/<int:bookId>-cover', views.show_cover),
     path('books/cover/<int:bookId>/options', views.get_covers),
     path('books/ebooks/<str:filename>/', views.serve_epub),
     path('books/vtt/<str:filename>/', views.serve_vtt),
