@@ -82,6 +82,12 @@ main {
     max-height: 95vh;
     background-color: white;
     width: 100%;
+    border-radius: var(--optional-radius);
+    box-shadow: 0 2px 4px black;
+}
+
+#viewer > div {
+    border-radius: var(--optional-radius);
 }
 
 #audioplayer {
