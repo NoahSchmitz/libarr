@@ -45,7 +45,6 @@ const resultsModal = document.getElementById("search-results");
 const searchOverlay = document.getElementById("search-overlay");
 const bookmarkAndAnnotations = document.getElementById('bookmarks');
 const trackElement = document.getElementById('textTrack');
-const deleteAnnotationBtn = document.getElementById("delete-annotation");
 var currentPageIsBookmark = false;
 const audio = document.getElementById("audio-player");
 const next = document.getElementById("next");
@@ -66,7 +65,7 @@ if (ebook_loaded) {
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
         console.log("Clicked on body");
         // Hide the popup if it is currently displayed
-        if (document.getElementById("textPopup").style.display === "block" ){
+        if (document.getElementById("textPopup").style.display === "block" && !popup.contains(e.target)){
             hidePopup();
         }
     });
@@ -236,8 +235,9 @@ if (ebook_loaded) {
             //console.log("Clicked on rendition, contents: [", contents, "]");
                 // Hide the popup if it is currently displayed)
                 let selection = contents.view.window.getSelection();
-                console.log("selection type: [", selection.type, "]");
+                //console.log("selection type: [", selection.type, "]");
                 if ( selection.type === "Caret" && popup && popup.style.display === "block" && !popup.contains(e.target)){
+                    //console.log("Hiding popup on click");
                     hidePopup();
                 }
         });
@@ -322,10 +322,8 @@ if (ebook_loaded) {
 
         if (currentPageIsBookmark) {
             pageIsBookmarked();
-            //deleteAnnotationBtn.disabled = false;
         } else {
             pageIsNotBookmarked();
-            deleteAnnotationBtn.disabled = true;
         }
 
         try {
@@ -429,7 +427,6 @@ if (ebook_loaded) {
             bookmark(("" + rendition ? Math.floor(rendition.currentLocation().start.percentage * 100) + "%" : null), rendition ? rendition.currentLocation().start.cfi : null)
         } else {// Not Bookmarked
             pageIsNotBookmarked();
-            deleteAnnotationBtn.disabled = true;
         }
     });
 
@@ -534,41 +531,6 @@ if (ebook_loaded) {
         });
     });
 
-    deleteAnnotationBtn.addEventListener('click', function (e) {
-        //console.log("[",bookmarkAndAnnotations.value,"] ", currentPageIsBookmark)
-        if (bookmarkAndAnnotations.value === "Bookmarks" && !currentPageIsBookmark) {
-            return;
-        }
-        removeBookmarksOnPage();
-        for (var i = 0; i < bookmarkAndAnnotations.length; i++) {
-            if (bookmarkAndAnnotations.options[i].value == bookmarkAndAnnotations.value && bookmarkAndAnnotations.value !== "Bookmarks") {
-                if (bookmarkAndAnnotations.options[i].textContent.trim().indexOf("H-") === 0) {
-                    rendition.annotations.remove(bookmarkAndAnnotations.options[i].value, "highlight");
-                    removeTitleLocation("highlight", bookmarkAndAnnotations.options[i].value)
-                } else {
-                    rendition.annotations.remove(bookmarkAndAnnotations.options[i].value, "bookmark");
-                    if (bookmarkAndAnnotations.options[i].textContent.trim().indexOf("B-") === 0) {
-                        removeTitleLocation("bookmark", bookmarkAndAnnotations.options[i].value)
-                    }
-                    
-                }
-                bookmarkAndAnnotations.remove(i);
-                notBookmarked.style.display = "block";
-                isBookmarked.style.display = "none";
-            }
-        }
-        bookmarkAndAnnotations.value = bookmarkAndAnnotations.options[0].value;
-        deleteAnnotationBtn.disabled = true;
-    });
-    
-    bookmarkAndAnnotations.onchange = function () {
-        if (bookmarkAndAnnotations.value === "Bookmarks") {
-            deleteAnnotationBtn.disabled = true;    
-        } else {
-            // deleteAnnotationBtn.disabled = false;
-        }
-    };
-
     // Reference to the popup element
     const popup = document.getElementById('textPopup');
     const defineBtn = document.getElementById('defineBtn');
@@ -589,6 +551,8 @@ if (ebook_loaded) {
             copyBtn.style.display = "none";
             highlightBtn.style.display = "none";
             removeHighlightBtn.style.display = "block";
+
+            removeHighlightBtn.onclick = () => removeHighlight(cfiRange);
         }
         else {
             defineBtn.style.display = "block";
@@ -600,7 +564,6 @@ if (ebook_loaded) {
             defineBtn.onclick = () => queryDictionary(selectedText);
             wikiBtn.onclick = () => searchWikipedia(selectedText);
             highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
-            // bookmarkBtn.onclick = () => bookmark(selectedText, cfiRange);
             copyBtn.onclick = () => navigator.clipboard.writeText(selectedText);
         }
         if (audioSyncBtn) {
@@ -666,8 +629,9 @@ if (ebook_loaded) {
         // This does the epub.js built in highlighting
         rendition.annotations.highlight(cfiRange, {}, function (e) {
             this.addEventListener('click', function (e) {
-                e.preventDefault();
                 //console.log("highlight clicked", e.target);
+                e.preventDefault();
+                showPopup(e.target.getBoundingClientRect().left, e.target.getBoundingClientRect().bottom, "clickedhighlight", cfiRange);
             });
             
         });
@@ -687,6 +651,20 @@ if (ebook_loaded) {
         });
 
         hidePopup();
+    }
+
+    function removeHighlight(cfi) {
+        rendition.annotations.remove(cfi, "highlight");
+                removeTitleLocation("highlight", cfi);
+                
+                const highlightList= document.getElementById('bookmarks');
+
+                for (var i = 0; i < highlightList.length; i++) {
+                    if (highlightList.options[i].value == cfi) {
+                        highlightList.remove(i);
+                    }
+                }
+                hidePopup();
     }
 
     // Function to call the dictionary API for the selected word.
@@ -722,13 +700,6 @@ if (ebook_loaded) {
         window.open(url, '_blank');
         hidePopup();
     }
-
-    document.addEventListener('click', function (e) {
-        console.log("Clicked on ??? document");
-        // if (!popup.contains(e.target)) {
-        //     hidePopup();
-        // }
-    });
 
     if (rendition != undefined) {
         rendition.hooks.content.register(function (contents) {
