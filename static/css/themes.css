@@ -64,6 +64,7 @@
 
 [data-theme="Paperwhite"] {
     --text-or-stroke-color: black;
+    --optional-rnd-rect-border-color: black;
     --background-color: 255, 255, 255;
     --secondary-color: white;
     --linear-grad1: white;

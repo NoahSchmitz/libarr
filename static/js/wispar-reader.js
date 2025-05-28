@@ -831,6 +831,7 @@ function resizeControls() {
     let sleepUI = document.getElementById('sleep-timer-ui');
     let volUI = document.getElementById('volume-ui');
     let moreMenu = document.getElementById('more-menu');
+    let collapseAudio = document.getElementById("collapse");
     const deviceType = getDeviceType();
     console.log("Device Type: ", deviceType);
     if (deviceType === "phone") {
@@ -846,7 +847,7 @@ function resizeControls() {
         if (moreMenu) {
             moreMenu.style.display = "flex";
         }
-    } else {
+    } else if (collapseAudio.style.display !== "none") {
         if (speedUI) {
             speedUI.style.display = "flex";
         }
@@ -1025,7 +1026,7 @@ if (audio) {
         });
 
         let moreMenuControls = document.getElementById('more-menu-controls');
-        var collapseAudio = document.getElementById("collapse");
+        let collapseAudio = document.getElementById("collapse");
         var expandAudio = document.getElementById("expand");
         var audioPlayer = document.getElementById("audioplayer");
         var sleepTimer = document.getElementById("sleep-timer-ui");

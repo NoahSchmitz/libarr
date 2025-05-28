@@ -89,7 +89,7 @@ nav a {
 }
 
 .search input {
-    border: none;
+    border: 1px solid var(--optional-rnd-rect-border-color);
     border-radius: calc(var(--optional-radius) * 0.75);
     padding-left: 10px;
     margin-left: 1rem;
@@ -108,6 +108,7 @@ nav a {
     border-width: 1px;
     border-style: solid;
     outline: none;
+    box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
 }
 
 .search input:focus::placeholder {
@@ -545,14 +546,15 @@ select {
     
     /* Base styles */
     background-color: var(--secondary-color);
-    border: 1px solid #ffffff00;
+    color: var(--text-or-stroke-color);
+    border: 1px solid var(--optional-rnd-rect-border-color);
     border-radius: calc(var(--optional-radius) * 0.75);
 
     padding: 0.6rem 2.4rem 0.6rem 0.8rem;
     /* extra right padding for the arrow */
     cursor: pointer;
 
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 0L5 6L10 0H0Z'/%3E%3C/svg%3E");
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='rgba(255, 255, 255, 0.5)' viewBox='0 0 10 6'%3E%3Cpath d='M0 0L5 6L10 0H0Z'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 12px center;
     /* adjust horizontally as needed */
@@ -563,5 +565,5 @@ select:focus {
     outline: none;
     border-color: var(--text-or-stroke-color);
     box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
-    background: var(--secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath fill='%23999' d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
+    background: var(--secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='rgba(255, 255, 255, 0.5)' viewBox='0 0 10 6'%3E%3Cpath d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
 }
