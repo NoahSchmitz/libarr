@@ -51,7 +51,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // 2. Normalize to [0,1]
         const ratio = clamped / maxInput;
       
-        // 3. Apply power-law: ratio^n (Math.pow or ** both work) :contentReference[oaicite:1]{index=1}
+        // 3. Apply power-law: ratio^n
         return maxOutput * Math.pow(ratio, n);
         // alternatively: return maxOutput * (ratio ** n);
     }

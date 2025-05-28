@@ -76,10 +76,11 @@ html body div#sidebar.sidebar-hidden {
 
 /* Expanded */
 .sidebar-expanded #submenu {
-    padding-left: 1.8rem;
+    padding-left: 0.5rem;
 }
 
 .sidebar-expanded .sidebar-text {
+    padding-top: .5rem;
     display: flex;
 }
 
@@ -124,10 +125,6 @@ menu {
     margin: 0;
 
     list-style: none;
-
-    border-color: var(--border-color);
-    border-style: solid;
-    border-width: 0px 0px 1px 0px;
 }
 
 menu li a {
@@ -150,6 +147,9 @@ menu a:hover {
     display: flex;
     flex-direction: column;
     padding-bottom: 1rem;
+
+    border-top: thin solid var(--border-color);
+    border-bottom: thin solid var(--border-color);
 }
 
 #sidebar-settings a {
@@ -158,22 +158,18 @@ menu a:hover {
 }
 
 #submenu {
-    display: none;
-
-    margin-top: 2rem;
-    position: relative;
-
-    list-style: none;
-    padding-bottom: 2rem;
-}
-
-#submenu li a {
-    font-size: .8rem;
-}
-
-#sidebar-settings:hover #submenu {
     display: flex;
     flex-direction: column;
     align-content: end;
     gap: 2rem;
+
+    margin-top: 1rem;
+    position: relative;
+
+    list-style: none;
+    padding: 0rem;
+}
+
+#submenu li a {
+    font-size: .8rem;
 }
