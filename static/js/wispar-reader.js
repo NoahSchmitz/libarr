@@ -847,7 +847,7 @@ function resizeControls() {
         if (moreMenu) {
             moreMenu.style.display = "flex";
         }
-    } else if (collapseAudio.style.display !== "none") {
+    } else if (collapseAudio && collapseAudio.style.display !== "none") {
         if (speedUI) {
             speedUI.style.display = "flex";
         }
