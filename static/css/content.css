@@ -1,11 +1,3 @@
-#upload_link {
-    padding: 5px;
-    outline: 2px solid black;
-    float: right;
-    text-decoration: none;
-    background-color: rgb(132, 130, 130)
-}
-
 #book_settings_content {
     margin-top: 1rem;
 }
@@ -33,31 +25,6 @@
     margin-right: 0px;
 }
 
-input[type=file]::file-selector-button {
-    margin-right: 20px;
-    background: #084cdf;
-    padding: 8px 16px;
-    border-radius: 4px;
-    color: white;
-    cursor: pointer;
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
-    border-color: var(--optional-rnd-rect-border-color);
-    transition: background .2s ease-in-out;
-}
-
-input[type=file]::file-selector-button:hover {
-    opacity: 0.9;
-}
-
-input[type=file]::file-selector-button:active {
-    opacity: 1.2;
-    box-shadow: none;
-}
-
-input#books {
-    max-width: 20rem;
-}
-
 #content_upload {
     background-color: #4CAF50;
     transition: background .2s ease-in-out;
@@ -66,6 +33,13 @@ input#books {
 
 input[type='file'] {
     color: var(--text-or-stroke-color);
+    border: none;
+    padding-left: 15%;
+    font-family: var(--font-family);
+}
+
+input[type='file']::file-selector-button {
+    display: none;
 }
 
 #edit-top-row {
@@ -92,45 +66,26 @@ input[type='file'] {
 
 /* Based off CSS from here:  nikitahl.com/custom-styled-input-type-file */
 .drop-container {
-    position: relative;
     display: flex;
-    gap: 10px;
+    gap: .5rem;
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    height: 200px;
-    padding: 20px;
-    border-radius: 10px;
-    border: 2px dashed var(--text-or-stroke-color);
+    padding: 2rem;
+    margin-top: 1rem;
+    border-radius: var(--border-radius);
+    border: 4px dashed var(--text-or-stroke-color);
     color: var(--text-or-stroke-color);
     cursor: pointer;
-    transition: background .2s ease-in-out, border .2s ease-in-out;
+    transition: background .3s ease-in-out;
 }
 
 .drop-container:hover {
-    background: #eeeeee49;
-    border-color: #111;
-}
-
-.drop-container:hover .drop-title {
-    color: var(--text-or-stroke-color);
-}
-
-.drop-title {
-    color: var(--text-or-stroke-color);
-    font-size: 20px;
-    font-weight: bold;
-    text-align: center;
-    transition: color .2s ease-in-out;
+    background: var(--secondary-color);
 }
 
 .drop-container.drag-active {
-    background: #eee;
-    border-color: #111;
-}
-
-.drop-container.drag-active .drop-title {
-    color: #222;
+    background: var(--secondary-color);
 }
 
 /* Modal Button styles */
@@ -140,7 +95,6 @@ input[type='file'] {
     gap: 10px;
     margin-top: 1rem;
 }
-
 
 .advanced-toggle {
     margin-top: 1rem;

@@ -5,17 +5,17 @@ document.addEventListener("DOMContentLoaded", function () {
     const dropContainer = document.getElementById("dropcontainer");
     var uploadText = document.getElementById('drop-title');
 
-
     var fileUploadError = "";
     var progressFiles = 0;
     var totalFiles = 0;
 
-
     // Check if the form exists
     if (form) {
+        console.log("Form found with ID:", form.id);
         const inputsAndButtons = form.querySelectorAll("input, button");
         inputsAndButtons.forEach(function (element) {
             if (element.type === 'file') {
+                console.log("Found file input:", element.id);
                 // Replace the file input to clear it
                 const newInput = element.cloneNode();
                 newInput.value = '';
@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", function () {
         form.addEventListener("submit", function (event) {
             event.preventDefault(); // Prevent the default form submission
 
-            if(form.books.files.length == 0)
+            if (form.books.files.length == 0)
                 return
 
             totalFiles = form.books.files.length;
@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 element.style.display = 'none';
             });
 
-            for (const file of form.books.files){
+            for (const file of form.books.files) {
                 upload_file(0, null, file);
             }
 
@@ -46,8 +46,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             dropContainer.innerHTML = "Please don't refresh until all books have finished uploading. Progress: 0/" + totalFiles.toString();
 
-            if (fileUploadError !== "")
-            {
+            if (fileUploadError !== "") {
                 dropContainer.innerHTML = fileUploadError;
             }
         });
@@ -77,17 +76,17 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function openModal(bookId) {
-        let modal = document.getElementById('modal-'+bookId);
+        let modal = document.getElementById('modal-' + bookId);
         overlay.style.display = 'block';
         modal.style.display = 'block';
-        
+
         deleteButtons.forEach(button => {
             button.addEventListener('click', function (e) {
                 modal.style.display = 'none';
                 let confirmModal = document.getElementById("confirm-modal")
                 confirmModal.style.display = 'block';
                 let confirmed = document.getElementById("delete-confirm");
-                confirmed.addEventListener("click", function (e){
+                confirmed.addEventListener("click", function (e) {
                     deleteBook(bookId);
                 });
                 let cancel = document.getElementById('cancel-delete');
@@ -100,7 +99,7 @@ document.addEventListener("DOMContentLoaded", function () {
             cbutton.addEventListener('click', function (e) {
                 closeModal(modal);
             });
-        
+
         });
 
         var coverImg = document.getElementById(`edit-cover-${bookId}`);
@@ -114,60 +113,60 @@ document.addEventListener("DOMContentLoaded", function () {
         let coverImgContainer = document.getElementById(`cover-images-${bookId}`)
         coverImgContainer.style.display = 'flex';
         fetch(`/books/cover/${bookId}/options`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-          },
+            method: 'GET',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
         })
-        .then(response => {
-            if (!response.ok) {
-              console.log(`Network response was not ok (status ${response.status})`);
-            }
-            // We expect JSON with an array of image URLs
-            return response.json();
-        })
-        .then(data => {
-            // data.images should be an array of image URLs
-            console.log(data);
-            const images = data.images;
-            if (images.length > 0) {
-                images.forEach(url => {
-                    const img = new Image();
-                    img.src = url;
-                    img.addEventListener('click', function (e) {
-                        console.log(`Clicked on: ${img.src}`)
-                        const selectedImageInput = document.getElementById(`selectedImage-${bookId}`);
-                        selectedImageInput.value = url;
-                        let preview_img = document.getElementById(`edit-cover-${bookId}`);
-                        preview_img.src = url;
+            .then(response => {
+                if (!response.ok) {
+                    console.log(`Network response was not ok (status ${response.status})`);
+                }
+                // We expect JSON with an array of image URLs
+                return response.json();
+            })
+            .then(data => {
+                // data.images should be an array of image URLs
+                console.log(data);
+                const images = data.images;
+                if (images.length > 0) {
+                    images.forEach(url => {
+                        const img = new Image();
+                        img.src = url;
+                        img.addEventListener('click', function (e) {
+                            console.log(`Clicked on: ${img.src}`)
+                            const selectedImageInput = document.getElementById(`selectedImage-${bookId}`);
+                            selectedImageInput.value = url;
+                            let preview_img = document.getElementById(`edit-cover-${bookId}`);
+                            preview_img.src = url;
+                        });
+                        // Append each image to the container
+                        console.log('Appending img...')
+                        coverImgContainer.appendChild(img);
                     });
-                    // Append each image to the container
-                    console.log('Appending img...')
-                    coverImgContainer.appendChild(img);
-                });   
-            } else {
-                console.log("No Covers Found...");
-                document.documentElement.style.setProperty('--show-hide', 'block');
-            }
-        })
-        .catch(error => {
-            console.error("Error with the request:", error);
-        });
-      }
-      
+                } else {
+                    console.log("No Covers Found...");
+                    document.documentElement.style.setProperty('--show-hide', 'block');
+                }
+            })
+            .catch(error => {
+                console.error("Error with the request:", error);
+            });
+    }
+
 
     function closeModal(modal) {
         overlay.style.display = 'none';
         modal.style.display = 'none';
     }
 
-    
+
     function closeAnyModal() {
         let modals = document.querySelectorAll('.modal');
         overlay.style.display = 'none';
         modals.forEach(modal => {
-            modal.style.display = 'none'; 
+            modal.style.display = 'none';
         });
     }
 
@@ -194,7 +193,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 console.error("Error with the request:", error);
             });
     }
-    
+
     // Find the form by its ID
     const metadataForms = document.querySelectorAll(".metadata-form");
 
@@ -224,7 +223,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         form.before = "<output>Upload Failed! Please rety.</output>";
                         console.error("An error occurred:", error);
                     });
-            }); 
+            });
         });
     } else {
         console.error("Metadata Form not found.");
@@ -237,21 +236,21 @@ document.addEventListener("DOMContentLoaded", function () {
             // prevent default to allow drop
             e.preventDefault();
         }, false)
-    
+
         dropContainer.addEventListener("dragenter", () => {
             dropContainer.classList.add("drag-active");
         })
-    
+
         dropContainer.addEventListener("dragleave", () => {
             dropContainer.classList.remove("drag-active");
         })
-    
+
         dropContainer.addEventListener("drop", (e) => {
             e.preventDefault();
             dropContainer.classList.remove("drag-active");
             fileInput.files = e.dataTransfer.files;
         })
-    
+
         dropContainerChildren.forEach(item => {
             item.addEventListener('dragover', (e) => {
                 dropContainer.classList.add("drag-active");
@@ -269,7 +268,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     //Max size of a given chunk (20MB)
-    const max_length = 1024*1024*20;
+    const max_length = 1024 * 1024 * 20;
     // Uploads files in chunks
     function upload_file(start, path, file) {
         var end;
@@ -289,7 +288,7 @@ document.addEventListener("DOMContentLoaded", function () {
         formData.append('existingPath', existingPath);
         formData.append('nextSlice', nextChunk);
         $.ajaxSetup({
-        // make sure to send the header
+            // make sure to send the header
             headers: {
                 "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value,
             }
@@ -310,12 +309,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     existingPath = res.existingPath;
                     upload_file(nextChunk, existingPath, file);
                 }
-                else
-                {
+                else {
                     progressFiles++;
                     dropContainer.innerHTML = "Please don't refresh until all books uploaded. Progress: " + progressFiles.toString() + "/" + totalFiles.toString();
-                    if (progressFiles === totalFiles)
-                    {
+                    if (progressFiles === totalFiles) {
                         window.location.reload();
                     }
 
