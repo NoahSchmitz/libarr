@@ -520,9 +520,9 @@ audio {
     display: flex;
     flex-direction: row;
     position: absolute;
-    column-gap: 76.3vw;
-    margin-left: -4vw;
-    top: 40vh;
+    width: 81%;
+    margin-left: -3%;
+    justify-content: space-between;
     
     pointer-events: painted;
     cursor: pointer;
@@ -530,8 +530,14 @@ audio {
 
 @media screen and (max-width: 700px) {
     #page-turn {
-        column-gap: calc(85vw);
-        margin-left: -2rem;
+        margin-left: -4%;
+        width: 83%;
+    }
+}
+
+@media screen and (max-width: 600px) {
+    #page-turn {
+        width: 89%;
     }
 }
 

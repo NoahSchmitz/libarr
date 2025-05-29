@@ -397,6 +397,8 @@ svg {
     text-decoration: none;
     color: var(--text-or-stroke-color);
     opacity: .2;
+    pointer-events: all;
+    z-index: 1000;
 }
 
 .arrow:hover {
