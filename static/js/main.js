@@ -195,7 +195,7 @@ window.addEventListener('scroll', () => {
                 }
             } else if (currentScrollY < 1){
                 // No significant scroll
-                console.log("No significant scroll: " + scrollY)
+                //console.log("No significant scroll: " + scrollY)
                 if (header) {
                     header.style.paddingTop = '0rem';
                 }
