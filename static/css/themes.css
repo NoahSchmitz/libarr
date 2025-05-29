@@ -10,7 +10,15 @@
     --optional-rnd-rect-border-color: rgba(0, 0, 0, 0);
     --default-font: "Roboto Slab";
     --optional-radius: 1rem;
-    --drop-shadow-color: black;
+    --drop-shadow-color: rgba(0, 0, 0, 0.6);
+    --custom-drop-shadow:
+        0 0 50px 15px rgba(0,0,0,0.05),
+        0 0 30px 8px rgba(0,0,0,0.1),
+        0 0 10px 2px rgba(0,0,0,0.15);
+    --custom-drop-shadow-hover:
+        0 0 50px 30px rgba(0,0,0,0.1),
+        0 0 30px 16px rgba(0,0,0,0.15),
+        0 0 10px 4px rgba(0,0,0,0.20);
     --show-hide: block;
     overscroll-behavior: none;
 }

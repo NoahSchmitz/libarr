@@ -50,17 +50,13 @@ main {
     padding-right: 1rem;
 }
 
-/* #bookmarks {
-
-} */
-
 #navigation {
     display: flex;
     justify-content: space-between;
     align-items: center;
     width: 75vw;
     align-self: center;
-    padding-bottom: .1rem;
+    padding-bottom: .5rem;
 }
 
 #font-size-controls,
@@ -79,11 +75,30 @@ main {
 
 #viewer {
     height: 90%;
-    /* max-height: 95vh; */
-    background-color: white;
     width: 100%;
     border-radius: var(--optional-radius);
-    box-shadow: 2px 2px 2px black;
+    box-shadow: var(--custom-drop-shadow);
+    background-color: ivory;
+    background-image:
+    linear-gradient(to left,
+        rgba(245, 241, 230, 0.05) 0%,
+        rgba(247, 238, 228, 0.10) 30%,
+        rgba(249, 236, 226, 0.20) 50%,
+        rgba(250, 234, 188, 0.40) 70%,
+        rgba(252, 232, 190, 0.80) 90%,
+        rgba(254, 230, 192, .90) 100%
+    ),
+    linear-gradient(to right,
+        rgba(245, 241, 230, 0.05) 0%,
+        rgba(247, 238, 228, 0.10) 30%,
+        rgba(249, 236, 226, 0.20) 50%,
+        rgba(250, 234, 188, 0.40) 70%,
+        rgba(252, 232, 190, 0.80) 90%,
+        rgba(254, 230, 192, .90) 100%
+    );
+    background-size: 50% 100%, 50% 100%; 
+    background-position: right top, left top; 
+    background-repeat: no-repeat;
 }
 
 #viewer > div {
@@ -122,9 +137,10 @@ main {
 }
 
 
-#end-of-chapter-spacer {
+/* #end-of-chapter-spacer {
+    display: block;
     height: 4rem;
-}
+} */
 
 audio {
     width: 50%;
@@ -473,35 +489,6 @@ audio {
     backdrop-filter: blur(5px);
 }
 
-
-#delete-annotation {
-    margin-right: -5vw;
-    margin-left: .3rem;
-    align-self: center;
-    z-index: 100;
-}
-
-#delete-annotation:disabled,
-#delete-annotation[disabled] {
-    /* border: 1px solid #999999;
-    background-color: #cccccc;
-    color: #666666; */
-    display: none;
-    pointer-events: none;
-    /* Prevents hover/active events */
-}
-
-/* disabled delete annotation should not change on hover/active */
-#delete-annotation:disabled:hover,
-#delete-annotation[disabled]:hover,
-#delete-annotation:disabled:active,
-#delete-annotation[disabled]:active {
-    border: 1px solid #999999;
-    background-color: #cccccc;
-    color: #666666;
-    pointer-events: none;
-}
-
 #textPopup {
     position: absolute;
     background: rgba(var(--background-color), 1);
@@ -562,6 +549,26 @@ audio {
     flex-direction: column;
 }
 
-divider {
-    display: block;
+#divider {
+    position: relative;
+    top: 0; bottom: 0; left: 50%;
+    width: 1px;
+    height: 90%;
+    transform: translateX(-50%);
+    z-index: 200;
+    overflow: hidden;
+
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.5) 0%,
+      rgba(0, 0, 0, 0.7) 25%,
+      rgba(0, 0, 0, 1.0) 50%,
+      rgba(0, 0, 0, 0.7) 75%,
+      rgba(0, 0, 0, 0.5) 100%
+    );
+    filter: drop-shadow(5px 0 4px rgba(0, 0, 0, .90))
+            drop-shadow(-5px 0 4px rgba(0, 0, 0, .90))
+            drop-shadow(10px 0 8px rgba(0, 0, 0, .90))
+            drop-shadow(-10px 0 8px rgba(0, 0, 0, .90));
+
 }

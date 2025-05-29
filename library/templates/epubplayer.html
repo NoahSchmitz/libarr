@@ -12,7 +12,6 @@
     </div>
   </div>
   <select id="toc"></select>
-  <button class="delete" name="delete-annotation" id="delete-annotation" disabled="disabled">X</button>
   <select id="bookmarks">
     <option id="bookmark-placeholder-option" value="Bookmarks" selected>Bookmarks</option>
     {% for bookmark in bookmarks %}
@@ -36,7 +35,7 @@
   <div id="reader-row">
     <div id="divider"></div>
     <div id="viewer" class="spreads"></div>
-    <div id="end-of-chapter-spacer"></div>
+    {% comment %} <div id="end-of-chapter-spacer"></div> {% endcomment %}
   </div>
 </div>
 

@@ -1,6 +1,9 @@
 .settings-form select {
     min-width: 5rem;
     max-width: 10rem;
+    border: 1px solid var(--text-or-stroke-color);
+    background-color: var(--background-color);
+    border-radius: var(--optional-radius);
 }
 
 .settings-form {
@@ -150,4 +153,5 @@ input[type="text" i] {
 
 input, select {
     cursor: pointer;
+    border: 1px solid var(--text-or-stroke-color);
 }

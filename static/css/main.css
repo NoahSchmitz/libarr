@@ -45,9 +45,8 @@ header {
     /*width: 100%;*/
     max-width: 100%;
     margin: 0rem;
-    margin-bottom: .5rem;
     padding-top: .25rem;
-    padding-bottom: .25rem;
+    padding-bottom: .75rem;
     padding-left: 0rem;
 
     border-color: var(--border-color);
@@ -106,7 +105,7 @@ nav a {
     border-width: 1px;
     border-style: solid;
     outline: none;
-    box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+    box-shadow: 0 0 4px var(--drop-shadow-color);
 }
 
 .search input:focus::placeholder {
@@ -238,7 +237,8 @@ main {
     background-color: var(--secondary-color);
 
     border-radius: var(--optional-radius);
-    box-shadow: 0 2px 4px var(--drop-shadow-color);
+    /* box-shadow: 0 2px 4px var(--drop-shadow-color); */
+    box-shadow: var(--custom-drop-shadow);
     text-decoration: none;
 
     border: 2px solid var(--optional-rnd-rect-border-color);
@@ -247,7 +247,7 @@ main {
 
 .rounded-rectangle:hover {
     transform: scale(1.05);
-    box-shadow: 0 4px 8px var(--drop-shadow-color);
+    box-shadow: var(--custom-drop-shadow-hover);
 }
 
 .rounded-rectangle img[data-src] {
@@ -258,7 +258,7 @@ main {
 .rounded-rectangle img {
     filter: blur(0em);
     min-height: 10rem;
-    box-shadow: 0 2px 4px var(--drop-shadow-color);
+    box-shadow: var(--custom-drop-shadow);
 
     max-width: 8rem;
     max-height: 12rem;
@@ -270,7 +270,7 @@ main {
 
 .rounded-rectangle:hover img {
     transform: scale(1.025);
-    box-shadow: 0 4px 8px var(--drop-shadow-color);
+    box-shadow: var(--custom-drop-shadow);
 }
 
 
@@ -412,7 +412,7 @@ button {
     border-radius: 4px;
     background-color: var(--secondary-color);
     color: var(--text-or-stroke-color);
-    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--custom-drop-shadow);
     border-style: solid;
     border-width: 1px;
     border: 1px solid var(--optional-rnd-rect-border-color);
@@ -497,7 +497,7 @@ p {
     /* Hidden by default */
     z-index: 1000;
     /* Above the overlay */
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    box-shadow: var(--custom-drop-shadow);
 }
 
 /* Modal heading */
@@ -561,6 +561,6 @@ select {
 select:focus {
     outline: none;
     border-color: var(--text-or-stroke-color);
-    box-shadow: 0 0 4px rgba(0, 0, 0, 0.6);
+    box-shadow: var(--custom-drop-shadow);
     background: var(--secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='rgba(255, 255, 255, 0.5)' viewBox='0 0 10 6'%3E%3Cpath d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
 }

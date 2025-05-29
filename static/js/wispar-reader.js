@@ -90,7 +90,9 @@ if (ebook_loaded) {
     rendition.display().then(() => {
         // Now that the view manager exists, these methods work:
         if (window.innerWidth < minSpreadWidthInput.value) {
-            rendition.spread("none", 0);    
+            rendition.spread("none", 0);
+            document.getElementById("divider").style.display = "none";
+            document.getElementById("viewer").style.backgroundImage = "none";
         } else {
             rendition.spread("auto", 0);
         }
@@ -359,11 +361,24 @@ if (ebook_loaded) {
     rendition.display(ebookLocationCFI != 'None' ? ebookLocationCFI : undefined).then((section) => {
         if (custom_epub_default) {
             if (custom_epub_default === 'True') {
+                //console.log("Custom epub default set, using custom theme.");
                 rendition.themes.select(currentTheme.replace(' ', '-'));
                 document.getElementById("viewer").style.boxShadow = "0 0 0 0 transparent";
+            } else {
+                //console.log("Custom epub default not set, using default theme.");
+                rendition.themes.default({
+                    "body": {
+                        "background": "none",
+                    },
+                    });
             }
         }
         rendition.themes.fontSize("100%");
+
+        if (rendition.spread() === "none") {
+            document.getElementById("divider").style.display = "none";
+            
+        }
     })
     
 
@@ -466,7 +481,9 @@ if (ebook_loaded) {
 
     function toggleFullscreen () {
         if (getDeviceType() === "phone") {
-            rendition.spread("none", 0);    
+            rendition.spread("none", 0);
+            document.getElementById("divider").style.display = "none";
+            document.getElementById("viewer").style.backgroundImage = "none";
         } else {
             rendition.spread("auto", 0);
         }
@@ -783,7 +800,9 @@ if (ebook_loaded) {
     window.addEventListener("resize", () => {
         const viewer  = document.getElementById("viewer");
         if (window.innerWidth < minSpreadWidthInput.value) {
-            rendition.spread("none", 0);    
+            rendition.spread("none", 0);
+            document.getElementById("divider").style.display = "none";
+            document.getElementById("viewer").style.backgroundImage = "none";
         } else {
             rendition.spread("auto", 0);
         }
