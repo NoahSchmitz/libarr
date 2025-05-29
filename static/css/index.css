@@ -1,7 +1,6 @@
 .fade-wrapper {
     position: relative;
     overflow: hidden;
-    width: 100%;
 }
 
 .library-row {
@@ -12,12 +11,13 @@
     row-gap: 2.5rem;
 
     padding: 1rem;
-    padding-top: 3rem;
+    padding-top: 10rem;
+    padding-left: 2rem;
 
     flex: 1 1 auto;
     /* Allows the div to grow and shrink based on content */
     overflow-x: auto;
-    overflow-y: hidden;
+    overflow-y: visible;
     white-space: nowrap;
 }
 
@@ -45,13 +45,35 @@
     background: linear-gradient(to left, var(--linear-grad1), transparent);
 }
 
-.nav-row .home-nav {
-    align-self: center;
-    font-size: 4rem;
-    padding: 0rem;
-}
-
 .nav-row {
     display: flex;
     flex-direction: row;
+    width: 100%;
+    margin-top: -7rem;
+}
+
+.nav-row-arrows {
+    display: flex;
+    column-gap: 76vw;
+    pointer-events: none;
+    margin-top: -15rem;
+    padding-bottom: 10rem;
+}
+
+.nav-row-arrows .arrow {
+    opacity: 0.80;
+    font-size: 6rem;
+    cursor: pointer;
+    pointer-events: all;
+    z-index: 100;
+    color: var(--secondary-color);
+    text-shadow:
+    -1px -1px 0 var(--text-or-stroke-color),
+    1px -1px 0 var(--text-or-stroke-color),
+    -1px 1px 0 var(--text-or-stroke-color),
+    1px 1px 0 var(--text-or-stroke-color);
+}
+
+h2 {
+    padding-left: 1rem;
 }
