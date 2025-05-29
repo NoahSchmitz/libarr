@@ -513,6 +513,8 @@ p {
     /* Above the overlay */
     box-shadow: var(--custom-drop-shadow);
     transition: opacity 0.3s ease, transform 0.3s ease;
+    flex-direction: column;
+    row-gap: 1rem;
 }
 
 /* Modal heading */

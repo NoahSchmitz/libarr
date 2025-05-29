@@ -77,6 +77,7 @@ input[type='file'] {
 #edit-top-row div {
     display: flex;
     flex-direction: column;
+    justify-content: center;
 }
 
 #no-covers-found {

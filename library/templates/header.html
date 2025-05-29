@@ -14,13 +14,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400..800;1,400..800&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Roboto+Slab:wght@100..900&family=Zilla+Slab:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+
     <title>{{ title }}</title>
   </head>
 
   <body>
-    <div id="loadOverlay" class="fade"
-      style="background-color:#323639; position:absolute; top:0px; left:0px; width:100vw; height:100vh; z-index:9000;"></div>
+    {% comment %}Style included here delibretly, so it is loaded before the css file is ready.{% endcomment %}
+    <div id="loadOverlay" class="fade" style="background-color:#323639; position:absolute; top:0px; left:0px; width:100vw; height:100vh; z-index:9000;"></div>
+
     {% include 'sidebar.html' %}
+
     <div class="page-content">
       <header>
         <nav>
@@ -41,7 +44,7 @@
             </form>
           {% endif %}
           {% if book_id %}
-          <p id="time_remaining"></p>
+            <p id="time_remaining"></p>
             <form class="search" id="text-search-form" action="/books/{{ book_id }}/search/" method="POST">
               <input id="text-search-bar" type="text" placeholder="Search" name="search_input" />
               <button id="search-button" title="search-button" type="submit">
@@ -66,7 +69,6 @@
       {% endblock %}
     </div>
     <script type="module" src="/static/js/main.js"></script>
-    {% comment %}Putting this here removes the flash of unstylized content on page load/refresh{% endcomment %}
     <link rel="stylesheet" type="text/css" href="/static/css/themes.css" />
     <link rel="stylesheet" type="text/css" href="/static/css/sidebar.css" />
     <link rel="stylesheet" type="text/css" href="/static/css/main.css" />

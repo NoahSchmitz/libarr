@@ -191,7 +191,7 @@ if (ebook_loaded) {
 
     settingsBtn.addEventListener("click", function (params) {
         settingsOverlay.style.display = 'block';
-        modal.style.display = 'block';
+        modal.style.display = 'flex';
     });
 
     settingsOverlay.addEventListener('click', closeModal);

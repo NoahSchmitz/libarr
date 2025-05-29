@@ -1,8 +1,17 @@
-.login {
+#register {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: 1rem;
+    margin-top: -2.5rem;
+    position: relative;
+    z-index: 1000;
+}
+
+.login-form {
     display: flex;
     flex-direction: column;
-
-    font-size: 1.25rem;
+    align-self: center;
 }
 
 .row {
@@ -14,28 +23,11 @@
 }
 
 .row input {
-    width: 50%;
+    width: 25vw;
 }
 
 label {
     color: var(--text-or-stroke-color);
-}
-
-.center {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-
-    margin-top: 1rem;
-}
-
-.center button {
-    width: 50%;
-    font-size: 1.25rem;
-}
-
-.row:last-child {
-    justify-content: center;
 }
 
 output {

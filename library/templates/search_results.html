@@ -1,15 +1,14 @@
 {% extends 'header.html' %}
 
 {% block content %}
-<div class=centermain>
+  <div class="centermain">
     <main>
-        {% include "librarygrid.html" %}
-        {% with library|length as num_books %}
+      {% include 'librarygrid.html' %}
+      {% with num_books=library|length %}
         {% if num_books == 0 %}
-        <p>No books were found, please try searching something else.</p>
+          <p>No books were found, please try searching something else.</p>
         {% endif %}
-        {% endwith %}
+      {% endwith %}
     </main>
-</div>
-
+  </div>
 {% endblock %}
