@@ -675,6 +675,7 @@ def search_library(request):
     context = {
         'library': found_books,
         'is_search_query': True,
+        'title': 'Search Results - Wisparr',
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
     }
