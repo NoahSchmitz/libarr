@@ -54,7 +54,7 @@
 
 .nav-row-arrows {
     display: flex;
-    column-gap: 76vw;
+    column-gap: 90%;
     pointer-events: none;
     margin-top: -15rem;
     padding-bottom: 10rem;
