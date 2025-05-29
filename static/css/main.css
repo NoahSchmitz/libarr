@@ -54,7 +54,9 @@ header {
     border-width: 0px 0px 0px 0px;
 
     color: var(--text-or-stroke-color);
-    background-color: rgba(var(--background-color), .75);
+    background-color: rgba(var(--background-color), .90);
+    transition: top 0.3s ease;
+    /* box-shadow: var(--custom-drop-shadow); */
 }
 
 header nav {

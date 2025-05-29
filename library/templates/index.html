@@ -11,8 +11,20 @@
           <div class="fade-wrapper">
             <div class="library-row" id="row-one">
               {% for book in row_one %}
-                <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
-                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover.png" loading="lazy" alt="{{ book.title }}"/>
+                <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}-row-one"
+                   {% if book.linked_medium == True %}
+                     data-audio="true" data-text="true" data-synced="true"
+                   {% else %}
+                     {% if book.medium == 'ebook' %}
+                       data-audio="false" data-text="true" data-synced="false"
+                     {% else %}
+                       {% if book.medium == 'audiobook' %}
+                         data-audio="true" data-text="false" data-synced="false"
+                       {% endif %}
+                     {% endif %}
+                   {% endif %}
+                   data-title="{{ book.title|escape }}" data-author="{{ book.author|escape }}">
+                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover" loading="lazy" alt="{{ book.title }}"/>
                   <div class="book-details">
                     <div class="truncated-title-info">
                       <h3><span>{{ book.title|truncatechars:13 }}</span></h3>
@@ -92,8 +104,8 @@
           <div class="fade-wrapper">
             <div class="library-row" id="row-two">
               {% for book in row_two %}
-                <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
-                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover.png" loading="lazy" alt="{{ book.title }}"/>
+                <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}-row-two">
+                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover" loading="lazy" alt="{{ book.title }}"/>
                   <div class="book-details">
                     <div class="truncated-title-info">
                       <h3><span>{{ book.title|truncatechars:13 }}</span></h3>
@@ -173,8 +185,8 @@
           <div class="fade-wrapper">
             <div class="library-row" id="row-three">
               {% for book in row_three %}
-                <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}">
-                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover.png" loading="lazy" alt="{{ book.title }}"/>
+                <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}-row-three">
+                  <img src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover" loading="lazy" alt="{{ book.title }}"/>
                   <div class="book-details">
                     <div class="truncated-title-info">
                       <h3><span>{{ book.title|truncatechars:13 }}</span></h3>

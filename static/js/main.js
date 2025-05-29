@@ -181,6 +181,7 @@ window.addEventListener('scroll', () => {
                 lastScrollY = currentScrollY;
                 if (header) {
                     header.style.top = '0';
+                    header.style.paddingTop = '1rem';
                 }
                 if (sidebar) {
                     if (getDeviceType() === 'phone') {
@@ -191,6 +192,12 @@ window.addEventListener('scroll', () => {
                 }
                 if (toc) {
                     toc.style.top = '3rem';
+                }
+            } else if (currentScrollY < 1){
+                // No significant scroll
+                console.log("No significant scroll: " + scrollY)
+                if (header) {
+                    header.style.paddingTop = '0rem';
                 }
             }
             scheduled = false;

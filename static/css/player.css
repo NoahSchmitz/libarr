@@ -520,8 +520,10 @@ audio {
     display: flex;
     flex-direction: row;
     position: absolute;
-    column-gap: 75vw;
-    margin-left: -3rem;
+    column-gap: 76.3vw;
+    margin-left: -4vw;
+    top: 40vh;
+    
     pointer-events: painted;
     cursor: pointer;
 }
