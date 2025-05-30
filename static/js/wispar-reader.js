@@ -66,7 +66,7 @@ if (ebook_loaded) {
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
         console.log("Clicked on body");
         // Hide the popup if it is currently displayed
-        if (document.getElementById("textPopup").style.display === "block" && !popup.contains(e.target)){
+        if (!popup.contains(e.target)){
             hidePopup();
         }
     });
@@ -261,7 +261,7 @@ if (ebook_loaded) {
                 // Hide the popup if it is currently displayed)
                 let selection = contents.view.window.getSelection();
                 //console.log("selection type: [", selection.type, "]");
-                if ( selection.type === "Caret" && popup && popup.style.display === "block" && !popup.contains(e.target)){
+                if ( selection.type === "Caret" && popup && popup.style.display === "flex" && !popup.contains(e.target)){
                     //console.log("Hiding popup on click");
                     hidePopup();
                 }

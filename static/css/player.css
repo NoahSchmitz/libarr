@@ -488,7 +488,6 @@ audio {
 #textPopup div {
     margin-bottom: .5rem;
     padding: .25rem;
-    cursor: pointer;
 }
 
 #removeHighlightBtn {
