@@ -818,7 +818,7 @@ def get_cover(bookId):
     #print(f'Looking  for local  cover for: {saved_book.title}')
     # First look for a jpg saved by wispar
     try:
-        file_name = f'{bookId}-cover.jpg'
+        file_name = f'{bookId}-cover.jpeg'
         # Get the file path using default_storage
         file_path = default_storage.path(file_name)
         
@@ -911,7 +911,7 @@ def extract_cover(book):
             soup = BeautifulSoup(html_item.content, 'html.parser')
             img_tag = soup.find('img')
             if img_tag and 'src' in img_tag.attrs:
-                # The src might be relative (e.g. "../images/cover.jpg"), find the right item by matching the end of the path/relative path
+                # The src might be relative (e.g. "../images/cover.jpeg"), find the right item by matching the end of the path/relative path
                 img_src = img_tag['src'].strip()
                 # Normalize and try to find it in the manifest items
                 img_src_basename = img_src.split('/')[-1]
@@ -1034,7 +1034,7 @@ def cache_online_cover_locally(url, bookId):
     try:
         response = requests.get(url, stream=True)
         if response.status_code == 200:
-            #print('Caching image...')
+            print('Caching image...')
             # Extract the file name from the URL
             file_name = f'{bookId}-cover.jpeg'
             file_path = default_storage.path(file_name)
@@ -1100,7 +1100,7 @@ def select_best_cover(data, saved_book):
 
                     cache_online_cover_locally(image_url, saved_book.bookId)
                     response = HttpResponse(image_response.content, content_type='image/jpeg')
-                    response['Content-Disposition'] = 'inline; filename="cover.jpg"'
+                    response['Content-Disposition'] = 'inline; filename="cover.jpeg"'
                     return response
     return None
 

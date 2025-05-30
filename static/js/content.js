@@ -52,14 +52,44 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-
-    // Select all links with the class "delete-book-link"
-    const bookLinks = document.querySelectorAll('.rounded-rectangle');
     const overlay = document.getElementById('overlay');
     const cancelButtons = document.querySelectorAll('.cancel');
     const deleteButtons = document.querySelectorAll('.delete')
+    const coverImgs = document.querySelectorAll('.edit-cover');
 
-    bookLinks.forEach(link => {
+    deleteButtons.forEach(button => {
+        button.addEventListener('click', function (e) {
+            let bookId = this.id.split('-')[1];
+            console.log("Delete button clicked for book ID:", bookId);
+            let modal = document.getElementById('modal-' + this.id.split('-')[1]);
+            modal.style.display = 'none';
+            let confirmModal = document.getElementById("confirm-modal")
+            confirmModal.style.display = 'block';
+            let confirmed = document.getElementById("delete-confirm");
+            confirmed.addEventListener("click", function (e) {
+                deleteBook(bookId);
+            });
+            let cancel = document.getElementById('cancel-delete');
+            cancel.addEventListener("click", function (e) {
+                closeAnyModal();
+            });
+        });
+    });
+    cancelButtons.forEach(cbutton => {
+        cbutton.addEventListener('click', function (e) {
+            let modal = document.getElementById('modal-' + this.id.split('-')[1]);
+            closeModal(modal);
+        });
+
+    });
+    coverImgs.forEach(coverImg => {
+        coverImg.addEventListener('click', function (e) {
+            let bookId = this.id.split('-')[2];
+            showCoverOptions(bookId);
+        });
+    });
+
+    document.querySelectorAll('.rounded-rectangle').forEach(link => {
         link.addEventListener('click', function (e) {
             e.preventDefault();
 
@@ -79,33 +109,6 @@ document.addEventListener("DOMContentLoaded", function () {
         let modal = document.getElementById('modal-' + bookId);
         overlay.style.display = 'block';
         modal.style.display = 'block';
-
-        deleteButtons.forEach(button => {
-            button.addEventListener('click', function (e) {
-                modal.style.display = 'none';
-                let confirmModal = document.getElementById("confirm-modal")
-                confirmModal.style.display = 'block';
-                let confirmed = document.getElementById("delete-confirm");
-                confirmed.addEventListener("click", function (e) {
-                    deleteBook(bookId);
-                });
-                let cancel = document.getElementById('cancel-delete');
-                cancel.addEventListener("click", function (e) {
-                    closeAnyModal();
-                });
-            });
-        });
-        cancelButtons.forEach(cbutton => {
-            cbutton.addEventListener('click', function (e) {
-                closeModal(modal);
-            });
-
-        });
-
-        var coverImg = document.getElementById(`edit-cover-${bookId}`);
-        coverImg.addEventListener('click', function (e) {
-            showCoverOptions(bookId);
-        });
     }
 
     function showCoverOptions(bookId) {
@@ -135,7 +138,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         const img = new Image();
                         img.src = url;
                         img.addEventListener('click', function (e) {
-                            console.log(`Clicked on: ${img.src}`)
+                            //console.log(`Clicked on: ${img.src}`)
                             const selectedImageInput = document.getElementById(`selectedImage-${bookId}`);
                             selectedImageInput.value = url;
                             let preview_img = document.getElementById(`edit-cover-${bookId}`);
@@ -267,57 +270,57 @@ document.addEventListener("DOMContentLoaded", function () {
         })
     }
 
-    //Max size of a given chunk (20MB)
-    const max_length = 1024 * 1024 * 20;
-    // Uploads files in chunks
-    function upload_file(start, path, file) {
-        var end;
-        var existingPath = path;
-        var formData = new FormData();
-        var nextChunk = start + max_length + 1;
-        var currentChunk = file.slice(start, nextChunk);
-        var uploadedChunk = start + currentChunk.size;
-        if (uploadedChunk >= file.size) {
-            end = 1;
-        } else {
-            end = 0;
-        }
-        formData.append('file', currentChunk);
+    const CHUNK_SIZE = 20 * 1024 * 1024; // 20 MB
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+    // Uploads files in chunks via fetch
+    function upload_file(offset = 0, existingPath = null, file) {
+        const nextOffset = offset + CHUNK_SIZE;
+        const chunk = file.slice(offset, nextOffset);
+        const isLast = nextOffset >= file.size ? 1 : 0;
+
+        const formData = new FormData();
+        formData.append('file', chunk);
         formData.append('filename', file.name);
-        formData.append('end', end);
+        formData.append('end', isLast);
         formData.append('existingPath', existingPath);
-        formData.append('nextSlice', nextChunk);
-        $.ajaxSetup({
-            // make sure to send the header
+        formData.append('nextSlice', nextOffset);
+
+        fetch('/content/', {
+            method: 'POST',
             headers: {
-                "X-CSRFToken": document.querySelector('[name=csrfmiddlewaretoken]').value,
-            }
-        });
-        $.ajax({
-            url: '/content/',
-            type: 'POST',
-            dataType: 'json',
-            cache: false,
-            processData: false,
-            contentType: false,
-            data: formData,
-            error: function (xhr) {
-                fileUploadError = "Possible error uploading file. Please refresh and try again.";
+                'X-CSRFToken': csrfToken
             },
-            success: function (res) {
-                if (nextChunk < file.size) {
-                    existingPath = res.existingPath;
-                    upload_file(nextChunk, existingPath, file);
+            body: formData,
+            credentials: 'include'
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Upload failed with status ${response.status}`);
                 }
-                else {
+                return response.json();
+            })
+            .then(data => {
+                if (!isLast) {
+                    // more to upload
+                    upload_file(nextOffset, data.existingPath, file);
+                } else {
+                    // final chunk
                     progressFiles++;
-                    dropContainer.innerHTML = "Please don't refresh until all books uploaded. Progress: " + progressFiles.toString() + "/" + totalFiles.toString();
+                    dropContainer.textContent =
+                        `Please don't refresh until all books uploaded. Progress: ` +
+                        `${progressFiles}/${totalFiles}`;
                     if (progressFiles === totalFiles) {
                         window.location.reload();
                     }
-
                 }
-            }
-        })
+            })
+            .catch(err => {
+                fileUploadError =
+                    "Possible error uploading file. Please refresh and try again.";
+                dropContainer.textContent = fileUploadError;
+                console.error("Chunk upload error:", err);
+            });
     }
+
 });

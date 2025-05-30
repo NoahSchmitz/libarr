@@ -63,7 +63,7 @@ class Book(models.Model):
             file_path = self.filefield.path
             if os.path.isfile(file_path):
                 os.remove(file_path)
-            cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.jpg')
+            cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.jpeg')
             if os.path.isfile(cached_cover_file_path):
                 os.remove(cached_cover_file_path)
             if self.medium == 'ebook' or self.linked_medium:
