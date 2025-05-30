@@ -1,59 +1,31 @@
-// Row One 
-var oneN = document.getElementById('row-one-next');
-oneN.onclick = function (event) {
-    event.preventDefault();
-    var container = document.getElementById('row-one');
-    sideScroll(container, 'right', 1, 504, 10);
-};
+/**
+ * index.js
+ * This script handles the functionality of the Home page.
+ * It allows users to scroll through horozontal rows of content.
+ * Each row has next and previous buttons to navigate.
+ */
 
-var OneP = document.getElementById('row-one-prev');
-OneP.onclick = function (event) {
-    event.preventDefault();
-    var container = document.getElementById('row-one');
-    sideScroll(container, 'left', 1, 504, 10);
-};
+document.addEventListener('DOMContentLoaded', () => {
+    const SCROLL_DISTANCE = 504;
+    const ROW_IDS = ['one', 'two', 'three'];
 
-// Row Two
-var twoN = document.getElementById('row-two-next');
-twoN.onclick = function (event) {
-    event.preventDefault();
-    var container = document.getElementById('row-two');
-    sideScroll(container, 'right', 1, 504, 10);
-};
+    // helper to attach next/prev handlers for a given row
+    function wireRow(id) {
+        const container = document.getElementById(`row-${id}`);
+        if (!container) return;
 
-var twoP = document.getElementById('row-two-prev');
-twoP.onclick = function () {
-    event.preventDefault(event);
-    var container = document.getElementById('row-two');
-    sideScroll(container, 'left', 1, 504, 10);
-};
+        ['next', 'prev'].forEach(dir => {
+            const btn = document.getElementById(`row-${id}-${dir}`);
+            if (!btn) return;
 
-// Row Three
-var threeN = document.getElementById('row-three-next');
-threeN.onclick = function (event) {
-    event.preventDefault();
-    var container = document.getElementById('row-three');
-    sideScroll(container, 'right', 1, 504, 10);
-};
+            btn.addEventListener('click', event => {
+                event.preventDefault();
+                const offset = SCROLL_DISTANCE * (dir === 'prev' ? -1 : 1);
+                container.scrollBy({ left: offset, behavior: 'smooth' });
+            });
+        });
+    }
 
-var threeP = document.getElementById('row-three-prev');
-threeP.onclick = function (event) {
-    event.preventDefault();
-    var container = document.getElementById('row-three');
-    sideScroll(container, 'left', 1, 504, 10);
-};
-
-function sideScroll(element, direction, speed, distance, step) {
-    let scrollAmount = 0;
-    var slideTimer = setInterval(function () {
-        if (direction == 'left') {
-            element.scrollLeft -= step;
-        } else {
-            element.scrollLeft += step;
-        }
-        scrollAmount += step;
-        if (scrollAmount >= distance) {
-            window.clearInterval(slideTimer);
-        }
-    }, speed);
-}
+    // Display all selected rows
+    ROW_IDS.forEach(wireRow);
+});
