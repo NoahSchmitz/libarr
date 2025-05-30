@@ -6,7 +6,6 @@
     --background-color: 236, 239, 241;
     --secondary-color: #90A4AE;
     --linear-grad1: #ECEFF1;
-    --linear-grad2: black;
     --optional-rnd-rect-border-color: rgba(0, 0, 0, 0);
     --default-font: "Roboto Slab";
     --optional-radius: 1rem;
@@ -60,7 +59,6 @@
     --background-color: 0, 0, 0;
     --secondary-color: rgb(41, 40, 40);
     --linear-grad1: black;
-    --linear-grad2: white;
 }
 
 [data-theme="Urban Fog"] {
@@ -76,17 +74,13 @@
     --background-color: 255, 255, 255;
     --secondary-color: white;
     --linear-grad1: white;
-    --linear-grad2: white;
 }
 
-/* Would prefer to have the text be pure white, but must setup injection 
-    of darkmode into epub first. Otherwise page turn ui is hidden*/
 [data-theme="Void Luminescence"] {
     --text-or-stroke-color: rgb(212, 212, 212);
     --background-color: 0, 0, 0;
     --secondary-color: black;
     --linear-grad1: black;
-    --linear-grad2: black;
     --optional-rnd-rect-border-color: white;
 }
 
@@ -95,7 +89,6 @@
     --background-color: 49, 81, 150;
     --secondary-color: rgb(78, 101, 152);
     --linear-grad1: rgb(49, 81, 150);
-    --linear-grad2: rgb(78, 101, 152);
 }
 
 [data-theme="Emerald Canopy"] {
@@ -103,7 +96,6 @@
     --background-color: 44, 110, 37;
     --secondary-color: rgb(34, 83, 28);
     --linear-grad1: rgb(44, 110, 37);
-    --linear-grad2: rgb(67, 110, 62);
 }
 
 [data-theme="Twilight Bloom"] {
@@ -111,7 +103,6 @@
     --background-color: 123, 66, 129;
     --secondary-color: rgb(123, 103, 128);
     --linear-grad1: rgb(123, 66, 129);
-    --linear-grad2: rgb(166, 99, 173);
 }
 
 [data-theme="Frosted Horizon"] {
@@ -120,7 +111,6 @@
     --background-color: 151, 172, 200;
     --secondary-color: #b6bfc1;
     --linear-grad1: #97acc8;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Sunset Marina"] {
@@ -129,7 +119,6 @@
     --background-color: 0, 91, 141;
     --secondary-color: #7c4226;
     --linear-grad1: #005b8d;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Skyline Mist"] {
@@ -138,7 +127,6 @@
     --background-color: 167, 212, 228;
     --secondary-color: #c2ae93;
     --linear-grad1: #a7d4e4;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Velvet Dusk"] {
@@ -147,7 +135,6 @@
     --background-color: 140, 76, 98;
     --secondary-color: #59256a;
     --linear-grad1: #8c4c62;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Meadow Breeze"] {
@@ -157,7 +144,6 @@
     --background-color: 150, 209, 170;
     --secondary-color: #8fa071;
     --linear-grad1: #96d1aa;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Golden Ember"] {
@@ -166,7 +152,6 @@
     --background-color: 235, 211, 162;
     --secondary-color: #d96629;
     --linear-grad1: #ebd3a2;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Seafoam Serenity"] {
@@ -175,7 +160,6 @@
     --background-color: 181, 222, 204;
     --secondary-color: #96d1aa;
     --linear-grad1: #b5decc;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Desert Mirage"] {
@@ -184,7 +168,6 @@
     --background-color: 180, 205, 194;
     --secondary-color: #a36752;
     --linear-grad1: #b4cdc2;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Golden Harvest"] {
@@ -193,7 +176,6 @@
     --background-color: 166, 161, 89;
     --secondary-color: #f68c50;
     --linear-grad1: #a6a159;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Stormy Harbor"] {
@@ -202,7 +184,6 @@
     --background-color: 112, 114, 124;
     --secondary-color: #b5b1d8;
     --linear-grad1: #70727c;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Charcoal Ember"] {
@@ -211,7 +192,6 @@
     --background-color: 182, 191, 193;
     --secondary-color: #a62c37;
     --linear-grad1: #b6bfc1;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Sunlit Blush"] {
@@ -220,7 +200,6 @@
     --background-color: 255, 239, 174;
     --secondary-color: #b6bfc1;
     --linear-grad1: #ffefae;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }
 
 [data-theme="Autumn Fog"] {
@@ -229,5 +208,4 @@
     --background-color: 182, 191, 193;
     --secondary-color: #f3a257;
     --linear-grad1: #b6bfc1;
-    /* --linear-grad2: rgb(123, 66, 129); */
 }

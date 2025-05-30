@@ -1,20 +1,6 @@
-.permissions-boxes {
-    margin-bottom: 1rem;
-}
-
-.permissions-title {
-    font-weight: bold;
-    margin-bottom: 0;
-    text-decoration: underline;
-}
 
 #select-role {
-    max-width: 80%;
-}
-
-.roles-header {
-    padding: 1rem;
-    font-size: 1rem;
+    width: 100%;
 }
 
 #users-parent {
@@ -26,12 +12,9 @@
 
 th,
 td {
-    border-right: 1px solid rgba(var(--background-color), 1);
-
-}
-
-th {
+    border-right: 1px solid var(--text-or-stroke-color);
     text-align: left;
+    border-bottom: 1px solid var(--text-or-stroke-color);
 }
 
 table {
@@ -46,5 +29,4 @@ table {
 .visible_new_group_name_input {
     display: inline;
     margin: 1rem 0;
-
 }
