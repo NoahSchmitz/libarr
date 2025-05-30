@@ -3,11 +3,11 @@ document.addEventListener("DOMContentLoaded", function () {
     // Find the form by its ID
     const form = document.getElementById("asyncForm");
     const dropContainer = document.getElementById("dropcontainer");
-    var uploadText = document.getElementById('drop-title');
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
-    var fileUploadError = "";
-    var progressFiles = 0;
-    var totalFiles = 0;
+    let fileUploadError = "";
+    let progressFiles = 0;
+    let totalFiles = 0;
 
     // Check if the form exists
     if (form) {
@@ -33,7 +33,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
             inputsAndButtons.forEach(function (element) {
                 element.disabled = true;
-                element.style.display = 'none';
             });
 
             for (const file of form.books.files) {
@@ -119,7 +118,7 @@ document.addEventListener("DOMContentLoaded", function () {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                'X-CSRFToken': csrfToken
             },
         })
             .then(response => {
@@ -179,7 +178,7 @@ document.addEventListener("DOMContentLoaded", function () {
             method: 'DELETE',
             headers: {
                 'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                'X-CSRFToken': csrfToken
             },
             body: JSON.stringify({ bookId: bookId })
         })
@@ -214,7 +213,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     method: "PUT",
                     headers: {
                         'Content-Type': 'application/json',
-                        'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+                        'X-CSRFToken': csrfToken
                     },
                     body: JSON.stringify(Object.fromEntries(formData)),
                     credentials: 'include', // Include cookies if needed (e.g., for CSRF tokens)
@@ -271,7 +270,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     const CHUNK_SIZE = 20 * 1024 * 1024; // 20 MB
-    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
     // Uploads files in chunks via fetch
     function upload_file(offset = 0, existingPath = null, file) {
