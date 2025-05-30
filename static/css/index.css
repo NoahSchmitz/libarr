@@ -1,9 +1,3 @@
-/** Z-INDEX:
- ** Base Layer: 1
- ** Main Content: 10
- ** Layered on Main Content: 100
- ** Floating Above Content: 1000
-**/
 
 /** FADE WRAPPER: Styling for the "fade" effect on the edges of the navigation rows **/
 .fade-wrapper {
@@ -84,3 +78,10 @@
 h2 {
     padding-left: 1rem;
 }
+
+/** Z-INDEX:
+ ** Base Layer: 1
+ ** Main Content: 10
+ ** Layered on Main Content: 100
+ ** Floating Above Content: 1000
+**/

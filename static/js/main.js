@@ -211,3 +211,17 @@ window.addEventListener("load", (event) => {
         return false;
     };
 });
+
+// Add window resize event listener
+window.addEventListener('resize', function() {
+    const deviceType = getDeviceType();
+    // Force phone to hidden state on resize
+    if (deviceType === "phone") {
+        setSidebarState("hidden");
+    } else if (deviceType === "tablet") {
+        setSidebarState("collapsed");
+    }
+    else {
+        setSidebarState("expanded");
+    }
+}, false);

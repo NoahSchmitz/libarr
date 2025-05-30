@@ -76,6 +76,7 @@ main {
 #viewer {
     height: 90%;
     width: 100%;
+    border: 1px solid var(--text-or-stroke-color);
     border-radius: var(--optional-radius);
     box-shadow: var(--custom-drop-shadow);
     background-color: ivory;
@@ -118,6 +119,7 @@ main {
     padding-left: 1rem;
     height: 100%;
     pointer-events: all;
+    z-index: 1000;
 }
 
 #expand {
@@ -135,12 +137,6 @@ main {
     margin-right: auto;
     /* This pushes it to the far left */
 }
-
-
-/* #end-of-chapter-spacer {
-    display: block;
-    height: 4rem;
-} */
 
 audio {
     width: 50%;
@@ -309,7 +305,7 @@ audio {
 }
 
 #bar-drop-shadow {
-    box-shadow: 0px 0px 2rem 1px #000000;
+    box-shadow: var(--custom-drop-shadow);
     z-index: 100;
     border-radius: var(--optional-radius);
 }
@@ -431,21 +427,9 @@ audio {
     transform: translate(-50%, -50%);
 }
 
-/* Leftoff here */
-
 #fullscreen {
-    display: none;
-    align-content: center;
-
-    min-height: 100%;
     min-width: 2rem;
-
     cursor: pointer;
-
-    background: none;
-    border: none;
-    padding: 0;
-    margin: 0;
     margin-right: .5rem;
 }
 
@@ -457,11 +441,11 @@ audio {
     display: flex;
     flex-direction: column;
     width: 100%;
-    max-width: 75vw;
+    max-width: 85vw;
 }
 
 #player-bar-poster {
-    z-index: 1;
+    z-index: 100;
     max-width: 8rem;
     position: relative;
     box-shadow: 0 2px 4px black;
@@ -471,15 +455,10 @@ audio {
     pointer-events: visiblePainted;
 }
 
+#player-bar-poster:hover,
 #player-bar:hover #player-bar-poster {
     transform: translateY(0);
-    z-index: 200;  /* this will apply after the 0.3s translate */
-    transition: transform 0.3s ease, z-index 0s linear 0.3s;
-}
-
-#player-bar-poster:hover {
-    transform: translateY(0);
-    z-index: 200;  /* this will apply after the 0.3s translate */
+    z-index: 1000;  /* this will apply after the 0.3s translate */
     transition: transform 0.3s ease, z-index 0s linear 0.3s;
 }
 
@@ -497,8 +476,8 @@ audio {
     background: rgba(var(--background-color), 1);
     border: 1px solid var(--text-or-stroke-color);
     color: var(--text-or-stroke-color);
-    padding: 5px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    padding: .5rem;
+    box-shadow: var(--custom-drop-shadow);
     z-index: 9999;
     display: none;
     border-radius: 3px;
@@ -566,10 +545,11 @@ audio {
     width: 1px;
     height: 90%;
     transform: translateX(-50%);
-    z-index: 200;
+    z-index: 1000;
     overflow: hidden;
 
-    background: linear-gradient(
+    background: 
+    linear-gradient(
       to bottom,
       rgba(0, 0, 0, 0.5) 0%,
       rgba(0, 0, 0, 0.7) 25%,
@@ -577,9 +557,17 @@ audio {
       rgba(0, 0, 0, 0.7) 75%,
       rgba(0, 0, 0, 0.5) 100%
     );
-    filter: drop-shadow(5px 0 4px rgba(0, 0, 0, .90))
-            drop-shadow(-5px 0 4px rgba(0, 0, 0, .90))
-            drop-shadow(10px 0 8px rgba(0, 0, 0, .90))
-            drop-shadow(-10px 0 8px rgba(0, 0, 0, .90));
+    filter: 
+        drop-shadow(5px 0 4px rgba(0, 0, 0, .90))
+        drop-shadow(-5px 0 4px rgba(0, 0, 0, .90))
+        drop-shadow(10px 0 8px rgba(0, 0, 0, .90))
+        drop-shadow(-10px 0 8px rgba(0, 0, 0, .90));
 
 }
+
+/** Z-INDEX:
+ ** Base Layer: 1
+ ** Main Content: 10
+ ** Layered on Main Content: 100
+ ** Floating Above Content: 1000
+**/

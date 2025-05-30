@@ -8,40 +8,28 @@
 
 .settings-form {
     margin-bottom: 1rem;
-    max-width: 40rem;
 }
 
 .settings-header-inner {
-    position: sticky;
     padding: 1rem 1rem .5rem;
     margin: -1rem -1rem 0;
 }
 
 .settings-block {
-
     border-radius: var(--optional-radius);
-    margin: 1rem;
     background-color: var(--secondary-color);
     min-width: fit-content;
-}
-
-.settings-block-inner {
-    margin-top: 0.5rem;
-    margin-bottom: 0.5rem;
-    margin-left: 1rem;
-    margin-right: 1rem;
+    padding: 1rem;
+    margin: 1rem;
 }
 
 .settings-form input {
     margin-top: 0.25rem;
 }
 
-.settings-form br {
-    margin-bottom: 0.25rem;
-}
-
+/* Checkbox styles containers*/
 .container {
-    display: block;
+    display: flex;
     position: relative;
     padding-left: 2rem;
     margin-bottom: 1rem;
@@ -68,17 +56,17 @@
     left: 0;
     height: 1rem;
     width: 1rem;
-    background-color: #eee;
+    background-color: rgba(var(--background-color), 1.0);
 }
 
 /* On mouse-over, add a grey background color */
 .container:hover input~.checkmark {
-    background-color: #ccc;
+    border: 1px solid var(--text-or-stroke-color);
 }
 
-/* When the checkbox is checked, add a blue background */
+/* When the checkbox is checked, add a background */
 .container input:checked~.checkmark {
-    background-color: #2196F3;
+    background-color: rgba(var(--background-color), 1.0);
 }
 
 /* Create the checkmark/indicator (hidden when not checked) */
@@ -101,9 +89,9 @@
     height: .5rem;
     border: solid white;
     border-width: 0 3px 3px 0;
-    -webkit-transform: rotate(45deg);
-    -ms-transform: rotate(45deg);
-    transform: rotate(45deg);
+    -webkit-transform: rotate(33deg);
+    -ms-transform: rotate(33deg);
+    transform: rotate(33deg);
 }
 
 .roles-container {
@@ -149,7 +137,6 @@
 input[type="text" i] {
     cursor: text;
 }
-
 
 input, select {
     cursor: pointer;

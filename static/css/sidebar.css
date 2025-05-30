@@ -20,7 +20,8 @@
         /* fixed positioning overlays the content */
         top: 5rem;
         height: 100vh;
-        z-index: 999;
+        z-index: 1000;
+        box-shadow: var(--custom-drop-shadow);
     }
 }
 
@@ -37,12 +38,8 @@ html body div#sidebar.sidebar-hidden {
 .sidebar-hidden .sidebar-menu {
     align-items: center;
 }
-
-.sidebar-hidden .W-logo {
-    display: flex;
-}
-
-/* Collapsed */
+.sidebar-collapsed #W-logo,
+.sidebar-hidden .W-logo,
 #sidebar .sidebar-collapsed {
     display: flex;
 }
@@ -50,10 +47,6 @@ html body div#sidebar.sidebar-hidden {
 .sidebar-collapsed .sidebar-text {
     display: none;
     padding: 0rem;
-}
-
-.sidebar-collapsed #W-logo {
-    display: flex;
 }
 
 .sidebar-collapsed #sidebar-menu {
