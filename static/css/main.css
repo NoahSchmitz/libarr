@@ -427,10 +427,6 @@ button {
     transition: box-shadow 0.3s ease;
 }
 
-button:hover {
-    box-shadow: var(--custom-drop-shadow);
-    transition: box-shadow 0.3s ease;
-}
 
 button[type="submit"] {
     background-color: #469448;
@@ -441,11 +437,18 @@ button[type="submit"] {
 
 button:not(:disabled):hover {
     opacity: 0.9;
+    box-shadow: var(--custom-drop-shadow);
+    transition: box-shadow 0.3s ease;
 }
 
 button:not(:disabled):active {
     opacity: 1.2;
     box-shadow: none;
+}
+
+button:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
 }
 
 .two-rem-icon {

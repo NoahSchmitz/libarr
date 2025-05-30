@@ -20,7 +20,6 @@
           <label>Confirm Password:</label>
           <input type="password" name="confirm_password" id="register_confirm_password" required />
         </div>
-        <p id="passwords_must_match">Passwords must match in both fields.</p>
         <div id="password_requirements_message">
           <h3>Password must contain the following:</h3>
           <p id="letter" class="password_invalid">
@@ -36,6 +35,7 @@
             Minimum <b>8 characters</b>
           </p>
         </div>
+        <p id="passwords_must_match" class="password_invalid">Passwords must match in both fields.</p>
         <div class="row">
           <label></label>
           <button id="registerUserButton" type="submit" value="Submit" disabled="true">Register User</button>
@@ -44,6 +44,6 @@
       </form>
     </main>
   </div>
-  <script type="module" src="../static/js/register.js"></script>
+  <script type="module" src="/static/js/register.js"></script>
   <link rel="stylesheet" type="text/css" href="/static/css/login.css" />
 {% endblock %}
