@@ -1,5 +1,3 @@
-var sidebarHidden = 'no';
-
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
     // Set theme from local storage on page load
@@ -18,7 +16,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.documentElement.style.setProperty('--default-font', uiFont);
     }
 
-    var rounded_corners = document.getElementsByName('rounded_corners')[0].content;
+    let rounded_corners = document.getElementsByName('rounded_corners')[0].content;
     if (rounded_corners) {
         if (rounded_corners === 'True') {
             document.documentElement.style.setProperty('--optional-radius', '1rem');
@@ -41,97 +39,93 @@ document.addEventListener("DOMContentLoaded", function () {
     imagesToLoad.forEach((img) => {
         loadImages(img);
     });
-    
+
     function scaleValue(x, n = 20) {
-        const maxInput  = 100;
+        const maxInput = 100;
         const maxOutput = 30;
-      
-        // 1. Clamp x into the valid domain [0, maxInput]
+
+        // Clamp x into the valid domain [0, maxInput]
         const clamped = Math.max(0, Math.min(x, maxInput));
-      
-        // 2. Normalize to [0,1]
+
+        // Normalize to [0,1]
         const ratio = clamped / maxInput;
-      
-        // 3. Apply power-law: ratio^n
+
+        // Apply power-law: ratio^n
         return maxOutput * Math.pow(ratio, n);
-        // alternatively: return maxOutput * (ratio ** n);
     }
 
     const marqueeTexts = document.querySelectorAll(".marquee-text");
     marqueeTexts.forEach((marqueeText) => {
         // Check overflow
         if (marqueeText.textContent.trim().length > 15) {
-            marqueeText.style.animation = `scroll-left ${scaleValue( marqueeText.textContent.trim().length, 2 )}s linear forwards`;
+            marqueeText.style.animation = `scroll-left ${scaleValue(marqueeText.textContent.trim().length, 2)}s linear forwards`;
         }
     });
-});
 
-// Define breakpoints (adjust as needed)
-const PHONE_MAX = 600;
-const TABLET_MAX = 850;
+    // Define breakpoints
+    const PHONE_MAX = 600;
+    const TABLET_MAX = 850;
 
-const sidebar = document.getElementById("sidebar");
-const toggleButton = document.getElementById("toggleSidebar");
+    const sidebar = document.getElementById("sidebar");
+    const toggleButton = document.getElementById("toggleSidebar");
 
-// Helper: determine device type by window width
-function getDeviceType() {
-    const width = window.innerWidth;
-    if (width < PHONE_MAX) {
-        return "phone";
-    } else if (width < TABLET_MAX) {
-        return "tablet";
-    } else {
-        return "desktop";
-    }
-}
-
-// Set the sidebar state by applying a CSS class
-// and saving the state in localStorage.
-function setSidebarState(state) {
-    // Remove any previous state classes
-    sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
-    if (state === "hidden") {
-        sidebar.classList.add("sidebar-hidden");
-    } else if (state === "collapsed") {
-        sidebar.classList.add("sidebar-collapsed");
-    } else if (state === "expanded") {
-        sidebar.classList.add("sidebar-expanded");
-    }
-    localStorage.setItem("sidebarState", state);
-}
-
-// Return the default state based on the device type.
-function getDefaultState(deviceType) {
-    if (deviceType === "phone") return "hidden";
-    if (deviceType === "tablet") return "hidden";
-    if (deviceType === "desktop") return "expanded";
-}
-
-// Toggle between states depending on device type.
-function toggleState() {
-    const deviceType = getDeviceType();
-    // Get current state from localStorage or use default if not set.
-    let currentState = localStorage.getItem("sidebarState") || getDefaultState(deviceType);
-
-    if (deviceType === "phone" || deviceType === "tablet") {
-        // For phones and tablets: toggle between hidden and collapsed.
-        if (currentState === "hidden") {
-            setSidebarState("collapsed");
+    // Helper, determine device type by window width
+    function getDeviceType() {
+        const width = window.innerWidth;
+        if (width < PHONE_MAX) {
+            return "phone";
+        } else if (width < TABLET_MAX) {
+            return "tablet";
         } else {
-            setSidebarState("hidden");
-        }
-    } else {
-        // For tablets and desktops: toggle between collapsed and expanded.
-        if (currentState === "collapsed") {
-            setSidebarState("expanded");
-        } else {
-            setSidebarState("collapsed");
+            return "desktop";
         }
     }
-}
 
-// On document ready, set initial state.
-document.addEventListener("DOMContentLoaded", function () {
+    // Set the sidebar state by applying a CSS class
+    // and saving the state in localStorage.
+    function setSidebarState(state) {
+        // Remove any previous state classes
+        sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
+        if (state === "hidden") {
+            sidebar.classList.add("sidebar-hidden");
+        } else if (state === "collapsed") {
+            sidebar.classList.add("sidebar-collapsed");
+        } else if (state === "expanded") {
+            sidebar.classList.add("sidebar-expanded");
+        }
+        localStorage.setItem("sidebarState", state);
+    }
+
+    // Return the default state based on the device type.
+    function getDefaultState(deviceType) {
+        if (deviceType === "phone") return "hidden";
+        if (deviceType === "tablet") return "hidden";
+        if (deviceType === "desktop") return "expanded";
+    }
+
+    // Toggle between states depending on device type.
+    function toggleState() {
+        const deviceType = getDeviceType();
+        // Get current state from localStorage or use default if not set.
+        let currentState = localStorage.getItem("sidebarState") || getDefaultState(deviceType);
+
+        if (deviceType === "phone" || deviceType === "tablet") {
+            // For phones and tablets: toggle between hidden and collapsed.
+            if (currentState === "hidden") {
+                setSidebarState("collapsed");
+            } else {
+                setSidebarState("hidden");
+            }
+        } else {
+            // For tablets and desktops: toggle between collapsed and expanded.
+            if (currentState === "collapsed") {
+                setSidebarState("expanded");
+            } else {
+                setSidebarState("collapsed");
+            }
+        }
+    }
+
     const deviceType = getDeviceType();
     let savedState = localStorage.getItem("sidebarState");
     if (deviceType === "phone") {
@@ -143,85 +137,84 @@ document.addEventListener("DOMContentLoaded", function () {
             localStorage.setItem("sidebarState", savedState);
         }
     setSidebarState(savedState);
-});
 
-// Attach toggle function to the button.
-toggleButton.addEventListener("click", toggleState);
+    // Attach toggle function to the button.
+    toggleButton.addEventListener("click", toggleState);
 
-// Handles the 'sticky' scrolling of the header, sidebar, and TOC
-const header = document.querySelector('header');
-const toc = document.querySelector('#toc')
-var lastScrollY = 0;
-let scheduled = false;
+    // Handles the 'sticky' scrolling of the header, sidebar, and TOC
+    const header = document.querySelector('header');
+    const toc = document.querySelector('#toc')
+    let lastScrollY = 0;
+    let scheduled = false;
 
-window.addEventListener('scroll', () => {
-    if (!scheduled) {
-        requestAnimationFrame(() => {
+    window.addEventListener('scroll', () => {
+        if (!scheduled) {
+            requestAnimationFrame(() => {
 
-            //console.log('last scrollY: ' + lastScrollY)
-            let currentScrollY = window.scrollY;
-            //console.log('current scrollY: ' + currentScrollY)
-            if (currentScrollY > lastScrollY + 100) {
-                // Scrolling down
-                //console.log("Down: " + scrollY)
-                lastScrollY = currentScrollY;
-                //console.log("setting last scroll to: " + lastScrollY);
-                if (header) {
-                    header.style.top = '-4.25rem';
-                }
-                if (sidebar) {
-                    sidebar.style.top = '1rem';
-                }
-                if (toc) {
-                    toc.style.top = '0rem';
-                }
-            } else if (currentScrollY < lastScrollY - 100) {
-                // Scrolling up
-                //console.log("Up: " + scrollY)
-                lastScrollY = currentScrollY;
-                if (header) {
-                    header.style.top = '0';
-                    header.style.paddingTop = '1rem';
-                }
-                if (sidebar) {
-                    if (getDeviceType() === 'phone') {
-                        sidebar.style.top = '4rem';
-                    } else {
+                //console.log('last scrollY: ' + lastScrollY)
+                let currentScrollY = window.scrollY;
+                //console.log('current scrollY: ' + currentScrollY)
+                if (currentScrollY > lastScrollY + 100) {
+                    // Scrolling down
+                    //console.log("Down: " + scrollY)
+                    lastScrollY = currentScrollY;
+                    //console.log("setting last scroll to: " + lastScrollY);
+                    if (header) {
+                        header.style.top = '-4.25rem';
+                    }
+                    if (sidebar) {
                         sidebar.style.top = '1rem';
                     }
+                    if (toc) {
+                        toc.style.top = '0rem';
+                    }
+                } else if (currentScrollY < lastScrollY - 100) {
+                    // Scrolling up
+                    //console.log("Up: " + scrollY)
+                    lastScrollY = currentScrollY;
+                    if (header) {
+                        header.style.top = '0';
+                        header.style.paddingTop = '1rem';
+                    }
+                    if (sidebar) {
+                        if (getDeviceType() === 'phone') {
+                            sidebar.style.top = '4rem';
+                        } else {
+                            sidebar.style.top = '1rem';
+                        }
+                    }
+                    if (toc) {
+                        toc.style.top = '3rem';
+                    }
+                } else if (currentScrollY < 1) {
+                    // No significant scroll
+                    //console.log("No significant scroll: " + scrollY)
+                    if (header) {
+                        header.style.paddingTop = '0rem';
+                    }
                 }
-                if (toc) {
-                    toc.style.top = '3rem';
-                }
-            } else if (currentScrollY < 1){
-                // No significant scroll
-                //console.log("No significant scroll: " + scrollY)
-                if (header) {
-                    header.style.paddingTop = '0rem';
-                }
-            }
-            scheduled = false;
-        });
-        scheduled = true;
-    }
-});
+                scheduled = false;
+            });
+            scheduled = true;
+        }
+    });
+    window.addEventListener("load", (event) => {
+        document.oncontextmenu = function () {
+            return false;
+        };
+    });
 
-window.addEventListener("load", (event) => {
-    document.oncontextmenu = function () {
-        return false;
-    };
+    // Add window resize event listener
+    window.addEventListener('resize', function () {
+        const deviceType = getDeviceType();
+        // Force phone to hidden state on resize
+        if (deviceType === "phone") {
+            setSidebarState("hidden");
+        } else if (deviceType === "tablet") {
+            setSidebarState("collapsed");
+        }
+        else {
+            setSidebarState("expanded");
+        }
+    }, false);
 });
-
-// Add window resize event listener
-window.addEventListener('resize', function() {
-    const deviceType = getDeviceType();
-    // Force phone to hidden state on resize
-    if (deviceType === "phone") {
-        setSidebarState("hidden");
-    } else if (deviceType === "tablet") {
-        setSidebarState("collapsed");
-    }
-    else {
-        setSidebarState("expanded");
-    }
-}, false);
