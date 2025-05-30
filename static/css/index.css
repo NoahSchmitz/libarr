@@ -1,24 +1,13 @@
+/** Z-INDEX:
+ ** Base Layer: 1
+ ** Main Content: 10
+ ** Layered on Main Content: 100
+ ** Floating Above Content: 1000
+**/
+
+/** FADE WRAPPER: Styling for the "fade" effect on the edges of the navigation rows **/
 .fade-wrapper {
     position: relative;
-    overflow: hidden;
-}
-
-.library-row {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 1rem;
-    row-gap: 2.5rem;
-
-    padding: 1rem;
-    padding-top: 10rem;
-    padding-left: 2rem;
-
-    flex: 1 1 auto;
-    /* Allows the div to grow and shrink based on content */
-    overflow-x: auto;
-    overflow-y: visible;
-    white-space: nowrap;
 }
 
 .fade-wrapper::before,
@@ -31,7 +20,7 @@
     /* Adjust width as needed */
     pointer-events: none;
     /* Allow interaction with content behind */
-    z-index: 1;
+    z-index: 100;
 }
 
 .fade-wrapper:before {
@@ -43,6 +32,24 @@
 .fade-wrapper::after {
     right: 0;
     background: linear-gradient(to left, var(--linear-grad1), transparent);
+}
+
+
+.library-row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+    row-gap: 2.5rem;
+
+    padding: 1rem;
+    padding-top: 10rem;
+    padding-left: 2rem;
+
+    flex: 1 1 auto; /* Allows the div to grow and shrink based on content */
+    overflow-x: auto;
+    overflow-y: visible;
+    white-space: nowrap;
 }
 
 .nav-row {

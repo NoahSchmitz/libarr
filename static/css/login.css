@@ -5,7 +5,7 @@
     gap: 1rem;
     margin-top: -2.5rem;
     position: relative;
-    z-index: 1000;
+    z-index: 100;
 }
 
 .login-form {
