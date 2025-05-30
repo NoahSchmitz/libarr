@@ -49,6 +49,7 @@ var currentPageIsBookmark = false;
 const audio = document.getElementById("audio-player");
 const next = document.getElementById("next");
 const prev = document.getElementById("prev");
+const toast = document.getElementById('toast');
 
 if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
     format_time_remaining(time_remaining)
@@ -93,7 +94,6 @@ if (ebook_loaded) {
             if (custom_epub_default === 'True') {
                 //console.log("Custom epub default set, using custom theme.");
                 rendition.themes.select(currentTheme.replace(' ', '-'));
-                document.getElementById("viewer").style.boxShadow = "0 0 0 0 transparent";
                 document.getElementById("viewer").style.backgroundColor = "transparent";
                 document.getElementById("viewer").style.backgroundImage = "none";
             } else {
@@ -581,7 +581,7 @@ if (ebook_loaded) {
             defineBtn.onclick = () => queryDictionary(selectedText);
             wikiBtn.onclick = () => searchWikipedia(selectedText);
             highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
-            copyBtn.onclick = () => navigator.clipboard.writeText(selectedText);
+            copyBtn.onclick = () => copySelection(selectedText);
         }
         if (audioSyncBtn) {
             audioSyncBtn.onclick = () => playAudioAtCfi(cfiRange);   
@@ -595,7 +595,7 @@ if (ebook_loaded) {
             updateButtons(selectedText, cfiRange);
             popup.style.left = x + 'px';
             popup.style.top = y + 'px';
-            popup.style.display = 'block';
+            popup.style.display = 'flex';
         }
     }
 
@@ -603,6 +603,17 @@ if (ebook_loaded) {
     function hidePopup() {
         popup.style.display = 'none';
         document.getElementById("definition").style.display = 'none';
+    }
+
+    function showToast(message) {
+        toast.textContent = message;
+        toast.classList.add('show');
+        toast.classList.remove('hidden');
+
+        setTimeout(() => {
+            toast.classList.remove('show');
+            toast.classList.add('hidden');
+        }, 3000);
     }
 
     rendition.on("selected", function (cfiRange, contents, e) {
@@ -684,6 +695,12 @@ if (ebook_loaded) {
                 hidePopup();
     }
 
+    function copySelection(selectedText) {
+        navigator.clipboard.writeText(selectedText);
+        hidePopup();
+        showToast(`"${selectedText.slice(0, 200)}" copied to clipboard`);
+    }
+
     // Function to call the dictionary API for the selected word.
     function queryDictionary(word) {
         // Construct the URL to the Django endpoint
@@ -708,7 +725,6 @@ if (ebook_loaded) {
                 document.getElementById("definition").innerHTML = "Error: " + error.message;
                 document.getElementById("definition").style.display = 'block';
             });
-        hidePopup();
     }
 
     // Function to open a Wikipedia search for the selected word.
@@ -1094,8 +1110,6 @@ if (audio) {
         const extraTimerValue = document.getElementById('extra-timer-value');
         const extraStartTimerButton = document.getElementById('extra-sleep-timer');
 
-        const toast = document.getElementById('toast');
-
         let timer;
         let fadeInterval;
 
@@ -1237,17 +1251,6 @@ if (audio) {
             const progress = (audio.currentTime / audio.duration) * 100;
             progressBar.style.width = `${progress}%`;
             currentTimeDisplay.textContent = formatTime(audio.currentTime);
-        }
-
-        function showToast(message) {
-            toast.textContent = message;
-            toast.classList.add('show');
-            toast.classList.remove('hidden');
-
-            setTimeout(() => {
-                toast.classList.remove('show');
-                toast.classList.add('hidden');
-            }, 3000);
         }
     }
     if (ebook_loaded) {

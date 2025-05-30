@@ -1,3 +1,8 @@
+/**
+ * personal.js
+ * This script handles the personal settings page, allowing users to customize their interface.
+ * It includes functionality for changing themes, updating font settings, and managing the home screen layout.
+ */
 document.addEventListener("DOMContentLoaded", function () {
     const rowOne = document.getElementById('row_one');
     const rowTwo = document.getElementById('row_two');
@@ -15,6 +20,88 @@ document.addEventListener("DOMContentLoaded", function () {
         { id: rowThree.name, title: rowThree.title, visible: rowThree.content },
     ];
 
+    /**
+     * Function to fetch data from the server using the specified URL, method, and form data.
+     * @param {string} url - The URL to fetch data from.
+     * @param {string} method - The HTTP method to use (e.g., 'POST').
+     * @param {FormData} formData - The form data to send with the request.
+     */
+    function fetchThis(url, method, formData) {
+        fetch(url, {
+            method: method,
+            body: formData,
+            credentials: 'include',
+        })
+            .then(response => {
+                if (response.ok) {
+                    console.log("Successful...");
+                } else {
+                    console.error("Error...", response.statusText);
+                }
+            })
+            .catch(error => {
+                console.error("Error with the request:", error);
+            });
+    }
+
+    /**
+     * Function to update user settings based on the form element's ID.
+     * @param {string} setting_element - The ID of the form element to update.
+     */
+    function updateUserSetting(setting_element) {
+        //console.log('Updating Setting!');
+        const form = document.getElementById(setting_element);
+        const formData = new FormData(form);
+        //console.log('Updating User Settings: ', formData);
+        fetchThis(form.action, "POST", formData);
+    }
+
+    /**
+     * isBefore function checks if el1 is before el2 in the DOM.
+     * It traverses the previous siblings of el1 to see if it finds el2.
+     * This is used to determine the order of elements during drag-and-drop reordering.
+     * @param {*} el1 
+     * @param {*} el2 
+     * @returns 
+     */
+    function isBefore(el1, el2) {
+        let cur;
+        if (el2.parentNode === el1.parentNode) {
+            for (cur = el1.previousSibling; cur; cur = cur.previousSibling) {
+                if (cur === el2) return true;
+            }
+        }
+        return false;
+    }
+
+    let selected = null
+    // dragOver event handler for reordering rows
+    function dragOver(e) {
+        e.preventDefault();
+        // Get the closest parent li with the class "draggable-row"
+        const target = e.target.closest('.draggable-row');
+        // If there's no target or the target is the dragged element, do nothing.
+        if (!target || target === selected) return;
+
+        if (isBefore(selected, target)) {
+            target.parentNode.insertBefore(selected, target);
+        } else {
+            target.parentNode.insertBefore(selected, target.nextSibling);
+        }
+    }
+    // dragEnd event handler to finalize the order after dragging
+    function dragEnd() {
+        selected = null;
+        updateOrder();
+    }
+    // dragStart event handler to initiate dragging
+    function dragStart(e) {
+        //console.log('DRAG Start EVENT');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', null);
+        selected = e.target;
+    }
+
     // Create draggable row elements
     rows.forEach(row => {
         const li = document.createElement("li");
@@ -26,7 +113,6 @@ document.addEventListener("DOMContentLoaded", function () {
         checkbox.id = row.id;
         checkbox.name = row.id;
         checkbox.checked = (row.visible === "True");
-        console.log(checkbox.checked);
         checkbox.addEventListener('click', () => updateUserSetting("home-screen"));
 
         const label = document.createElement("label");
@@ -61,6 +147,7 @@ document.addEventListener("DOMContentLoaded", function () {
     liLibrary.appendChild(labelLibrary);
     listContainer.appendChild(liLibrary);
 
+    // Theme Settings
     document.querySelectorAll('input[name="wispar_theme"]').forEach(radio => {
         radio.addEventListener('click', () => toggleTheme(radio.value));
     });
@@ -70,57 +157,27 @@ document.addEventListener("DOMContentLoaded", function () {
     } else {
         document.getElementById('Modern Light_theme').checked = true;
     }
-
+    // Update the UI font based on setting
+    function updateFont(font) {
+        document.documentElement.style.setProperty('--default-font', font);
+        updateUserSetting("uiFont");
+    }
     fontSelect.value = document.getElementById('ui-font').content;
 
-    // Home Screen Settings
     if (fontSelect) {
         fontSelect.addEventListener('change', () => updateFont(fontSelect.value));
     }
     customEpubDefault.addEventListener('click', () => updateUserSetting("custom-epub"));
 
+    // Rounded Corners Settings
     var rounded_corners = document.getElementsByName('rounded_corners')[0].content
     if (rounded_corners === 'True') {
         round.checked = true;
     } else {
         square.checked = true;
     }
-    square.addEventListener('click', () => updateUI('square'));
-    round.addEventListener('click', () => updateUI('round'));
 
-
-    function updateOrder() {
-        const orderContainer = document.getElementById('home-row-order');
-        const rows = orderContainer.querySelectorAll('li');
-
-        // Assume each <li> contains an <label> whose id is unique (like "recently-added")
-        const order = Array.from(rows).map(li => {
-            const input = li.querySelector('input');
-            return input ? input.id : '';
-        });
-
-        let hiddenInput = document.getElementById('row_order');
-        // Set the value to the comma-separated order
-        console.log(`New Row Order: ${order.join(',')}`);
-        hiddenInput.value = order.join(',');
-        updateUserSetting('home-screen');
-    }
-
-
-    function updateFont(font) {
-        document.documentElement.style.setProperty('--default-font', font);
-        updateUserSetting("uiFont");
-    }
-
-
-    function updateUserSetting(setting_element) {
-        console.log('Updating Setting!');
-        const form = document.getElementById(setting_element);
-        const formData = new FormData(form);
-        //console.log('Updating User Settings: ', formData);
-        fetchThis(form.action, "POST", formData);
-    }
-
+    // Update the UI based on the selected radius style
     function updateUI(style) {
         if (style === 'round') {
             document.documentElement.style.setProperty('--optional-radius', '1rem');
@@ -133,65 +190,30 @@ document.addEventListener("DOMContentLoaded", function () {
         fetchThis(form.action, "POST", formData)
     }
 
-    function fetchThis(url, method, formData) {
-        fetch(url, {
-            method: method,
-            body: formData,
-            credentials: 'include',
-        })
-            .then(response => {
-                if (response.ok) {
-                    console.log("Successful...");
-                } else {
-                    console.error("Error...", response.statusText);
-                }
-            })
-            .catch(error => {
-                console.error("Error with the request:", error);
-            });
+    square.addEventListener('click', () => updateUI('square'));
+    round.addEventListener('click', () => updateUI('round'));
+
+    // Update the order of the home screen rows
+    function updateOrder() {
+        const orderContainer = document.getElementById('home-row-order');
+        const rows = orderContainer.querySelectorAll('li');
+
+        // Assume each <li> contains an <label> whose id is unique (like "recently-added")
+        const order = Array.from(rows).map(li => {
+            const input = li.querySelector('input');
+            return input ? input.id : '';
+        });
+
+        let hiddenInput = document.getElementById('row_order');
+        // Set the value to the comma-separated order
+        //console.log(`New Row Order: ${order.join(',')}`);
+        hiddenInput.value = order.join(',');
+        updateUserSetting('home-screen');
     }
-
-    let selected = null
-    function dragOver(e) {
-        e.preventDefault();
-        // Get the closest parent li with the class "draggable-row"
-        const target = e.target.closest('.draggable-row');
-        // If there's no target or the target is the dragged element, do nothing.
-        if (!target || target === selected) return;
-
-        if (isBefore(selected, target)) {
-            target.parentNode.insertBefore(selected, target);
-        } else {
-            target.parentNode.insertBefore(selected, target.nextSibling);
-        }
-    }
-
-
-    function dragEnd() {
-        selected = null;
-        updateOrder();
-    }
-
-    function dragStart(e) {
-        console.log('DRAG Start EVENT');
-        e.dataTransfer.effectAllowed = 'move';
-        e.dataTransfer.setData('text/plain', null);
-        selected = e.target;
-    }
-
-    function isBefore(el1, el2) {
-        let cur;
-        if (el2.parentNode === el1.parentNode) {
-            for (cur = el1.previousSibling; cur; cur = cur.previousSibling) {
-                if (cur === el2) return true;
-            }
-        }
-        return false;
-    }
-
 
 });
 
+// Toggle the active theme based on user selection
 export function toggleTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('theme', theme);

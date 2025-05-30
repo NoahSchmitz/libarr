@@ -1,3 +1,10 @@
+/**
+ * main.js
+ * This script handles the dynamic behavior of the sidebar, theme settings, image loading,
+ * marquee scrolling, and sticky header functionality.
+ * It is accessible to all site pages.
+ */
+
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
     // Define breakpoints
