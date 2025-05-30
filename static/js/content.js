@@ -1,3 +1,10 @@
+/**
+ * This script handles the asynchronous upload of files, deletion of books, 
+ * displaying of book metadata, and cover image selection.
+ * It includes functionality for drag-and-drop file uploads,
+ * chunked file uploads, and modal interactions for book management.
+ */
+
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
     // Find the form by its ID
