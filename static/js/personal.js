@@ -1,21 +1,19 @@
 document.addEventListener("DOMContentLoaded", function () {
-    let rowOne = document.getElementById('row_one');
-    let rowTwo = document.getElementById('row_two');
-    let rowThree = document.getElementById('row_three');
-    var libraryVisible = document.getElementById('library-visible').content;
-    let square = document.getElementById('square');
-    let round = document.getElementById('round');
-    let fontSelect = document.getElementById('interface-font-select')
-    let customEpubDefault = document.getElementById('custom-epub-default');
+    const rowOne = document.getElementById('row_one');
+    const rowTwo = document.getElementById('row_two');
+    const rowThree = document.getElementById('row_three');
+    const libraryVisible = document.getElementById('library-visible').content;
+    const square = document.getElementById('square');
+    const round = document.getElementById('round');
+    const fontSelect = document.getElementById('interface-font-select')
+    const customEpubDefault = document.getElementById('custom-epub-default');
+    const listContainer = document.getElementById("home-row-order");
 
     const rows = [
         { id: rowOne.name, title: rowOne.title, visible: rowOne.content },
         { id: rowTwo.name, title: rowTwo.title, visible: rowTwo.content },
         { id: rowThree.name, title: rowThree.title, visible: rowThree.content },
     ];
-
-    console.log(rows);
-    const listContainer = document.getElementById("home-row-order");
 
     // Create draggable row elements
     rows.forEach(row => {
@@ -77,7 +75,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Home Screen Settings
     if (fontSelect) {
-        fontSelect.addEventListener('change', () => updateFont(fontSelect.value));    
+        fontSelect.addEventListener('change', () => updateFont(fontSelect.value));
     }
     customEpubDefault.addEventListener('click', () => updateUserSetting("custom-epub"));
 
@@ -113,8 +111,8 @@ document.addEventListener("DOMContentLoaded", function () {
         document.documentElement.style.setProperty('--default-font', font);
         updateUserSetting("uiFont");
     }
-    
-    
+
+
     function updateUserSetting(setting_element) {
         console.log('Updating Setting!');
         const form = document.getElementById(setting_element);
@@ -122,7 +120,7 @@ document.addEventListener("DOMContentLoaded", function () {
         //console.log('Updating User Settings: ', formData);
         fetchThis(form.action, "POST", formData);
     }
-    
+
     function updateUI(style) {
         if (style === 'round') {
             document.documentElement.style.setProperty('--optional-radius', '1rem');
@@ -134,7 +132,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const formData = new FormData(form);
         fetchThis(form.action, "POST", formData)
     }
-    
+
     function fetchThis(url, method, formData) {
         fetch(url, {
             method: method,
@@ -152,7 +150,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 console.error("Error with the request:", error);
             });
     }
-    
+
     let selected = null
     function dragOver(e) {
         e.preventDefault();
@@ -160,27 +158,27 @@ document.addEventListener("DOMContentLoaded", function () {
         const target = e.target.closest('.draggable-row');
         // If there's no target or the target is the dragged element, do nothing.
         if (!target || target === selected) return;
-        
+
         if (isBefore(selected, target)) {
-          target.parentNode.insertBefore(selected, target);
+            target.parentNode.insertBefore(selected, target);
         } else {
-          target.parentNode.insertBefore(selected, target.nextSibling);
+            target.parentNode.insertBefore(selected, target.nextSibling);
         }
-      }
-      
-    
+    }
+
+
     function dragEnd() {
         selected = null;
         updateOrder();
     }
-    
+
     function dragStart(e) {
         console.log('DRAG Start EVENT');
         e.dataTransfer.effectAllowed = 'move';
         e.dataTransfer.setData('text/plain', null);
         selected = e.target;
     }
-    
+
     function isBefore(el1, el2) {
         let cur;
         if (el2.parentNode === el1.parentNode) {
@@ -190,7 +188,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         return false;
     }
-    
+
 
 });
 

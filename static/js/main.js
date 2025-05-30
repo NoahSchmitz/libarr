@@ -1,14 +1,16 @@
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
+    // Define breakpoints
+    const PHONE_MAX = 600;
+    const TABLET_MAX = 850;
     // Set theme from local storage on page load
-    const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
-    try {
-        if (currentTheme) {
-            document.documentElement.setAttribute('data-theme', currentTheme);
-        }
-    }
-    catch (e) {
-        console.log(e);
+    const CURRENT_THEME = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
+    const SCROLL_HIDE_THRESHOLD = 100;
+    const MARQUEE_SCROLL_MIN_LENGTH = 15;
+
+    // ---USER SETTINGS--- 
+    if (CURRENT_THEME) {
+        document.documentElement.setAttribute('data-theme', CURRENT_THEME);
     }
 
     let uiFont = document.getElementById('ui-font').content;
@@ -25,31 +27,32 @@ document.addEventListener("DOMContentLoaded", function () {
             document.documentElement.style.setProperty('--optional-radius', '0rem');
         }
     }
-
+    // ---END USER SETTINGS---
+    
+    // ---IMAGE LOADING---
     // Idea From: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Tutorials/js13kGames/Loading#images
     // Load images after pageload async, using data-src attribute
-    let imagesToLoad = document.querySelectorAll("img[data-src]");
-    const loadImages = (image) => {
-        image.setAttribute("src", image.getAttribute("data-src"));
-        image.onload = () => {
-            image.removeAttribute("data-src");
-        };
-    };
+    const io = new IntersectionObserver((entries, obs) => {
+        entries.forEach(e => {
+          if (e.isIntersecting) {
+            const img = e.target;
+            img.src = img.dataset.src;
+            img.onload = () => img.removeAttribute('data-src');
+            obs.unobserve(img);
+          }
+        });
+      });
+      document.querySelectorAll('img[data-src]').forEach(img => io.observe(img));      
+    // ---END IMAGE LOADING---
 
-    imagesToLoad.forEach((img) => {
-        loadImages(img);
-    });
-
+    // ---MARQUEE SCROLLING---
     function scaleValue(x, n = 20) {
         const maxInput = 100;
         const maxOutput = 30;
-
         // Clamp x into the valid domain [0, maxInput]
         const clamped = Math.max(0, Math.min(x, maxInput));
-
         // Normalize to [0,1]
         const ratio = clamped / maxInput;
-
         // Apply power-law: ratio^n
         return maxOutput * Math.pow(ratio, n);
     }
@@ -57,14 +60,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const marqueeTexts = document.querySelectorAll(".marquee-text");
     marqueeTexts.forEach((marqueeText) => {
         // Check overflow
-        if (marqueeText.textContent.trim().length > 15) {
+        if (marqueeText.textContent.trim().length > MARQUEE_SCROLL_MIN_LENGTH) {
             marqueeText.style.animation = `scroll-left ${scaleValue(marqueeText.textContent.trim().length, 2)}s linear forwards`;
         }
     });
-
-    // Define breakpoints
-    const PHONE_MAX = 600;
-    const TABLET_MAX = 850;
+    // ---END MARQUEE SCROLLING---
 
     const sidebar = document.getElementById("sidebar");
     const toggleButton = document.getElementById("toggleSidebar");
@@ -154,7 +154,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 //console.log('last scrollY: ' + lastScrollY)
                 let currentScrollY = window.scrollY;
                 //console.log('current scrollY: ' + currentScrollY)
-                if (currentScrollY > lastScrollY + 100) {
+                if (currentScrollY > lastScrollY + SCROLL_HIDE_THRESHOLD) {
                     // Scrolling down
                     //console.log("Down: " + scrollY)
                     lastScrollY = currentScrollY;
@@ -168,7 +168,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (toc) {
                         toc.style.top = '0rem';
                     }
-                } else if (currentScrollY < lastScrollY - 100) {
+                } else if (currentScrollY < lastScrollY - SCROLL_HIDE_THRESHOLD) {
                     // Scrolling up
                     //console.log("Up: " + scrollY)
                     lastScrollY = currentScrollY;
@@ -197,11 +197,7 @@ document.addEventListener("DOMContentLoaded", function () {
             });
             scheduled = true;
         }
-    });
-    window.addEventListener("load", (event) => {
-        document.oncontextmenu = function () {
-            return false;
-        };
+        document.addEventListener('contextmenu', e => e.preventDefault());
     });
 
     // Add window resize event listener
