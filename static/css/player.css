@@ -498,6 +498,11 @@ audio {
     display: none;
 }
 
+/* Page turn buttons 
+ * TODO: adjust these to vertical columns vs one horozontal row
+ * This should allow for the removal of the negative margins and 
+ * somewhat arbitrary width.
+*/
 #page-turn {
     display: flex;
     flex-direction: row;

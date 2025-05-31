@@ -10,11 +10,6 @@
     margin-bottom: 1rem;
 }
 
-.settings-header-inner {
-    padding: 1rem 1rem .5rem;
-    margin: -1rem -1rem 0;
-}
-
 .settings-block {
     border-radius: var(--optional-radius);
     background-color: var(--secondary-color);

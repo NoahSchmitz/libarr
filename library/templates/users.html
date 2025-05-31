@@ -10,7 +10,6 @@
       <span id="users-parent">
         <div class="settings-block block-left">
           <div class="settings-block-inner">
-            <div class="settings-header-inner"></div>
             {% if request.user.is_superuser %}
               <form id="registration_toggle_form" action="/profile/register/toggle/" method="POST" enctype="multipart/form-data">
                 {% csrf_token %}
@@ -66,9 +65,7 @@
         <div class="settings-block block-right settings-form">
           <form action="/users/" method="POST">
             <div class="settings-block-inner">
-              <div class="settings-header-inner">
-                <h2>Role:</h2>
-              </div>
+              <h2>Role:</h2>
               <select class="custom-select" name="select-role" title="select-role" id="select-role">
                 <option value="">--Choose a Role--</option>
                 <option value="createNewGroup">Create a new group</option>
@@ -84,9 +81,7 @@
               <p class="hidden_new_group_name_input">
                 <em>Group name must be between 2-30 characters long</em>
               </p>
-              <div class="settings-header-inner">
-                <h2>Role Permissions</h2>
-              </div>
+              <h2>Role Permissions</h2>
 
               <div class="roles-container">
                 <label class="container">
