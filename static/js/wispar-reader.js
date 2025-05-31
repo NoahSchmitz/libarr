@@ -19,26 +19,25 @@ var params = URLSearchParams && new URLSearchParams(document.location.search.sub
 var url = params && params.get("url") && decodeURIComponent(params.get("url"));
 var currentSectionIndex = (params && params.get("loc")) ? params.get("loc") : undefined;
 
-var medium = document.getElementsByName('medium')[0].content;
-var audioLocationSeconds = document.getElementsByName('audio_location')[0].content;
-var ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
-var bookId = document.getElementsByName('book_id')[0].content;
-var epubFilepath = document.getElementsByName('bookFilepath')[0].content;
-var audioFilepath = document.getElementsByName('audioFilepath')[0].content;
-var epubURL = '/books/ebooks/' + epubFilepath;
+const medium = document.getElementsByName('medium')[0].content;
+const audioLocationSeconds = document.getElementsByName('audio_location')[0].content;
+const ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
+const bookId = document.getElementsByName('book_id')[0].content;
+const epubFilepath = document.getElementsByName('bookFilepath')[0].content;
+const audioFilepath = document.getElementsByName('audioFilepath')[0].content;
+const epubURL = '/books/ebooks/' + epubFilepath;
 var rendition = undefined;
-var audioDuration = undefined;
 var currentEOP = undefined;
 var currentBOP = undefined;
 var cuesProcessed = false;
 const loadingOverlay = document.getElementById("loading-overlay");
 const settingsOverlay = document.getElementById("settings-overlay")
-var custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+// !!
 var last_read_at = document.getElementsByName('last_read_at')[0].content;
 var progress_percentage = document.getElementsByName('progress_percentage')[0].content;
-var time_remaining = document.getElementsByName("time_remaining")[0].content;
+const time_remaining = document.getElementsByName("time_remaining")[0].content;
 const time_remaining_p_tag = document.getElementById("time_remaining")
-let ebook_loaded = false;
 const textSeachBar = document.getElementById("text-search-bar");
 const textSearchBtn = document.getElementById("search-button");
 const resultsModal = document.getElementById("search-results");
@@ -46,7 +45,6 @@ const searchOverlay = document.getElementById("search-overlay");
 const bookmarkAndAnnotations = document.getElementById('bookmarks');
 const trackElement = document.getElementById('textTrack');
 var currentPageIsBookmark = false;
-const audio = document.getElementById("audio-player");
 const next = document.getElementById("next");
 const prev = document.getElementById("prev");
 const toast = document.getElementById('toast');
@@ -55,6 +53,7 @@ if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
     format_time_remaining(time_remaining)
 }
 
+let ebook_loaded = false;
 if (epubFilepath !== "None") {
     var book = ePub(epubURL);
     ebook_loaded = true;
@@ -904,6 +903,8 @@ window.addEventListener("pagehide", () => {
     update_last_read_position();
 });
 
+const audio = document.getElementById("audio-player");
+const audioDuration = audio?.duration ?? 0;
 // Audio Playback
 var track = undefined;
 if (audio) {
@@ -915,8 +916,6 @@ if (audio) {
         trackElement.track.mode = "hidden";
     }
     audio.onloadedmetadata = function () {
-        audioDuration = audio.duration;
-
         var play = document.getElementById("play");
         var pause = document.getElementById("pause");
         var playing = false;
@@ -1252,6 +1251,7 @@ if (audio) {
             progressBar.style.width = `${progress}%`;
             currentTimeDisplay.textContent = formatTime(audio.currentTime);
         }
+
     }
     if (ebook_loaded) {
         rendition.hooks.render.register(function (view) {
@@ -1421,28 +1421,53 @@ async function update_last_read_position() {
     let audioTimestampToCFI = undefined;
 
     if (audio) {
-        // Is audiostamp ahead of text?
-        audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
-        //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
-        audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []) .slice(0, 2) .join('') + ')';
-        //audioTimestampToCFI = audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')';
-        //console.log(EpubCFI.compare(EpubCFI.parse(epubLoc), EpubCFI.parse(audioTimestampToCFI)));
-        if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
-            console.log("audio is ahead of text!");
-            // If so, update text location to match
-            epubLoc = audioTimestampToCFI;
-        } else 
-        // If not, then if the text location is ahead
-        if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
-            console.log("Text is ahead of audio!");
-            // Update audio location to match
-            timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
+        if (book && book !== null) {
+            // Is audiostamp ahead of text?
+            audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
+            //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
+            audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []) .slice(0, 2) .join('') + ')';
+
+            if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
+                console.log("audio is ahead of text!");
+                // If so, update text location to match
+                epubLoc = audioTimestampToCFI;
+            } else 
+            // If not, then if the text location is ahead
+            if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
+                console.log("Text is ahead of audio!");
+                // Update audio location to match
+                timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
+            }
+            last_read_data.append('audio_location', timestamp);
+        } else {
+            // Book not loaded, using audio
+            last_read_data.append('audio_location', timestamp);
         }
-        last_read_data.append('audio_location', timestamp);
+
     } else {
         last_read_data.append('audio_location', '0');
     }
     last_read_data.append('text_location', epubLoc);
+
+
+    function get_percentage_progress(audio_player, rendition) {
+        // Calculate audio progress
+        let audio_progress = 0
+        if (audio_player) {
+            const total_length = audioDuration ? audioDuration : 1
+            const current_time = audio_player.currentTime ? audio_player.currentTime : 0
+            audio_progress = Number(current_time / total_length * 100)
+        }
+    
+        let epub_progress = 0
+        if (rendition) {
+            epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100
+        }
+    
+        const total_progress = Math.max(epub_progress, audio_progress)
+        return total_progress
+    
+    }
 
     var curr_progress_percentage = get_percentage_progress(audio, rendition);
     last_read_data.append('progress_percentage', curr_progress_percentage);
@@ -1510,25 +1535,6 @@ function getCSRFToken() {
         }
     }
     return cookieValue;
-}
-
-function get_percentage_progress(audio_player, rendition) {
-    // Calculate audio progress
-    let audio_progress = 0
-    if (audio_player) {
-        const total_length = audioDuration ? audioDuration : 1
-        const current_time = audio_player.currentTime ? audio_player.currentTime : 0
-        audio_progress = Number(current_time / total_length * 100)
-    }
-
-    let epub_progress = 0
-    if (rendition) {
-        epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100
-    }
-
-    const total_progress = Math.max(epub_progress, audio_progress)
-    return total_progress
-
 }
 
 function formatTime(seconds) {
