@@ -1,9 +1,9 @@
 #library-grid {
-    margin-top: 1rem;
+    margin-top: 5rem;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 1rem;
-    row-gap: 2.5rem;
+    row-gap: 4.5rem;
     justify-content: center;
     width: 100%;
 }

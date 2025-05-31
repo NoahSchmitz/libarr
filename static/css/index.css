@@ -32,31 +32,37 @@
 .library-row {
     display: flex;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
     gap: 1rem;
     row-gap: 2.5rem;
 
-    padding: 1rem;
-    padding-left: 2rem;
+    padding-left: 1rem;
+    padding-bottom: 5rem;
+    height: 21rem;
 
-    flex: 1 1 auto; /* Allows the div to grow and shrink based on content */
     overflow-x: auto;
     overflow-y: visible;
     white-space: nowrap;
+
+    scrollbar-width: none; /* Hides scrollbar in Firefox */
+}
+
+.library-row::-webkit-scrollbar {
+    display: none; /* Hides scrollbar in WebKit browsers (Chrome, Safari) */
 }
 
 .nav-arrows {
     display: flex;
     flex-direction: column;
     margin-top: 1.5rem;
+    justify-content: space-around;
 }
 
 .nav-arrows .arrow {
     opacity: 0.80;
     cursor: pointer;
-    pointer-events: all;
+    pointer-events: painted;
     z-index: 100;
-    height: 20rem;
     color: var(--secondary-color);
     text-shadow:
     -1px -1px 0 var(--text-or-stroke-color),
@@ -69,6 +75,22 @@
 h2 {
     padding-left: 1rem;
 }
+
+/** This chicanery is to ensure the element "box" 
+ ** of the rounded rectangle cards is large enough to not clip off
+ ** the drop shadow. Theses negative margins are applied to offset the
+ ** oversized box. Thus the drop shadow is not clipped, but there is no
+ ** extra wasted space around the card.
+ **/
+.homepage h2 {
+    margin-bottom: -3rem;
+    margin-top: -3rem;
+}
+
+.homepage h2:first-of-type {
+    margin-top: 0rem;
+}
+
 
 /** Z-INDEX:
  ** Base Layer: 1
