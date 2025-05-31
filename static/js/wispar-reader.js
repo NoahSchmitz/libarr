@@ -466,6 +466,7 @@ if (ebook_loaded) {
             view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 0;
             isFullscreen = true;
+            document.getElementById("divider").style.top = "4rem";
         } else {
             navigation.style.display = "flex";
             sidebar.style.opacity = 1;
@@ -473,6 +474,7 @@ if (ebook_loaded) {
             view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 1;
             isFullscreen = false;
+            document.getElementById("divider").style.top = "6.8rem";
         }
         // rendition.resize(viewer.clientWidth, viewer.clientHeight);
     });
@@ -1075,6 +1077,7 @@ if (audio) {
             collapseAudio.style.display = "none";
             expandAudio.style.display = "block";
             controlRow.style.backgroundColor = "transparent";
+            controlRow.style.backdropFilter = "blur(0px)";
             progressContainer.style.display = "none";
             moreMenuControls.style.display = "none";
             barDropShadow.style.boxShadow = "unset";
@@ -1089,6 +1092,7 @@ if (audio) {
             expandAudio.style.display = "none";
             collapseAudio.style.display = "block";
             controlRow.style.backgroundColor = "rgba(var(--background-color), 0.75)";
+            controlRow.style.backdropFilter = "blur(5px)";
             progressContainer.style.display = "block";
             poster.style.display = "block";
             barDropShadow.style.boxShadow = "0px 0px 2rem 1px #000000";
