@@ -74,35 +74,34 @@ main {
 }
 
 #viewer {
-    height: 90%;
+    height: 80vh;
+    min-height: 27.5rem;
     width: 100%;
     border: 1px solid var(--text-or-stroke-color);
     border-radius: var(--optional-radius);
     box-shadow: var(--custom-drop-shadow);
     background-color: ivory;
     background-image:
-    linear-gradient(to left,
-        rgba(245, 241, 230, 0.05) 0%,
-        rgba(247, 238, 228, 0.10) 30%,
-        rgba(249, 236, 226, 0.20) 50%,
-        rgba(250, 234, 188, 0.40) 70%,
-        rgba(252, 232, 190, 0.80) 90%,
-        rgba(254, 230, 192, .90) 100%
-    ),
-    linear-gradient(to right,
-        rgba(245, 241, 230, 0.05) 0%,
-        rgba(247, 238, 228, 0.10) 30%,
-        rgba(249, 236, 226, 0.20) 50%,
-        rgba(250, 234, 188, 0.40) 70%,
-        rgba(252, 232, 190, 0.80) 90%,
-        rgba(254, 230, 192, .90) 100%
-    );
-    background-size: 50% 100%, 50% 100%; 
-    background-position: right top, left top; 
+        linear-gradient(to left,
+            rgba(245, 241, 230, 0.05) 0%,
+            rgba(247, 238, 228, 0.10) 30%,
+            rgba(249, 236, 226, 0.20) 50%,
+            rgba(250, 234, 188, 0.40) 70%,
+            rgba(252, 232, 190, 0.80) 90%,
+            rgba(254, 230, 192, .90) 100%),
+        linear-gradient(to right,
+            rgba(245, 241, 230, 0.05) 0%,
+            rgba(247, 238, 228, 0.10) 30%,
+            rgba(249, 236, 226, 0.20) 50%,
+            rgba(250, 234, 188, 0.40) 70%,
+            rgba(252, 232, 190, 0.80) 90%,
+            rgba(254, 230, 192, .90) 100%);
+    background-size: 50% 100%, 50% 100%;
+    background-position: right top, left top;
     background-repeat: no-repeat;
 }
 
-#viewer > div {
+#viewer>div {
     border-radius: var(--optional-radius);
 }
 
@@ -164,7 +163,7 @@ audio {
     width: 90%;
 } */
 
-#extra-speedValue, 
+#extra-speedValue,
 #extra-volumeValue,
 #extra-timer-value {
     width: 3rem;
@@ -367,7 +366,7 @@ audio {
     font-size: .75rem;
     margin: 0rem;
     min-width: 3rem;
-    padding: 0rem; 
+    padding: 0rem;
     flex-grow: 1;
     padding-left: .25rem;
 }
@@ -404,7 +403,7 @@ audio {
 }
 
 #epub-player-and-controls {
-    min-width: 85vw;
+    width: 75vw;
     display: flex;
     height: 100%;
     align-items: center;
@@ -458,7 +457,8 @@ audio {
 #player-bar-poster:hover,
 #player-bar:hover #player-bar-poster {
     transform: translateY(0);
-    z-index: 1000;  /* this will apply after the 0.3s translate */
+    z-index: 1000;
+    /* this will apply after the 0.3s translate */
     transition: transform 0.3s ease, z-index 0s linear 0.3s;
 }
 
@@ -502,10 +502,10 @@ audio {
     display: flex;
     flex-direction: row;
     position: absolute;
-    width: 91%;
+    width: 81%;
     margin-left: -3%;
     justify-content: space-between;
-    
+
     pointer-events: painted;
     cursor: pointer;
 }
@@ -531,7 +531,7 @@ audio {
 
 .epubjs-hl,
 .epubjs-hl g {
-  fill: var(--secondary-color);
+    fill: var(--secondary-color);
 }
 
 #sync-word-style {
@@ -540,11 +540,11 @@ audio {
 }
 
 #divider {
-    position: relative;
-    top: 0; bottom: 0; left: 50%;
+    position: absolute;
+    top: 6.8rem;
     width: 1px;
-    height: 90%;
-    transform: translateX(-50%);
+    height: 80vh;
+    min-height: 27.5rem;
     z-index: 1000;
     overflow: hidden;
 
