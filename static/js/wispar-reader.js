@@ -15,11 +15,6 @@ function getDeviceType() {
 
 // Based off sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
-var params = URLSearchParams && new URLSearchParams(document.location.search.substring(1));
-var url = params && params.get("url") && decodeURIComponent(params.get("url"));
-var currentSectionIndex = (params && params.get("loc")) ? params.get("loc") : undefined;
-
-const medium = document.getElementsByName('medium')[0].content;
 const audioLocationSeconds = document.getElementsByName('audio_location')[0].content;
 const ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
 const bookId = document.getElementsByName('book_id')[0].content;
@@ -65,27 +60,27 @@ if (ebook_loaded) {
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
         console.log("Clicked on body");
         // Hide the popup if it is currently displayed
-        if (!popup.contains(e.target)){
+        if (!popup.contains(e.target)) {
             hidePopup();
         }
     });
 
     if (audioFilepath) {
         var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
-    }    
+    }
     // Render book to veiwer div
     rendition = book.renderTo("viewer", {
         width: "100%",
         height: "100%",
         flow: "paginated",
     });
-    const viewer  = document.getElementById("viewer");
+    const viewer = document.getElementById("viewer");
     // Loosley based around/inspired by: https://intity.github.io/epub-js/examples/layout.html
-    const layoutSelect        = document.getElementById("layout");
-    const flowSelect          = document.getElementById("flow");
-    const spreadSelect        = document.getElementById("spread");
+    const layoutSelect = document.getElementById("layout");
+    const flowSelect = document.getElementById("flow");
+    const spreadSelect = document.getElementById("spread");
     const minSpreadWidthInput = document.getElementById("minSpreadWidth");
-    const directionSelect     = document.getElementById("direction");
+    const directionSelect = document.getElementById("direction");
 
     rendition.display().then(() => {
         // Now that the view manager exists, these methods work:
@@ -101,14 +96,14 @@ if (ebook_loaded) {
                     "body": {
                         "background": "none",
                     },
-                    });
+                });
             }
         }
         rendition.themes.fontSize("100%");
 
         if (rendition.spread() === "none") {
             document.getElementById("divider").style.display = "none";
-            
+
         }
 
         if (window.innerWidth < minSpreadWidthInput.value) {
@@ -122,49 +117,49 @@ if (ebook_loaded) {
         //console.log(viewer.clientWidth, " x " ,viewer.clientHeight);
 
         try {
-            update_last_read_position();   
+            update_last_read_position();
         } catch (error) {
             pass;
         }
-      });
-    
+    });
+
     // Layout selection
     layoutSelect.onchange = (e) => {
         const name = e.target.value;
-    
+
         if (name === "pre-paginated") {
-        // Pre-paginated (fixed) layout
-        rendition.layout({ name: "pre-paginated" });
-        rendition.flow("scrolled-doc");
-        rendition.spread("none", parseInt(minSpreadWidthInput.value));
-    
-        flowSelect.disabled   = true;
-        spreadSelect.disabled = true;
+            // Pre-paginated (fixed) layout
+            rendition.layout({ name: "pre-paginated" });
+            rendition.flow("scrolled-doc");
+            rendition.spread("none", parseInt(minSpreadWidthInput.value));
+
+            flowSelect.disabled = true;
+            spreadSelect.disabled = true;
         } else {
-        // Reflowable
-        rendition.layout({ name });
-        flowSelect.disabled = false;
+            // Reflowable
+            rendition.layout({ name });
+            flowSelect.disabled = false;
         }
     };
-    
+
     // Flow mode selection
     flowSelect.onchange = (e) => {
         const mode = e.target.value;
         rendition.flow(mode);
-    
+
         if (mode === "paginated") {
-        spreadSelect.disabled = false;
+            spreadSelect.disabled = false;
         } else {
-        rendition.spread("none", parseInt(minSpreadWidthInput.value));
-        spreadSelect.disabled = true;
+            rendition.spread("none", parseInt(minSpreadWidthInput.value));
+            spreadSelect.disabled = true;
         }
     };
-    
+
     // Spread width selection
     spreadSelect.onchange = (e) => {
         rendition.spread(e.target.value, parseInt(minSpreadWidthInput.value));
     };
-    
+
     // Direction (ltr/rtl)
     directionSelect.onchange = (e) => {
         viewer.setAttribute("dir", e.target.value);
@@ -196,8 +191,8 @@ if (ebook_loaded) {
             rendition.themes.font(fontSelect.value);
             //console.log(fontSize.value);
             //console.log(fontValue.value);
-        
-        });    
+
+        });
     }
 
     let leading = document.getElementById('leading');
@@ -205,7 +200,7 @@ if (ebook_loaded) {
         leading.addEventListener('change', function () {
             rendition.themes.override("line-height", leading.value);
             //console.log(leading.value);
-        });    
+        });
     }
 
     let settingsBtn = document.getElementById("settingsBtn");
@@ -222,7 +217,7 @@ if (ebook_loaded) {
 
     function closeModal() {
         settingsOverlay.style.display = 'none';
-        modal.style.display = 'none'; 
+        modal.style.display = 'none';
         searchOverlay.style.display = 'none';
         resultsModal.style.display = 'none';
         resultsModal.innerHTML = '';
@@ -257,13 +252,13 @@ if (ebook_loaded) {
 
         rendition.on("click", function (contents, e) {
             //console.log("Clicked on rendition, contents: [", contents, "]");
-                // Hide the popup if it is currently displayed)
-                let selection = contents.view.window.getSelection();
-                //console.log("selection type: [", selection.type, "]");
-                if ( selection.type === "Caret" && popup && popup.style.display === "flex" && !popup.contains(e.target)){
-                    //console.log("Hiding popup on click");
-                    hidePopup();
-                }
+            // Hide the popup if it is currently displayed)
+            let selection = contents.view.window.getSelection();
+            //console.log("selection type: [", selection.type, "]");
+            if (selection.type === "Caret" && popup && popup.style.display === "flex" && !popup.contains(e.target)) {
+                //console.log("Hiding popup on click");
+                hidePopup();
+            }
         });
     })
 
@@ -285,7 +280,7 @@ if (ebook_loaded) {
                 }
             }
         });
-        const bookmarkList= document.getElementById('bookmarks');
+        const bookmarkList = document.getElementById('bookmarks');
         bkmrkToDelete.forEach(function (bookmark) {
             for (var i = 0; i < bookmarkList.length; i++) {
                 if (bookmarkList.options[i].value == bookmark.value) {
@@ -298,7 +293,7 @@ if (ebook_loaded) {
             }
         });
         return;
-    }    
+    }
 
     // Hide Next/Prev if at beggining or end
     rendition.on("relocated", function (location) {
@@ -338,7 +333,7 @@ if (ebook_loaded) {
                         //console.log("No bkmrk on page");
                     } else {
                         currentPageIsBookmark = true;
-                        
+
                     }
                 }
             }
@@ -394,16 +389,16 @@ if (ebook_loaded) {
                 const link = document.createElement('a');
                 link.href = "#"; // Prevent default link navigation
                 link.textContent = result.excerpt;
-          
+
                 link.addEventListener('click', (event) => {
-                  event.preventDefault(); // Prevent page jump
-                  rendition.display(result.cfi);
-                  closeModal();
+                    event.preventDefault(); // Prevent page jump
+                    rendition.display(result.cfi);
+                    closeModal();
                 });
-          
+
                 // Append the link to the results div
                 resultsModal.appendChild(link);
-          
+
                 // Line break for spacing
                 resultsModal.appendChild(document.createElement('br'));
                 resultsModal.appendChild(document.createElement('br'));
@@ -479,7 +474,7 @@ if (ebook_loaded) {
         // rendition.resize(viewer.clientWidth, viewer.clientHeight);
     });
 
-    function toggleFullscreen () {
+    function toggleFullscreen() {
         if (getDeviceType() === "phone") {
             rendition.spread("none", 0);
             document.getElementById("divider").style.display = "none";
@@ -487,7 +482,7 @@ if (ebook_loaded) {
         } else {
             rendition.spread("auto", 0);
         }
-        const viewer  = document.getElementById("viewer");
+        const viewer = document.getElementById("viewer");
         if (isFullscreen) {
             document.exitFullscreen();
             // Why does putting a 1 there be the only thing to reliably prevent weird vertical scalling? IDK.
@@ -578,14 +573,14 @@ if (ebook_loaded) {
             copyBtn.style.display = "block";
             highlightBtn.style.display = "block";
             removeHighlightBtn.style.display = "none";
-            
+
             defineBtn.onclick = () => queryDictionary(selectedText);
             wikiBtn.onclick = () => searchWikipedia(selectedText);
             highlightBtn.onclick = () => saveHighlight(selectedText, cfiRange);
             copyBtn.onclick = () => copySelection(selectedText);
         }
         if (audioSyncBtn) {
-            audioSyncBtn.onclick = () => playAudioAtCfi(cfiRange);   
+            audioSyncBtn.onclick = () => playAudioAtCfi(cfiRange);
         }
     }
 
@@ -619,7 +614,7 @@ if (ebook_loaded) {
 
     rendition.on("selected", function (cfiRange, contents, e) {
         setTimeout(() => {
-            document.querySelector('iframe').contentWindow.document.oncontextmenu = function(){
+            document.querySelector('iframe').contentWindow.document.oncontextmenu = function () {
                 return false;
             };
             // Get the Selection object from the iframe's window
@@ -662,7 +657,7 @@ if (ebook_loaded) {
                 e.preventDefault();
                 showPopup(e.target.getBoundingClientRect().left, e.target.getBoundingClientRect().bottom, "clickedhighlight", cfiRange);
             });
-            
+
         });
 
         // Get the selected text and add it as a highlight option
@@ -684,16 +679,16 @@ if (ebook_loaded) {
 
     function removeHighlight(cfi) {
         rendition.annotations.remove(cfi, "highlight");
-                removeTitleLocation("highlight", cfi);
-                
-                const highlightList= document.getElementById('bookmarks');
+        removeTitleLocation("highlight", cfi);
 
-                for (var i = 0; i < highlightList.length; i++) {
-                    if (highlightList.options[i].value == cfi) {
-                        highlightList.remove(i);
-                    }
-                }
-                hidePopup();
+        const highlightList = document.getElementById('bookmarks');
+
+        for (var i = 0; i < highlightList.length; i++) {
+            if (highlightList.options[i].value == cfi) {
+                highlightList.remove(i);
+            }
+        }
+        hidePopup();
     }
 
     function copySelection(selectedText) {
@@ -814,7 +809,7 @@ if (ebook_loaded) {
         navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
     }
     window.addEventListener("resize", () => {
-        const viewer  = document.getElementById("viewer");
+        const viewer = document.getElementById("viewer");
         if (window.innerWidth < minSpreadWidthInput.value) {
             rendition.spread("none", 0);
             document.getElementById("divider").style.display = "none";
@@ -1001,34 +996,30 @@ if (audio) {
             if (audio.readyState >= 1) {
                 audio.currentTime = Math.max(0, audio.currentTime - 10);
             }
-            else 
-            {
-                audio.addEventListener('loadedmetadata', () =>
-                {
+            else {
+                audio.addEventListener('loadedmetadata', () => {
                     let newTime = audio.currentTime - 10;
                     newTime = Math.max(0, newTime);
                     audio.currentTime = newTime;
-                }, {once: true});
+                }, { once: true });
             }
             e.preventDefault();
         });
 
         fastForwardButton.addEventListener("click", function (e) {
             // Move forward 30 seconds, but not past the audio duration.
-            
+
             if (audio.readyState >= 1) {
                 audio.currentTime = Math.min(audio.duration, audio.currentTime + 30);
             }
-            else 
-            {
-                audio.addEventListener('loadedmetadata', () =>
-                {
+            else {
+                audio.addEventListener('loadedmetadata', () => {
                     let newTime = audio.currentTime + 30;
                     newTime = Math.min(audio.duration, newTime);
                     audio.currentTime = newTime;
-                }, {once: true});
+                }, { once: true });
             }
-            
+
             e.preventDefault();
         });
 
@@ -1087,7 +1078,7 @@ if (audio) {
         function expand() {
             audioPlayer.style.display = "flex";
             if (deviceType !== "phone") {
-                sleepTimer.style.display = "flex";   
+                sleepTimer.style.display = "flex";
             }
             expandAudio.style.display = "none";
             collapseAudio.style.display = "block";
@@ -1197,7 +1188,7 @@ if (audio) {
         let moreMenu = document.getElementById('more-menu');
         const deviceType = getDeviceType();
 
-        moreMenu.addEventListener('click', function() {
+        moreMenu.addEventListener('click', function () {
             if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
                 // extraSleepTimerInput.value = sleepTimerInput.vlaue;
                 // extraSpeedControl.value = speedControl.value;
@@ -1360,15 +1351,15 @@ function CfiFromTimestamp(textTrack, currentTime) {
 
     let left = 0;
     let right = cues.length - 1;
-    
+
     // Binary search to find the first cue with startTime > currentTime
     while (left <= right) {
-      const mid = Math.floor((left + right) / 2);
-      if (cues[mid].startTime <= currentTime) {
-        left = mid + 1;
-      } else {
-        right = mid - 1;
-      }
+        const mid = Math.floor((left + right) / 2);
+        if (cues[mid].startTime <= currentTime) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
     }
     //console.log(left < cues.length ? cues[left].text : null);
     // left now points to the next cue or cues.length if none exists
@@ -1378,7 +1369,7 @@ function CfiFromTimestamp(textTrack, currentTime) {
 function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
     let EpubCFI = new ePub.CFI();
     const keys = Object.keys(mapping);
-    
+
     // Binary search for the first CFI that comes after the current text location.
     let left = 0;
     let right = keys.length - 1;
@@ -1390,11 +1381,11 @@ function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
             right = mid - 1;
         }
     }
-    
+
     // 'left' points to the next CFI or is at the end.
     const selectedKey = left < keys.length ? keys[left] : keys[keys.length - 1];
     const newTimestamp = mapping[selectedKey];
-    
+
     // Update the audio element's currentTime.
     //console.log(`Updated audio time to ${newTimestamp} seconds, based on text location ${selectedKey}`);
     return newTimestamp;
@@ -1429,19 +1420,19 @@ async function update_last_read_position() {
             // Is audiostamp ahead of text?
             audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
             //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
-            audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []) .slice(0, 2) .join('') + ')';
+            audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []).slice(0, 2).join('') + ')';
 
             if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
                 console.log("audio is ahead of text!");
                 // If so, update text location to match
                 epubLoc = audioTimestampToCFI;
-            } else 
-            // If not, then if the text location is ahead
-            if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
-                console.log("Text is ahead of audio!");
-                // Update audio location to match
-                timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
-            }
+            } else
+                // If not, then if the text location is ahead
+                if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
+                    console.log("Text is ahead of audio!");
+                    // Update audio location to match
+                    timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
+                }
             last_read_data.append('audio_location', timestamp);
         } else {
             // Book not loaded, using audio
@@ -1462,15 +1453,15 @@ async function update_last_read_position() {
             const current_time = audio_player.currentTime ? audio_player.currentTime : 0
             audio_progress = Number(current_time / total_length * 100)
         }
-    
+
         let epub_progress = 0
         if (rendition) {
             epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100
         }
-    
+
         const total_progress = Math.max(epub_progress, audio_progress)
         return total_progress
-    
+
     }
 
     var curr_progress_percentage = get_percentage_progress(audio, rendition);
@@ -1485,9 +1476,9 @@ async function update_last_read_position() {
 }
 
 
-async function calculate_time_remaining(){
+async function calculate_time_remaining() {
     var last_read_at_milliseconds = undefined
-    if (typeof(last_read_at) == "number") {
+    if (typeof (last_read_at) == "number") {
         last_read_at_milliseconds = last_read_at
     } else if (last_read_at != "None") {
         last_read_at_milliseconds = Date.parse(last_read_at)
@@ -1513,7 +1504,7 @@ async function calculate_time_remaining(){
 
 
 function format_time_remaining(time_remaining) {
-    if (time_remaining > 3600){
+    if (time_remaining > 3600) {
         var hours_remaining = (time_remaining / 3600).toFixed(1)
         time_remaining_p_tag.innerHTML = `~${hours_remaining} hrs remaining`
     } else if (time_remaining > 300) {
