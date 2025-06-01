@@ -199,7 +199,7 @@ h4 {
 @media screen and (max-width: 600px) {
     .centermain {
         padding: 0rem;
-        max-width: 98vw;
+        max-width: 90vw;
         width: 100%;
     }
 }

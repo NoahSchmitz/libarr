@@ -124,6 +124,7 @@ main {
 #expand {
     display: none;
     cursor: pointer;
+    pointer-events: visiblePainted;
     padding-left: 1rem;
 
     height: 100%;
@@ -283,14 +284,10 @@ audio {
 }
 
 #control-row {
-    background-color: rgba(var(--background-color), 0.75);
     display: flex;
     padding-top: .5rem;
     pointer-events: auto;
     z-index: 1000;
-    backdrop-filter: blur(5px);
-    border-top-left-radius: var(--optional-radius);
-    border-top-right-radius: var(--optional-radius);
 }
 
 #player-bar {
@@ -307,7 +304,9 @@ audio {
 #bar-drop-shadow {
     box-shadow: var(--custom-drop-shadow);
     z-index: 100;
-    border-radius: var(--optional-radius);
+    border-top-left-radius: var(--optional-radius);
+    border-top-right-radius: var(--optional-radius);
+    backdrop-filter: blur(5px);
 }
 
 .unselectable {
@@ -390,11 +389,9 @@ audio {
 #more-menu-controls {
     display: none;
     flex-direction: column;
-    background-color: rgba(var(--background-color), 0.75);
     padding-top: .5rem;
     pointer-events: auto;
     z-index: 100;
-    backdrop-filter: blur(5px);
     border-top-left-radius: var(--optional-radius);
     border-top-right-radius: var(--optional-radius);
 }
@@ -465,12 +462,10 @@ audio {
 }
 
 #progress-background-wrapper {
-    background-color: rgba(var(--background-color), 0.75);
     display: flex;
     flex-direction: column;
     pointer-events: auto;
     z-index: 100;
-    backdrop-filter: blur(5px);
 }
 
 #textPopup {
@@ -539,6 +534,10 @@ audio {
         drop-shadow(10px 0 8px rgba(0, 0, 0, .90))
         drop-shadow(-10px 0 8px rgba(0, 0, 0, .90));
 
+}
+
+.book-details {
+    margin-top: .25rem;
 }
 
 /** Z-INDEX:

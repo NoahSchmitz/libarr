@@ -81,7 +81,6 @@ if (ebook_loaded) {
     const spreadSelect = document.getElementById("spread");
     const minSpreadWidthInput = document.getElementById("minSpreadWidth");
     const directionSelect = document.getElementById("direction");
-
     rendition.display().then(() => {
         // Now that the view manager exists, these methods work:
         if (custom_epub_default) {
@@ -121,6 +120,8 @@ if (ebook_loaded) {
         } catch (error) {
             pass;
         }
+        // Placed here so that the rendition is ready before we try to display the book location.
+        rendition.display(ebookLocationCFI);
     });
 
     // Layout selection
@@ -324,9 +325,6 @@ if (ebook_loaded) {
             if (cfi && cfi !== "Bookmarks") {
                 // Check if the option text starts with "H-"
                 if (annotation.textContent.trim().indexOf("B-") === 0) {
-                    //console.log("Beggining of Page: ", rendition ? rendition.currentLocation().start.cfi : null);
-                    //console.log("Bookmark         : ", cfi);
-                    //console.log("End of Page      : ", rendition ? rendition.currentLocation().end.cfi : null)
                     let after_page_start = epub_location.compare(cfi, rendition ? rendition.currentLocation().start.cfi : null);
                     let before_page_end = epub_location.compare(rendition ? rendition.currentLocation().end.cfi : null, cfi);
                     if (after_page_start && before_page_end) {
@@ -351,29 +349,12 @@ if (ebook_loaded) {
             pass;
         }
     });
-    rendition.themes.register("Classic-Light", "/static/css/injected.css");
-    rendition.themes.register("Modern-Light", "/static/css/injected.css");
-    rendition.themes.register("Modern-Dark", "/static/css/injected.css");
-    rendition.themes.register("Classic-Dark", "/static/css/injected.css");
-    rendition.themes.register("Urban-Fog", "/static/css/injected.css");
-    rendition.themes.register("Paperwhite", "/static/css/injected.css");
-    rendition.themes.register("Void-Luminescence", "/static/css/injected.css");
-    rendition.themes.register("Ocean-Depths", "/static/css/injected.css");
-    rendition.themes.register("Emerald-Canopy", "/static/css/injected.css");
-    rendition.themes.register("Twilight-Bloom", "/static/css/injected.css");
-    rendition.themes.register("Frosted-Horizon", "/static/css/injected.css");
-    rendition.themes.register("Sunset-Marina", "/static/css/injected.css");
-    rendition.themes.register("Skyline-Mist", "/static/css/injected.css");
-    rendition.themes.register("Velvet-Dusk", "/static/css/injected.css");
-    rendition.themes.register("Meadow-Breeze", "/static/css/injected.css");
-    rendition.themes.register("Golden-Ember", "/static/css/injected.css");
-    rendition.themes.register("Seafoam-Serenity", "/static/css/injected.css");
-    rendition.themes.register("Desert-Mirage", "/static/css/injected.css");
-    rendition.themes.register("Golden-Harvest", "/static/css/injected.css");
-    rendition.themes.register("Stormy-Harbor", "/static/css/injected.css");
-    rendition.themes.register("Charcoal-Ember", "/static/css/injected.css");
-    rendition.themes.register("Sunlit-Blush", "/static/css/injected.css");
-    rendition.themes.register("Autumn-Fog", "/static/css/injected.css");
+    let theme_list = "Classic-Light, Modern-Light, Modern-Dark, Classic-Dark, Urban-Fog, Paperwhite, Void-Luminescence, Ocean-Depths, \
+                      Emerald-Canopy, Twilight-Bloom, Frosted-Horizon, Sunset-Marina, Skyline-Mist, Velvet-Dusk, Meadow-Breeze, Golden-Ember, \
+                      Seafoam-Serenity, Desert-Mirage, Golden-Harvest, Stormy-Harbor, Charcoal-Ember, Sunlit-Blush, Autumn-Fog".split(", ");
+    theme_list.forEach(theme => {
+        rendition.themes.register(theme, "/static/css/injected.css");
+    });
 
     textSearchBtn.addEventListener("click", function (e) {
         e.preventDefault();
@@ -1052,23 +1033,22 @@ if (audio) {
             extraSpeedValue.textContent = extraSpeedControl.value + 'x';
         });
 
-        let moreMenuControls = document.getElementById('more-menu-controls');
-        let collapseAudio = document.getElementById("collapse");
-        var expandAudio = document.getElementById("expand");
-        var audioPlayer = document.getElementById("audioplayer");
-        var sleepTimer = document.getElementById("sleep-timer-ui");
-        var controlRow = document.getElementById("control-row");
-        var progressContainer = document.getElementById('progress-container');
-        let barDropShadow = document.getElementById('bar-drop-shadow');
-        let poster = document.getElementById("player-bar-poster");
+        const moreMenuControls = document.getElementById('more-menu-controls');
+        const collapseAudio = document.getElementById("collapse");
+        const expandAudio = document.getElementById("expand");
+        const audioPlayer = document.getElementById("audioplayer");
+        const sleepTimer = document.getElementById("sleep-timer-ui");
+        const controlRow = document.getElementById("control-row");
+        const progressContainer = document.getElementById('progress-container');
+        const barDropShadow = document.getElementById('bar-drop-shadow');
+        const poster = document.getElementById("player-bar-poster");
 
         function collapse() {
+            barDropShadow.style.backdropFilter = "blur(0px)";
             audioPlayer.style.display = "none";
             sleepTimer.style.display = "none";
             collapseAudio.style.display = "none";
             expandAudio.style.display = "block";
-            controlRow.style.backgroundColor = "transparent";
-            controlRow.style.backdropFilter = "blur(0px)";
             progressContainer.style.display = "none";
             moreMenuControls.style.display = "none";
             barDropShadow.style.boxShadow = "unset";
@@ -1082,11 +1062,11 @@ if (audio) {
             }
             expandAudio.style.display = "none";
             collapseAudio.style.display = "block";
-            controlRow.style.backgroundColor = "rgba(var(--background-color), 0.75)";
-            controlRow.style.backdropFilter = "blur(5px)";
             progressContainer.style.display = "block";
             poster.style.display = "block";
-            barDropShadow.style.boxShadow = "0px 0px 2rem 1px #000000";
+            barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.1)";
+            barDropShadow.style.backdropFilter = "blur(5px)";
+            barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
         }
 
         collapseAudio.addEventListener("click", collapse);

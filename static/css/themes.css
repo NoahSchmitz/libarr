@@ -36,6 +36,7 @@
 
 [data-theme="Modern Dark"] {
     --text-or-stroke-color: #c1cccc;
+    color: var(--text-or-stroke-color);
     --border-color: transparent;
     --background-color: 18, 18, 18;
     --secondary-color: #1f1f1f;
