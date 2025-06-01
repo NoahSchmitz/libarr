@@ -36,7 +36,7 @@ body {
 header {
     position: sticky;
     top: 0rem;
-    z-index: 10;
+    z-index: 100;
 
     display: flex;
     flex-direction: row;
@@ -351,6 +351,7 @@ main {
     margin: 0;
     margin-left: .5rem;
     align-self: normal;
+    z-index: 100;
 }
 
 @media screen and (max-width: 600px) {
@@ -485,7 +486,7 @@ button:disabled {
     background-color: rgba(0, 0, 0, 0.5);
     /* Hidden by default - shown when modal is triggered */
     display: none;
-    z-index: 100;
+    z-index: 1001;
     /* so it’s on top of the main page */
 }
 
@@ -502,14 +503,14 @@ p {
     transform: translate(-50%, -50%);
     min-width: 50vw;
     max-width: 95vw;
-    max-height: 95vh;
+    max-height: 90vh;
     overflow-y: scroll;
     background-color: rgba(var(--background-color), 0.9);
     border-radius: 4px;
     padding: 20px;
     display: none;
     /* Hidden by default */
-    z-index: 1000;
+    z-index: 1002;
     /* Above the overlay */
     box-shadow: var(--custom-drop-shadow);
     transition: opacity 0.3s ease, transform 0.3s ease;
@@ -584,3 +585,13 @@ select:focus {
     transition: box-shadow 0.3s ease;
     background: var(--secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='rgba(255, 255, 255, 0.5)' viewBox='0 0 10 6'%3E%3Cpath d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
 }
+
+/** Z-INDEX:
+ ** Base Layer: 1
+ ** Main Content: 10
+ ** Layered on Main Content: 100
+ ** Floating Above Content: 1000
+ ** Overlay: 1001
+ ** Menu/Modal: 1002
+
+**/

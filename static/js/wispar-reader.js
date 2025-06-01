@@ -81,12 +81,15 @@ if (ebook_loaded) {
     const spreadSelect = document.getElementById("spread");
     const minSpreadWidthInput = document.getElementById("minSpreadWidth");
     const directionSelect = document.getElementById("direction");
+    const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
     rendition.display().then(() => {
         // Now that the view manager exists, these methods work:
         if (custom_epub_default) {
             if (custom_epub_default === 'True') {
                 //console.log("Custom epub default set, using custom theme.");
-                rendition.themes.select(currentTheme.replace(' ', '-'));
+                if (currentTheme) {
+                    rendition.themes.select(currentTheme.replace(' ', '-'));
+                }
                 document.getElementById("viewer").style.backgroundColor = "transparent";
                 document.getElementById("viewer").style.backgroundImage = "none";
             } else {
@@ -101,6 +104,7 @@ if (ebook_loaded) {
         rendition.themes.fontSize("100%");
 
         if (rendition.spread() === "none") {
+            console.log("Spread is set to none, hiding divider.");
             document.getElementById("divider").style.display = "none";
 
         }
@@ -165,8 +169,6 @@ if (ebook_loaded) {
     directionSelect.onchange = (e) => {
         viewer.setAttribute("dir", e.target.value);
     };
-
-    const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
 
     rendition.themes.register("/static/css/fonts.css");
 
@@ -934,10 +936,12 @@ if (audio) {
             playing = true;
             playAudio();
             if (prev) {
-                prev.style.display = "none";
+                prev.style.opacity = 0.0;
+                prev.style.pointerEvents = "none";
             }
             if (next) {
-                next.style.display = "none";
+                next.style.opacity = 0.0;
+                next.style.pointerEvents = "none";
             }
         }, false);
 
@@ -953,10 +957,12 @@ if (audio) {
                 sleepTimerRunning = false;
             }
             if (prev) {
-                prev.style.display = "block";
+                prev.style.opacity = .2;
+                prev.style.pointerEvents = "visible";
             }
             if (next) {
-                next.style.display = "block";
+                next.style.opacity = .2;
+                next.style.pointerEvents = "visible";
             }
         }, false);
 

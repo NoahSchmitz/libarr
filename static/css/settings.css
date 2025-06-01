@@ -11,9 +11,11 @@
 }
 
 .settings-block {
+    display: flex;
     border-radius: var(--optional-radius);
     background-color: var(--secondary-color);
-    min-width: fit-content;
+    /* min-width: fit-content; */
+    max-width: 100%;
     padding: 1rem;
     margin: 1rem;
 }
@@ -133,4 +135,19 @@ input[type="text" i] {
 input, select {
     cursor: pointer;
     border: 1px solid var(--text-or-stroke-color);
+}
+
+/* https://stackoverflow.com/questions/6843412/force-line-break-in-html-table-cell */
+table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+table td {
+    word-wrap: break-word;         /* All browsers since IE 5.5+ */
+    overflow-wrap: break-word;     /* Renamed property in CSS3 draft spec */
+}
+
+td .delete {
+    padding: 0.25rem;
 }

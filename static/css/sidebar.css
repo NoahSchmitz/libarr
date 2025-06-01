@@ -19,8 +19,8 @@
         position: fixed;
         /* fixed positioning overlays the content */
         top: 5rem;
-        height: 100vh;
-        z-index: 1000;
+        height: 85vh;
+        z-index: 1002;
         box-shadow: var(--custom-drop-shadow);
     }
 }
@@ -59,11 +59,12 @@ html body div#sidebar.sidebar-hidden {
 
 @media screen and (max-width: 600px) {
     .sidebar-collapsed #sidebar-menu {
-        gap: 3rem;
+        /* The settings svg icons have more hadcoded vertical whitespace than the nav icons */
+        gap: 1.5rem;
     }
 
     .sidebar-collapsed #submenu li {
-        padding-top: 2rem;
+        padding-top: 1rem;
     }
 }
 
@@ -89,7 +90,6 @@ html body div#sidebar.sidebar-hidden {
 .sidebar-content {
     position: sticky;
     top: 0rem;
-    z-index: 2;
 }
 
 .sidebar-content a {
@@ -155,13 +155,21 @@ menu a:hover {
     display: flex;
     flex-direction: column;
     align-content: end;
-    gap: 2rem;
 
+    gap: 2rem; 
     margin-top: 1rem;
-    position: relative;
 
+    position: relative;
     list-style: none;
     padding: 0rem;
+}
+
+@media screen and (max-width: 600px) {
+    #submenu {
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
 }
 
 #submenu li a {
