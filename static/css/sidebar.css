@@ -1,5 +1,5 @@
 #sidebar-wrapper {
-    top: 1rem;
+    top: .5rem;
     position: fixed;
     display: flex;
     flex-direction: column;
@@ -7,6 +7,7 @@
     z-index: 1002;
     width: 10rem;
     overflow: hidden;
+    pointer-events: none;
 }
 
 #sidebar {
@@ -17,7 +18,8 @@
     border-radius: var(--optional-radius);
     color: var(--text-or-stroke-color);
     max-width: fit-content;
-    min-height: 90vh;
+    pointer-events: all;
+    min-height: 85vh;
 }
 
 @media screen and (max-width: 600px) {
@@ -29,6 +31,10 @@
         top: 5rem;
         height: 85vh;
     }
+}
+
+#toggleSidebar svg {
+    pointer-events: all;
 }
 
 /* ---COLLAPSED--- */

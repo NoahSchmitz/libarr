@@ -107,29 +107,37 @@ document.addEventListener("DOMContentLoaded", function () {
         localStorage.setItem("sidebarState", state);
     }
 
+    
+    // New Simpler Paradigm. Always starts hidden, clicking togglebutton switches between hidden/not. Mouseover the collapsed bar expands.
+
     // Return the default state based on the device type.
-    function getDefaultState(deviceType) {
-        return "hidden";
-    }
+    // function getDefaultState(deviceType) {
+    //     return "hidden";
+    // }
 
     //---Load from Local Device, or default---
-    const deviceType = getDeviceType();
-    let savedState = localStorage.getItem("sidebarState");
-    if (deviceType === "phone") {
-        savedState = "hidden"
-    } else
-        if (!savedState) {
-            // Use default state based on device if none saved.
-            savedState = getDefaultState(deviceType);
-            localStorage.setItem("sidebarState", savedState);
-    }
-    setSidebarState(savedState);
+    // const deviceType = getDeviceType();
+    // let savedState = localStorage.getItem("sidebarState");
+    // if (deviceType === "phone") {
+    //     savedState = "hidden"
+    // } else
+    //     if (!savedState) {
+    //         // Use default state based on device if none saved.
+    //         savedState = getDefaultState(deviceType);
+    //         localStorage.setItem("sidebarState", savedState);
+    // }
+    // setSidebarState(savedState);
+
+    setSidebarState("hidden");
     //---Local sidebar state restored--- 
 
     function toggleState() {
         console.log("toggling... [", sidebarContent.style.maxWidth, "]");
         //sidebar.classList.remove("sidebar-collapsed", "sidebar-expanded");
         sidebar.classList.toggle("sidebar-hidden");
+        if (!sidebar.classList.contains("sidebar-hidden")) {
+            setSidebarState("collapsed");
+        }
     }
 
     function expandSidebar() {
@@ -177,6 +185,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (header) {
                         header.style.top = '-4.25rem';
                     }
+                    if (toggleButton) {
+                        toggleButton.style.top = '-4.25rem';
+                    }
                     if (sidebar) {
                         sidebar.style.top = '1rem';
                     }
@@ -188,8 +199,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     //console.log("Up: " + scrollY)
                     lastScrollY = currentScrollY;
                     if (header) {
-                        header.style.top = '0';
+                        header.style.top = '0rem';
                         header.style.paddingTop = '1rem';
+                    }
+                    if (toggleButton) {
+                        toggleButton.style.top = '0rem';
                     }
                     if (sidebar) {
                         if (getDeviceType() === 'phone') {

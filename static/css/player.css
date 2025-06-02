@@ -356,7 +356,7 @@ audio {
     min-width: 3rem;
     padding: 0rem;
     flex-grow: 1;
-    padding-left: .25rem;
+    padding-left: 5rem;
 }
 
 #text-search-form {
@@ -397,12 +397,6 @@ audio {
     /* Breaks Everything? */
     /* align-self: center; */
     z-index: 100;
-}
-
-@media screen and (max-width: 600px) {
-    #epub-player-and-controls {
-        width: 85%;
-    }
 }
 
 #loading {
@@ -503,7 +497,7 @@ audio {
 
 #divider {
     position: absolute;
-    top: 6.8rem;
+    /* top: 6.8rem; */
     width: 1px;
     height: 80vh;
     min-height: 27.5rem;

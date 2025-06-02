@@ -440,21 +440,17 @@ if (ebook_loaded) {
             navigation.style.display = "none";
             
             setSidebarState("hidden");
-            view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 0;
             toggleButton.style.pointerEvents = "none";
             isFullscreen = true;
-            document.getElementById("divider").style.top = "4rem";
         } else {
             navigation.style.display = "flex";
             setSidebarState("hidden");
-            view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 1;
             toggleButton.style.pointerEvents = "auto";
             isFullscreen = false;
-            document.getElementById("divider").style.top = "6.8rem";
+            rendition.resize(viewer.clientWidth, viewer.clientHeight);
         }
-        // rendition.resize(viewer.clientWidth, viewer.clientHeight);
     });
 
     function toggleFullscreen() {
