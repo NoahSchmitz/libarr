@@ -94,7 +94,7 @@ nav a {
     margin-left: 1rem;
     background-color: var(--secondary-color);
     transition: color 0.2s ease;
-    width: 70%;
+    width: 65%;
     color: var(--text-or-stroke-color);
     box-shadow: none;
     transition: box-shadow 0.3s ease;

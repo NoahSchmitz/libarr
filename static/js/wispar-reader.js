@@ -44,6 +44,9 @@ const next = document.getElementById("next");
 const prev = document.getElementById("prev");
 const toast = document.getElementById('toast');
 
+// ugh more globals lol
+var playing = false;
+
 if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
     format_time_remaining(time_remaining)
 }
@@ -438,7 +441,7 @@ if (ebook_loaded) {
     document.addEventListener("fullscreenchange", function () {
         if (document.fullscreenElement) {
             navigation.style.display = "none";
-            
+
             setSidebarState("hidden");
             toggleButton.style.opacity = 0;
             toggleButton.style.pointerEvents = "none";
@@ -471,7 +474,7 @@ if (ebook_loaded) {
         }
     }
 
-        // Set the sidebar state by applying a CSS class
+    // Set the sidebar state by applying a CSS class
     // and saving the state in localStorage.
     function setSidebarState(state) {
         // Remove any previous state classes
@@ -739,14 +742,18 @@ if (ebook_loaded) {
                 });
 
                 el.addEventListener('touchend', (event) => {
-                    //console.log('Touch Event End');
-                    end = event.changedTouches[0];
-                    const bound = el.getBoundingClientRect();
-                    const hr = (end.screenX - start.screenX) / bound.width;
-                    const vr = Math.abs((end.screenY - start.screenY) / bound.height);
-                    //console.log(`hr: ${hr}/.005, vr: ${vr}/.03`);
-                    if (hr > 0.005 && vr > .005) return rendition.prev();
-                    if (hr < -0.005 && vr > .005) return rendition.next();
+                    console.log("Audio? ", audio, ", playing? ", playing);
+                    // If no audio element, or audio is not playing, disable swiping
+                    if (!audio || !playing) {
+                        //console.log('Touch Event End');
+                        end = event.changedTouches[0];
+                        const bound = el.getBoundingClientRect();
+                        const hr = (end.screenX - start.screenX) / bound.width;
+                        const vr = Math.abs((end.screenY - start.screenY) / bound.height);
+                        //console.log(`hr: ${hr}/.005, vr: ${vr}/.03`);
+                        if (hr > 0.005 && vr > .005) return rendition.prev();
+                        if (hr < -0.005 && vr > .005) return rendition.next();
+                    }
                 });
             }
         });
@@ -819,6 +826,7 @@ if (ebook_loaded) {
     poster.style.transform = "translate(0,0)"
 }
 
+// Clear cached book data. This method is being depreciated, should look into alternatives.
 window.addEventListener("unload", unloadBook);
 async function unloadBook() {
     try {
@@ -909,7 +917,7 @@ if (audio) {
     audio.onloadedmetadata = function () {
         var play = document.getElementById("play");
         var pause = document.getElementById("pause");
-        var playing = false;
+
 
         let resumeTimeStamp = 0;
         const savedTimeStr = localStorage.getItem(bookId);
@@ -1466,7 +1474,6 @@ async function update_last_read_position() {
     progress_percentage = curr_progress_percentage
 }
 
-
 async function calculate_time_remaining() {
     var last_read_at_milliseconds = undefined
     if (typeof (last_read_at) == "number") {
@@ -1493,7 +1500,6 @@ async function calculate_time_remaining() {
     format_time_remaining(time_remaining)
 }
 
-
 function format_time_remaining(time_remaining) {
     if (time_remaining > 3600) {
         var hours_remaining = (time_remaining / 3600).toFixed(1)
@@ -1505,7 +1511,6 @@ function format_time_remaining(time_remaining) {
         time_remaining_p_tag.innerHTML = `Less than 5 minutes remaining`
     }
 }
-
 
 function getCSRFToken() {
     let cookieValue = null;
