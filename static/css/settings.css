@@ -12,10 +12,11 @@
 
 .settings-block {
     display: flex;
+    flex-direction: column;
     border-radius: var(--optional-radius);
     background-color: var(--secondary-color);
     /* min-width: fit-content; */
-    max-width: 100%;
+    max-width: 90vw;
     padding: 1rem;
     margin: 1rem;
 }

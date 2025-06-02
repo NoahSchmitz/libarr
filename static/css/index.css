@@ -1,35 +1,4 @@
 
-/** FADE WRAPPER: Styling for the "fade" effect on the edges of the navigation rows **/
-.fade-wrapper {
-    position: relative;
-    z-index: 10;
-}
-
-.fade-wrapper::before,
-.fade-wrapper::after {
-    content: "";
-    position: absolute;
-    top: 0rem;
-    bottom: 0;
-    width: 20px;
-    /* Adjust width as needed */
-    pointer-events: none;
-    /* Allow interaction with content behind */
-    z-index: 100;
-}
-
-.fade-wrapper:before {
-    left: 0;
-    background: linear-gradient(to right, var(--linear-grad1), transparent);
-
-}
-
-.fade-wrapper::after {
-    right: 0;
-    background: linear-gradient(to left, var(--linear-grad1), transparent);
-}
-
-
 .library-row {
     display: flex;
     flex-direction: row;
@@ -57,6 +26,45 @@
     flex-direction: column;
     margin-top: 1.5rem;
     justify-content: space-around;
+    z-index: 1000;
+	background-color: rgba(var(--background-color), 1);
+
+}
+
+#left-nav, #right-nav {
+    display: flex;
+}
+
+#left-nav::after {
+    content: "";
+    position: absolute;
+    top: 2rem;
+    bottom: 0rem;
+    left: 8.5vw;
+    width: 35px;
+    height: calc(100% - 3rem);
+    pointer-events: none;
+    z-index: 100;
+    background: linear-gradient(to right, rgba(var(--background-color), 1), transparent);
+    /* background-color: red; */
+}
+
+#right-nav::after {
+    content: "";
+    position: absolute;
+    top: 2rem;
+    bottom: 0rem;
+    right: 8.5vw;
+    width: 35px;
+    height: calc(100% - 3rem);
+    pointer-events: none;
+    z-index: 100;
+    background: linear-gradient(to left, rgba(var(--background-color), 1), transparent);
+    /* background-color: red; */
+}
+
+main {
+    max-width: 80vw;
 }
 
 .nav-arrows .arrow {
@@ -98,4 +106,6 @@ h2 {
  ** Main Content: 10
  ** Layered on Main Content: 100
  ** Floating Above Content: 1000
+ ** Overlays: 1001
+ ** Menu/Modals: 1002
 **/

@@ -3,12 +3,15 @@
 {% block content %}
   {% load mathfilters %}
   <div class="centermain">
-    <div id="left-nav-arrows" class="nav-arrows">
-      <a id="row-one-prev" class="unselectable arrow" href="#">‹</a>
-      <a id="row-two-prev" class="unselectable arrow" href="#">‹</a>
-      <a id="row-three-prev" class="unselectable arrow" href="#">‹</a>
+    <div id="left-nav">
+      <div id="left-nav-arrows" class="nav-arrows">
+        <a id="row-one-prev" class="unselectable arrow" href="#">‹</a>
+        <a id="row-two-prev" class="unselectable arrow" href="#">‹</a>
+        <a id="row-three-prev" class="unselectable arrow" href="#">‹</a>
+      </div>
     </div>
-    <main class="fade-wrapper homepage">
+
+    <main class="homepage">
       {% if row_one_visible %}
         <h2>{{ row_one_title }}</h2>
         <div class="library-row" id="row-one">
@@ -213,10 +216,12 @@
         {% include 'librarygrid.html' %}
       {% endif %}
     </main>
-    <div id="right-nav-arrows" class="nav-arrows">
-      <a id="row-one-next" class="unselectable arrow" href="#">›</a>
-      <a id="row-two-next" class="unselectable arrow" href="#">›</a>
-      <a id="row-three-next" class="unselectable arrow" href="#">›</a>
+    <div id="right-nav" >
+      <div id="right-nav-arrows" class="nav-arrows">
+        <a id="row-one-next" class="unselectable arrow" href="#">›</a>
+        <a id="row-two-next" class="unselectable arrow" href="#">›</a>
+        <a id="row-three-next" class="unselectable arrow" href="#">›</a>
+      </div>
     </div>
   </div>
   <link rel="stylesheet" type="text/css" href="/static/css/index.css" />

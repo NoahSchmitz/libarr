@@ -1,15 +1,14 @@
 #sidebar {
     top: 1rem;
-    position: sticky;
+    position: fixed;
     display: flex;
     flex-direction: column;
     padding-left: .5rem;
     padding-right: .5rem;
     border-radius: var(--optional-radius);
-    height: 97vh;
     min-width: fit-content;
-    background-color: var(--secondary-color);
     color: var(--text-or-stroke-color);
+    z-index: 1002;
 }
 
 @media screen and (max-width: 600px) {
@@ -20,7 +19,6 @@
         /* fixed positioning overlays the content */
         top: 5rem;
         height: 85vh;
-        z-index: 1002;
         box-shadow: var(--custom-drop-shadow);
     }
 }
@@ -88,8 +86,9 @@ html body div#sidebar.sidebar-hidden {
 }
 
 .sidebar-content {
-    position: sticky;
-    top: 0rem;
+    background-color: var(--secondary-color);
+    height: 90vh;
+    padding: .5rem;
 }
 
 .sidebar-content a {

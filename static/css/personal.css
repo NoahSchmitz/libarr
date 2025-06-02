@@ -1,3 +1,7 @@
+main {
+    max-width: 75vw;
+}
+
 .actionBox {
     display: flex;
     flex-direction: row;

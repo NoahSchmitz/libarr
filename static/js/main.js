@@ -35,21 +35,21 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
     // ---END USER SETTINGS---
-    
+
     // ---IMAGE LOADING---
     // Idea From: https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps/Tutorials/js13kGames/Loading#images
     // Load images after pageload async, using data-src attribute
     const io = new IntersectionObserver((entries, obs) => {
         entries.forEach(e => {
-          if (e.isIntersecting) {
-            const img = e.target;
-            img.src = img.dataset.src;
-            img.onload = () => img.removeAttribute('data-src');
-            obs.unobserve(img);
-          }
+            if (e.isIntersecting) {
+                const img = e.target;
+                img.src = img.dataset.src;
+                img.onload = () => img.removeAttribute('data-src');
+                obs.unobserve(img);
+            }
         });
-      });
-      document.querySelectorAll('img[data-src]').forEach(img => io.observe(img));      
+    });
+    document.querySelectorAll('img[data-src]').forEach(img => io.observe(img));
     // ---END IMAGE LOADING---
 
     // ---MARQUEE SCROLLING---
@@ -112,6 +112,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Toggle between states depending on device type.
     function toggleState() {
+        console.log("Toggling sidebar state");
         const deviceType = getDeviceType();
         // Get current state from localStorage or use default if not set.
         let currentState = localStorage.getItem("sidebarState") || getDefaultState(deviceType);
@@ -145,8 +146,40 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     setSidebarState(savedState);
 
+    function expandSidebar() {
+        console.log("Expanding sidebar");
+        // Toggle between states depending on device type.
+        const deviceType = getDeviceType();
+        // Get current state from localStorage or use default if not set.
+        let currentState = localStorage.getItem("sidebarState") || getDefaultState(deviceType);
+
+        if (deviceType === "phone" || deviceType === "tablet") {
+            // For phones and tablets: toggle between hidden and collapsed.
+            setSidebarState("collapsed");
+        } else {
+            // For tablets and desktops: toggle between collapsed and expanded.
+            setSidebarState("expanded");
+        }
+    }
+
+    function minimizeSidebar() {
+        console.log("Minimizing sidebar");
+        const deviceType = getDeviceType();
+
+        if (deviceType === "phone" || deviceType === "tablet") {
+            // For phones and tablets: toggle between hidden and collapsed.
+            setSidebarState("hidden");
+        } else {
+            // For tablets and desktops: toggle between collapsed and expanded.
+            setSidebarState("collapsed");
+        }
+    }
+
     // Attach toggle function to the button.
-    toggleButton.addEventListener("click", toggleState);
+    toggleButton.addEventListener("mouseover", expandSidebar);
+    sidebar.addEventListener("mouseover", expandSidebar);
+    sidebar.addEventListener("mouseout", minimizeSidebar);
+    toggleButton.addEventListener("mouseout", minimizeSidebar);
 
     // Handles the 'sticky' scrolling of the header, sidebar, and TOC
     const header = document.querySelector('header');
@@ -212,12 +245,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const deviceType = getDeviceType();
         // Force phone to hidden state on resize
         if (deviceType === "phone") {
-            setSidebarState("hidden");
+            setSidebarState(this.localStorage.getItem("sidebarState") || "hidden");
         } else if (deviceType === "tablet") {
-            setSidebarState("collapsed");
+            setSidebarState(this.localStorage.getItem("sidebarState") || "collapsed");
         }
         else {
-            setSidebarState("expanded");
+            setSidebarState(this.localStorage.getItem("sidebarState") || "expanded");
         }
     }, false);
 });

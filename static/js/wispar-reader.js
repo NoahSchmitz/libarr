@@ -427,7 +427,6 @@ if (ebook_loaded) {
     // Attach event listener to the button
     if (fullscreen) {
         fullscreen.addEventListener("click", toggleFullscreen);
-        fullscreen.style.display = "flex";
     }
 
     var navigation = document.getElementById("navigation");
@@ -439,18 +438,20 @@ if (ebook_loaded) {
     document.addEventListener("fullscreenchange", function () {
         if (document.fullscreenElement) {
             navigation.style.display = "none";
-            sidebar.style.opacity = 0;
-            sidebar.style.pointerEvents = "none";
+            
+            // sidebar.classList.add("hidden");
+            setSidebarState("hidden");
             view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 0;
+            toggleButton.style.pointerEvents = "none";
             isFullscreen = true;
             document.getElementById("divider").style.top = "4rem";
         } else {
             navigation.style.display = "flex";
-            sidebar.style.opacity = 1;
-            sidebar.style.pointerEvents = "visible";
+            setSidebarState("hidden");
             view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 1;
+            toggleButton.style.pointerEvents = "auto";
             isFullscreen = false;
             document.getElementById("divider").style.top = "6.8rem";
         }
@@ -473,6 +474,21 @@ if (ebook_loaded) {
         } else {
             document.documentElement.requestFullscreen();
         }
+    }
+
+        // Set the sidebar state by applying a CSS class
+    // and saving the state in localStorage.
+    function setSidebarState(state) {
+        // Remove any previous state classes
+        sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
+        if (state === "hidden") {
+            sidebar.classList.add("sidebar-hidden");
+        } else if (state === "collapsed") {
+            sidebar.classList.add("sidebar-collapsed");
+        } else if (state === "expanded") {
+            sidebar.classList.add("sidebar-expanded");
+        }
+        localStorage.setItem("sidebarState", state);
     }
 
     function updateEndOfPage(location) {
@@ -1176,12 +1192,6 @@ if (audio) {
 
         moreMenu.addEventListener('click', function () {
             if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
-                // extraSleepTimerInput.value = sleepTimerInput.vlaue;
-                // extraSpeedControl.value = speedControl.value;
-                // extraSpeedValue.textContent = speedValue.textContent;
-                // extraTimerValue.textContent = timerValue.textContent;
-                // extraVolumeControl.value = volumeValue.value;
-                // extraVolumeValue.textContent = volumeValue.textContent;
                 moreMenuControls.style.display = "flex";
             } else {
                 moreMenuControls.style.display = "none";
@@ -1431,6 +1441,7 @@ async function update_last_read_position() {
     last_read_data.append('text_location', epubLoc);
 
 
+    var curr_progress_percentage = get_percentage_progress(audio, rendition);
     function get_percentage_progress(audio_player, rendition) {
         // Calculate audio progress
         let audio_progress = 0
@@ -1450,7 +1461,6 @@ async function update_last_read_position() {
 
     }
 
-    var curr_progress_percentage = get_percentage_progress(audio, rendition);
     last_read_data.append('progress_percentage', curr_progress_percentage);
     last_read_data.append('time_remaining', isFinite(time_remaining) ? time_remaining : -1)
     last_read_data.append('last_read_at', new Date().toISOString());
