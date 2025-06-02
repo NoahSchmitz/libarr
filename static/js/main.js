@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Define breakpoints
     const PHONE_MAX = 600;
     const TABLET_MAX = 850;
+
     // Set theme from local storage on page load
     const CURRENT_THEME = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
     const SCROLL_HIDE_THRESHOLD = 100;
@@ -73,8 +74,11 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     // ---END MARQUEE SCROLLING---
 
+    // ---SIDEBAR LOGIC---
     const sidebar = document.getElementById("sidebar");
+    const sidebarContent = document.getElementById("sidebar-content");
     const toggleButton = document.getElementById("toggleSidebar");
+    const sidebarWrapper = document.getElementById("sidebar-wrapper");
 
     // Helper, determine device type by window width
     function getDeviceType() {
@@ -105,82 +109,53 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Return the default state based on the device type.
     function getDefaultState(deviceType) {
-        if (deviceType === "phone") return "hidden";
-        if (deviceType === "tablet") return "hidden";
-        if (deviceType === "desktop") return "expanded";
+        return "hidden";
     }
 
-    // Toggle between states depending on device type.
-    function toggleState() {
-        console.log("Toggling sidebar state");
-        const deviceType = getDeviceType();
-        // Get current state from localStorage or use default if not set.
-        let currentState = localStorage.getItem("sidebarState") || getDefaultState(deviceType);
-
-        if (deviceType === "phone" || deviceType === "tablet") {
-            // For phones and tablets: toggle between hidden and collapsed.
-            if (currentState === "hidden") {
-                setSidebarState("collapsed");
-            } else {
-                setSidebarState("hidden");
-            }
-        } else {
-            // For tablets and desktops: toggle between collapsed and expanded.
-            if (currentState === "collapsed") {
-                setSidebarState("expanded");
-            } else {
-                setSidebarState("collapsed");
-            }
-        }
-    }
-
+    //---Load from Local Device, or default---
     const deviceType = getDeviceType();
     let savedState = localStorage.getItem("sidebarState");
     if (deviceType === "phone") {
         savedState = "hidden"
     } else
-        if (!savedState || savedState === "hidden") {
+        if (!savedState) {
             // Use default state based on device if none saved.
             savedState = getDefaultState(deviceType);
             localStorage.setItem("sidebarState", savedState);
-        }
+    }
     setSidebarState(savedState);
+    //---Local sidebar state restored--- 
+
+    function toggleState() {
+        console.log("toggling... [", sidebarContent.style.maxWidth, "]");
+        //sidebar.classList.remove("sidebar-collapsed", "sidebar-expanded");
+        sidebar.classList.toggle("sidebar-hidden");
+    }
 
     function expandSidebar() {
-        console.log("Expanding sidebar");
+        //console.log("Expanding sidebar");
         // Toggle between states depending on device type.
         const deviceType = getDeviceType();
         // Get current state from localStorage or use default if not set.
-        let currentState = localStorage.getItem("sidebarState") || getDefaultState(deviceType);
-
-        if (deviceType === "phone" || deviceType === "tablet") {
-            // For phones and tablets: toggle between hidden and collapsed.
-            setSidebarState("collapsed");
-        } else {
-            // For tablets and desktops: toggle between collapsed and expanded.
+        if (deviceType !== "phone") {
             setSidebarState("expanded");
         }
     }
 
-    function minimizeSidebar() {
-        console.log("Minimizing sidebar");
+    function collapseSidebar() {
+        //console.log("Minimizing sidebar");
         const deviceType = getDeviceType();
-
-        if (deviceType === "phone" || deviceType === "tablet") {
-            // For phones and tablets: toggle between hidden and collapsed.
-            setSidebarState("hidden");
-        } else {
-            // For tablets and desktops: toggle between collapsed and expanded.
-            setSidebarState("collapsed");
-        }
+        setSidebarState("collapsed");
     }
 
     // Attach toggle function to the button.
-    toggleButton.addEventListener("mouseover", expandSidebar);
+    toggleButton.addEventListener("click", toggleState)
     sidebar.addEventListener("mouseover", expandSidebar);
-    sidebar.addEventListener("mouseout", minimizeSidebar);
-    toggleButton.addEventListener("mouseout", minimizeSidebar);
+    sidebar.addEventListener("mouseout", collapseSidebar);
+    // toggleButton.addEventListener("mouseout", minimizeSidebar);
 
+
+    //---SCROLLING LOGIC---
     // Handles the 'sticky' scrolling of the header, sidebar, and TOC
     const header = document.querySelector('header');
     const toc = document.querySelector('#toc')
@@ -239,6 +214,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         document.addEventListener('contextmenu', e => e.preventDefault());
     });
+    //---END SCROLLING LOGIC---
 
     // Add window resize event listener
     window.addEventListener('resize', function () {

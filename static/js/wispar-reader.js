@@ -439,7 +439,6 @@ if (ebook_loaded) {
         if (document.fullscreenElement) {
             navigation.style.display = "none";
             
-            // sidebar.classList.add("hidden");
             setSidebarState("hidden");
             view.style.maxWidth = "75vw";
             toggleButton.style.opacity = 0;
