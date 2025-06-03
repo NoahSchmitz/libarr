@@ -10,15 +10,15 @@
         {% csrf_token %}
         <div class="row">
           <label>Username:</label>
-          <input type="text" name="username" id="register_username" autofocus required />
+          <input type="text" name="username" id="register_username" autocomplete="username" autofocus required />
         </div>
         <div class="row">
           <label>Password:</label>
-          <input required type="password" name="password" id="register_password" pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}"/>
+          <input type="password" name="password" id="register_password" autocomplete="new-password" pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" required/>
         </div>
         <div class="row">
           <label>Confirm Password:</label>
-          <input type="password" name="confirm_password" id="register_confirm_password" required />
+          <input type="password" name="confirm_password" id="register_confirm_password" autocomplete="new-password" required />
         </div>
         <div id="password_requirements_message">
           <h3>Password must contain the following:</h3>
