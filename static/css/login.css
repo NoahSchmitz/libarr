@@ -6,7 +6,7 @@
     /* To place UI in the space as the header */
     margin-top: -2.5rem;
     position: relative;
-    z-index: 100;
+    z-index: 1000;
 }
 
 .login-form {

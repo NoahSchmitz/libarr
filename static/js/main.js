@@ -132,7 +132,7 @@ document.addEventListener("DOMContentLoaded", function () {
     //---Local sidebar state restored--- 
 
     function toggleState() {
-        console.log("toggling... [", sidebarContent.style.maxWidth, "]");
+        //console.log("toggling... [", sidebarContent.style.maxWidth, "]");
         //sidebar.classList.remove("sidebar-collapsed", "sidebar-expanded");
         sidebar.classList.toggle("sidebar-hidden");
         if (!sidebar.classList.contains("sidebar-hidden")) {
