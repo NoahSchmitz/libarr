@@ -73,8 +73,15 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   myConfirmInput.onkeyup = function () {
-    passwordsMustMatch.classList.remove("password_invalid");
-    passwordsMustMatch.classList.add("password_valid");
+    if (myInput.value !== myConfirmInput.value) {
+      passwordsMustMatch.classList.remove("password_valid");
+      passwordsMustMatch.classList.add("password_invalid");
+    }
+    else {
+      passwordsMustMatch.classList.remove("password_invalid");
+      passwordsMustMatch.classList.add("password_valid");
+    
+    }
     submitButton.disabled = !passwordIsValidAndMatchesConfirmed(myInput, myConfirmInput, lengthReq, letter, capital, number)
   }
 
