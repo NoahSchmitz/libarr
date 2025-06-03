@@ -61,7 +61,7 @@ if (ebook_loaded) {
 
     console.log("Document loaded, setting up event listeners...");
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
-        console.log("Clicked on body");
+        //console.log("Clicked on body");
         // Hide the popup if it is currently displayed
         if (!popup.contains(e.target)) {
             hidePopup();
@@ -303,7 +303,7 @@ if (ebook_loaded) {
 
     // Hide Next/Prev if at beggining or end
     rendition.on("relocated", function (location) {
-        console.log('RELOCATED');
+        //console.log('RELOCATED');
         var toc = document.getElementById("toc");
         toc.selectedIndex = 0;
         updateEndOfPage(location);

@@ -58,10 +58,13 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
+    // --- MODALS AND BOOK MANAGEMENT ---
+
     const overlay = document.getElementById('overlay');
     const cancelButtons = document.querySelectorAll('.cancel');
     const deleteButtons = document.querySelectorAll('.delete')
     const coverImgs = document.querySelectorAll('.edit-cover');
+    const coverUploadInputs = document.querySelectorAll('.cover-upload-input');
 
     deleteButtons.forEach(button => {
         button.addEventListener('click', function (e) {
@@ -95,6 +98,34 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    coverUploadInputs.forEach(input => {
+        input.addEventListener('change', function (e) {
+            let bookId = this.id.split('-')[2];
+            let preview_img = document.getElementById(`edit-cover-${bookId}`);
+            preview_img.src = URL.createObjectURL(this.files[0]);
+
+            // As soon as a file is selected, send it via FormData:
+            const fd = new FormData();
+            fd.append('bookId', bookId);
+
+            // Check This
+            fd.append(`cover-upload-${bookId}`, this.files[0]);
+
+            fetch(`/books/cover/${bookId}/options`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                },
+                body: fd,
+            })
+                .then(res => res.json())
+                .then(data => {
+                    console.log('Server said:', data);
+                })
+                .catch(err => console.error(err));
+        });
+    });
+
     document.querySelectorAll('.rounded-rectangle').forEach(link => {
         link.addEventListener('click', function (e) {
             e.preventDefault();
@@ -121,6 +152,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.documentElement.style.setProperty('--show-hide', 'none');
         let coverImgContainer = document.getElementById(`cover-images-${bookId}`)
         coverImgContainer.style.display = 'flex';
+
         fetch(`/books/cover/${bookId}/options`, {
             method: 'GET',
             headers: {
@@ -163,7 +195,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 console.error("Error with the request:", error);
             });
     }
-
 
     function closeModal(modal) {
         overlay.style.display = 'none';
@@ -214,7 +245,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 event.preventDefault(); // Prevent the default form submission
 
                 const formData = new FormData(form);
-
+                console.log("Form data to be sent:", Object.fromEntries(formData));
                 // Send the form data using the Fetch API
                 fetch(form.action, {
                     method: "PUT",
@@ -226,6 +257,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     credentials: 'include', // Include cookies if needed (e.g., for CSRF tokens)
                 })
                     .then(function (data) {
+                        console.log("Form data sent");
                         window.location.reload();
                     })
                     .catch(function (error) {

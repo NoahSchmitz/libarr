@@ -6,7 +6,7 @@ from django.utils.http import url_has_allowed_host_and_scheme, http_date
 from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified
 from wispar import models
 from wispar.settings import MEDIA_ROOT
-from library.controller import cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
+from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
       update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
       get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
       can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book
@@ -111,6 +111,17 @@ def determine_epub_default(user):
 
 @login_required
 def get_covers(request, bookId):
+
+    if request.method == "POST":
+        cover_upload =  request.FILES.get(f'cover-upload-{bookId}')
+        print(f'Cover upload: {cover_upload}')
+        if cover_upload and cover_upload != 'null':
+            print("Caching cover from upload...")
+            cache_image_from_binary(cover_upload.read(), bookId)
+            return HttpResponse("Cover cached successfully", status=200)
+        else:
+            return HttpResponse("No cover provided", status=400)
+    # If the request is not a POST, return the cover options
     return get_cover_options(bookId)
 
 @login_required
@@ -294,13 +305,18 @@ def content(request):
             return render(request, 'content.html', context)
     # Update Title Metadata
     elif request.method == 'PUT':
-        #print('Updating metadata...')
+        print('Updating metadata...')
         data = json.loads(request.body)
         title = data.get('title')
         bookId = data.get('bookId')
-        cover_url = data.get(f'selectedImage-{bookId}')
         linked = data.get('linked-medium')
-        cache_online_cover_locally(cover_url, bookId)
+
+        cover_url = data.get(f'selectedImage-{bookId}')
+        if cover_url and cover_url != 'null':
+            print("Caching cover from URL...")
+            cache_online_cover_locally(cover_url, bookId)
+        # If/Else? Check
+        
         books_to_update = models.Book.objects.filter(bookId=bookId)
         for title in books_to_update:
             if data['title']:

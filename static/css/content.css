@@ -1,3 +1,10 @@
+@media screen and (max-width: 650px) {
+    main {
+        max-width: 90%;
+    }
+    
+}
+
 #book_settings_content {
     margin-top: 1rem;
 }
@@ -63,6 +70,20 @@ input[type='file']::file-selector-button {
     margin-left: 1rem;
 }
 
+input[type='file'].cover-upload-input {
+    padding: 0rem;
+    max-width: 6rem;
+    height: 8rem;
+    align-self: center;
+    border: dashed 2px var(--text-or-stroke-color);
+}
+
+input[type='file'].cover-upload-input::before {
+    content: 'Click to upload cover';
+    text-align: center;
+    line-height: 8rem; /* Match the height of the input */
+    color: var(--text-or-stroke-color);
+}
 
 /* Based off CSS from here:  nikitahl.com/custom-styled-input-type-file */
 .drop-container {
