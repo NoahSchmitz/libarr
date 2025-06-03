@@ -1,3 +1,7 @@
+main {
+    max-width: 75vw;
+}
+
 #library-grid {
     margin-top: 5rem;
     display: inline-flex;
