@@ -21,6 +21,8 @@ import zipfile
 from datetime import datetime
 from django.contrib.contenttypes.models import ContentType
 import sys
+from PIL import Image
+import subprocess
 
 sys.path.append("alignment")
 import forced_alignment_worker #type: ignore
@@ -37,7 +39,6 @@ def update_homescreen(recently_read_row, recently_added_row, recent_release_row,
     user_settings.row_order = row_order
     # Save the changes to the database
     user_settings.save()
-
 
 def determine_row_order(context, user, recently_read, recently_added, recent_release):
     try:
@@ -668,7 +669,6 @@ def get_book_id(saved_book):
     highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
     return (highest_bookid) + 1
 
-
 """
 Remove spaces and dashes from the ISBN.
 
@@ -829,8 +829,21 @@ def get_cover(bookId):
             response['Content-Disposition'] = f'inline; filename="{"cover.jpeg"}"'
             return response
     except Exception as e:
-        pass
-        #print(f"No locally cached image: {str(e)}")
+        print(f"No locally cached jpeg image: {str(e)}")
+    # Next look for a webp saved by wispar
+    try:
+        file_name = f'{bookId}-cover.webp'
+        # Get the file path using default_storage
+        file_path = default_storage.path(file_name)
+        
+        # Open the file in binary mode
+        with open(file_path, 'rb') as file:
+            # Create an HTTP response with the image content
+            response = HttpResponse(file.read(), content_type='image/webp')
+            response['Content-Disposition'] = f'inline; filename="{"cover.webp"}"'
+            return response
+    except Exception as e:
+        print(f"No locally cached webp image: {str(e)}")
         
     if saved_book.medium == "ebook":
         try:
@@ -882,12 +895,14 @@ def extract_cover(book):
             maybe_cover_item = book.get_item_with_id(cover_id)
             if maybe_cover_item and maybe_cover_item.media_type.startswith('image'):
                 #print("Cover found via <meta name='cover'> in the OPF (Method 1).")
+                cache_image_from_binary(maybe_cover_item.content, book.bookId)
                 return maybe_cover_item.content
 
     # Method 2: Look for an item with ID="cover" in the manifest (some EPUBs do this).
     cover_item = book.get_item_with_id('cover')
     if cover_item and cover_item.media_type.startswith('image'):
         #print("Cover found via ID='cover' in the manifest (Method 2).")
+        cache_image_from_binary(cover_item.content, book.bookId)
         return cover_item.content
 
     # Method 3: Look for any image file that has 'cover' in its filename
@@ -898,6 +913,7 @@ def extract_cover(book):
             # Check if the filename has 'cover' and a valid image extension
             if 'cover' in filename_lower:
                 #print(f"Cover found via a matching filename: {item.file_name} (Method 3).")
+                cache_image_from_binary(item.content, book.bookId)
                 return item.content
 
     # Method 4: Parse cover.xhtml to see if it references an image
@@ -919,6 +935,7 @@ def extract_cover(book):
                     # Compare with or without path
                     if item.file_name.endswith(img_src_basename) and item.media_type.startswith('image'):
                         #print("Cover found by parsing cover.xhtml (Method 4).")
+                        cache_image_from_binary(item.content, book.bookId)
                         return item.content
 
     # If all methods fail, return None
@@ -1030,48 +1047,102 @@ def get_online_cover(saved_book):
     response['Content-Disposition'] = f'inline; filename="{"cover.png"}"'
     return response
 
+def detect_image_type_pillow(binary_content: bytes) -> str | None:
+    """
+    Returns uppercase format (e.g. "JPEG", "PNG", "GIF"), or None if invalid.
+    """
+    try:
+        with Image.open(io.BytesIO(binary_content)) as img:
+            return img.format.lower()  # e.g. "jpeg", "png", ...
+    except Exception:
+        return None
+
+def convert_to_webp_with_imagemagick(raw_bytes: bytes, quality: int = 80) -> bytes | None:
+    """
+    Pipe raw image bytes into ImageMagick and read WebP bytes from stdout.
+    Returns WebP bytes on success, or None on failure.
+    """
+    # Try the newer 'magick' front-end (v7+). If not found, fallback to 'convert' (v6.x).
+    base_cmd = ["magick", "-", "-quality", str(quality), "webp:-"]
+    try:
+        proc = subprocess.Popen(
+            base_cmd,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE
+        )
+    except FileNotFoundError:
+        # Fall back if 'magick' isn't installed
+        alt_cmd = ["convert", "-", "-quality", str(quality), "webp:-"]
+        try:
+            proc = subprocess.Popen(
+                alt_cmd,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE
+            )
+        except Exception as e:
+            print(f"ImageMagick not found at all: {e}")
+            return None
+
+    out_bytes, err = proc.communicate(input=raw_bytes)
+    if proc.returncode != 0:
+        print("ImageMagick conversion failed:", err.decode(errors="ignore"))
+        return None
+
+    return out_bytes
+
 def cache_online_cover_locally(url, bookId):
     try:
         response = requests.get(url, stream=True)
         if response.status_code == 200:
             print('Caching image...')
             # Extract the file name from the URL
-            file_name = f'{bookId}-cover.jpeg'
-            file_path = default_storage.path(file_name)
-
-            # Save the image
-            with open(file_path, "wb") as file:
-                for chunk in response.iter_content(1024):
-                    file.write(chunk)
+            try:
+                raw_bytes = response.content
+                cache_image_from_binary(raw_bytes, bookId)
+            except Exception as e:
+                print(f"Could not read response content: {e}")
+                return
     except:
         print('Could not cache cover')
-def cache_online_cover_in_epub(saved_book, cover_image_content):
-    print('lol')
-"""     # Load the EPUB file
+
+def cache_image_from_binary(binary_content: bytes, bookId: str):
+    """
+    Save raw image bytes to your default storage under "{bookId}-cover.{ext}".
+    """
+    print(f"Caching image for bookId {bookId}...")
     try:
-        book = epub.read_epub(saved_book.filefield.path)
-        print('book loaded')
-    except:
-        print('Error loading ebook for cover caching...')
-    # Print items
-    print("Items in the EPUB:", [item.file_name for item in book.get_items()])
-
-    # Add the cover image
-    book.set_cover(file_name='cover.jpg', content=cover_image_content)
-    print('cover set')
-    print("Items in the EPUB:", [item.file_name for item in book.get_items()])
-
-    try:
-        # Save back to the original file path
-        # Write to a temporary file first
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".epub") as tmp_file:
-            tmp_path = tmp_file.name
-        epub.write_epub(tmp_path, book)
-        shutil.move(tmp_path, saved_book.filefield.path)
-        print(f"Cover image updated in '{saved_book.filefield.path}'")
-
+        ext = detect_image_type_pillow(binary_content)
+        if ext is None:
+            print("Unknown image format; defaulting to .jpeg")
+            ext = "jpeg"
+        else:
+            # Should figure out a good quality default for WebP
+            print(f"Detected image format: {ext}")
+            webp_bytes = convert_to_webp_with_imagemagick(binary_content)
+            if webp_bytes is None:
+                # Conversion failed; fall back to saving the original raw bytes
+                print("WebP conversion failed. Saving original bytes as JPEG fallback.")
+                file_name = f"{bookId}-cover"
+                try:
+                    file_path = default_storage.path((file_name + ext) if ext else file_name)
+                    with open(file_path, "wb") as f:
+                        f.write(binary_content)
+                except Exception as e:
+                    print(f"Could not save fallback image: {e}")
+                return
+            print("WebP conversion successful, saving as .webp")
+            file_name = f"{bookId}-cover.webp"
+            try:
+                file_path = default_storage.path(file_name)
+                with open(file_path, "wb") as f:
+                    f.write(webp_bytes)
+                print(f"Cached image as {file_name}")
+            except Exception as e:
+                print(f"Could not save WebP image: {e}")
     except Exception as e:
-        print(f'Error saving updated epub with cover: {e}') """
+        print("Could not cache image:", e)
 
 """
 Sorts list of potential covers based on prioritize function, returns "top" result
@@ -1243,7 +1314,6 @@ def get_groups_and_group_permissions():
 
     return group_dict
 
-
 def create_new_perms_role(perms_data):
     new_group = Group(
         name=perms_data['new_group_name_input']
@@ -1327,7 +1397,6 @@ def edit_user_roles(perms_data):
     
     if err_message:
         return err_message
-
 
 def can_access_content_page(user):
     return user.has_perm('wispar.add_book') or user.has_perm('wispar.delete_book') or user.is_superuser
