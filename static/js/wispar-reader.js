@@ -441,10 +441,10 @@ if (ebook_loaded) {
     document.addEventListener("fullscreenchange", function () {
         if (document.fullscreenElement) {
             navigation.style.display = "none";
-
             setSidebarState("hidden");
             toggleButton.style.opacity = 0;
             toggleButton.style.pointerEvents = "none";
+            document.querySelector("header").style.zIndex = 1;
             isFullscreen = true;
         } else {
             navigation.style.display = "flex";

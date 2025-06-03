@@ -67,7 +67,7 @@ main {
 }
 
 .nav-arrows .arrow {
-    opacity: 0.80;
+    opacity: 0.50;
     cursor: pointer;
     pointer-events: painted;
     z-index: 100;

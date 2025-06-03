@@ -392,7 +392,12 @@ svg {
 }
 
 .arrow:hover {
-    opacity: 1;
+    opacity: .8;
+}
+
+.arrow:active {
+    opacity: 1.0;
+
 }
 
 button {
