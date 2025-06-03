@@ -59,6 +59,12 @@ header {
     /* box-shadow: var(--custom-drop-shadow); */
 }
 
+@media screen {
+    header {
+        padding-bottom: 1.5rem;
+    }
+}
+
 header nav {
     display: flex;
     flex-direction: row;
@@ -387,14 +393,6 @@ svg {
 
 .arrow:hover {
     opacity: 1;
-}
-
-@media screen and (max-width: 600px) {
-    .arrow {
-        /* display: none; */
-        font-size: 5rem;
-        color: var(--text-or-stroke-color);
-    }
 }
 
 button {

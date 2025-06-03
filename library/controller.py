@@ -829,7 +829,8 @@ def get_cover(bookId):
             response['Content-Disposition'] = f'inline; filename="{"cover.jpeg"}"'
             return response
     except Exception as e:
-        print(f"No locally cached jpeg image: {str(e)}")
+        pass
+        # print(f"No locally cached jpeg image: {str(e)}")
     # Next look for a webp saved by wispar
     try:
         file_name = f'{bookId}-cover.webp'

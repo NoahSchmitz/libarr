@@ -295,6 +295,7 @@ audio {
     border-top-left-radius: var(--optional-radius);
     border-top-right-radius: var(--optional-radius);
     backdrop-filter: blur(5px);
+    background-color: rgba(var(--background-color), 0.4);
 }
 
 .unselectable {

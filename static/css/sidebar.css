@@ -95,7 +95,6 @@
 /* ---HIDDEN--- */
 #sidebar.sidebar-hidden {
     transform: translateX(-8rem);
-    transition: transform 0.3s ease;
     pointer-events: none;
 }
 

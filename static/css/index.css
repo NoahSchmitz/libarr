@@ -24,11 +24,10 @@
 .nav-arrows {
     display: flex;
     flex-direction: column;
-    margin-top: 1.5rem;
-    justify-content: space-around;
+    justify-content: center;
     z-index: 1000;
-	background-color: rgba(var(--background-color), 1);
-
+    background-color: rgba(var(--background-color), 1);
+    gap: 11.5rem;
 }
 
 #left-nav, #right-nav {
