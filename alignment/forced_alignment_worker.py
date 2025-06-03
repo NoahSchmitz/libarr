@@ -203,7 +203,7 @@ def file_conversion_worker():
                             if os.path.exists(new_path):
                                 with open(new_path,"rb") as new_file_binary:
                                     _, new_file_ext = os.path.splitext(new_path)
-                                    new_file = File(file=new_file_binary,name = old_file_root+new_file_ext) #sets the name to be the old file root and the new file extention. E.g. "Alice_in_wonderland.epub"
+                                    new_file = File(file=new_file_binary,name = old_file_root + (new_file_ext if new_file_ext else '')) #sets the name to be the old file root and the new file extention. E.g. "Alice_in_wonderland.epub"
                                     lock.acquire()
                                     try:
                                         upload_and_save_book(new_file)
