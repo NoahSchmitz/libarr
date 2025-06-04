@@ -73,6 +73,14 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   myConfirmInput.onkeyup = function () {
+    checkForConfirmedPassword();
+  }
+
+  myConfirmInput.onpaste = function () {
+    checkForConfirmedPassword();
+  }
+
+  function checkForConfirmedPassword() {
     if (myInput.value !== myConfirmInput.value) {
       passwordsMustMatch.classList.remove("password_valid");
       passwordsMustMatch.classList.add("password_invalid");

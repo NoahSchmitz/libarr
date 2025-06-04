@@ -65,7 +65,15 @@ class Book(models.Model):
                 os.remove(file_path)
             cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.jpeg')
             if os.path.isfile(cached_cover_file_path):
+                print(f"Removing cached cover file at: {cached_cover_file_path}")
                 os.remove(cached_cover_file_path)
+            else:
+                cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.webp')
+                if os.path.isfile(cached_cover_file_path):
+                    print(f"Removing cached cover file at: {cached_cover_file_path}")
+                    os.remove(cached_cover_file_path)
+                else:
+                    print(f"Cached cover file not found at: {cached_cover_file_path}")
             if self.medium == 'ebook' or self.linked_medium:
                 locations_filepath =default_storage.path(f'locations/{self.bookId}_locations.json')
                 if os.path.isfile(locations_filepath):
