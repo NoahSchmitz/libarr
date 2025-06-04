@@ -1127,7 +1127,7 @@ def cache_image_from_binary(binary_content: bytes, bookId: str):
                 print("WebP conversion failed. Saving original bytes as JPEG fallback.")
                 file_name = f"{bookId}-cover"
                 try:
-                    file_path = default_storage.path((file_name + ext) if ext else file_name)
+                    file_path = default_storage.path((file_name + '.' + ext) if ext else file_name)
                     with open(file_path, "wb") as f:
                         f.write(binary_content)
                 except Exception as e:
