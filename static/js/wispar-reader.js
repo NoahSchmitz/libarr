@@ -53,6 +53,7 @@ if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
 
 let ebook_loaded = false;
 if (epubFilepath !== "None") {
+    //console.log("Loading ebook from: ", epubURL);
     var book = ePub(epubURL);
     ebook_loaded = true;
 }
