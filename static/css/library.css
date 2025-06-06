@@ -5,8 +5,12 @@ main {
 @media screen and (max-width: 650px) {
     main {
         max-width: 90%;
-    }
-    
+    }   
+}
+
+#library-title {
+    display: flex;
+    align-items: baseline;
 }
 
 #library-grid {
