@@ -103,6 +103,7 @@ if (ebook_loaded) {
                         "background": "none",
                     },
                 });
+                document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
             }
         }
         rendition.themes.fontSize("100%");
@@ -110,7 +111,8 @@ if (ebook_loaded) {
         if (rendition.spread() === "none") {
             console.log("Spread is set to none, hiding divider.");
             document.getElementById("divider").style.display = "none";
-
+        } else {
+            document.getElementById("divider").style.display = "block";
         }
 
         if (window.innerWidth < minSpreadWidthInput.value) {
@@ -119,6 +121,8 @@ if (ebook_loaded) {
             document.getElementById("viewer").style.backgroundImage = "none";
         } else {
             rendition.spread("auto", 0);
+            document.getElementById("divider").style.display = "block";
+            document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
         }
         rendition.resize(viewer.clientWidth, viewer.clientHeight);
         //console.log(viewer.clientWidth, " x " ,viewer.clientHeight);
@@ -464,6 +468,8 @@ if (ebook_loaded) {
             document.getElementById("viewer").style.backgroundImage = "none";
         } else {
             rendition.spread("auto", 0);
+            document.getElementById("divider").style.display = "block";
+            document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
         }
         const viewer = document.getElementById("viewer");
         if (isFullscreen) {
@@ -818,6 +824,8 @@ if (ebook_loaded) {
             document.getElementById("viewer").style.backgroundImage = "none";
         } else {
             rendition.spread("auto", 0);
+            document.getElementById("divider").style.display = "block";
+            document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
         }
         rendition.resize(viewer.clientWidth, viewer.clientHeight);
         resizeControls();
