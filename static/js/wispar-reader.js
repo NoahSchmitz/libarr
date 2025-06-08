@@ -308,7 +308,7 @@ if (ebook_loaded) {
 
     // Hide Next/Prev if at beggining or end
     rendition.on("relocated", function (location) {
-        //console.log('RELOCATED');
+        //console.log('RELOCATED: ', location);
         var toc = document.getElementById("toc");
         toc.selectedIndex = 0;
         updateEndOfPage(location);
@@ -672,6 +672,7 @@ if (ebook_loaded) {
                 var option = document.createElement('option');
                 option.textContent = displayText;
                 option.value = cfiRange;
+                //console.log("Saving highlight: ", displayText, " at ", cfiRange);
                 // Append the option to the bookmarks dropdown
                 document.getElementById('bookmarks').appendChild(option);
                 saveTitleLocation('highlight', cfiRange, displayText);
@@ -1328,10 +1329,18 @@ function processCues(track, rendition) {
                 if (h_range) {
                     //console.log(document.getElementById("highlight-synced").checked);
                     if (rendition && document.getElementById("highlight-synced").checked) {
-                        rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
+                        try {
+                            rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
+                        } catch (error) {
+                            console.error("Error highlighting range:", error);
+                        }
                     }
                     if (rendition && document.getElementById("underline-synced").checked) {
-                        rendition.annotations.underline(h_range, {}, (e) => { /*  */ });
+                        try {
+                            rendition.annotations.underline(h_range, {}, (e) => { /*  */ });
+                        } catch (error) {
+                            console.error("Error underlining range:", error);
+                        }
                     }
                     old_word_highlights.push(h_range);
                 }
@@ -1425,6 +1434,7 @@ async function update_last_read_position() {
 
     if (audio) {
         if (book && book !== null) {
+            //console.log("audio/text loaded, determining which is ahead...");
             // Is audiostamp ahead of text?
             audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
             //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
@@ -1439,7 +1449,12 @@ async function update_last_read_position() {
                 if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
                     console.log("Text is ahead of audio!");
                     // Update audio location to match
-                    timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
+                    try {
+                        timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
+                    } catch (error) {
+                        console.error("Error updating audio timestamp from text location:", error);
+                        timestamp = 0; // Fallback to 0 if there's an error
+                    }
                 }
             last_read_data.append('audio_location', timestamp);
         } else {
