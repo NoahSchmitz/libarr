@@ -31,15 +31,15 @@ def index(request):
     convert_last_read_at_to_hours(books)
  
     # Get the most recent reads
-    recently_read = (models.Book.objects.filter(title_locations__user=request.user, title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:100])
+    recently_read = (models.Book.objects.filter(title_locations__user=request.user, title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:20])
     # Should consult Gabe why this breaks for this query, but is required for the other two
     #convert_last_read_at_to_hours(recently_read)
 
     # Reverse the order of recently added books (Show last added first)
-    recently_added = books.order_by('-id')[:100]
+    recently_added = books.order_by('-id')[:20]
     convert_last_read_at_to_hours(recently_added)  
 
-    recent_release = books.order_by('-publication_date')[:100]
+    recent_release = books.order_by('-publication_date')[:20]
     convert_last_read_at_to_hours(recent_release)
 
 
