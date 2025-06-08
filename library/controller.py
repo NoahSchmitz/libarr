@@ -1058,40 +1058,48 @@ def detect_image_type_pillow(binary_content: bytes) -> str | None:
     except Exception:
         return None
 
-def convert_to_webp_with_imagemagick(raw_bytes: bytes, quality: int = 80) -> bytes | None:
+
+def convert_to_webp_with_imagemagick(
+    raw_bytes: bytes,
+    quality: int = 80,
+    max_height: int | None = None
+) -> bytes | None:
     """
-    Pipe raw image bytes into ImageMagick and read WebP bytes from stdout.
-    Returns WebP bytes on success, or None on failure.
+    Pipe raw image bytes into ImageMagick, optionally resize to max_height,
+    and read WebP bytes from stdout. Returns WebP bytes on success, or None.
     """
-    # Try the newer 'magick' front-end (v7+). If not found, fallback to 'convert' (v6.x).
-    base_cmd = ["magick", "-", "-quality", str(quality), "webp:-"]
-    try:
-        proc = subprocess.Popen(
-            base_cmd,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE
-        )
-    except FileNotFoundError:
-        # Fall back if 'magick' isn't installed
-        alt_cmd = ["convert", "-", "-quality", str(quality), "webp:-"]
+    # Build the base command
+    # '-'        → read from stdin
+    # '-quality' → set WebP quality
+    cmd = ["magick", "-", "-quality", str(quality)]
+    
+    # If max_height is given, only resize images taller than that:
+    # 'x{max_height}>' means "fit within height, only shrink (>) not enlarge"
+    if max_height is not None:
+        cmd += ["-resize", f"x{max_height}>"]
+    
+    # 'webp:-'  → write WebP to stdout
+    cmd += ["webp:-"]
+
+    # Try ImageMagick v7+ ('magick'), fallback to v6 ('convert')
+    for binary in (cmd, ["convert"] + cmd[1:]):
         try:
             proc = subprocess.Popen(
-                alt_cmd,
+                binary,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE
             )
-        except Exception as e:
-            print(f"ImageMagick not found at all: {e}")
+        except FileNotFoundError:
+            continue
+        out_bytes, err = proc.communicate(input=raw_bytes)
+        if proc.returncode != 0:
+            print(f"{binary[0]} conversion failed:", err.decode(errors="ignore"))
             return None
+        return out_bytes
 
-    out_bytes, err = proc.communicate(input=raw_bytes)
-    if proc.returncode != 0:
-        print("ImageMagick conversion failed:", err.decode(errors="ignore"))
-        return None
-
-    return out_bytes
+    print("ImageMagick not found on PATH.")
+    return None
 
 def cache_online_cover_locally(url, bookId):
     try:
@@ -1121,7 +1129,7 @@ def cache_image_from_binary(binary_content: bytes, bookId: str):
         else:
             # Should figure out a good quality default for WebP
             print(f"Detected image format: {ext}")
-            webp_bytes = convert_to_webp_with_imagemagick(binary_content)
+            webp_bytes = convert_to_webp_with_imagemagick(binary_content, 80, 160)
             if webp_bytes is None:
                 # Conversion failed; fall back to saving the original raw bytes
                 print("WebP conversion failed. Saving original bytes as JPEG fallback.")
