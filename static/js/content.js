@@ -65,6 +65,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const deleteButtons = document.querySelectorAll('.delete')
     const coverImgs = document.querySelectorAll('.edit-cover');
     const coverUploadInputs = document.querySelectorAll('.cover-upload-input');
+    const downloadButtons = document.querySelectorAll('.download');
 
     deleteButtons.forEach(button => {
         button.addEventListener('click', function (e) {
@@ -84,13 +85,30 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
     });
+
+    downloadButtons.forEach(button => {
+        button.addEventListener('click', function (e) {
+            let bookId = this.id.split('-')[1];
+            console.log("Download button clicked for book ID:", bookId);
+            let modal = document.getElementById('modal-' + this.id.split('-')[1]);
+            modal.style.display = 'none';
+            document.getElementById("download-modal").style.display = 'block';
+            let audioDownload = document.getElementById("audio-download");
+            // TODO: Implement the audio download functionality
+            audioDownload.addEventListener("click", function (e) {
+                let audioUrl = "";
+            });
+        
+        });
+    });
+
     cancelButtons.forEach(cbutton => {
         cbutton.addEventListener('click', function (e) {
             let modal = document.getElementById('modal-' + this.id.split('-')[1]);
             closeModal(modal);
         });
-
     });
+
     coverImgs.forEach(coverImg => {
         coverImg.addEventListener('click', function (e) {
             let bookId = this.id.split('-')[2];

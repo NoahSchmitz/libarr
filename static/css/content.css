@@ -119,6 +119,10 @@ input[type='file'].cover-upload-input::before {
     margin-top: 1rem;
 }
 
+.download {
+    margin-right: auto;
+}
+
 .advanced-toggle {
     margin-top: 1rem;
     padding: 0.5em;

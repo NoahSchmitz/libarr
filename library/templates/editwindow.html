@@ -71,16 +71,28 @@
       {% if user_perms.is_superuser or user_perms.can_delete_books %}
       <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
       {% endif %}
+      <button type="button" class="download" id="download-{{ book.bookId }}">Download</button>
       <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
       <button type="submit">Save</button>
     </div>
   </form>
 </div>
 {% endfor %}
+
 <div id="confirm-modal" class="modal">
   <h2>Are You Sure?</h2>
   <div id="confirm-deny">
     <button id="cancel-delete">Cancel</button>
     <button class="delete" id="delete-confirm">DELETE</button>
+  </div>
+</div>
+
+<div id="download-modal" class="download-modal modal">
+  <h2>Download:</h2>
+  <div>
+    <button class="delete" id="cancel-download">Cancel</button>
+    <a href="" class="" id="audio-download">Audio (.m4b)</button>
+    <button class="" id="text-download">Text (.epub)</button>
+    <button class="" id="synced-download">Synced (.wspr)</button>
   </div>
 </div>
