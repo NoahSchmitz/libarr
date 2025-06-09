@@ -29,7 +29,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-vq^yt!2bo^@7m#1m^(gfu+pjuo&zsds4ym9%kd*ndrnsy@47ur')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = bool(os.environ.get('DEBUG', default=1))
+DEBUG = bool(os.environ.get('DEBUG', default=False))
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
@@ -207,5 +207,5 @@ DJANGO_SUPERUSER_USERNAME = os.environ.get('DJANGO_SUPERUSER_USERNAME', 'admin')
 DJANGO_SUPERUSER_PASSWORD = os.environ.get('DJANGO_SUPERUSER_PASSWORD', 'Wispar123')
 DJANGO_SUPERUSER_EMAIL = os.environ.get('DJANGO_SUPERUSER_EMAIL', '')
 
-USE_ALIGN = os.environ.get('FORCED_ALIGN', True)
-EDIT_DISTANCE = os.environ.get('EDIT_DISTANCE', 30)
+USE_ALIGN = os.environ.get('FORCED_ALIGN', False)
+EDIT_DISTANCE = os.environ.get('EDIT_DISTANCE', 8)

@@ -1,18 +1,18 @@
-import threading
-import time
-import random
+import threading, time, random, os, subprocess, uuid
+import numpy as np
+
 from alignment.forced_alignment import ForcedAlignment
+
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
-import os
+
 from tqdm import tqdm
 from wispar import settings
-import subprocess
 from django.core.files import File
 use_align = settings.USE_ALIGN
 from wispar.settings import MEDIA_ROOT
-import numpy as np
-import uuid
+
+from django.conf import settings
 from wispar.models import Job
 
 job_queue = Queue(path=MEDIA_ROOT+"/job queue",tempdir =MEDIA_ROOT+"/job queue")
@@ -37,9 +37,17 @@ def start_worker():
 def job_queue_worker():
     '''job_queue_worker - executes all functions added to the job queue'''
     print("job queue worker started")
+    job           = None
+    args          = None
+    finished_job  = None
+
     task_failed_counter_directory = MEDIA_ROOT+"/crash_per_current_task_counter.npy"
     if os.path.exists(task_failed_counter_directory):
-        server_restart_count = np.load(task_failed_counter_directory) 
+        try:
+            server_restart_count = np.load(task_failed_counter_directory)
+        except (EOFError, ValueError) as e:
+            print("Warning: counter file was empty or invalid, resetting to 0:", e)
+            server_restart_count = 0
     else:
         server_restart_count = 0
     server_restart_count+=1
@@ -63,10 +71,11 @@ def job_queue_worker():
         except Exception as e:
             print("Job Queue Worker Thread Exception:", e)
         finally:
-            print(f"Job Queue Worker Thread finished job {job}({args})")
-            job_queue.task_done()
+            if job is not None:
+                print(f"Job Queue Worker Thread finished job {job}({args})")
+                job_queue.task_done()
 
-            if finished_job:
+            if finished_job is not None:
                 print("job completed!!!")
                 finished_job.status = 'completed'
                 finished_job.save()

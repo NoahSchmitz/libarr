@@ -23,9 +23,8 @@ from django.contrib.contenttypes.models import ContentType
 import sys
 from PIL import Image
 import subprocess
+from alignment import forced_alignment_worker
 
-sys.path.append("alignment")
-import forced_alignment_worker #type: ignore
 
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
@@ -626,11 +625,12 @@ def upload_and_save_book(book_file):
     except Exception as e:
         print("Exception while updating metadata: ", e)
         
-
+    #print(f'Using Alignment? {settings.USE_ALIGN}')
     if saved_book.medium == "audiobook" and settings.USE_ALIGN:
         forced_alignment_worker.add_job_to_queue(forced_alignment_worker.cache_audiobook,(default_storage.path(saved_book.filefield.name),))
 
-    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
+    if settings.USE_ALIGN:
+        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
     
 """
 Returns a ID number unique to Wisparrinstance
