@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'corsheaders',
     'library',
+    'alignment',
     'wispar',
     'pwa',
     'mathfilters',
