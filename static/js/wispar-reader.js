@@ -55,7 +55,9 @@ let ebook_loaded = false;
 if (epubFilepath !== "None") {
     //console.log("Loading ebook from: ", epubURL);
     var book = ePub(epubURL);
-    ebook_loaded = true;
+    if (book) {
+        ebook_loaded = true;
+    }
 }
 
 if (ebook_loaded) {
@@ -1439,23 +1441,27 @@ async function update_last_read_position() {
             audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
             //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
             audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []).slice(0, 2).join('') + ')';
-
-            if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
-                console.log("audio is ahead of text!");
-                // If so, update text location to match
-                epubLoc = audioTimestampToCFI;
-            } else
-                // If not, then if the text location is ahead
-                if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
-                    console.log("Text is ahead of audio!");
-                    // Update audio location to match
-                    try {
-                        timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
-                    } catch (error) {
-                        console.error("Error updating audio timestamp from text location:", error);
-                        timestamp = 0; // Fallback to 0 if there's an error
+            if (EpubCFI.isCfiString(audioTimestampToCFI) === true) {
+                if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
+                    console.log("audio is ahead of text!");
+                    // If so, update text location to match
+                    epubLoc = audioTimestampToCFI;
+                } else
+                    // If not, then if the text location is ahead
+                    if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
+                        console.log("Text is ahead of audio!");
+                        // Update audio location to match
+                        try {
+                            timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
+                        } catch (error) {
+                            console.error("Error updating audio timestamp from text location:", error);
+                            timestamp = 0; // Fallback to 0 if there's an error
+                        }
                     }
-                }
+            } else {
+                console.error("Invalid CFI string from audio timestamp:", audioTimestampToCFI);
+            }
+
             last_read_data.append('audio_location', timestamp);
         } else {
             // Book not loaded, using audio
