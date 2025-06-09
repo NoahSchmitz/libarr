@@ -1,7 +1,7 @@
 import threading
 import time
 import random
-from forced_alignment import ForcedAlignment
+from alignment.forced_alignment import ForcedAlignment
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
 import os
