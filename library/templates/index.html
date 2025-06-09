@@ -27,7 +27,9 @@
                   <h3 class="marquee-container"><span class="marquee-text">{{ book.title }}</span></h3>
                   <h4 class="marquee-container"><span class="marquee-text">{{ book.author }}</span></h4>
                 </div>
-                <p>{{ book.progress_percentage|floatformat:'0' }}% Completed</p>
+                {% comment %} This 100% cap shouldn't be necassary if/when the book is looking at accurate location data, 
+                this is a fallback for edgecases primarily involving user error {% endcomment %}
+                <p>{% if book.progress_percentage > 100 %}100{% else %}{{ book.progress_percentage|floatformat:'0' }}{% endif %}%</p>
                 {% if book.last_read_hours_ago %}
                   {% if book.last_read_hours_ago < 1 %}
                     <p>last read &lt;1 hr ago</p>
@@ -94,7 +96,7 @@
                   <h3 class="marquee-container"><span class="marquee-text">{{ book.title }}</span></h3>
                   <h4 class="marquee-container"><span class="marquee-text">{{ book.author }}</span></h4>
                 </div>
-                <p>{{ book.progress_percentage|floatformat:'0' }}% Completed</p>
+                <p>{% if book.progress_percentage > 100 %}100{% else %}{{ book.progress_percentage|floatformat:'0' }}{% endif %}%</p>
                 {% if book.last_read_hours_ago %}
                   {% if book.last_read_hours_ago < 1 %}
                     <p>last read &lt;1 hr ago</p>
@@ -161,7 +163,7 @@
                   <h3 class="marquee-container"><span class="marquee-text">{{ book.title }}</span></h3>
                   <h4 class="marquee-container"><span class="marquee-text">{{ book.author }}</span></h4>
                 </div>
-                <p>{{ book.progress_percentage|floatformat:'0' }}% Completed</p>
+                <p>{% if book.progress_percentage > 100 %}100{% else %}{{ book.progress_percentage|floatformat:'0' }}{% endif %}%</p>
                 {% if book.last_read_hours_ago %}
                   {% if book.last_read_hours_ago < 1 %}
                     <p>last read &lt;1 hr ago</p>
@@ -216,7 +218,7 @@
         {% include 'librarygrid.html' %}
       {% endif %}
     </main>
-    <div id="right-nav" >
+    <div id="right-nav">
       <div id="right-nav-arrows" class="nav-arrows">
         <a id="row-one-next" class="unselectable arrow" href="#">›</a>
         <a id="row-two-next" class="unselectable arrow" href="#">›</a>
