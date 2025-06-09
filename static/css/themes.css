@@ -18,7 +18,7 @@
         0 0 50px 30px rgba(0,0,0,0.1),
         0 0 30px 16px rgba(0,0,0,0.15),
         0 0 10px 4px rgba(0,0,0,0.20);
-    --show-hide: block;
+    --show-hide: none;
     overscroll-behavior: none;
 }
 
@@ -30,7 +30,6 @@
     --default-font: "Inter";
     --optional-radius: 1rem;
     --linear-grad1: #ECEFF1;
-    --show-hide: none;
     --drop-shadow-color: black;
 }
 
@@ -43,7 +42,6 @@
     --default-font: "Inter";
     --optional-radius: 1rem;
     --linear-grad1: #121212;
-    --show-hide: none;
     --drop-shadow-color: transparent
 }
 
