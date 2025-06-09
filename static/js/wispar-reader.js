@@ -88,7 +88,9 @@ if (ebook_loaded) {
     const minSpreadWidthInput = document.getElementById("minSpreadWidth");
     const directionSelect = document.getElementById("direction");
     const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
-    rendition.display().then(() => {
+    // Display the initial location if it exists, otherwise display the first page (safe default)
+    const initialLocation = ebookLocationCFI && ebookLocationCFI !== "None" ? ebookLocationCFI : undefined;
+    rendition.display(initialLocation).then(() => {
         // Now that the view manager exists, these methods work:
         if (custom_epub_default) {
             if (custom_epub_default === 'True') {
@@ -132,10 +134,12 @@ if (ebook_loaded) {
         try {
             update_last_read_position();
         } catch (error) {
-            pass;
+            // ignore
         }
-        // Placed here so that the rendition is ready before we try to display the book location.
-        rendition.display(ebookLocationCFI);
+        // Placed here so that the rendition is fully ready before we re-display the book location.
+        if (initialLocation) {
+            rendition.display(initialLocation);
+        }
     });
 
     // Layout selection
