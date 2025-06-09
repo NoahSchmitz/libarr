@@ -200,7 +200,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     lastScrollY = currentScrollY;
                     if (header) {
                         header.style.top = '0rem';
-                        header.style.paddingTop = '1rem';
                     }
                     if (toggleButton) {
                         toggleButton.style.top = '0rem';
@@ -214,12 +213,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                     if (toc) {
                         toc.style.top = '3rem';
-                    }
-                } else if (currentScrollY < 1) {
-                    // No significant scroll
-                    //console.log("No significant scroll: " + scrollY)
-                    if (header) {
-                        header.style.paddingTop = '0rem';
                     }
                 }
                 scheduled = false;

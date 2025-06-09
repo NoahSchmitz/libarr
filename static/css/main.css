@@ -42,11 +42,10 @@ header {
     flex-direction: row;
     justify-content: center;
 
-    /*width: 100%;*/
     max-width: 100%;
     margin: 0rem;
     padding-top: .25rem;
-    padding-bottom: .75rem;
+    padding-bottom: .25rem;
     padding-left: 0rem;
 
     border-color: var(--border-color);
@@ -57,12 +56,6 @@ header {
     background-color: rgba(var(--background-color), .90);
     transition: top 0.3s ease;
     /* box-shadow: var(--custom-drop-shadow); */
-}
-
-@media screen {
-    header {
-        padding-bottom: 1.5rem;
-    }
 }
 
 header nav {
@@ -91,7 +84,6 @@ nav a {
     justify-content: center;
     width: 75vw;
     min-height: 2rem;
-    padding-top: .5rem;
 }
 
 .search input {
