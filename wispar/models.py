@@ -78,6 +78,19 @@ class Book(models.Model):
                 locations_filepath =default_storage.path(f'locations/{self.bookId}_locations.json')
                 if os.path.isfile(locations_filepath):
                     os.remove(locations_filepath)
+            if self.medium == 'audiobook' or self.linked_medium:
+                json_chap_file = self.filefield.path.split('.')[0] + '.json'
+                if os.path.isfile(json_chap_file):
+                    os.remove(json_chap_file)
+                vtt_file = self.filefield.path.split('.')[0] + '.vtt'
+                if os.path.isfile(vtt_file):
+                    os.remove(vtt_file)
+                emissions_file = self.filefield.path.split('.')[0] + '_emissions.cache'
+                if os.path.isfile(emissions_file):
+                    os.remove(emissions_file)
+                waveform_file = self.filefield.path.split('.')[0] + '_waveformsize.cache'
+                if os.path.isfile(waveform_file):
+                    os.remove(waveform_file)
         TitleLocation.objects.filter(book_id=self.bookId).delete()
         super(Book, self).delete(*args, **kwargs)
 

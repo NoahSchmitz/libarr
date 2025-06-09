@@ -87,16 +87,16 @@ def determine_row_order(context, user, recently_read, recently_added, recent_rel
         context['row_three_visible'] = True
     return context
 
-"""
-Fixes missing metadata fields by identifying and handling 'Unknown' values.
-
-Parameters:
-    metadata (dict): A dictionary containing book metadata.
-    
-Returns:
-    dict: The updated metadata dictionary.
-"""
 def fix_missing_metadata(metadata):
+    """
+    Fixes missing metadata fields by identifying and handling 'Unknown' values.
+
+    Parameters:
+        metadata (dict): A dictionary containing book metadata.
+        
+    Returns:
+        dict: The updated metadata dictionary.
+    """
     # If local metadata is complete, return
     if update_metadata(metadata, None, None):
         #print(f'Local Metadata is complete, skipping online sources...')
@@ -483,14 +483,14 @@ def is_epub(file_content):
     except zipfile.BadZipFile:
         return False
 
-"""
-Upload file and save new book object:
-Args:
-    book_file (epub): new book to be added
-Returns:
-"""
 def upload_and_save_book(book_file):
-    file_root, file_ext = os.path.splitext(book_file.name)
+    """
+    Upload file and save new book object:
+    Args:
+        book_file (epub): new book to be added
+    Returns:
+    """
+    # file_root, file_ext = os.path.splitext(book_file.name)
     
     try:
         saved_book = models.Book.objects.get(bookId='1')
@@ -517,7 +517,7 @@ def upload_and_save_book(book_file):
     #print("Initial Save")
     saved_book = models.Book.objects.get(bookId='1')
 
-    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+    # highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
     #print(f'Current Highest bookId: {highest_bookid}')
 
     if saved_book.medium == "ebook":
@@ -667,7 +667,44 @@ def get_book_id(saved_book):
         return book_id
     
     highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
-    return (highest_bookid) + 1
+    # Before returning the next bookId, perform cleanup for leftover files due to user error or filesytem failures
+    book_id_prep_cleaup(highest_bookid + 1)
+    return (highest_bookid + 1)
+
+def book_id_prep_cleaup(bookId):
+    """
+    Cleans up erroneous leftover files from previous failed uploads/deletions and/or user error.
+    Args:
+        bookId (int): The bookId for which to clean up cached files.
+    """
+    cached_cover_file_path = default_storage.path(f'{bookId}-cover.jpeg')
+    if os.path.isfile(cached_cover_file_path):
+        print(f"Removing cached cover file at: {cached_cover_file_path}")
+        os.remove(cached_cover_file_path)
+    else:
+        cached_cover_file_path = default_storage.path(f'{bookId}-cover.webp')
+        if os.path.isfile(cached_cover_file_path):
+            print(f"Removing cached cover file at: {cached_cover_file_path}")
+            os.remove(cached_cover_file_path)
+        else:
+            print(f"No leftover cached cover file: {cached_cover_file_path}")
+    locations_filepath = default_storage.path(f'locations/{bookId}_locations.json')
+    if os.path.isfile(locations_filepath):
+        os.remove(locations_filepath)
+
+    # To check for these, we will need to either include the bookId in the filename, or pass in other information to identify the book
+    # json_chap_file = self.filefield.path.split('.')[0] + '.json'
+    # if os.path.isfile(json_chap_file):
+    #     os.remove(json_chap_file)
+    # vtt_file = self.filefield.path.split('.')[0] + '.vtt'
+    # if os.path.isfile(vtt_file):
+    #     os.remove(vtt_file)
+    # emissions_file = self.filefield.path.split('.')[0] + '_emissions.cache'
+    # if os.path.isfile(emissions_file):
+    #     os.remove(emissions_file)
+    # waveform_file = self.filefield.path.split('.')[0] + '_waveformsize.cache'
+    # if os.path.isfile(waveform_file):
+    #     os.remove(waveform_file)
 
 """
 Remove spaces and dashes from the ISBN.
