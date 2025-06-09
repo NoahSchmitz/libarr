@@ -24,8 +24,8 @@
     <label for="isbn">ISBN: {{ book.isbn }}</label>
     <input type="text" id="isbn" name="isbn" placeholder="{{ book.isbn }}" />
 
-    <label for="publisher">Publisher:</label>
-    <input type="text" id="publisher" name="publisher" placeholder="Publisher" />
+    {% comment %} <label for="publisher">Publisher:</label>
+    <input type="text" id="publisher" name="publisher" placeholder="Publisher" /> {% endcomment %}
 
     <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
     <input type="date" id="pub-date" name="pub-date" placeholder="{{ book.publication_date }}" />
@@ -55,8 +55,13 @@
         </div>
 
         <div>
-          <label for="bookId">Book ID:</label>
-          <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" />
+          <label for="bookId">Book Id: {{ book.bookId }}</label>
+          <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" hidden/>
+        </div>
+
+        <div>
+          <label for="newBookId">New Book ID:</label>
+          <input type="number" id="newBookId" name="newBookId" placeholder="New Book ID" value="{{ book.bookId }}" />
         </div>
 
         <div>

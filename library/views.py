@@ -307,9 +307,7 @@ def content(request):
     elif request.method == 'PUT':
         print('Updating metadata...')
         data = json.loads(request.body)
-        title = data.get('title')
         bookId = data.get('bookId')
-        linked = data.get('linked-medium')
 
         cover_url = data.get(f'selectedImage-{bookId}')
         if cover_url and cover_url != 'null':
@@ -318,6 +316,7 @@ def content(request):
         # If/Else? Check
         
         books_to_update = models.Book.objects.filter(bookId=bookId)
+        #print(f'Books to update: {books_to_update.count()}, BookId: {bookId}')
         for title in books_to_update:
             if data['title']:
                 title.title = data['title']
@@ -325,13 +324,15 @@ def content(request):
                 title.author = data['author']
             if data['isbn']:
                 title.isbn = data['isbn']
+            # if data['publisher']:
+            #     title.publisher = data['publisher']
             if data['pub-date']:
                 title.publication_date = data["pub-date"]
             if data['language']:
                 title.language = data['language']
-            if data['bookId']:
-                title.bookId = data['bookId']
-            if linked:
+            if data['newBookId']:
+                title.bookId = data['newBookId']
+            if data.get('linked-medium') is not None:
                 title.linked_medium = True
             else:
                 title.linked_medium = False
