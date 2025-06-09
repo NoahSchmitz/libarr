@@ -129,17 +129,14 @@ document.addEventListener("DOMContentLoaded", function () {
             // Check This
             fd.append(`cover-upload-${bookId}`, this.files[0]);
 
-            fetch(`/books/cover/${bookId}/options`, {
+            fetch(`/books/cover/${bookId}/upload`, {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': csrfToken,
                 },
                 body: fd,
             })
-                .then(res => res.json())
-                .then(data => {
-                    console.log('Server said:', data);
-                })
+                .then(res => res)
                 .catch(err => console.error(err));
         });
     });
@@ -263,7 +260,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 event.preventDefault(); // Prevent the default form submission
 
                 const formData = new FormData(form);
-                console.log("Form data to be sent:", Object.fromEntries(formData));
+                //console.log("Form data to be sent:", Object.fromEntries(formData));
                 // Send the form data using the Fetch API
                 fetch(form.action, {
                     method: "PUT",

@@ -110,7 +110,11 @@ def determine_epub_default(user):
 
 @login_required
 def get_covers(request, bookId):
+    return get_cover_options(bookId)
 
+@login_required
+def cover_upload(request, bookId):
+    print("Request: ", request.method)
     if request.method == "POST":
         cover_upload =  request.FILES.get(f'cover-upload-{bookId}')
         print(f'Cover upload: {cover_upload}')
@@ -120,8 +124,6 @@ def get_covers(request, bookId):
             return HttpResponse("Cover cached successfully", status=200)
         else:
             return HttpResponse("No cover provided", status=400)
-    # If the request is not a POST, return the cover options
-    return get_cover_options(bookId)
 
 @login_required
 def show_cover(request, bookId):

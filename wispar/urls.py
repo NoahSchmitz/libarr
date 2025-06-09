@@ -38,6 +38,7 @@ urlpatterns = [
     path("content/", views.content),
     path('books/cover/<int:bookId>-cover', views.show_cover),
     path('books/cover/<int:bookId>/options', views.get_covers),
+    path('books/cover/<int:bookId>/upload', views.cover_upload),
     path('books/ebooks/<str:filename>/', views.serve_epub),
     path('books/vtt/<str:filename>/', views.serve_vtt),
     path('books/json/<str:filename>/', views.serve_cfi_json),
