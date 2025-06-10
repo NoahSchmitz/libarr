@@ -94,7 +94,7 @@
 
 /* ---HIDDEN--- */
 #sidebar.sidebar-hidden {
-    transform: translateX(-8rem);
+    transform: translateX(-10rem);
     pointer-events: none;
 }
 

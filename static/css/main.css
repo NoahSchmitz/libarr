@@ -86,6 +86,13 @@ nav a {
     min-height: 2rem;
 }
 
+@media screen and (max-width: 600px) {
+    .search {
+        min-height: 3rem;
+    }
+}
+
+
 .search input {
     border: 1px solid var(--optional-rnd-rect-border-color);
     border-radius: calc(var(--optional-radius) * 0.75);
@@ -124,7 +131,7 @@ nav a {
     min-height: 100%;
     min-width: 1.5rem;
     /* Adjusts button icon into Search bar visual element*/
-    left: -2.75rem;
+    left: -3.75rem;
 
     background: none;
     border: none;
