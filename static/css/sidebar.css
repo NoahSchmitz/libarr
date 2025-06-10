@@ -3,7 +3,7 @@
     position: fixed;
     display: flex;
     flex-direction: column;
-    height: 90vh;
+    height: 95vh;
     z-index: 1002;
     width: 10rem;
     overflow: hidden;
@@ -14,7 +14,7 @@
     display: flex;
     flex-direction: column;
     background-color: var(--secondary-color);
-    /* box-shadow: var(--custom-drop-shadow); */
+    box-shadow: var(--custom-drop-shadow);
     border-radius: var(--optional-radius);
     color: var(--text-or-stroke-color);
     max-width: fit-content;
@@ -27,7 +27,6 @@
         min-width: 30px;
         max-width: 20vw;
         position: fixed;
-        /* fixed positioning overlays the content */
         top: 5rem;
         height: 85vh;
     }
@@ -50,9 +49,7 @@
 }
 .sidebar-collapsed .sidebar-text {
     opacity: 0;
-    padding: 0rem;
     max-width: 0px;
-    height: 0px;
     transition: max-width 0.3s var(--ease-style), opacity 0.2s var(--ease-style);
 }
 
@@ -76,8 +73,6 @@
     opacity: 1;
 }
 .sidebar-expanded .sidebar-text {
-    padding: 0rem;
-    padding-top: .5rem;
     opacity: 1;
     max-width: 1000px;
     transition: max-width 0.3s var(--ease-style), opacity 0.4s var(--ease-style);
