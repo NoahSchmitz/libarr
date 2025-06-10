@@ -62,6 +62,24 @@ if (epubFilepath !== "None") {
 
 if (ebook_loaded) {
 
+    function determineSpread() {
+        if (window.innerWidth > window.innerHeight) {
+            rendition.spread("auto", 0);
+            document.getElementById("divider").style.display = "block";
+            document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
+        } else {
+            if (window.innerWidth < minSpreadWidthInput.value) {
+                rendition.spread("none", 0);
+                document.getElementById("divider").style.display = "none";
+                document.getElementById("viewer").style.backgroundImage = "none";
+            } else {
+                rendition.spread("auto", 0);
+                document.getElementById("divider").style.display = "block";
+                document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
+            }
+        }
+    }
+
     console.log("Document loaded, setting up event listeners...");
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
         //console.log("Clicked on body");
@@ -112,22 +130,7 @@ if (ebook_loaded) {
         }
         rendition.themes.fontSize("100%");
 
-        if (rendition.spread() === "none") {
-            console.log("Spread is set to none, hiding divider.");
-            document.getElementById("divider").style.display = "none";
-        } else {
-            document.getElementById("divider").style.display = "block";
-        }
-
-        if (window.innerWidth < minSpreadWidthInput.value) {
-            rendition.spread("none", 0);
-            document.getElementById("divider").style.display = "none";
-            document.getElementById("viewer").style.backgroundImage = "none";
-        } else {
-            rendition.spread("auto", 0);
-            document.getElementById("divider").style.display = "block";
-            document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
-        }
+        determineSpread();
         rendition.resize(viewer.clientWidth, viewer.clientHeight);
         //console.log(viewer.clientWidth, " x " ,viewer.clientHeight);
 
@@ -468,15 +471,6 @@ if (ebook_loaded) {
     });
 
     function toggleFullscreen() {
-        if (getDeviceType() === "phone") {
-            rendition.spread("none", 0);
-            document.getElementById("divider").style.display = "none";
-            document.getElementById("viewer").style.backgroundImage = "none";
-        } else {
-            rendition.spread("auto", 0);
-            document.getElementById("divider").style.display = "block";
-            document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
-        }
         const viewer = document.getElementById("viewer");
         if (isFullscreen) {
             document.exitFullscreen();
@@ -825,15 +819,7 @@ if (ebook_loaded) {
     }
     window.addEventListener("resize", () => {
         const viewer = document.getElementById("viewer");
-        if (window.innerWidth < minSpreadWidthInput.value) {
-            rendition.spread("none", 0);
-            document.getElementById("divider").style.display = "none";
-            document.getElementById("viewer").style.backgroundImage = "none";
-        } else {
-            rendition.spread("auto", 0);
-            document.getElementById("divider").style.display = "block";
-            document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
-        }
+        determineSpread();
         rendition.resize(viewer.clientWidth, viewer.clientHeight);
         resizeControls();
     });
