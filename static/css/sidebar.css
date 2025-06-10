@@ -40,7 +40,7 @@
 /* ---COLLAPSED--- */
 #sidebar.sidebar-collapsed {
     transform: translateX(0rem);
-    transition: transform 0.3s ease;
+    transition: transform 0.3s var(--ease-style);
 }
 .sidebar-collapsed #sidebar-menu {
     align-items: center;
@@ -53,7 +53,7 @@
     padding: 0rem;
     max-width: 0px;
     height: 0px;
-    transition: max-width 0.3s ease, opacity 0.2s ease;
+    transition: max-width 0.3s var(--ease-style), opacity 0.2s var(--ease-style);
 }
 
 @media screen and (max-width: 600px) {
@@ -80,7 +80,7 @@
     padding-top: .5rem;
     opacity: 1;
     max-width: 1000px;
-    transition: max-width 0.3s ease, opacity 0.4s ease;
+    transition: max-width 0.3s var(--ease-style), opacity 0.4s var(--ease-style);
     align-self: center;
 }
 .sidebar-expanded #sidebar-menu {

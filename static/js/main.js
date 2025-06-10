@@ -69,7 +69,11 @@ document.addEventListener("DOMContentLoaded", function () {
     marqueeTexts.forEach((marqueeText) => {
         // Check overflow
         if (marqueeText.textContent.trim().length > MARQUEE_SCROLL_MIN_LENGTH) {
-            marqueeText.style.animation = `scroll-left ${scaleValue(marqueeText.textContent.trim().length, 2)}s linear forwards`;
+            if (document.documentElement.getAttribute("data-theme") === "Paperwhite") {
+                marqueeText.style.animation = `scroll-left ${scaleValue(marqueeText.textContent.trim().length, 2)}s steps(1, start) forwards`;
+            } else {
+                marqueeText.style.animation = `scroll-left ${scaleValue(marqueeText.textContent.trim().length, 2)}s linear forwards`;
+            }
         }
     });
     // ---END MARQUEE SCROLLING---

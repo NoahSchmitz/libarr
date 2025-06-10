@@ -21,7 +21,12 @@ document.addEventListener('DOMContentLoaded', () => {
             btn.addEventListener('click', event => {
                 event.preventDefault();
                 const offset = SCROLL_DISTANCE * (dir === 'prev' ? -1 : 1);
-                container.scrollBy({ left: offset, behavior: 'smooth' });
+                if (document.documentElement.getAttribute("data-theme") === "Paperwhite") {
+                    container.scrollBy({ left: offset, behavior: 'instant' });
+                } else {
+                    container.scrollBy({ left: offset, behavior: 'smooth' });
+                }
+                
             });
         });
     }

@@ -19,6 +19,7 @@
         0 0 30px 16px rgba(0,0,0,0.15),
         0 0 10px 4px rgba(0,0,0,0.20);
     --show-hide: none;
+    --ease-style: ease;
     overscroll-behavior: none;
 }
 
@@ -73,6 +74,7 @@
     --background-color: 255, 255, 255;
     --secondary-color: white;
     --linear-grad1: white;
+    --ease-style: steps(1, start);
 }
 
 [data-theme="Void Luminescence"] {

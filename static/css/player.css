@@ -165,7 +165,7 @@ audio {
 #volume-ui input {
     visibility: hidden;
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.3s var(--ease-style);
     color: var(--text-or-stroke-color);
 }
 
@@ -189,7 +189,7 @@ audio {
 #speed-ui input {
     visibility: hidden;
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.3s var(--ease-style);
     color: var(--text-or-stroke-color);
 }
 
@@ -210,7 +210,7 @@ audio {
 #sleep-timer-ui input {
     visibility: hidden;
     opacity: 0;
-    transition: opacity 0.3s ease;
+    transition: opacity 0.3s var(--ease-style);
     align-content: center;
     padding-right: .1rem;
 }
@@ -334,7 +334,7 @@ audio {
     border-radius: 5px;
     font-size: 1rem;
     opacity: 0;
-    transition: opacity 0.5s ease, transform 0.5s ease;
+    transition: opacity 0.5s var(--ease-style), transform 0.5s var(--ease-style);
     pointer-events: none;
     border: 1px solid var(--text-or-stroke-color);
     box-shadow: var(--custom-drop-shadow)
@@ -438,7 +438,7 @@ audio {
     box-shadow: 0 2px 4px black;
     transform: translateY(10rem);
     /* move it down so only a bit peeks out */
-    transition: transform 0.3s ease, z-index 0s linear;
+    transition: transform 0.3s var(--ease-style), z-index 0s linear;
     pointer-events: visiblePainted;
 }
 
@@ -447,7 +447,7 @@ audio {
     transform: translateY(0);
     z-index: 1000;
     /* this will apply after the 0.3s translate */
-    transition: transform 0.3s ease, z-index 0s linear 0.3s;
+    transition: transform 0.3s var(--ease-style), z-index 0s linear 0.3s;
 }
 
 #progress-background-wrapper {

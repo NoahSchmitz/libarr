@@ -54,7 +54,7 @@ header {
 
     color: var(--text-or-stroke-color);
     background-color: rgba(var(--background-color), .90);
-    transition: top 0.3s ease;
+    transition: top 0.3s var(--ease-style);
     /* box-shadow: var(--custom-drop-shadow); */
 }
 
@@ -99,11 +99,11 @@ nav a {
     padding-left: 10px;
     margin-left: 1rem;
     background-color: var(--secondary-color);
-    transition: color 0.2s ease;
+    transition: color 0.2s var(--ease-style);
     width: 65%;
     color: var(--text-or-stroke-color);
     box-shadow: none;
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow 0.3s var(--ease-style);
 }
 
 .search input::placeholder {
@@ -116,7 +116,7 @@ nav a {
     border-style: solid;
     outline: none;
     box-shadow: 0 0 4px var(--drop-shadow-color);
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow 0.3s var(--ease-style);
 }
 
 .search input:focus::placeholder {
@@ -233,13 +233,13 @@ main {
     text-decoration: none;
 
     border: 2px solid var(--optional-rnd-rect-border-color);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    transition: transform 0.3s var(--ease-style), box-shadow 0.3s var(--ease-style);
 }
 
 .rounded-rectangle:hover {
     transform: scale(1.05);
     box-shadow: var(--custom-drop-shadow-hover);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    transition: transform 0.3s var(--ease-style), box-shadow 0.3s var(--ease-style);
 }
 
 .rounded-rectangle img[data-src] {
@@ -256,13 +256,13 @@ main {
     max-height: 12rem;
 
     position: relative;
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow 0.3s var(--ease-style);
 }
 
 .rounded-rectangle:active img {
     transform: scale(1.025);
     box-shadow: var(--custom-drop-shadow-hover);
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow 0.3s var(--ease-style);
 }
 
 
@@ -342,7 +342,7 @@ main {
     margin-left: 1rem;
     margin-bottom: .5rem;
     z-index: 100;
-    transition: top 0.3s ease;
+    transition: top 0.3s var(--ease-style);
 }
 
 @media screen and (max-width: 600px) {
@@ -410,7 +410,7 @@ button {
     border-width: 1px;
     border: 1px solid var(--optional-rnd-rect-border-color);
     box-shadow: none;
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow 0.3s var(--ease-style);
 }
 
 
@@ -424,7 +424,7 @@ button[type="submit"] {
 button:not(:disabled):hover {
     opacity: 0.9;
     box-shadow: var(--custom-drop-shadow);
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow 0.3s var(--ease-style);
 }
 
 button:not(:disabled):active {
@@ -502,7 +502,7 @@ p {
     z-index: 1002;
     /* Above the overlay */
     box-shadow: var(--custom-drop-shadow);
-    transition: opacity 0.3s ease, transform 0.3s ease;
+    transition: opacity 0.3s var(--ease-style), transform 0.3s var(--ease-style);
     flex-direction: column;
     row-gap: 1rem;
 }
@@ -555,7 +555,7 @@ select {
     border: 1px solid var(--optional-rnd-rect-border-color);
     border-radius: calc(var(--optional-radius) * 0.75);
     box-shadow: none;
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow 0.3s var(--ease-style);
 
     padding: 0.6rem 2.4rem 0.6rem 0.8rem;
     /* extra right padding for the arrow */
@@ -572,7 +572,7 @@ select:focus {
     outline: none;
     border-color: var(--text-or-stroke-color);
     box-shadow: var(--custom-drop-shadow);
-    transition: box-shadow 0.3s ease;
+    transition: box-shadow 0.3s var(--ease-style);
     background: var(--secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='rgba(255, 255, 255, 0.5)' viewBox='0 0 10 6'%3E%3Cpath d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
 }
 
