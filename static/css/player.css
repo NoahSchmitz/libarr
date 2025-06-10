@@ -467,7 +467,7 @@ audio {
     display: none;
     flex-direction: column;
     border-radius: 3px;
-    max-width: 20rem;
+    max-width: 40rem;
 }
 
 #textPopup button {
@@ -479,6 +479,10 @@ audio {
     display: flex;
     flex-direction: row;
     gap: .25rem;
+}
+
+#definition {
+    padding: .25rem;
 }
 
 .meaning p {

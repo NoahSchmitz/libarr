@@ -84,7 +84,7 @@ if (ebook_loaded) {
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
         //console.log("Clicked on body: ", e.target);
         // Hide the popup if it is currently displayed
-        if (!document.getElementById("textPopup").contains(e.target) && !e.target.classList.contains("dict-link") ) {
+        if (!document.getElementById("textPopup").contains(e.target) && !e.target.classList.contains("dict-link")) {
             console.log("hiding popup...");
             hidePopup();
         }
@@ -592,12 +592,41 @@ if (ebook_loaded) {
     // Display the popup at the given coordinates.
     function showPopup(x, y, selectedText, cfiRange) {
         //console.log(selectedText, " : ", cfiRange);
+
         if (selectedText.trim().length > 1) {
             updateButtons(selectedText, cfiRange);
-            popup.style.left = x + 'px';
-            popup.style.top = y + 'px';
-            popup.style.display = 'flex';
+            adjustPopupPlacement(x, y);
         }
+    }
+
+    function adjustPopupPlacement(x, y) {
+        popup.style.left = x + 'px';
+        popup.style.top = y + 'px';
+        popup.style.display = 'flex';
+
+        const viewerBounds = viewer.getBoundingClientRect();
+        const maxX = viewerBounds.right;
+        const maxY = viewerBounds.bottom;
+        //console.log("Max x: ", maxX, ", Max y: ", maxY);
+
+        const popupBounds = popup.getBoundingClientRect();
+        const rightX = popupBounds.right;
+        const bottomY = popupBounds.bottom;
+        //console.log("Popup right x: ", rightX, ", Popup bottom y: ", bottomY)
+
+        popup.style.display = 'none';
+        let leftX = x;
+        let topY = y;
+
+        if (rightX > maxX) {
+            leftX = leftX - (rightX - maxX);
+        }
+        if (bottomY > maxY) {
+            topY = topY - (bottomY - maxY);
+        }
+        popup.style.left = leftX + 'px';
+        popup.style.top = topY + 'px';
+        popup.style.display = 'flex';
     }
 
     // Hide the popup.
@@ -705,93 +734,93 @@ if (ebook_loaded) {
 
     // Function to call the dictionary API for the selected word.
     function queryDictionary(word) {
-    const container = document.getElementById("definition");
-    // container.style.display = 'none';
-    container.innerHTML = `<p>Loading…</p>`;
+        const container = document.getElementById("definition");
+        // container.style.display = 'none';
+        container.innerHTML = `<p>Loading…</p>`;
 
-    fetch('/define/' + encodeURIComponent(word))
-        .then(res => {
-        if (!res.ok) {
-            throw new Error(`No entry found for “${word}”`);
-        }
-        return res.json();
-        })
-        .then(entry => {
-        container.innerHTML = '';
-        const key = word.toUpperCase();
+        fetch('/define/' + encodeURIComponent(word))
+            .then(res => {
+                if (!res.ok) {
+                    throw new Error(`No entry found for “${word}”`);
+                }
+                return res.json();
+            })
+            .then(entry => {
+                container.innerHTML = '';
+                const key = word.toUpperCase();
 
-        // Title
-        const titleEl = document.createElement('h3');
-        titleEl.textContent = key;
-        container.appendChild(titleEl);
+                // Title
+                const titleEl = document.createElement('h3');
+                titleEl.textContent = key;
+                container.appendChild(titleEl);
 
-        // Meanings
-        if (Array.isArray(entry.MEANINGS) && entry.MEANINGS.length) {
-            entry.MEANINGS.forEach(([pos, def, synonyms, examples]) => {
-            const block = document.createElement('div');
-            block.classList.add('meaning');
+                // Meanings
+                if (Array.isArray(entry.MEANINGS) && entry.MEANINGS.length) {
+                    entry.MEANINGS.forEach(([pos, def, synonyms, examples]) => {
+                        const block = document.createElement('div');
+                        block.classList.add('meaning');
 
-            // Part of speech + definition
-            const defEl = document.createElement('p');
-            defEl.innerHTML = `<strong>${pos}:</strong> ${def}`;
-            block.appendChild(defEl);
+                        // Part of speech + definition
+                        const defEl = document.createElement('p');
+                        defEl.innerHTML = `<strong>${pos}:</strong> ${def}`;
+                        block.appendChild(defEl);
 
-            // inline examples
-            if (examples && examples.length) {
-                const exEl = document.createElement('p');
-                exEl.textContent = 'Example: ' + examples.join('; ');
-                block.appendChild(exEl);
-            }
+                        // inline examples
+                        if (examples && examples.length) {
+                            const exEl = document.createElement('p');
+                            exEl.textContent = 'Example: ' + examples.join('; ');
+                            block.appendChild(exEl);
+                        }
 
-            container.appendChild(block);
+                        container.appendChild(block);
+                    });
+                }
+
+                // Helper to build a clickable link that re-queries
+                function makeLink(w) {
+                    const a = document.createElement('a');
+                    a.textContent = w;
+                    a.href = '#';
+                    a.classList.add("dict-link")
+                    a.addEventListener('click', e => {
+                        e.preventDefault();
+                        queryDictionary(w);
+                    });
+                    return a;
+                }
+
+                // Synonyms
+                if (Array.isArray(entry.SYNONYMS) && entry.SYNONYMS.length) {
+                    const synLine = document.createElement('p');
+                    synLine.innerHTML = '<strong>Synonyms:</strong> ';
+                    entry.SYNONYMS.forEach((syn, i) => {
+                        synLine.appendChild(makeLink(syn));
+                        if (i < entry.SYNONYMS.length - 1) {
+                            synLine.appendChild(document.createTextNode(', '));
+                        }
+                    });
+                    container.appendChild(synLine);
+                }
+
+                // Antonyms
+                if (Array.isArray(entry.ANTONYMS) && entry.ANTONYMS.length) {
+                    const antLine = document.createElement('p');
+                    antLine.innerHTML = '<strong>Antonyms:</strong> ';
+                    entry.ANTONYMS.forEach((ant, i) => {
+                        antLine.appendChild(makeLink(ant));
+                        if (i < entry.ANTONYMS.length - 1) {
+                            antLine.appendChild(document.createTextNode(', '));
+                        }
+                    });
+                    container.appendChild(antLine);
+                }
+                container.style.display = 'block';
+                adjustPopupPlacement(popup.getBoundingClientRect().x, popup.getBoundingClientRect().y);
+            })
+            .catch(err => {
+                container.innerHTML = `<p style="color:red;">${err.message}</p>`;
+                container.style.display = 'block';
             });
-        }
-
-        // Helper to build a clickable link that re-queries
-        function makeLink(w) {
-            const a = document.createElement('a');
-            a.textContent = w;
-            a.href = '#';
-            a.classList.add("dict-link")
-            a.addEventListener('click', e => {
-            e.preventDefault();
-            queryDictionary(w);
-            });
-            return a;
-        }
-
-        // Synonyms
-        if (Array.isArray(entry.SYNONYMS) && entry.SYNONYMS.length) {
-            const synLine = document.createElement('p');
-            synLine.innerHTML = '<strong>Synonyms:</strong> ';
-            entry.SYNONYMS.forEach((syn, i) => {
-            synLine.appendChild(makeLink(syn));
-            if (i < entry.SYNONYMS.length - 1) {
-                synLine.appendChild(document.createTextNode(', '));
-            }
-            });
-            container.appendChild(synLine);
-        }
-
-        // Antonyms
-        if (Array.isArray(entry.ANTONYMS) && entry.ANTONYMS.length) {
-            const antLine = document.createElement('p');
-            antLine.innerHTML = '<strong>Antonyms:</strong> ';
-            entry.ANTONYMS.forEach((ant, i) => {
-            antLine.appendChild(makeLink(ant));
-            if (i < entry.ANTONYMS.length - 1) {
-                antLine.appendChild(document.createTextNode(', '));
-            }
-            });
-            container.appendChild(antLine);
-        }
-
-        container.style.display = 'block';
-        })
-        .catch(err => {
-        container.innerHTML = `<p style="color:red;">${err.message}</p>`;
-        container.style.display = 'block';
-        });
     }
 
     // Function to open a Wikipedia search for the selected word.
