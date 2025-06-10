@@ -5,7 +5,7 @@ from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
 from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified
 from wispar import models
-from wispar.settings import MEDIA_ROOT
+from wispar.settings import MEDIA_ROOT, STATICFILES_DIRS
 from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
       update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
       get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
@@ -731,7 +731,7 @@ def custom_epub_default(request):
 @login_required
 def define(request, word): 
     # Construct the file path 
-    file_path = os.path.join(MEDIA_ROOT, 'dictionary.json')
+    file_path = f'{STATICFILES_DIRS[0]}/dictionary.json'
     if not os.path.exists(file_path): 
         return HttpResponse("File not found", status=404) 
     
@@ -739,17 +739,9 @@ def define(request, word):
     with open(file_path, 'r', encoding='utf-8') as file:
         # Step 2: Convert the JSON content to a dictionary
         data = json.load(file)
-    words = [word.strip().upper()]
-    
-    common_endings = ["ING", "ED", "S", "ES", "LY", "ER", "EST", "TION", "NESS", "MENT", "ABLE", "IBLE", "FUL", "LESS", "OUS", "ISH", "IVE", "AL", "IC", "ANT", "ENT", "ANCE", "ENCE", "ITY", "TY", "Y"]
-    if any(word.strip().upper().endswith(ending) for ending in common_endings):
-        for ending in common_endings:
-            words.append(word.strip().upper().removesuffix(ending))
-    
-    for w in words:
-        if w in data:
-            # Step 3: View the loaded data
-            return HttpResponse(data[w], status=200)
+
+    if data[word.strip().upper()] is not None:
+        return JsonResponse(data[word.strip().upper()])
     return HttpResponse("Word not found", status=404)
  
 @login_required

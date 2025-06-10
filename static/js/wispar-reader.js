@@ -82,9 +82,10 @@ if (ebook_loaded) {
 
     console.log("Document loaded, setting up event listeners...");
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
-        //console.log("Clicked on body");
+        //console.log("Clicked on body: ", e.target);
         // Hide the popup if it is currently displayed
-        if (!popup.contains(e.target)) {
+        if (!document.getElementById("textPopup").contains(e.target) && !e.target.classList.contains("dict-link") ) {
+            console.log("hiding popup...");
             hidePopup();
         }
     });
@@ -704,28 +705,93 @@ if (ebook_loaded) {
 
     // Function to call the dictionary API for the selected word.
     function queryDictionary(word) {
-        // Construct the URL to the Django endpoint
-        const url = '/define/' + encodeURIComponent(word);
-        fetch(url)
-            .then(response => {
-                // Check if the request was successful
-                if (!response.ok) {
-                    document.getElementById("definition").innerHTML = "Word not found";
-                    document.getElementById("definition").style.display = 'block';
-                }
-                return response.text(); // Parse the response as text
-            })
-            .then(definition => {
-                console.log("Definition:", definition);
-                // Place the definition into an element on your page
-                document.getElementById("definition").innerHTML = definition;
-                document.getElementById("definition").style.display = 'block';
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                document.getElementById("definition").innerHTML = "Error: " + error.message;
-                document.getElementById("definition").style.display = 'block';
+    const container = document.getElementById("definition");
+    // container.style.display = 'none';
+    container.innerHTML = `<p>Loading…</p>`;
+
+    fetch('/define/' + encodeURIComponent(word))
+        .then(res => {
+        if (!res.ok) {
+            throw new Error(`No entry found for “${word}”`);
+        }
+        return res.json();
+        })
+        .then(entry => {
+        container.innerHTML = '';
+        const key = word.toUpperCase();
+
+        // Title
+        const titleEl = document.createElement('h3');
+        titleEl.textContent = key;
+        container.appendChild(titleEl);
+
+        // Meanings
+        if (Array.isArray(entry.MEANINGS) && entry.MEANINGS.length) {
+            entry.MEANINGS.forEach(([pos, def, synonyms, examples]) => {
+            const block = document.createElement('div');
+            block.classList.add('meaning');
+
+            // Part of speech + definition
+            const defEl = document.createElement('p');
+            defEl.innerHTML = `<strong>${pos}:</strong> ${def}`;
+            block.appendChild(defEl);
+
+            // inline examples
+            if (examples && examples.length) {
+                const exEl = document.createElement('p');
+                exEl.textContent = 'Example: ' + examples.join('; ');
+                block.appendChild(exEl);
+            }
+
+            container.appendChild(block);
             });
+        }
+
+        // Helper to build a clickable link that re-queries
+        function makeLink(w) {
+            const a = document.createElement('a');
+            a.textContent = w;
+            a.href = '#';
+            a.classList.add("dict-link")
+            a.addEventListener('click', e => {
+            e.preventDefault();
+            queryDictionary(w);
+            });
+            return a;
+        }
+
+        // Synonyms
+        if (Array.isArray(entry.SYNONYMS) && entry.SYNONYMS.length) {
+            const synLine = document.createElement('p');
+            synLine.innerHTML = '<strong>Synonyms:</strong> ';
+            entry.SYNONYMS.forEach((syn, i) => {
+            synLine.appendChild(makeLink(syn));
+            if (i < entry.SYNONYMS.length - 1) {
+                synLine.appendChild(document.createTextNode(', '));
+            }
+            });
+            container.appendChild(synLine);
+        }
+
+        // Antonyms
+        if (Array.isArray(entry.ANTONYMS) && entry.ANTONYMS.length) {
+            const antLine = document.createElement('p');
+            antLine.innerHTML = '<strong>Antonyms:</strong> ';
+            entry.ANTONYMS.forEach((ant, i) => {
+            antLine.appendChild(makeLink(ant));
+            if (i < entry.ANTONYMS.length - 1) {
+                antLine.appendChild(document.createTextNode(', '));
+            }
+            });
+            container.appendChild(antLine);
+        }
+
+        container.style.display = 'block';
+        })
+        .catch(err => {
+        container.innerHTML = `<p style="color:red;">${err.message}</p>`;
+        container.style.display = 'block';
+        });
     }
 
     // Function to open a Wikipedia search for the selected word.
