@@ -13,10 +13,13 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 from pathlib import Path
 
 #Dockerization imports - required for '... runserver' to still work, as well as the container to recongize 'os.environ...'
+from dotenv import load_dotenv
 import os
 import mimetypes
 
 mimetypes.add_type('application/javascript', '.js', True)
+
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -29,7 +32,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-vq^yt!2bo^@7m#1m^(gfu+pjuo&zsds4ym9%kd*ndrnsy@47ur')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = bool(os.environ.get('DEBUG', default=False))
+DEBUG = bool(os.getenv('DEBUG', default=False))
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
@@ -207,5 +210,5 @@ DJANGO_SUPERUSER_USERNAME = os.environ.get('DJANGO_SUPERUSER_USERNAME', 'admin')
 DJANGO_SUPERUSER_PASSWORD = os.environ.get('DJANGO_SUPERUSER_PASSWORD', 'Wispar123')
 DJANGO_SUPERUSER_EMAIL = os.environ.get('DJANGO_SUPERUSER_EMAIL', '')
 
-USE_ALIGN = os.environ.get('FORCED_ALIGN', False)
-EDIT_DISTANCE = os.environ.get('EDIT_DISTANCE', 8)
+USE_ALIGN = os.getenv('FORCED_ALIGN', False)
+EDIT_DISTANCE = os.getenv('EDIT_DISTANCE', 8)
