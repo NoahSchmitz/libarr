@@ -1,5 +1,5 @@
 #sidebar-wrapper {
-    top: .25rem;
+    top: 3rem;
     position: fixed;
     display: flex;
     flex-direction: column;
@@ -19,7 +19,7 @@
     color: var(--text-or-stroke-color);
     max-width: fit-content;
     pointer-events: all;
-    min-height: 85vh;
+    min-height: 86.5vh;
 }
 
 @media screen and (max-width: 600px) {
@@ -191,4 +191,9 @@ menu li ul li a {
 #sidebar-content a h1 {
     display: inline-flex;
     align-items: center;
+}
+
+/* W logo w/ "ispar" text to the right */
+#sidebar-content a h1 svg {
+    min-width: unset;
 }

@@ -458,7 +458,7 @@ if (ebook_loaded) {
         const navigation = document.getElementById("navigation");
         const header = document.querySelector("header");
         const toggleButton = document.getElementById("toggleSidebar");
-        const searchbar = document.getElementById("text-search-form");
+        const searchbar = document.getElementById("text-search-container");
         if (document.fullscreenElement) {
             navigation.style.display = "none";
             searchbar.style.display = "none";
@@ -1710,7 +1710,7 @@ setInterval(saveAudioProgress, 5000);
 const updateInterval = 30000
 
 // 3 seconds
-// const updateInterval = 3000
+//const updateInterval = 3000
 
 setTimeout(function () {
     //console.log("firing intervals after 30 seconds...");

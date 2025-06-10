@@ -15,6 +15,11 @@ linear-gradient(to right,
     rgba(252, 232, 190, 0.80) 90%,
     rgba(254, 230, 192, .90) 100%);
 }
+
+/* I don't like using important, we will re-visit this */
+header {
+    z-index: 1 !important;
+}
 .epub-view {
     width: 100%;
 }
@@ -58,11 +63,12 @@ linear-gradient(to right,
 
 #navigation {
     display: flex;
-    justify-content: space-between;
+    justify-content: center;
+    gap: .25rem;
     align-items: center;
-    width: 75vw;
+    /* flex: 0 0 auto;   */
+    flex: 1 1 0;
     align-self: center;
-    padding-bottom: .5rem;
 }
 
 #font-size-controls,
@@ -82,7 +88,7 @@ linear-gradient(to right,
 #viewer {
     height: 100%;
     min-height: 27.5rem;
-    max-height: 90vh;
+    /* max-height: 90vh; */
     width: 100%;
     border: 1px solid var(--text-or-stroke-color);
     border-radius: var(--optional-radius);
@@ -356,23 +362,29 @@ audio {
     min-width: 3rem;
 }
 
+#time-remaining-container {
+    /* min-width: 6rem;
+    max-width: 6rem; */
+    overflow: hidden;
+}
+
 #time_remaining {
     font-size: .75rem;
     margin: 0rem;
-    min-width: 3rem;
     padding: 0rem;
-    flex-grow: 1;
-    padding-left: 5rem;
 }
 
-#text-search-form {
-    min-width: 1rem;
-    width: 6rem;
+#text-search-container {
+    overflow: hidden;
 }
 
 #text-search-bar {
-    margin-left: auto;
-    max-width: 45vw;
+    padding: 0;
+    margin: 0;
+    margin-left: unset;
+    padding-left: 1rem;
+    min-width: calc(100% - 1rem);
+
 }
 
 #more-menu {
@@ -398,10 +410,9 @@ audio {
     width: 100%;
     display: flex;
     /* This Subtracts some room for the header and/or mobile browser UI */
-    height: calc(100% - 5rem);
+    /* height: calc(100% - 2rem); */
+    height: 99%;
     align-items: center;
-    /* Breaks Everything? */
-    /* align-self: center; */
     z-index: 100;
 }
 
@@ -419,7 +430,10 @@ audio {
     min-width: 2rem;
     cursor: pointer;
     pointer-events: all;
-    margin-right: .5rem;
+    padding-right: .5rem;
+    padding-left: .5rem;
+    min-height: 2rem;
+    min-width: 2rem;
 }
 
 #settingsBtn {
