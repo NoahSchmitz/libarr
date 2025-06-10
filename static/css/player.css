@@ -462,18 +462,23 @@ audio {
     background: rgba(var(--background-color), 1);
     border: 1px solid var(--text-or-stroke-color);
     color: var(--text-or-stroke-color);
-    padding: .5rem;
     box-shadow: var(--custom-drop-shadow);
     z-index: 9999;
     display: none;
+    flex-direction: column;
     border-radius: 3px;
     max-width: 20rem;
 }
 
-#textPopup button,
-#textPopup div {
-    margin-bottom: .5rem;
+#textPopup button {
     padding: .25rem;
+}
+
+#popup-buttons {
+    padding: .25rem;
+    display: flex;
+    flex-direction: row;
+    gap: .25rem;
 }
 
 #removeHighlightBtn {
