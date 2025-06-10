@@ -37,6 +37,7 @@ linear-gradient(to right,
     padding: 0px;
     gap: 0;
     width: calc(100% - 6rem);
+    position: relative;
 }
 
 @media screen and (max-width: 600px) {
@@ -81,6 +82,7 @@ linear-gradient(to right,
 #viewer {
     height: 100%;
     min-height: 27.5rem;
+    max-height: 90vh;
     width: 100%;
     border: 1px solid var(--text-or-stroke-color);
     border-radius: var(--optional-radius);
@@ -516,7 +518,7 @@ audio {
 #divider {
     position: absolute;
     width: 1px;
-    height: 86.8vh;
+    height: 100%;
     min-height: 27.5rem;
     z-index: 1000;
     overflow: hidden;

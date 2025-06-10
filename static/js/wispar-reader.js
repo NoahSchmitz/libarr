@@ -31,7 +31,7 @@ const custom_epub_default = document.getElementsByName('custom-epub-default')[0]
 // !!
 var last_read_at = document.getElementsByName('last_read_at')[0].content;
 var progress_percentage = document.getElementsByName('progress_percentage')[0].content;
-const time_remaining = document.getElementsByName("time_remaining")[0].content;
+const time_remaining_on_pageload = document.getElementsByName("time_remaining")[0].content;
 const time_remaining_p_tag = document.getElementById("time_remaining")
 const textSeachBar = document.getElementById("text-search-bar");
 const textSearchBtn = document.getElementById("search-button");
@@ -47,8 +47,8 @@ const toast = document.getElementById('toast');
 // ugh more globals lol
 var playing = false;
 
-if (time_remaining && time_remaining != "-1" && time_remaining != "None") {
-    format_time_remaining(time_remaining)
+if (time_remaining_on_pageload && time_remaining_on_pageload != "-1" && time_remaining_on_pageload != "None") {
+    format_time_remaining(time_remaining_on_pageload)
 }
 
 let ebook_loaded = false;
@@ -440,51 +440,44 @@ if (ebook_loaded) {
         }
     });
 
-    var isFullscreen = false;
-    var fullscreen = document.getElementById("fullscreen");
+    const fullscreen = document.getElementById("fullscreen");
     // Attach event listener to the button
     if (fullscreen) {
         fullscreen.addEventListener("click", toggleFullscreen);
     }
 
-    var navigation = document.getElementById("navigation");
-    var readerRow = document.getElementById("reader-row");
-    var view = document.getElementById("viewer");
-    var sidebar = document.getElementById("sidebar");
-    let toggleButton = document.getElementById("toggleSidebar");
-
-    document.addEventListener("fullscreenchange", function () {
-        if (document.fullscreenElement) {
-            navigation.style.display = "none";
-            setSidebarState("hidden");
-            toggleButton.style.opacity = 0;
-            toggleButton.style.pointerEvents = "none";
-            document.querySelector("header").style.zIndex = 1;
-            isFullscreen = true;
-        } else {
-            navigation.style.display = "flex";
-            setSidebarState("hidden");
-            toggleButton.style.opacity = 1;
-            toggleButton.style.pointerEvents = "auto";
-            isFullscreen = false;
-            rendition.resize(viewer.clientWidth, viewer.clientHeight);
-        }
-    });
-
     function toggleFullscreen() {
-        const viewer = document.getElementById("viewer");
-        if (isFullscreen) {
+        if (document.fullscreenElement) {
             document.exitFullscreen();
-            // Why does putting a 1 there be the only thing to reliably prevent weird vertical scalling? IDK.
-            rendition.resize(viewer.clientWidth, 1);
         } else {
             document.documentElement.requestFullscreen();
         }
     }
 
+    document.addEventListener("fullscreenchange", function () {
+        const navigation = document.getElementById("navigation");
+        const header = document.querySelector("header");
+        const toggleButton = document.getElementById("toggleSidebar");
+        const searchbar = document.getElementById("text-search-form");
+        if (document.fullscreenElement) {
+            navigation.style.display = "none";
+            searchbar.style.display = "none";
+            setSidebarState("hidden");
+            toggleButton.style.opacity = 0;
+            toggleButton.style.pointerEvents = "none";
+            header.style.zIndex = 1;
+        } else {
+            navigation.style.display = "flex";
+            setSidebarState("hidden");
+            toggleButton.style.opacity = 1;
+            toggleButton.style.pointerEvents = "auto";
+        }
+    });
+
     // Set the sidebar state by applying a CSS class
     // and saving the state in localStorage.
     function setSidebarState(state) {
+        const sidebar = document.getElementById("sidebar");
         // Remove any previous state classes
         sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
         if (state === "hidden") {
@@ -913,6 +906,7 @@ if (ebook_loaded) {
         navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
     }
     window.addEventListener("resize", () => {
+        //console.log("Window Resizing...");
         const viewer = document.getElementById("viewer");
         determineSpread();
         rendition.resize(viewer.clientWidth, viewer.clientHeight);
@@ -1441,14 +1435,6 @@ function processCues(track, rendition) {
     // }
 }
 
-// loop to update user progress every 5 minutes in the database
-const updateInterval = 300000
-setTimeout(function () {
-    setInterval(calculate_time_remaining, updateInterval)
-    setInterval(update_last_read_position, updateInterval)
-
-}, updateInterval)
-
 function CfiFromTimestamp(textTrack, currentTime) {
     const cues = textTrack.cues;
     if (!cues || cues.length === 0) return null;
@@ -1510,6 +1496,25 @@ async function fetchAudioMapping(filename) {
     }
 }
 
+function get_percentage_progress(audio_player, rendition) {
+    // Calculate audio progress
+    let audio_progress = 0
+    if (audio_player) {
+        const total_length = audioDuration ? audioDuration : 1
+        const current_time = audio_player.currentTime ? audio_player.currentTime : 0
+        audio_progress = Number(current_time / total_length * 100)
+    }
+
+    let epub_progress = 0
+    if (rendition) {
+        epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100
+    }
+
+    const total_progress = Math.max(epub_progress, audio_progress)
+    return total_progress
+
+}
+
 async function update_last_read_position() {
     //console.log("Updating last read position...");
     let EpubCFI = new ePub.CFI();
@@ -1558,26 +1563,7 @@ async function update_last_read_position() {
     }
     last_read_data.append('text_location', epubLoc);
 
-
     var curr_progress_percentage = get_percentage_progress(audio, rendition);
-    function get_percentage_progress(audio_player, rendition) {
-        // Calculate audio progress
-        let audio_progress = 0
-        if (audio_player) {
-            const total_length = audioDuration ? audioDuration : 1
-            const current_time = audio_player.currentTime ? audio_player.currentTime : 0
-            audio_progress = Number(current_time / total_length * 100)
-        }
-
-        let epub_progress = 0
-        if (rendition) {
-            epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100
-        }
-
-        const total_progress = Math.max(epub_progress, audio_progress)
-        return total_progress
-
-    }
 
     last_read_data.append('progress_percentage', curr_progress_percentage);
     last_read_data.append('time_remaining', isFinite(time_remaining) ? time_remaining : -1)
@@ -1590,6 +1576,8 @@ async function update_last_read_position() {
 }
 
 async function calculate_time_remaining() {
+    let time_remaining = document.getElementsByName("time_remaining")[0].content;
+    //console.log("Calculating Time Remaining...");
     var last_read_at_milliseconds = undefined
     if (typeof (last_read_at) == "number") {
         last_read_at_milliseconds = last_read_at
@@ -1716,3 +1704,17 @@ function saveAudioProgress() {
 
 // Save progress every 5 seconds (adjust as needed)
 setInterval(saveAudioProgress, 5000);
+
+
+// loop to update user progress every 30 seconds in the database
+const updateInterval = 30000
+
+// 3 seconds
+// const updateInterval = 3000
+
+setTimeout(function () {
+    //console.log("firing intervals after 30 seconds...");
+    setInterval(calculate_time_remaining, updateInterval)
+    setInterval(update_last_read_position, updateInterval)
+
+}, updateInterval)
