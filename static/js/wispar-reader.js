@@ -471,6 +471,13 @@ if (ebook_loaded) {
             setSidebarState("hidden");
             toggleButton.style.opacity = 1;
             toggleButton.style.pointerEvents = "auto";
+            setTimeout(() => {
+                console.log("delayed resize trigger");
+                const viewer = document.getElementById("viewer");
+                determineSpread();
+                rendition.resize(viewer.clientWidth, (viewer.clientHeight * .8));
+                resizeControls();
+            }, 100);
         }
     });
 
@@ -1716,5 +1723,4 @@ setTimeout(function () {
     //console.log("firing intervals after 30 seconds...");
     setInterval(calculate_time_remaining, updateInterval)
     setInterval(update_last_read_position, updateInterval)
-
 }, updateInterval)
