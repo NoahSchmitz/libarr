@@ -25,7 +25,7 @@ class PersonalSettings(models.Model):
     recently_read_visible = models.BooleanField(default=True)
     recently_added_visible = models.BooleanField(default=True)
     recent_release_visible = models.BooleanField(default=True)
-    library_visible = models.BooleanField(default=True)
+    library_visible = models.BooleanField(default=False)
     curved_radius = models.BooleanField(default=True) 
     ui_font = models.CharField(max_length=255, default='Roboto Slab')
     custom_epub_default = models.BooleanField(default=False)
