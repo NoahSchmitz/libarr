@@ -592,7 +592,7 @@ if (ebook_loaded) {
     // Display the popup at the given coordinates.
     function showPopup(x, y, selectedText, cfiRange) {
         //console.log(selectedText, " : ", cfiRange);
-
+        document.getElementById("definition").innerHTML = '';
         if (selectedText.trim().length > 1) {
             updateButtons(selectedText, cfiRange);
             adjustPopupPlacement(x, y);
