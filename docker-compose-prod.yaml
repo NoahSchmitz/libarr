@@ -14,7 +14,7 @@ services:
       - mariadb_volume:/var/lib/mysql
     env_file:
     - .env
-    restart: unless-stopped
+    restart: always
 
 
   wispar:
@@ -57,6 +57,7 @@ services:
       EDIT_DISTANCE: ${EDIT_DISTANCE}
     env_file:
      - .env
+    restart: unless-stopped
 
   nginx:
     build:
@@ -68,6 +69,11 @@ services:
       - 1337:80
     depends_on: 
       - wispar
+    restart: always
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TOKEN}
 
 volumes: 
   mariadb_volume:
