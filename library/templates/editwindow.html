@@ -6,12 +6,27 @@
   <form action="" class="metadata-form" method="PUT">
     {% csrf_token %}
     <div id="edit-top-row">
-      <div>
-        <label for="title">Title: {{ book.title }}</label>
-        <input type="text" id="title" name="title" placeholder="{{ book.title }}" />
+      <div id="top-row-left">
+        <div class="column">
+          <label for="title">Title: {{ book.title }}</label>
+          <input type="text" id="title" name="title" placeholder="{{ book.title }}" />
 
-        <label for="author">Author: {{ book.author }}</label>
-        <input type="text" id="author" name="author" placeholder="{{ book.author }}" />
+          <label for="author">Author: {{ book.author }}</label>
+          <input type="text" id="author" name="author" placeholder="{{ book.author }}" />
+
+          <label for="isbn">ISBN: {{ book.isbn }}</label>
+          <input type="text" id="isbn" name="isbn" placeholder="{{ book.isbn }}" />
+        </div>
+        <div class="column">
+          {% comment %} <label for="publisher">Publisher:</label>
+          <input type="text" id="publisher" name="publisher" placeholder="Publisher" /> {% endcomment %}
+
+          <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
+          <input type="date" id="pub-date" name="pub-date" placeholder="{{ book.publication_date }}" />
+
+          <label for="language">Language:</label>
+          <input type="text" id="language" name="language" placeholder="{{ book.language }}" />
+        </div>
       </div>
       <img id="edit-cover-{{ book.bookId }}" class="edit-cover" src="../books/cover/{{ book.bookId }}-cover" />
     </div>
@@ -21,18 +36,6 @@
       <input type="file" class="cover-upload-input" id="cover-upload-{{ book.bookId }}" name="cover-upload-{{ book.bookId }}" accept="image/*" />
       <div id="no-covers-found">No Alternate Covers Found Online</div>
     </div>
-    <label for="isbn">ISBN: {{ book.isbn }}</label>
-    <input type="text" id="isbn" name="isbn" placeholder="{{ book.isbn }}" />
-
-    {% comment %} <label for="publisher">Publisher:</label>
-    <input type="text" id="publisher" name="publisher" placeholder="Publisher" /> {% endcomment %}
-
-    <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
-    <input type="date" id="pub-date" name="pub-date" placeholder="{{ book.publication_date }}" />
-
-    <label for="language">Language:</label>
-    <input type="text" id="language" name="language" placeholder="{{ book.language }}" />
-
     {% if user_perms.is_superuser %}
     <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
     <div class="permissions-boxes">

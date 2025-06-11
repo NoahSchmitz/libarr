@@ -55,10 +55,15 @@ input[type='file']::file-selector-button {
     justify-content: space-between;
 }
 
-#edit-top-row div {
+.column {
     display: flex;
     flex-direction: column;
     justify-content: center;
+}
+
+#top-row-left {
+    display: flex;
+    flex-direction: row;
 }
 
 #no-covers-found {
