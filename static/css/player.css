@@ -1,25 +1,26 @@
 :root {
-    --background-split-page: 
-linear-gradient(to left,
-    rgba(245, 241, 230, 0.05) 0%,
-    rgba(247, 238, 228, 0.10) 30%,
-    rgba(249, 236, 226, 0.20) 50%,
-    rgba(250, 234, 188, 0.40) 70%,
-    rgba(252, 232, 190, 0.80) 90%,
-    rgba(254, 230, 192, .90) 100%),
-linear-gradient(to right,
-    rgba(245, 241, 230, 0.05) 0%,
-    rgba(247, 238, 228, 0.10) 30%,
-    rgba(249, 236, 226, 0.20) 50%,
-    rgba(250, 234, 188, 0.40) 70%,
-    rgba(252, 232, 190, 0.80) 90%,
-    rgba(254, 230, 192, .90) 100%);
+    --background-split-page:
+        linear-gradient(to left,
+            rgba(245, 241, 230, 0.05) 0%,
+            rgba(247, 238, 228, 0.10) 30%,
+            rgba(249, 236, 226, 0.20) 50%,
+            rgba(250, 234, 188, 0.40) 70%,
+            rgba(252, 232, 190, 0.80) 90%,
+            rgba(254, 230, 192, .90) 100%),
+        linear-gradient(to right,
+            rgba(245, 241, 230, 0.05) 0%,
+            rgba(247, 238, 228, 0.10) 30%,
+            rgba(249, 236, 226, 0.20) 50%,
+            rgba(250, 234, 188, 0.40) 70%,
+            rgba(252, 232, 190, 0.80) 90%,
+            rgba(254, 230, 192, .90) 100%);
 }
 
 /* I don't like using important, we will re-visit this */
 header {
     z-index: 1 !important;
 }
+
 .epub-view {
     width: 100%;
 }
@@ -256,7 +257,7 @@ audio {
 
 #progress-container {
     width: 70vw;
-    height: 5px;
+    height: 10px;
     align-self: center;
     /* background-color:rgba(var(--background-color), 1); */
     background-color: var(--secondary-color);
@@ -264,6 +265,7 @@ audio {
     margin-top: .5rem;
     cursor: pointer;
     position: relative;
+    pointer-events: auto;
 }
 
 #progress-bar {
@@ -271,6 +273,38 @@ audio {
     background-color: var(--text-or-stroke-color);
     width: 0%;
     transition: width 0.1s linear;
+    position: relative;
+    /* pointer-events: none; */
+}
+
+#progress-bar::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 24px;
+    height: 24px;
+    /* center the circle */
+    transform: translate(-50%, -50%) scale(0.5);
+    background-image: url("data:image/svg+xml;utf8, <svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'> <circle cx='12' cy='12' r='10' fill='currentColor'/></svg>");
+    background-repeat: no-repeat;
+    background-size: contain;
+
+    opacity: 0;
+    transition:
+        opacity 0.2s var(--ease-style),
+        transform 0.2s var(--ease-style);
+    pointer-events: all;
+}
+
+#progress-bar:hover::after {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    cursor: grab;
+}
+
+#progress-bar:active::after {
+    cursor: grabbing;
 }
 
 #progress-time {
@@ -537,20 +571,15 @@ audio {
     z-index: 1000;
     overflow: hidden;
 
-    background: 
-    linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0.5) 0%,
-      rgba(0, 0, 0, 0.7) 25%,
-      rgba(0, 0, 0, 1.0) 50%,
-      rgba(0, 0, 0, 0.7) 75%,
-      rgba(0, 0, 0, 0.5) 100%
-    );
-    filter: 
-        drop-shadow(5px 0 4px rgba(0, 0, 0, .90))
-        drop-shadow(-5px 0 4px rgba(0, 0, 0, .90))
-        drop-shadow(10px 0 8px rgba(0, 0, 0, .90))
-        drop-shadow(-10px 0 8px rgba(0, 0, 0, .90));
+    background:
+        linear-gradient(to bottom,
+            rgba(0, 0, 0, 0.5) 0%,
+            rgba(0, 0, 0, 0.7) 25%,
+            rgba(0, 0, 0, 1.0) 50%,
+            rgba(0, 0, 0, 0.7) 75%,
+            rgba(0, 0, 0, 0.5) 100%);
+    filter:
+        drop-shadow(5px 0 4px rgba(0, 0, 0, .90)) drop-shadow(-5px 0 4px rgba(0, 0, 0, .90)) drop-shadow(10px 0 8px rgba(0, 0, 0, .90)) drop-shadow(-10px 0 8px rgba(0, 0, 0, .90));
 
 }
 

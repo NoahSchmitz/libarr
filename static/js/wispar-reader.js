@@ -1161,13 +1161,13 @@ if (audio) {
         const expandAudio = document.getElementById("expand");
         const audioPlayer = document.getElementById("audioplayer");
         const sleepTimer = document.getElementById("sleep-timer-ui");
-        const controlRow = document.getElementById("control-row");
         const progressContainer = document.getElementById('progress-container');
         const barDropShadow = document.getElementById('bar-drop-shadow');
         const poster = document.getElementById("player-bar-poster");
 
         function collapse() {
             barDropShadow.style.backdropFilter = "blur(0px)";
+            barDropShadow.style.backgroundColor = "transparent";
             audioPlayer.style.display = "none";
             sleepTimer.style.display = "none";
             collapseAudio.style.display = "none";
@@ -1324,7 +1324,51 @@ if (audio) {
         });
 
         // Handle progress bar clicks
-        progressContainer.addEventListener('click', (e) => {
+        progressContainer.addEventListener('mousedown', (e) => {
+            console.log("progress CONTAINER click");
+            updateAudioProgressAndBar(e);
+        });
+
+        
+        progressBar.onmousedown = function(event) {
+            console.log("progress bar end tab clicked");
+            event.preventDefault(); // prevent selection start (browser action)
+
+            let currentEdge = progressBar.getBoundingClientRect().right;
+            console.log("Right Edge at click: ", currentEdge);
+            console.log("CLicked event x: ", event.clientX);
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+
+            function onMouseMove(e) {
+                console.log("progressbar drag, x:", e.clientX);
+                // Why does caliling te updateAudioProgressAndBar not give us smooth scrubbing but pasting it here does??
+                let delta = e.clientX - currentEdge;
+                const rect = progressContainer.getBoundingClientRect();
+                const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
+                const progressBarWidth = rect.width; // Total width of the progress bar
+                //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+                const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
+
+                //console.log(formatTime(audio.currentTime))
+                // Ensure the seek time is within valid bounds
+                audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
+                //console.log(formatTime(audio.currentTime))
+            }
+
+            function onMouseUp() {
+                document.removeEventListener('mouseup', onMouseUp);
+                document.removeEventListener('mousemove', onMouseMove);
+            }
+
+            };
+
+            progressBar.ondragstart = function() {
+            return false;
+        };
+
+        function updateAudioProgressAndBar(e) {
             const rect = progressContainer.getBoundingClientRect();
             const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
             const progressBarWidth = rect.width; // Total width of the progress bar
@@ -1335,7 +1379,7 @@ if (audio) {
             // Ensure the seek time is within valid bounds
             audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
             //console.log(formatTime(audio.currentTime))
-        });
+        }
 
         // Update progress bar and time displays
         function updateProgress() {
