@@ -409,7 +409,7 @@ audio {
 }
 
 #text-search-container {
-    overflow: hidden;
+    overflow: visible;
 }
 
 #text-search-bar {
