@@ -60,14 +60,6 @@ input[type='file']::file-selector-button {
     justify-content: space-between;
 }
 
-.column {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding-right: 1rem;
-    border-right: 1px solid var(--text-or-stroke-color);
-}
-
 #top-row-left {
     display: flex;
     flex-direction: row;

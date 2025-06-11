@@ -86,8 +86,10 @@
           {% endif %}
           <div id="right-nav-container">
             {% if book_id %}
-              <div class="flexible-width" id="text-search-container">
-                <form class="search" action="/books/{{ book_id }}/search/" method="POST">
+              <div class="flexible-width" {% comment %} id="text-search-container" {% endcomment %}>
+                {% comment %} I have yet to decide if I should remove this. 
+                I think it makes the top row feel overly "busy" but I like the quick functionality.{% endcomment %}
+                {% comment %} <form class="search" action="/books/{{ book_id }}/search/" method="POST">
                   <input id="text-search-bar" type="text" placeholder="Search" name="search_input" />
                   <button id="search-button" title="search-button" type="submit">
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
@@ -95,7 +97,7 @@
                     </svg>
                   </button>
                   {% csrf_token %}
-                </form>
+                </form> {% endcomment %}
               </div>
             {% endif %}
             <div id="fullscreen">

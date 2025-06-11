@@ -35,8 +35,7 @@ const time_remaining_on_pageload = document.getElementsByName("time_remaining")[
 const time_remaining_p_tag = document.getElementById("time_remaining")
 const textSeachBar = document.getElementById("text-search-bar");
 const textSearchBtn = document.getElementById("search-button");
-const resultsModal = document.getElementById("search-results");
-const searchOverlay = document.getElementById("search-overlay");
+const textSearchResults = document.getElementById("search-results");
 const bookmarkAndAnnotations = document.getElementById('bookmarks');
 const trackElement = document.getElementById('textTrack');
 var currentPageIsBookmark = false;
@@ -233,15 +232,14 @@ if (ebook_loaded) {
     });
 
     settingsOverlay.addEventListener('click', closeModal);
-    searchOverlay.addEventListener('click', closeModal);
+    settingsOverlay.addEventListener('click', closeModal);
     document.getElementById("donewsettings").addEventListener('click', closeModal);
 
     function closeModal() {
         settingsOverlay.style.display = 'none';
         modal.style.display = 'none';
-        searchOverlay.style.display = 'none';
-        resultsModal.style.display = 'none';
-        resultsModal.innerHTML = '';
+        settingsOverlay.style.display = 'none';
+        textSearchResults.innerHTML = '';
     }
 
     // When the book is ready, define navigation gui and buttons
@@ -378,12 +376,14 @@ if (ebook_loaded) {
 
     textSearchBtn.addEventListener("click", function (e) {
         e.preventDefault();
-        searchOverlay.style.display = "block";
+        const modal = document.getElementById("modal");
+        settingsOverlay.style.display = 'block';
+        modal.style.display = 'flex';
         doSearch(textSeachBar.value).then(results => {
             if (results.length === 0) {
                 const p = document.createElement('p');
                 p.textContent = "No Results Found 😞";
-                resultsModal.appendChild(p);
+                textSearchResults.appendChild(p);
             }
             results.forEach(result => {
                 // Create an anchor element
@@ -398,13 +398,13 @@ if (ebook_loaded) {
                 });
 
                 // Append the link to the results div
-                resultsModal.appendChild(link);
+                textSearchResults.appendChild(link);
 
                 // Line break for spacing
-                resultsModal.appendChild(document.createElement('br'));
-                resultsModal.appendChild(document.createElement('br'));
+                textSearchResults.appendChild(document.createElement('br'));
+                textSearchResults.appendChild(document.createElement('br'));
             });
-            resultsModal.style.display = "block";
+            textSearchResults.style.display = "block";
         })
     })
     function doSearch(q) {
@@ -595,7 +595,8 @@ if (ebook_loaded) {
         document.getElementById("definition").innerHTML = '';
         if (selectedText.trim().length > 1) {
             updateButtons(selectedText, cfiRange);
-            adjustPopupPlacement(x, y);
+            // Subtract 85px to place *above* word, not bellow
+            adjustPopupPlacement(x, y - 85);
         }
     }
 

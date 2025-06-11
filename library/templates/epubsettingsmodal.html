@@ -3,96 +3,117 @@
 <div class="overlay" id="overlay"></div>
 
 <div class="modal" id="modal">
-  <h2>Book Display Settings</h2>
-  <div id="font-size-controls">
-    <div class="two-rem-icon" id="font-size-btn">
-      <svg xmlns="http://www.w3.org/2000/svg" width="2rem" height="2rem" viewBox="0 0 24 24">
-        <path fill="currentColor" d="m22 6l-3-4l-3 4h2v4h-2l3 4l3-4h-2V6zM9.307 4l-6 16h2.137l1.875-5h6.363l1.875 5h2.137l-6-16H9.307zm-1.239 9L10.5 6.515L12.932 13H8.068z" />
-      </svg>
-    </div>
-    <input type="number" min="25" max="300" step="5" value="100" id="font-value" />
-    <p>%</p>
-    <input type="range" name="font-size" id="font-size" min="25" max="300" step="5" value="100" />
-  </div>
+  <div class="player-modal-content">
+    <div id="book-display-settings" class="column">
+      <h2>Book Display Settings</h2>
+      <div id="font-size-controls">
+        <div class="two-rem-icon" id="font-size-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="2rem" height="2rem" viewBox="0 0 24 24">
+            <path fill="currentColor" d="m22 6l-3-4l-3 4h2v4h-2l3 4l3-4h-2V6zM9.307 4l-6 16h2.137l1.875-5h6.363l1.875 5h2.137l-6-16H9.307zm-1.239 9L10.5 6.515L12.932 13H8.068z" />
+          </svg>
+        </div>
+        <input type="number" min="25" max="300" step="5" value="100" id="font-value" />
+        <p>%</p>
+        <input type="range" name="font-size" id="font-size" min="25" max="300" step="5" value="100" />
+      </div>
 
-  <div id="font-family-controls">
-    <div class="two-rem-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" width="2rem" height="2rem" viewBox="0 0 1200 1200">
-        <path fill="currentColor" d="M335.151 763.202h435.208L552.753 199.336L335.147 763.202M.004 1192.852v-84.182h104.038L526.542 7.148h133.42l423.294 1101.521H1200v84.182H768.761v-84.182h131.834l-99.271-260.488H302.581l-99.272 260.488h130.244v84.182H0" />
-      </svg>
-    </div>
-    <select name="font-fam" id="font-fam">
-      <option value="">Default</option>
-      <option value="Libre Baskerville">Libre Baskerville</option>
-      <option value="EB Garamond">EB Garamond</option>
-      <option value="Zilla Slab">Zilla Slab</option>
-      <option value="Inter">Inter</option>
-      <option value="Roboto Slab">Roboto Slab</option>
-      <option value="Arial">Arial</option>
-    </select>
-  </div>
+      <div id="font-family-controls">
+        <div class="two-rem-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="2rem" height="2rem" viewBox="0 0 1200 1200">
+            <path fill="currentColor" d="M335.151 763.202h435.208L552.753 199.336L335.147 763.202M.004 1192.852v-84.182h104.038L526.542 7.148h133.42l423.294 1101.521H1200v84.182H768.761v-84.182h131.834l-99.271-260.488H302.581l-99.272 260.488h130.244v84.182H0" />
+          </svg>
+        </div>
+        <select name="font-fam" id="font-fam">
+          <option value="">Default</option>
+          <option value="Libre Baskerville">Libre Baskerville</option>
+          <option value="EB Garamond">EB Garamond</option>
+          <option value="Zilla Slab">Zilla Slab</option>
+          <option value="Inter">Inter</option>
+          <option value="Roboto Slab">Roboto Slab</option>
+          <option value="Arial">Arial</option>
+        </select>
+      </div>
 
-  <div id="leading-controls">
-    <div class="two-rem-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" width="2rem" height="2rem" viewBox="0 0 440 384">
-        <path fill="currentColor" d="M96 85v214h53l-74 74l-75-74h53V85H0l75-74l74 74H96zm85-42h256v42H181V43zm0 298v-42h256v42H181zm0-128v-42h256v42H181z" />
-      </svg>
-    </div>
-    <select name="leading" id="leading">
-      <option value="">Default</option>
-      <option value="1">1</option>
-      <option value="1.15">1.15</option>
-      <option value="1.5">1.5</option>
-      <option value="2">2</option>
-    </select>
-  </div>
-  <div class="box">
-    <label for="layout">Layout:</label>
-    <select name="layout" id="layout">
-      <option value="reflowable">reflowable</option>
-      <!-- <option value="pre-paginated">pre-paginated</option> -->
-    </select>
-  </div>
-  <div class="box">
-    <label for="flow">Flow:</label>
-    <select name="flow" id="flow">
-      <option value="paginated">paginated</option>
-      <option value="scrolled">scrolled</option>
-      <option value="scrolled-doc">scrolled-doc</option>
-    </select>
-  </div>
-  <div class="box">
-    <label for="spread">Spread:</label>
-    <select name="spread" id="spread">
-      <option value="none">none</option>
-      <option value="auto">auto</option>
-    </select>
-  </div>
-  <div class="box">
-    <label for="minSpreadWidth">Min spread width:</label>
-    <input type="number" id="minSpreadWidth" value="1000" min="0" max="9999" />
-  </div>
-  <div class="box">
-    <label for="direction">Direction:</label>
-    <select name="direction" id="direction">
-      <option value="ltr">ltr</option>
-      <option value="rtl">rtl</option>
-    </select>
-  </div>
-  <div id="sync-word-style">
-    <div>
-      <input type="radio" id="highlight-synced" name="synced-word" value="highlight-synced" checked />
-      <label for="highlight-synced">Highlight Synced Word</label>
-    </div>
+      <div id="leading-controls">
+        <div class="two-rem-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="2rem" height="2rem" viewBox="0 0 440 384">
+            <path fill="currentColor" d="M96 85v214h53l-74 74l-75-74h53V85H0l75-74l74 74H96zm85-42h256v42H181V43zm0 298v-42h256v42H181zm0-128v-42h256v42H181z" />
+          </svg>
+        </div>
+        <select name="leading" id="leading">
+          <option value="">Default</option>
+          <option value="1">1</option>
+          <option value="1.15">1.15</option>
+          <option value="1.5">1.5</option>
+          <option value="2">2</option>
+        </select>
+      </div>
+      <div class="box">
+        <label for="layout">Layout:</label>
+        <select name="layout" id="layout">
+          <option value="reflowable">reflowable</option>
+          <!-- <option value="pre-paginated">pre-paginated</option> -->
+        </select>
+      </div>
+      <div class="box">
+        <label for="flow">Flow:</label>
+        <select name="flow" id="flow">
+          <option value="paginated">paginated</option>
+          <option value="scrolled">scrolled</option>
+          <option value="scrolled-doc">scrolled-doc</option>
+        </select>
+      </div>
+      <div class="box">
+        <label for="spread">Spread:</label>
+        <select name="spread" id="spread">
+          <option value="none">none</option>
+          <option value="auto">auto</option>
+        </select>
+      </div>
+      <div class="box">
+        <label for="minSpreadWidth">Min spread width:</label>
+        <input type="number" id="minSpreadWidth" value="1000" min="0" max="9999" />
+      </div>
+      <div class="box">
+        <label for="direction">Direction:</label>
+        <select name="direction" id="direction">
+          <option value="ltr">ltr</option>
+          <option value="rtl">rtl</option>
+        </select>
+      </div>
+      <div id="sync-word-style">
+        <div>
+          <input type="radio" id="highlight-synced" name="synced-word" value="highlight-synced" checked />
+          <label for="highlight-synced">Highlight Synced Word</label>
+        </div>
 
-    <div>
-      <input type="radio" id="underline-synced" name="synced-word" value="underline-synced" />
-      <label for="underline-synced">Underline Synced Word</label>
-    </div>
+        <div>
+          <input type="radio" id="underline-synced" name="synced-word" value="underline-synced" />
+          <label for="underline-synced">Underline Synced Word</label>
+        </div>
 
-    <div>
-      <input type="radio" id="no-synced" name="synced-word" value="no-synced" />
-      <label for="no-synced">No Synced Word Indicator</label>
+        <div>
+          <input type="radio" id="no-synced" name="synced-word" value="no-synced" />
+          <label for="no-synced">No Synced Word Indicator</label>
+        </div>
+      </div>
+    </div>
+    <div class="column">
+      <div class="flexible-width" id="text-search-container">
+        <form id="text-search-form" class="search" action="/books/{{ book_id }}/search/" method="POST">
+          <input id="text-search-bar" type="text" placeholder="Search" name="search_input" />
+          <button id="search-button" title="search-button" type="submit">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+              <path d="M 368 208 Q 368 165 347 128 L 347 128 L 347 128 Q 325 91 288 69 Q 250 48 208 48 Q 166 48 128 69 Q 91 91 69 128 Q 48 165 48 208 Q 48 251 69 288 Q 91 325 128 347 Q 166 368 208 368 Q 250 368 288 347 Q 325 325 347 288 Q 368 251 368 208 L 368 208 Z M 337 371 Q 283 415 208 416 Q 120 414 61 355 Q 2 296 0 208 Q 2 120 61 61 Q 120 2 208 0 Q 296 2 355 61 Q 414 120 416 208 Q 415 283 371 337 L 495 461 L 495 461 L 512 478 L 512 478 L 478 512 L 478 512 L 461 495 L 461 495 L 337 371 L 337 371 Z" />
+            </svg>
+          </button>
+          {% csrf_token %}
+        </form>
+      </div>
+      <h2>Results:</h2>
+      <div id="search-results">
+        {% comment %} Search Results Here {% endcomment %}
+      </div>
     </div>
   </div>
 

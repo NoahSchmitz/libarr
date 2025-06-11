@@ -410,6 +410,8 @@ audio {
 
 #text-search-container {
     overflow: visible;
+    max-height: fit-content;
+    margin-bottom: .25rem;
 }
 
 #text-search-bar {
@@ -581,6 +583,16 @@ audio {
     filter:
         drop-shadow(5px 0 4px rgba(0, 0, 0, .90)) drop-shadow(-5px 0 4px rgba(0, 0, 0, .90)) drop-shadow(10px 0 8px rgba(0, 0, 0, .90)) drop-shadow(-10px 0 8px rgba(0, 0, 0, .90));
 
+}
+
+.player-modal-content {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+#text-search-form {
+    flex-direction: row;
 }
 
 /** Z-INDEX:
