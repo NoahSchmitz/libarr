@@ -13,6 +13,7 @@
     display: none;
     max-height: 22rem;
     overflow-y: hidden;
+    padding-bottom: 1rem;
 }
 
 .cover-images img {
@@ -21,6 +22,10 @@
     padding-right: .5rem;
     padding-bottom: .5rem;
     padding-top: .5rem;
+}
+
+.permissions-boxes {
+    padding-top: .25rem;
 }
 
 #confirm-deny {
@@ -59,15 +64,20 @@ input[type='file']::file-selector-button {
     display: flex;
     flex-direction: column;
     justify-content: center;
+    padding-right: 1rem;
+    border-right: 1px solid var(--text-or-stroke-color);
 }
 
 #top-row-left {
     display: flex;
     flex-direction: row;
+    gap: 1rem;
 }
 
 #no-covers-found {
     display: var(--show-hide);
+    align-self: center;
+    padding-left: 1rem;
 }
 
 .edit-cover {
@@ -129,14 +139,12 @@ input[type='file'].cover-upload-input::before {
 }
 
 .advanced-toggle {
-    margin-top: 1rem;
     padding: 0.5em;
 }
 
 .advanced-toggle summary {
     cursor: pointer;
     font-weight: bold;
-    outline: none;
 }
 
 .advanced-content {

@@ -503,7 +503,7 @@ p {
     transform: translate(-50%, -50%);
     /* min-width: 50vw; */
     /* max-width: 95vw; */
-    width: 85vw;
+    width: 65vw;
     max-height: 90vh;
     overflow-y: scroll;
     background-color: rgba(var(--background-color), 0.9);
