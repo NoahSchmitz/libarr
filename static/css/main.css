@@ -153,6 +153,15 @@ nav a:hover {
     text-decoration: underline solid var(--text-or-stroke-color);
 }
 
+
+.book-details {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    padding-top: .5rem;
+}
+
+
 /*Site Title*/
 h1 {
     margin: 0;
@@ -177,7 +186,6 @@ h3 {
     font-size: 1rem;
     color: var(--text-or-stroke-color);
     margin: 0;
-    margin-bottom: .25rem;
 }
 
 h4 {
@@ -185,7 +193,6 @@ h4 {
     font-size: .75rem;
     color: var(--text-or-stroke-color);
     margin: 0;
-    margin-bottom: 1rem;
 }
 
 .centermain {
@@ -227,8 +234,6 @@ main {
     height: 12rem;
     justify-content: flex-end;
     padding: .5rem;
-    padding-bottom: 0rem;
-    padding-top: 0rem;
     background-color: var(--secondary-color);
 
     border-radius: var(--optional-radius);
@@ -292,15 +297,15 @@ main {
     display: none;
 }
 
-.truncated-title-info {
+.truncated-info {
     display: block;
 }
 
-.truncated-title-info span {
+.truncated-info span {
     width: 8rem;
 }
 
-.rounded-rectangle:hover .truncated-title-info {
+.rounded-rectangle:hover .truncated-info {
     display: none;
 }
 
@@ -310,16 +315,15 @@ main {
 
 .book-details p {
     display: flex;
-    font-size: .75rem;
+    font-size: .9rem;
     color: var(--text-or-stroke-color);
     margin: 0;
-    margin-bottom: .5rem;
 }
 
-.last-read-and-formats {
+.formats-and-percentage {
     display: flex;
     flex-direction: row;
-    justify-content: flex-start;
+    justify-content: space-between;
 
     border: 0;
     border-top: var(--border-color);
@@ -327,6 +331,10 @@ main {
     border-style: solid;
 
     width: 100%;
+}
+
+#title-formats {
+    display: inline-flex;
 }
 
 #toggleSidebar {
