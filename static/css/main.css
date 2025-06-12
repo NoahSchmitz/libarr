@@ -34,7 +34,7 @@ body {
 }
 
 header {
-    position: sticky;
+    position: fixed;
     top: 0rem;
     z-index: 1000;
 
@@ -42,7 +42,7 @@ header {
     flex-direction: row;
     justify-content: center;
 
-    max-width: 100%;
+    width: 100%;
     margin: 0rem;
     padding-top: .25rem;
     padding-bottom: .5rem;
@@ -128,7 +128,7 @@ nav a {
 #right-nav-container,
 #left-nav-container {
     display: flex;
-    gap: .5rem;
+    gap: 1rem;
     align-items: center;
 }
 
@@ -204,8 +204,6 @@ h4 {
 
     padding: 0rem;
     height: 100%;
-    /* max-width: calc(100vw - 15rem); */
-    /* min-width: 75vw; */
     width: 100%;
     border-color: var(--border-color);
     border-style: solid;
@@ -224,6 +222,7 @@ main {
     flex-direction: column;
     width: 100%;
     height: 100%;
+    padding-top: 5rem;
 }
 
 .rounded-rectangle {

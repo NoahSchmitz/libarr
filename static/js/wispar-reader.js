@@ -42,6 +42,7 @@ var currentPageIsBookmark = false;
 const next = document.getElementById("next");
 const prev = document.getElementById("prev");
 const toast = document.getElementById('toast');
+const header = document.querySelector("header");
 
 // ugh more globals lol
 var playing = false;
@@ -60,6 +61,9 @@ if (epubFilepath !== "None") {
 }
 
 if (ebook_loaded) {
+
+    document.querySelector("main").style.paddingTop = "0rem";
+    document.querySelector("body").style.overflow = "clip";
 
     function determineSpread() {
         if (window.innerWidth > window.innerHeight) {
@@ -269,6 +273,9 @@ if (ebook_loaded) {
         rendition.on("keyup", keyListener);
         document.addEventListener("keyup", keyListener, false);
 
+        header.style.backgroundColor = "transparent"
+        document.getElementById("navigation").style.display = "none";
+
         rendition.on("click", function (contents, e) {
             //console.log("Clicked on rendition, contents: [", contents, "]");
             // Hide the popup if it is currently displayed)
@@ -277,6 +284,17 @@ if (ebook_loaded) {
             if (selection.type === "Caret" && popup && popup.style.display === "flex" && !popup.contains(e.target)) {
                 //console.log("Hiding popup on click");
                 hidePopup();
+            } else {
+                console.log(document.getElementById("navigation").style.display);
+                if (document.getElementById("navigation").style.display === "flex") {
+                    //console.log("shown, hiding...");
+                    header.style.backgroundColor = "transparent"
+                    document.getElementById("navigation").style.display = "none";
+                } else {
+                    //console.log("hidden, showing...");
+                    header.style.backgroundColor = "rgba(var(--background-color), .90)"
+                    document.getElementById("navigation").style.display = "flex";
+                }
             }
         });
     })
@@ -456,7 +474,6 @@ if (ebook_loaded) {
 
     document.addEventListener("fullscreenchange", function () {
         const navigation = document.getElementById("navigation");
-        const header = document.querySelector("header");
         const toggleButton = document.getElementById("toggleSidebar");
         const searchbar = document.getElementById("text-search-container");
         if (document.fullscreenElement) {
@@ -465,7 +482,6 @@ if (ebook_loaded) {
             setSidebarState("hidden");
             toggleButton.style.opacity = 0;
             toggleButton.style.pointerEvents = "none";
-            header.style.zIndex = 1;
         } else {
             navigation.style.display = "flex";
             setSidebarState("hidden");
