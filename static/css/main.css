@@ -115,7 +115,7 @@ nav a {
 .search #search-button {
     position: relative;
     /* Adjusts button icon into Search bar visual element*/
-    left: -2.75rem;
+    left: -23%;
 
     background: none;
     border: none;
