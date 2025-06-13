@@ -518,6 +518,8 @@ audio {
 
 #textPopup button {
     padding: .25rem;
+    /* Combo of the 100% scaling of the SVG's + button padding requires this min-width */
+    min-width: 2.9rem;
 }
 
 #popup-buttons {
@@ -529,6 +531,10 @@ audio {
 
 #definition {
     padding: .25rem;
+}
+
+#definition-details {
+    display: none;
 }
 
 .meaning p {

@@ -53,6 +53,7 @@ header {
     color: var(--text-or-stroke-color);
     background-color: rgba(var(--background-color), .90);
     transition: top 0.3s var(--ease-style);
+    pointer-events: none;
     /* box-shadow: var(--custom-drop-shadow); */
 }
 

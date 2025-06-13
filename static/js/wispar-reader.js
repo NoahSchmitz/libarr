@@ -1,8 +1,9 @@
-const PHONE_MAX = 720;
-const TABLET_MAX = 850;
+// epub.js code modeled partky around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
 // Helper: determine device type by window width
 function getDeviceType() {
+    const PHONE_MAX = 720;
+    const TABLET_MAX = 850;
     const width = window.innerWidth;
     if (width < PHONE_MAX) {
         return "phone";
@@ -13,21 +14,12 @@ function getDeviceType() {
     }
 }
 
-// Based off sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
-const header = document.querySelector("header");
-
 // ugh more globals lol
 var playing = false;
 let rendition;
 var currentEOP = undefined;
 var currentBOP = undefined;
 var cuesProcessed = false;
-// !!
-var last_read_at = document.getElementsByName('last_read_at')[0].content;
-var progress_percentage = document.getElementsByName('progress_percentage')[0].content;
-var currentPageIsBookmark = false;
-
-const viewer = document.getElementById("viewer");
 
 const ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
 const raw = (ebookLocationCFI && ebookLocationCFI !== "None") ? ebookLocationCFI : 0;
@@ -135,6 +127,7 @@ if (epubFilepath !== "None") {
         }
         fetchOrGenerateLocations(bookId);
 
+        const header = document.querySelector("header");
         header.style.backgroundColor = "transparent"
         document.getElementById("navigation").style.display = "none";
         // Render book to veiwer div
@@ -180,6 +173,8 @@ if (epubFilepath !== "None") {
         spreadSelect.onchange = (e) => {
             rendition.spread(e.target.value, parseInt(minSpreadWidthInput.value));
         };
+
+        const viewer = document.getElementById("viewer");
         // Direction (ltr/rtl)
         directionSelect.onchange = (e) => {
             viewer.setAttribute("dir", e.target.value);
@@ -305,6 +300,7 @@ if (epubFilepath !== "None") {
                 //console.log("Hiding popup on click");
                 hidePopup();
             } else {
+                const header = document.querySelector("header");
                 console.log(document.getElementById("navigation").style.display);
                 if (document.getElementById("navigation").style.display === "flex") {
                     //console.log("shown, hiding...");
@@ -317,6 +313,21 @@ if (epubFilepath !== "None") {
                 }
             }
         });
+        function bookmark(selectedText, cfiRange) {
+            // Get the selected text and add it as a bookmark option
+            book.getRange(cfiRange).then(function (range) {
+                if (range) {
+                    var displayText = "B- " + selectedText.slice(0, 20);
+                    var option = document.createElement('option');
+                    option.textContent = displayText;
+                    option.value = cfiRange;
+                    // Append the option to the bookmarks dropdown
+                    document.getElementById('bookmarks').appendChild(option);
+                    saveTitleLocation('bookmark', cfiRange, displayText);
+                }
+            });
+            hidePopup();
+        }
         function removeBookmarksOnPage() {
             let bkmrkToDelete = []
             Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
@@ -413,7 +424,7 @@ if (epubFilepath !== "None") {
                 prev.style.visibility = "visible";
             }
 
-            currentPageIsBookmark = false;
+            let currentPageIsBookmark = false;
             // Is Bookmark after page start, but before end?
             Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
                 var cfi = annotation.value;
@@ -471,8 +482,8 @@ if (epubFilepath !== "None") {
 
         // Function to call the dictionary API for the selected word.
         function queryDictionary(word) {
-            const container = document.getElementById("definition");
-            // container.style.display = 'none';
+            const definitionElement = document.getElementById("definition");
+            const container = document.getElementById("definition-details");
             container.innerHTML = `<p>Loading…</p>`;
 
             fetch('/define/' + encodeURIComponent(word))
@@ -483,7 +494,7 @@ if (epubFilepath !== "None") {
                     return res.json();
                 })
                 .then(entry => {
-                    container.innerHTML = '';
+                    container.innerHTML = '<summary style="margin-bottom: 1rem">Definition:</summary>';
                     const key = word.toUpperCase();
 
                     // Title
@@ -551,13 +562,18 @@ if (epubFilepath !== "None") {
                         });
                         container.appendChild(antLine);
                     }
+                    definitionElement.style.display = 'block';
                     container.style.display = 'block';
                     const popup = document.getElementById('textPopup');
-                    adjustPopupPlacement(popup.getBoundingClientRect().x, popup.getBoundingClientRect().y);
+                    // Pre-emptively adjust definition popup to left for wide element
+                    const viewer = document.getElementById("viewer");
+                    const viewerBounds = viewer.getBoundingClientRect();
+                    const minX = viewerBounds.left;
+                    adjustPopupPlacement(minX, popup.getBoundingClientRect().y);
                 })
                 .catch(err => {
                     container.innerHTML = `<p style="color:red;">${err.message}</p>`;
-                    container.style.display = 'block';
+                    definitionElement.style.display = 'block';
                 });
         }
 
@@ -651,7 +667,7 @@ if (epubFilepath !== "None") {
         // Display the popup at the given coordinates.
         function showPopup(x, y, selectedText, cfiRange) {
             //console.log(selectedText, " : ", cfiRange);
-            document.getElementById("definition").innerHTML = '';
+            document.getElementById("definition-details").innerHTML = '';
             if (selectedText.trim().length > 1) {
                 updateButtons(selectedText, cfiRange);
                 // Subtract 85px to place *above* word, not bellow
@@ -660,20 +676,25 @@ if (epubFilepath !== "None") {
         }
 
         function adjustPopupPlacement(x, y) {
+            //console.log("Adjusting popup location...");
+            const viewer = document.getElementById("viewer");
             const popup = document.getElementById('textPopup');
+            //Start the popup above text in the top left corner aobve selection
             popup.style.left = x + 'px';
             popup.style.top = y + 'px';
             popup.style.display = 'flex';
 
             const viewerBounds = viewer.getBoundingClientRect();
+            const minX = viewerBounds.left;
             const maxX = viewerBounds.right;
             const maxY = viewerBounds.bottom;
             //console.log("Max x: ", maxX, ", Max y: ", maxY);
+            //console.log("Min x: ", minX);
 
-            const popupBounds = popup.getBoundingClientRect();
-            const rightX = popupBounds.right;
-            const bottomY = popupBounds.bottom;
-            //console.log("Popup right x: ", rightX, ", Popup bottom y: ", bottomY)
+            let popupBounds = popup.getBoundingClientRect();
+            let rightX = popupBounds.right;
+            let bottomY = popupBounds.bottom;
+            // console.log("Popup right x: ", rightX, ", Popup bottom y: ", bottomY)
 
             popup.style.display = 'none';
             let leftX = x;
@@ -682,8 +703,12 @@ if (epubFilepath !== "None") {
             if (rightX > maxX) {
                 leftX = leftX - (rightX - maxX);
             }
+            // If bottom overflows, shift up, clamping at 0
             if (bottomY > maxY) {
                 topY = topY - (bottomY - maxY);
+                if (topY < 0) {
+                    topY = 0;
+                }
             }
             popup.style.left = leftX + 'px';
             popup.style.top = topY + 'px';
@@ -807,17 +832,14 @@ if (epubFilepath !== "None") {
             }
             last_read_data.append('text_location', epubLoc);
 
-            var curr_progress_percentage = get_percentage_progress(audio, rendition);
+            let curr_progress_percentage = get_percentage_progress(audio, rendition);
 
             last_read_data.append('progress_percentage', curr_progress_percentage);
             last_read_data.append('time_remaining', isFinite(document.getElementsByName("time_remaining")[0].content) ? document.getElementsByName("time_remaining")[0].content : -1)
             last_read_data.append('last_read_at', new Date().toISOString());
 
             //send http request to update database
-            navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
-            last_read_at = Date.now()
-            progress_percentage = curr_progress_percentage
-        }
+            navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);        }
 
         let lastReadAt = Date.now();   // record a numeric timestamp
         let lastPercent = 0;            // progress % at last tick
@@ -1010,8 +1032,6 @@ if (epubFilepath !== "None") {
         rendition.themes.fontSize("100%");
 
         determineSpread();
-        // rendition.resize(viewer.clientWidth, viewer.clientHeight);
-        //console.log(viewer.clientWidth, " x " ,viewer.clientHeight);
 
         try {
             update_last_read_position();
@@ -1070,22 +1090,6 @@ if (epubFilepath !== "None") {
                     });
                 }
             });
-        }
-
-        function bookmark(selectedText, cfiRange) {
-            // Get the selected text and add it as a bookmark option
-            book.getRange(cfiRange).then(function (range) {
-                if (range) {
-                    var displayText = "B- " + selectedText.slice(0, 20);
-                    var option = document.createElement('option');
-                    option.textContent = displayText;
-                    option.value = cfiRange;
-                    // Append the option to the bookmarks dropdown
-                    document.getElementById('bookmarks').appendChild(option);
-                    saveTitleLocation('bookmark', cfiRange, displayText);
-                }
-            });
-            hidePopup();
         }
 
         // When a bookmark is selected, jump to that location
