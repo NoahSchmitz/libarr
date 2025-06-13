@@ -55,6 +55,11 @@
 
     padding-left: 1rem;
     padding-right: 1rem;
+    pointer-events: all;
+}
+
+#bookmarks {
+    pointer-events: all;
 }
 
 #navigation {
@@ -62,7 +67,6 @@
     justify-content: center;
     gap: .25rem;
     align-items: center;
-    /* flex: 0 0 auto;   */
     flex: 1 1 0;
     align-self: center;
 }
@@ -468,6 +472,8 @@ audio {
 
 #settingsBtn {
     margin-left: .25rem;
+    pointer-events: all;
+    cursor: pointer;
 }
 
 #player-lib-grid {
@@ -544,6 +550,11 @@ audio {
 
 #removeHighlightBtn {
     display: none;
+}
+
+#bookmark-page {
+    pointer-events: all;
+    cursor: pointer;
 }
 
 #is-bookmarked {
