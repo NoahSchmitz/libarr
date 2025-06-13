@@ -473,6 +473,7 @@ if (ebook_loaded) {
     }
 
     document.addEventListener("fullscreenchange", function () {
+        //console.log("Fullscreen Change...");
         const toggleButton = document.getElementById("toggleSidebar");
         if (document.fullscreenElement) {
             setSidebarState("hidden");
@@ -1759,6 +1760,7 @@ async function fetchOrGenerateLocations(bookId) {
 
 }
 
+//console.log("Initial load control resize...");
 resizeControls();
 
 // Function to save the current audio time to localStorage
