@@ -23,13 +23,11 @@ var cuesProcessed = false;
 
 const ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
 const raw = (ebookLocationCFI && ebookLocationCFI !== "None") ? ebookLocationCFI : 0;
-
 // Normalize it:
 const hasValidCFI = typeof raw === "string"
     && raw.length > 0
     && raw !== "null"
     && raw !== "None";
-
 const saved = hasValidCFI ? raw : 0;
 const time_remaining_on_pageload = document.getElementsByName("time_remaining")[0].content;
 
@@ -570,7 +568,7 @@ if (epubFilepath !== "None") {
                     const viewerBounds = viewer.getBoundingClientRect();
                     const minX = viewerBounds.left;
                     let x;
-                    if (getDeviceType() != "desktop" ) {
+                    if (getDeviceType() != "desktop") {
                         x = minX;
                     } else {
                         x = popup.getBoundingClientRect().x;
@@ -845,7 +843,8 @@ if (epubFilepath !== "None") {
             last_read_data.append('last_read_at', new Date().toISOString());
 
             //send http request to update database
-            navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);        }
+            navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
+        }
 
         let lastReadAt = Date.now();   // record a numeric timestamp
         let lastPercent = 0;            // progress % at last tick
@@ -875,6 +874,17 @@ if (epubFilepath !== "None") {
 
             formatTimeRemaining(estimateSecs);
         }
+        // loop to update user progress every 30 seconds in the database
+        const updateInterval = 30000
+
+        // 3 seconds
+        // const updateInterval = 3000
+
+        setTimeout(function () {
+            //console.log("firing intervals after 30 seconds...");
+            setInterval(calculateTimeRemaining, updateInterval)
+            setInterval(update_last_read_position, updateInterval)
+        }, updateInterval)
 
         document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "hidden") {
@@ -1816,16 +1826,3 @@ function saveAudioProgress() {
 
 // Save progress every 5 seconds (adjust as needed)
 setInterval(saveAudioProgress, 5000);
-
-
-// loop to update user progress every 30 seconds in the database
-const updateInterval = 30000
-
-// 3 seconds
-// const updateInterval = 3000
-
-setTimeout(function () {
-    //console.log("firing intervals after 30 seconds...");
-    setInterval(calculateTimeRemaining, updateInterval)
-    setInterval(update_last_read_position, updateInterval)
-}, updateInterval)
