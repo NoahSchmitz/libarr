@@ -25,6 +25,7 @@
     {% endif %}
 
     {% if audiobook != None %}
+      <link rel="preload" as="audio" href="{% url 'stream_audio' audiobook.path %}" type="audio/mpeg" />
       {% include 'audioplayer.html' %}
     {% endif %}
     <div id="toast" class="toast hidden">Sleep timer started!</div>

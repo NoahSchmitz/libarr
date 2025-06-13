@@ -1,5 +1,6 @@
 <!-- icons by Free Icons (https://free-icons.github.io/free-icons/) -->
 {% load static %}
+<meta name="audio-src-url" content="{% url 'stream_audio' audiobook.path %}" />
 <div id="player-bar" class="unselectable">
   <img alt="Picture of Book Cover" id="player-bar-poster" src="/books/cover/{{ book_id }}-cover" />
   <div id="bar-drop-shadow">
@@ -87,9 +88,9 @@
             <path d="M 0 45.714285714285715 L 512 45.714285714285715 L 0 45.714285714285715 L 512 45.714285714285715 L 512 100.57142857142857 L 512 100.57142857142857 L 0 100.57142857142857 L 0 100.57142857142857 L 0 45.714285714285715 L 0 45.714285714285715 Z M 0 228.57142857142858 L 512 228.57142857142858 L 0 228.57142857142858 L 512 228.57142857142858 L 512 283.42857142857144 L 512 283.42857142857144 L 0 283.42857142857144 L 0 283.42857142857144 L 0 228.57142857142858 L 0 228.57142857142858 Z M 512 411.42857142857144 L 512 466.2857142857143 L 512 411.42857142857144 L 512 466.2857142857143 L 0 466.2857142857143 L 0 466.2857142857143 L 0 411.42857142857144 L 0 411.42857142857144 L 512 411.42857142857144 L 512 411.42857142857144 Z" />
           </svg>
         </div>
-        <audio id="audio-player">
+        <audio id="audio-player" preload="none">
           {% if audiobook %}
-            <source src="{% url 'stream_audio' audiobook.path %}" type="audio/mpeg" />
+            {% comment %} <source src="{% url 'stream_audio' audiobook.path %}" type="audio/mpeg" /> {% endcomment %}
           {% endif %}
           {% if vtt %}
             <track id="textTrack" kind="subtitles" src="/books/vtt/{{ vtt }}" srclang="en" label="English" />
