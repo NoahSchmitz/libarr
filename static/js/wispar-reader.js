@@ -473,17 +473,12 @@ if (ebook_loaded) {
     }
 
     document.addEventListener("fullscreenchange", function () {
-        const navigation = document.getElementById("navigation");
         const toggleButton = document.getElementById("toggleSidebar");
-        const searchbar = document.getElementById("text-search-container");
         if (document.fullscreenElement) {
-            navigation.style.display = "none";
-            searchbar.style.display = "none";
             setSidebarState("hidden");
             toggleButton.style.opacity = 0;
             toggleButton.style.pointerEvents = "none";
         } else {
-            navigation.style.display = "flex";
             setSidebarState("hidden");
             toggleButton.style.opacity = 1;
             toggleButton.style.pointerEvents = "auto";
