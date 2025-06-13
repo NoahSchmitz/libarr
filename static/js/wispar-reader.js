@@ -569,7 +569,13 @@ if (epubFilepath !== "None") {
                     const viewer = document.getElementById("viewer");
                     const viewerBounds = viewer.getBoundingClientRect();
                     const minX = viewerBounds.left;
-                    adjustPopupPlacement(minX, popup.getBoundingClientRect().y);
+                    let x;
+                    if (getDeviceType() != "desktop" ) {
+                        x = minX;
+                    } else {
+                        x = popup.getBoundingClientRect().x;
+                    }
+                    adjustPopupPlacement(x, popup.getBoundingClientRect().y);
                 })
                 .catch(err => {
                     container.innerHTML = `<p style="color:red;">${err.message}</p>`;
