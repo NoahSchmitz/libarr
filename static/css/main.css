@@ -19,7 +19,9 @@ body {
     display: flex;
     flex-direction: row;
 
-    overflow-x: hidden;
+    /* Setting in js on DOM load */
+    /* overflow-x: hidden;
+    overflow-y: auto; */
 
     margin: 0rem;
     padding: 0rem;

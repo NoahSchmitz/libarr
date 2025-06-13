@@ -7,6 +7,8 @@
 
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
+    document.querySelector("body").style.overflowX = "hidden";
+    document.querySelector("body").style.overflowY = "auto";
     // Define breakpoints
     const PHONE_MAX = 600;
     const TABLET_MAX = 850;

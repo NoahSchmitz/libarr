@@ -10,7 +10,8 @@
     <meta name="rounded_corners" content="{{ rounded_corners }}" />
     <meta id="ui-font" name="ui-font" content="{{ ui_font|default:'Inter' }}" />
 
-    <link rel="icon" type="image/x-icon" href="/static/favicon.ico" />
+    <link rel="icon" href="/static/favicon.ico" sizes="48x48">
+    <link rel="icon" href="/static/favicon.svg" sizes="any" type="image/svg+xml">
     {% if ui_font == 'EB Garamond' %}
       <link rel="preload" href="/static/fonts/eb-garamond-v31-latin-regular.woff2" as="font" type="font/woff2" crossorigin />
     {% elif ui_font == 'Inter' %}
@@ -26,7 +27,7 @@
     <title>{{ title }}</title>
   </head>
 
-  <body>
+  <body style="overflow: hidden;">
     {% comment %}Style included here delibretly, so it is loaded before the css file is ready.{% endcomment %}
     <div id="loadOverlay" class="fade" style="background-color:#323639; position:absolute; top:0px; left:0px; width:100vw; height:100vh; z-index:9000;"></div>
 
