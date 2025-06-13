@@ -1342,8 +1342,8 @@ if (audio) {
             updateAudioProgressAndBar(e);
         });
 
-        
-        progressBar.onmousedown = function(event) {
+
+        progressBar.onmousedown = function (event) {
             console.log("progress bar end tab clicked");
             event.preventDefault(); // prevent selection start (browser action)
 
@@ -1375,9 +1375,9 @@ if (audio) {
                 document.removeEventListener('mousemove', onMouseMove);
             }
 
-            };
+        };
 
-            progressBar.ondragstart = function() {
+        progressBar.ondragstart = function () {
             return false;
         };
 
@@ -1571,7 +1571,11 @@ function get_percentage_progress(audio_player, rendition) {
 
     let epub_progress = 0
     if (rendition) {
-        epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100
+        try {
+            epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100;
+        } catch (error) {
+            console.log("error loading cfi: ", error);
+        }
     }
 
     const total_progress = Math.max(epub_progress, audio_progress)
@@ -1585,8 +1589,14 @@ async function update_last_read_position() {
     const last_read_data = new FormData();
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
     let timestamp = audio ? audio.currentTime : null;
-    let epubLoc = rendition ? rendition.currentLocation().start.cfi : null;
     let audioTimestampToCFI = undefined;
+    let epubLoc = null;
+
+    try {
+        epubLoc = rendition ? rendition.currentLocation().start.cfi : null;
+    } catch (error) {
+        console.log("Error retrieving cfi: ", error);
+    }
 
     if (audio) {
         if (book && book !== null) {
@@ -1596,22 +1606,27 @@ async function update_last_read_position() {
             //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
             audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []).slice(0, 2).join('') + ')';
             if (EpubCFI.isCfiString(audioTimestampToCFI) === true) {
-                if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
-                    //console.log("audio is ahead of text!");
-                    // If so, update text location to match
-                    epubLoc = audioTimestampToCFI;
-                } else
-                    // If not, then if the text location is ahead
-                    if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
-                        //console.log("Text is ahead of audio!");
-                        // Update audio location to match
-                        try {
-                            timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
-                        } catch (error) {
-                            //console.error("Error updating audio timestamp from text location:", error);
-                            timestamp = 0; // Fallback to 0 if there's an error
+                try {
+                    if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
+                        //console.log("audio is ahead of text!");
+                        // If so, update text location to match
+                        epubLoc = audioTimestampToCFI;
+                    } else
+                        // If not, then if the text location is ahead
+                        if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
+                            //console.log("Text is ahead of audio!");
+                            // Update audio location to match
+                            try {
+                                timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
+                            } catch (error) {
+                                //console.error("Error updating audio timestamp from text location:", error);
+                                timestamp = 0; // Fallback to 0 if there's an error
+                            }
                         }
-                    }
+                } catch (error) {
+
+                }
+
             } else {
                 console.error("Invalid CFI string from audio timestamp:", audioTimestampToCFI);
             }
@@ -1640,47 +1655,47 @@ async function update_last_read_position() {
     progress_percentage = curr_progress_percentage
 }
 
-let lastReadAt   = Date.now();   // record a numeric timestamp
-let lastPercent  = 0;            // progress % at last tick
+let lastReadAt = Date.now();   // record a numeric timestamp
+let lastPercent = 0;            // progress % at last tick
 let estimateSecs = null;         // most recent estimate in seconds
 
 async function calculateTimeRemaining() {
 
-  if (!audio.paused && audio.duration) {
-    const secsLeft = audio.duration - audio.currentTime;
-    formatTimeRemaining(secsLeft);
-    return;
-  }
+    if (audio && !audio.paused && audio.duration) {
+        const secsLeft = audio.duration - audio.currentTime;
+        formatTimeRemaining(secsLeft);
+        return;
+    }
 
-  const now    = Date.now();
-  const pct    = get_percentage_progress(audio, rendition);   // 0–100
-  const deltaP = pct - lastPercent;                           // % gained
-  const deltaT = (now - lastReadAt) / 1000;                   // seconds elapsed
+    const now = Date.now();
+    const pct = get_percentage_progress(audio, rendition);   // 0–100
+    const deltaP = pct - lastPercent;                           // % gained
+    const deltaT = (now - lastReadAt) / 1000;                   // seconds elapsed
 
-  if (deltaP > 0 && deltaT > 0) {
-    const rate           = deltaP / deltaT;                   // % per second
-    const remainingPct   = 100 - pct;
-    estimateSecs         = remainingPct / rate;
-  }
-  // update for next time:
-  lastPercent = pct;
-  lastReadAt  = now;
+    if (deltaP > 0 && deltaT > 0) {
+        const rate = deltaP / deltaT;                   // % per second
+        const remainingPct = 100 - pct;
+        estimateSecs = remainingPct / rate;
+    }
+    // update for next time:
+    lastPercent = pct;
+    lastReadAt = now;
 
-  formatTimeRemaining(estimateSecs);
+    formatTimeRemaining(estimateSecs);
 }
 
 function formatTimeRemaining(time_remaining) {
-  if (time_remaining > 3600) {
-    // convert to hours, then round to nearest whole number
-    const hours = Math.round(time_remaining / 3600);
-    time_remaining_p_tag.innerHTML = `~${hours} hrs remaining`;
-  } else if (time_remaining > 300) {
-    // convert to minutes, then round to nearest whole number
-    const minutes = Math.round(time_remaining / 60);
-    time_remaining_p_tag.innerHTML = `~${minutes} mins remaining`;
-  } else {
-    time_remaining_p_tag.innerHTML = `Less than 5 minutes remaining`;
-  }
+    if (time_remaining > 3600) {
+        // convert to hours, then round to nearest whole number
+        const hours = Math.round(time_remaining / 3600);
+        time_remaining_p_tag.innerHTML = `~${hours} hrs remaining`;
+    } else if (time_remaining > 300) {
+        // convert to minutes, then round to nearest whole number
+        const minutes = Math.round(time_remaining / 60);
+        time_remaining_p_tag.innerHTML = `~${minutes} mins remaining`;
+    } else {
+        time_remaining_p_tag.innerHTML = `Less than 5 minutes remaining`;
+    }
 }
 
 
