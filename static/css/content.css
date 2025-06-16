@@ -57,7 +57,7 @@ input[type='file']::file-selector-button {
 #edit-top-row {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
+    justify-content: space-around;
 }
 
 #top-row-left {
@@ -73,9 +73,7 @@ input[type='file']::file-selector-button {
 }
 
 .edit-cover {
-    max-width: 8rem;
-    min-width: 5rem;
-    margin-left: 1rem;
+    max-height: 14rem;
     cursor: pointer;
 }
 
