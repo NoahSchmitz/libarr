@@ -74,6 +74,7 @@ input[type='file']::file-selector-button {
 
 .edit-cover {
     max-height: 14rem;
+    min-width: 8rem;
     cursor: pointer;
 }
 
