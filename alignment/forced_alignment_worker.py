@@ -194,18 +194,22 @@ def file_conversion_worker():
                                 )
                             elif old_file_ext in valid_nonm4b_audiobook_extensions:
                                 new_path = temp_m4b   
-                                subprocess.run(
-                                    ["ffmpeg",      # programm to run
-                                     "-y",          # Yes to all prompts (yes to overwriting existing data in case the m4b by that name already exists)
+                                subprocess.run([
+                                    "ffmpeg",
+                                    "-y",                      # overwrite output
                                     "-v","quiet",   # minimize output to reduce 
-                                    "-i",old_path,  # input file
-                                    "-c:a", "aac",  # using aac audio codec across all audio streams (should be just 1 stream because 1 file)  
-                                    "-b:a", "64k",  # encode the bitrate to 64kbps (CD quality is 1.411 kbps). 
-                                    "-vn",          # discard video if the file input is a video
-                                    "-ar", "44.1k", # sets sample rate to 44.1 kHz. Won't use the same sample rate the alignment model is expecting because users will be hearing this and they probably don't want to hear 16 kHz quality.
-                                    "-f","mp4",     # encode the output using the mp4 container. M4B audiobooks are structurally the same as an audio only mp4.
-                                    new_path]       # 
-                                )
+                                    "-i", old_path,            # input file
+                                    "-map_chapters", "0",      # preserve chapters
+                                    "-c:a", "libopus",         # use Opus codec
+                                    "-b:a", "64k",             # 64 kbps
+                                    "-ac", "1",                # mono
+                                    # resample to 48 kHz (libopus’s required rate)
+                                    "-ar", "48000",
+                                    "-movflags", "+faststart",  # fast-start streaming
+                                    "-vn",                     # drop video
+                                    "-f", "mp4",               # MP4/M4B container
+                                    new_path                   # output path
+                                ])
                             else:
                                 continue #skip entry if cannot be converted
                             
