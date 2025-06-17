@@ -422,7 +422,7 @@ audio {
 }
 
 #more-menu {
-    display: none;
+    /* display: none; */
     cursor: pointer;
 }
 
@@ -474,13 +474,6 @@ audio {
     margin-left: .25rem;
     pointer-events: all;
     cursor: pointer;
-}
-
-#player-lib-grid {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 85vw;
 }
 
 #player-bar-poster {

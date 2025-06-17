@@ -1196,6 +1196,7 @@ async function unloadBook() {
 
 
 function resizeControls() {
+    return;
     //console.log("Resizing controls");
     let speedUI = document.getElementById('speed-ui');
     let sleepUI = document.getElementById('sleep-timer-ui');
@@ -1392,12 +1393,12 @@ if (audio) {
         });
 
 
-        const volumeControl = document.getElementById("volumeControl");
-        const volumeValue = document.getElementById("volumeValue");
-        volumeControl.addEventListener("input", function () {
-            audio.volume = parseFloat(volumeControl.value / 100);
-            volumeValue.textContent = volumeControl.value + '%';
-        });
+        // const volumeControl = document.getElementById("volumeControl");
+        // const volumeValue = document.getElementById("volumeValue");
+        // volumeControl.addEventListener("input", function () {
+        //     audio.volume = parseFloat(volumeControl.value / 100);
+        //     volumeValue.textContent = volumeControl.value + '%';
+        // });
 
         const extraVolumeControl = document.getElementById("extra-volumeControl");
         const extraVolumeValue = document.getElementById("extra-volumeValue");
@@ -1406,12 +1407,12 @@ if (audio) {
             extraVolumeValue.textContent = extraVolumeControl.value + '%';
         });
 
-        const speedControl = document.getElementById("speedControl");
-        const speedValue = document.getElementById("speedValue");
-        speedControl.addEventListener("input", function () {
-            audio.playbackRate = parseFloat(speedControl.value);
-            speedValue.textContent = speedControl.value + 'x';
-        });
+        // const speedControl = document.getElementById("speedControl");
+        // const speedValue = document.getElementById("speedValue");
+        // speedControl.addEventListener("input", function () {
+        //     audio.playbackRate = parseFloat(speedControl.value);
+        //     speedValue.textContent = speedControl.value + 'x';
+        // });
 
         const extraSpeedControl = document.getElementById("extra-speedControl");
         const extraSpeedValue = document.getElementById("extra-speedValue");
@@ -1463,9 +1464,9 @@ if (audio) {
 
         // Sleep Timer
 
-        const sleepTimerInput = document.getElementById('sleep-timer-duration');
-        const timerValue = document.getElementById('timer-value');
-        const startTimerButton = document.getElementById('sleep-timer');
+        // const sleepTimerInput = document.getElementById('sleep-timer-duration');
+        // const timerValue = document.getElementById('timer-value');
+        // const startTimerButton = document.getElementById('sleep-timer');
 
         const extraSleepTimerInput = document.getElementById('extra-sleep-timer-duration');
         const extraTimerValue = document.getElementById('extra-timer-value');
@@ -1474,9 +1475,9 @@ if (audio) {
         let timer;
         let fadeInterval;
 
-        sleepTimerInput.addEventListener('input', () => {
-            timerValue.textContent = sleepTimerInput.value;
-        });
+        // sleepTimerInput.addEventListener('input', () => {
+        //     timerValue.textContent = sleepTimerInput.value;
+        // });
 
         extraSleepTimerInput.addEventListener('input', () => {
             extraTimerValue.textContent = extraSleepTimerInput.value + " min";
@@ -1484,27 +1485,27 @@ if (audio) {
 
         var sleepTimerRunning = false;
         // Start timer when button is clicked
-        startTimerButton.addEventListener('click', () => {
-            sleepTimerRunning = true;
-            if (playing) {
-                const minutes = parseInt(sleepTimerInput.value, 10);
-                const milliseconds = minutes * 60 * 1000;
+        // startTimerButton.addEventListener('click', () => {
+        //     sleepTimerRunning = true;
+        //     if (playing) {
+        //         const minutes = parseInt(sleepTimerInput.value, 10);
+        //         const milliseconds = minutes * 60 * 1000;
 
-                clearPreviousTimer();
+        //         clearPreviousTimer();
 
-                showToast(`Sleep timer started for ${minutes} minutes.`);
-                console.log("starting timer");
+        //         showToast(`Sleep timer started for ${minutes} minutes.`);
+        //         console.log("starting timer");
 
-                timer = setTimeout(() => {
-                    console.log("Timer is up, fading...");
-                    sleepTimerRunning = false;
-                    fadeOutAudio();
-                }, milliseconds);
-            }
-            else {
-                showToast("Resume Playback to Start Timer");
-            }
-        });
+        //         timer = setTimeout(() => {
+        //             console.log("Timer is up, fading...");
+        //             sleepTimerRunning = false;
+        //             fadeOutAudio();
+        //         }, milliseconds);
+        //     }
+        //     else {
+        //         showToast("Resume Playback to Start Timer");
+        //     }
+        // });
 
         extraStartTimerButton.addEventListener('click', () => {
             sleepTimerRunning = true;
