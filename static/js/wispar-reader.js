@@ -299,15 +299,20 @@ if (epubFilepath !== "None") {
                 hidePopup();
             } else {
                 const header = document.querySelector("header");
+                const timeRemaining = document.getElementById("time_remaining");
                 console.log(document.getElementById("navigation").style.display);
                 if (document.getElementById("navigation").style.display === "flex") {
                     //console.log("shown, hiding...");
                     header.style.backgroundColor = "transparent"
                     document.getElementById("navigation").style.display = "none";
+                    timeRemaining.style.alignSelf = "start";
+                    timeRemaining.style.opacity = "0.5";
                 } else {
                     //console.log("hidden, showing...");
-                    header.style.backgroundColor = "rgba(var(--background-color), .90)"
+                    header.style.backgroundColor = "rgba(var(--background-color), .95)"
                     document.getElementById("navigation").style.display = "flex";
+                    timeRemaining.style.alignSelf = "unset";
+                    timeRemaining.style.opacity = "1.0";
                 }
             }
         });
@@ -776,7 +781,7 @@ if (epubFilepath !== "None") {
         }
 
         async function update_last_read_position() {
-            console.log("Updating last read position...");
+            //console.log("Updating last read position...");
             let EpubCFI = new ePub.CFI();
             const last_read_data = new FormData();
             last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
@@ -910,7 +915,7 @@ if (epubFilepath !== "None") {
                 const minutes = Math.round(time_remaining / 60);
                 time_remaining_p_tag.innerHTML = `~${minutes} mins remaining`;
             } else {
-                time_remaining_p_tag.innerHTML = `Less than 5 minutes remaining`;
+                time_remaining_p_tag.innerHTML = `< 5 mins remaining`;
             }
         }
 
@@ -939,19 +944,23 @@ if (epubFilepath !== "None") {
         }
 
         function determineSpread() {
+            const viewer = document.getElementById("viewer");
+            const divider = document.getElementById("divider");
             if (window.innerWidth > window.innerHeight) {
+                //console.log("Landscape!");
                 rendition.spread("auto", 0);
-                document.getElementById("divider").style.display = "block";
-                document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
+                divider.style.display = "block";
+                viewer.style.backgroundImage = "var(--background-split-page)";
             } else {
+                //console.log("Portrait!");
                 if (window.innerWidth < minSpreadWidthInput.value) {
                     rendition.spread("none", 0);
-                    document.getElementById("divider").style.display = "none";
-                    document.getElementById("viewer").style.backgroundImage = "none";
+                    divider.style.display = "none";
+                    viewer.style.backgroundImage = "none";
                 } else {
                     rendition.spread("auto", 0);
-                    document.getElementById("divider").style.display = "block";
-                    document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
+                    divider.style.display = "block";
+                    viewer.style.backgroundImage = "var(--background-split-page)";
                 }
             }
         }
@@ -968,7 +977,7 @@ if (epubFilepath !== "None") {
                 toggleButton.style.opacity = 1;
                 toggleButton.style.pointerEvents = "auto";
                 setTimeout(() => {
-                    console.log("delayed resize trigger");
+                    //console.log("delayed fullscreen change trigger");
                     const viewer = document.getElementById("viewer");
                     determineSpread();
                     rendition.resize(viewer.clientWidth, (viewer.clientHeight * .8));
@@ -1131,15 +1140,16 @@ if (epubFilepath !== "None") {
         window.addEventListener("resize", () => {
             //console.log("Window Resizing...");
             const viewer = document.getElementById("viewer");
+
             determineSpread();
-            rendition.resize(viewer.clientWidth, viewer.clientHeight);
+            // const w = window.visualViewport?.width  ?? window.innerWidth;
+            const w = viewer.clientWidth;
+            const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight) ));//- parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.75));
+            console.log(w, " x ", h);
+            rendition.resize(w, h);
             resizeControls();
         });
 
-        // rendition.hooks.render.register(function (view) {
-        //     //console.log("hook");
-
-        // });
         if (rendition && !cuesProcessed) {
             const trackElement = document.getElementById('textTrack');
             console.log("Rendition loaded, awaiting audio/vtt");
