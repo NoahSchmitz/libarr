@@ -305,6 +305,12 @@ audio {
     cursor: grab;
 }
 
+#progress-container:hover #progress-bar::after {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    cursor: grab;
+}
+
 #progress-bar:active::after {
     cursor: grabbing;
 }
