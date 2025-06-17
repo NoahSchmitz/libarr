@@ -110,12 +110,12 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-evenly;
+    justify-content: space-between;
 }
 
 #collapse {
     cursor: pointer;
-    padding-left: 1rem;
+    /* padding-left: 1rem; */
     height: 100%;
     pointer-events: all;
     z-index: 1000;
@@ -132,11 +132,10 @@
 
     z-index: 1000;
 }
-
+/* 
 #collapse-expand {
     margin-right: auto;
-    /* This pushes it to the far left */
-}
+} */
 
 audio {
     width: 50%;
@@ -155,7 +154,8 @@ audio {
 #extra-speed-ui,
 #extra-volume-ui,
 #extra-sleep-timer-ui {
-    width: 90%;
+    justify-content: space-around;
+    gap: 1rem;
 }
 
 /* #extra-sleep-timer-ui {
@@ -185,6 +185,7 @@ audio {
 #extra-speed-ui input,
 #extra-sleep-timer-ui input {
     cursor: pointer;
+    flex: 1 1 0;
 }
 
 #volume-ui:hover span,
@@ -286,9 +287,10 @@ audio {
     height: 24px;
     /* center the circle */
     transform: translate(-50%, -50%) scale(0.5);
-    background-image: url("data:image/svg+xml;utf8, <svg xmlns='http://www.w3.org/2000/svg' width='24' height='24'> <circle cx='12' cy='12' r='10' fill='currentColor'/></svg>");
-    background-repeat: no-repeat;
-    background-size: contain;
+    background-color: var(--text-or-stroke-color);
+    /* use the SVG’s alpha channel as a mask */
+    mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'%20fill='white'/%3E%3C/svg%3E") no-repeat center / contain;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'%20fill='white'/%3E%3C/svg%3E") no-repeat center / contain;
 
     opacity: 0;
     transition:
@@ -319,8 +321,9 @@ audio {
 #control-row {
     display: flex;
     padding-top: .5rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
     pointer-events: auto;
-    z-index: 1000;
 }
 
 #player-bar {
@@ -394,6 +397,7 @@ audio {
 /* Values for control elements. speed, vol, etc. */
 .uiValue {
     min-width: 3rem;
+    text-align: center;
 }
 
 #time-remaining-container {
@@ -430,14 +434,22 @@ audio {
     display: none;
     flex-direction: column;
     padding-top: .5rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
     pointer-events: auto;
     z-index: 100;
     border-top-left-radius: var(--optional-radius);
     border-top-right-radius: var(--optional-radius);
 }
 
-#more-menu-controls input {
+/* #more-menu-controls input {
     width: 100%;
+} */
+
+#player-center {
+    display: flex;
+    flex-direction: row;
+    gap: 10vw;
 }
 
 #epub-player-and-controls {

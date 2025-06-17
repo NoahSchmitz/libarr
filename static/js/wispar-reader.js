@@ -1422,35 +1422,36 @@ if (audio) {
         });
 
         const moreMenuControls = document.getElementById('more-menu-controls');
+        const moreMenuBtn = document.getElementById("more-menu");
         const collapseAudio = document.getElementById("collapse");
         const expandAudio = document.getElementById("expand");
-        const audioPlayer = document.getElementById("audioplayer");
-        const sleepTimer = document.getElementById("sleep-timer-ui");
+        // const audioPlayer = document.getElementById("audioplayer");
+        // const sleepTimer = document.getElementById("sleep-timer-ui");
         const progressContainer = document.getElementById('progress-container');
+        const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
         const barDropShadow = document.getElementById('bar-drop-shadow');
         const poster = document.getElementById("player-bar-poster");
+        const playerCenter = document.getElementById("player-center");
 
         function collapse() {
             barDropShadow.style.backdropFilter = "blur(0px)";
             barDropShadow.style.backgroundColor = "transparent";
-            audioPlayer.style.display = "none";
-            sleepTimer.style.display = "none";
-            collapseAudio.style.display = "none";
-            expandAudio.style.display = "block";
-            progressContainer.style.display = "none";
             moreMenuControls.style.display = "none";
+            progressBackgroundWrapper.style.display = "none";
+            collapseAudio.style.display = "none";
+            playerCenter.style.display = "none";
+            moreMenuBtn.style.display = "none";
+            expandAudio.style.display = "block";
             barDropShadow.style.boxShadow = "unset";
             poster.style.display = "none";
         }
 
         function expand() {
-            audioPlayer.style.display = "flex";
-            if (deviceType !== "phone") {
-                sleepTimer.style.display = "flex";
-            }
             expandAudio.style.display = "none";
             collapseAudio.style.display = "block";
-            progressContainer.style.display = "block";
+            progressBackgroundWrapper.style.display = "flex";
+            playerCenter.style.display = "flex";
+            moreMenuBtn.style.display = "block";
             poster.style.display = "block";
             barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.1)";
             barDropShadow.style.backdropFilter = "blur(5px)";
