@@ -463,8 +463,6 @@ audio {
 #epub-player-and-controls {
     width: 100%;
     display: flex;
-    /* This Subtracts some room for the header and/or mobile browser UI */
-    /* height: calc(100% - 2rem); */
     height: 100%;
     align-items: center;
     z-index: 100;
@@ -481,7 +479,6 @@ audio {
 }
 
 #fullscreen {
-    min-width: 2rem;
     cursor: pointer;
     pointer-events: all;
     padding-right: .5rem;
