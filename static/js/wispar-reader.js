@@ -77,11 +77,14 @@ if (epubFilepath !== "None") {
     function determineSpread() {
         const viewer = document.getElementById("viewer");
         const divider = document.getElementById("divider");
+        const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
         if (window.innerWidth > window.innerHeight) {
             //console.log("Landscape!");
             rendition.spread("auto", 0);
             divider.style.display = "block";
-            viewer.style.backgroundImage = "var(--background-split-page)";
+            if (custom_epub_default != "true") {
+                viewer.style.backgroundImage = "var(--background-split-page)";
+            }
         } else {
             //console.log("Portrait!");
             if (window.innerWidth < minSpreadWidthInput.value) {
@@ -91,7 +94,9 @@ if (epubFilepath !== "None") {
             } else {
                 rendition.spread("auto", 0);
                 divider.style.display = "block";
-                viewer.style.backgroundImage = "var(--background-split-page)";
+                if (custom_epub_default != "true") {
+                    viewer.style.backgroundImage = "var(--background-split-page)";
+                }
             }
         }
     }
@@ -213,6 +218,12 @@ if (epubFilepath !== "None") {
             viewer.setAttribute("dir", e.target.value);
         };
         rendition.themes.register("/static/css/fonts.css");
+        let theme_list = "Classic-Light, Modern-Light, Modern-Dark, Classic-Dark, Urban-Fog, Paperwhite, Void-Luminescence, Ocean-Depths, \
+                    Emerald-Canopy, Twilight-Bloom, Frosted-Horizon, Sunset-Marina, Skyline-Mist, Velvet-Dusk, Meadow-Breeze, Golden-Ember, \
+                    Seafoam-Serenity, Desert-Mirage, Golden-Harvest, Stormy-Harbor, Charcoal-Ember, Sunlit-Blush, Autumn-Fog".split(", ");
+        theme_list.forEach(theme => {
+            rendition.themes.register(theme, "/static/css/injected.css");
+        });
         const fontSize = document.getElementById("font-size");
         let fontValue = document.getElementById("font-value");
         fontSize.addEventListener("input", function () {
@@ -1050,7 +1061,7 @@ if (epubFilepath !== "None") {
             });
         });
 
-        const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
+        const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : "Modern-Light";
         // Now that the view manager exists, these methods work:
         const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
         if (custom_epub_default) {
@@ -1060,7 +1071,6 @@ if (epubFilepath !== "None") {
                     rendition.themes.select(currentTheme.replace(' ', '-'));
                 }
                 document.getElementById("viewer").style.backgroundColor = "transparent";
-                document.getElementById("viewer").style.backgroundImage = "none";
             } else {
                 //console.log("Custom epub default not set, using default theme.");
                 rendition.themes.default({
@@ -1080,13 +1090,6 @@ if (epubFilepath !== "None") {
         } catch (error) {
             // ignore
         }
-
-        let theme_list = "Classic-Light, Modern-Light, Modern-Dark, Classic-Dark, Urban-Fog, Paperwhite, Void-Luminescence, Ocean-Depths, \
-                    Emerald-Canopy, Twilight-Bloom, Frosted-Horizon, Sunset-Marina, Skyline-Mist, Velvet-Dusk, Meadow-Breeze, Golden-Ember, \
-                    Seafoam-Serenity, Desert-Mirage, Golden-Harvest, Stormy-Harbor, Charcoal-Ember, Sunlit-Blush, Autumn-Fog".split(", ");
-        theme_list.forEach(theme => {
-            rendition.themes.register(theme, "/static/css/injected.css");
-        });
 
         const fullscreen = document.getElementById("fullscreen");
         // Attach event listener to the button
@@ -1162,7 +1165,7 @@ if (epubFilepath !== "None") {
             // const w = window.visualViewport?.width  ?? window.innerWidth;
             const w = viewer.clientWidth;
             const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight)));//- parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.75));
-            console.log(w, " x ", h);
+            //console.log(w, " x ", h);
             rendition.resize(w, h);
             resizeControls();
         });

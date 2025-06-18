@@ -1,21 +1,3 @@
-:root {
-    --background-split-page:
-        linear-gradient(to left,
-            rgba(245, 241, 230, 0.05) 0%,
-            rgba(247, 238, 228, 0.10) 30%,
-            rgba(249, 236, 226, 0.20) 50%,
-            rgba(250, 234, 188, 0.40) 70%,
-            rgba(252, 232, 190, 0.80) 90%,
-            rgba(254, 230, 192, .90) 100%),
-        linear-gradient(to right,
-            rgba(245, 241, 230, 0.05) 0%,
-            rgba(247, 238, 228, 0.10) 30%,
-            rgba(249, 236, 226, 0.20) 50%,
-            rgba(250, 234, 188, 0.40) 70%,
-            rgba(252, 232, 190, 0.80) 90%,
-            rgba(254, 230, 192, .90) 100%);
-}
-
 .epub-view {
     width: 100%;
 }
@@ -107,7 +89,6 @@
     border-radius: var(--optional-radius);
     box-shadow: var(--custom-drop-shadow);
     background-color: ivory;
-    background-image: var(--background-split-page);
     background-size: 50% 100%, 50% 100%;
     background-position: right top, left top;
     background-repeat: no-repeat;
