@@ -7,6 +7,7 @@
 
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
+    var sidebarPinnedOpen = false;
     document.querySelector("body").style.overflowX = "hidden";
     document.querySelector("body").style.overflowY = "auto";
     // Define breakpoints
@@ -82,9 +83,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ---SIDEBAR LOGIC---
     const sidebar = document.getElementById("sidebar");
-    const sidebarContent = document.getElementById("sidebar-content");
     const toggleButton = document.getElementById("toggleSidebar");
-    const sidebarWrapper = document.getElementById("sidebar-wrapper");
 
     // Helper, determine device type by window width
     function getDeviceType() {
@@ -113,37 +112,18 @@ document.addEventListener("DOMContentLoaded", function () {
         localStorage.setItem("sidebarState", state);
     }
 
-    
-    // New Simpler Paradigm. Always starts hidden, clicking togglebutton switches between hidden/not. Mouseover the collapsed bar expands.
-
-    // Return the default state based on the device type.
-    // function getDefaultState(deviceType) {
-    //     return "hidden";
-    // }
-
-    //---Load from Local Device, or default---
-    // const deviceType = getDeviceType();
-    // let savedState = localStorage.getItem("sidebarState");
-    // if (deviceType === "phone") {
-    //     savedState = "hidden"
-    // } else
-    //     if (!savedState) {
-    //         // Use default state based on device if none saved.
-    //         savedState = getDefaultState(deviceType);
-    //         localStorage.setItem("sidebarState", savedState);
-    // }
-    // setSidebarState(savedState);
-
     setSidebarState("hidden");
     //---Local sidebar state restored--- 
 
     function toggleState() {
-        //console.log("toggling... [", sidebarContent.style.maxWidth, "]");
-        //sidebar.classList.remove("sidebar-collapsed", "sidebar-expanded");
-        sidebar.classList.toggle("sidebar-hidden");
-        if (!sidebar.classList.contains("sidebar-hidden")) {
+        if (sidebarPinnedOpen) {
+            sidebarPinnedOpen = false;
+            setSidebarState("hidden");
+        } else {
+            sidebarPinnedOpen = true;
             setSidebarState("collapsed");
         }
+        console.log("Sidebar Pinned Open: ", sidebarPinnedOpen);
     }
 
     function expandSidebar() {
@@ -162,11 +142,47 @@ document.addEventListener("DOMContentLoaded", function () {
         setSidebarState("collapsed");
     }
 
+    var inHoverArea = false;
+
+    function sidebarEndHover() {
+        //console.log("END hovering...");
+        if (!sidebarPinnedOpen) {
+            setSidebarState("hidden");
+        }
+        inHoverArea = false;
+    }
+
+    function toggleEndHover() {
+        //console.log("END TOGGLE hovering...");
+        setTimeout(() => {
+            if (!inHoverArea) {
+                sidebarEndHover();
+            }
+        }, 100);
+    }
+
+    function sidebarAreaBeginHover() {
+        //console.log("entered Hover area");
+        inHoverArea = true;
+    }
+
+    function toggleHover() {
+        //console.log("hovering...");
+        if (sidebar.classList.contains("sidebar-hidden")) {
+            //console.log("Showing Sidebar!");
+            setSidebarState("collapsed");
+        }
+    }
+
     // Attach toggle function to the button.
-    toggleButton.addEventListener("click", toggleState)
+    toggleButton.addEventListener("click", toggleState);
+    toggleButton.addEventListener("mouseenter", toggleHover);
+    toggleButton.addEventListener("mouseleave", toggleEndHover);
+    document.getElementById("sidebar-wrapper").addEventListener("mouseover", sidebarAreaBeginHover);
+    document.getElementById("sidebar-wrapper").addEventListener("mouseout", sidebarEndHover);
+
     sidebar.addEventListener("mouseover", expandSidebar);
     sidebar.addEventListener("mouseout", collapseSidebar);
-    // toggleButton.addEventListener("mouseout", minimizeSidebar);
 
 
     //---SCROLLING LOGIC---

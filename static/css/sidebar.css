@@ -1,5 +1,4 @@
 #sidebar-wrapper {
-    padding-top: 3rem;
     position: fixed;
     display: flex;
     flex-direction: column;
@@ -11,6 +10,7 @@
 }
 
 #sidebar {
+    margin-top: 2.75rem;
     display: flex;
     flex-direction: column;
     background-color: var(--secondary-color);
@@ -90,6 +90,7 @@
 /* ---HIDDEN--- */
 #sidebar.sidebar-hidden {
     transform: translateX(-10rem);
+    transition: transform 0.3s var(--ease-style);
     pointer-events: none;
 }
 
