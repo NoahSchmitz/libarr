@@ -62,6 +62,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const grid = document.getElementById('library-grid');
     const toggleBtn = document.getElementById('select-mode-btn');
     const tiles = grid.querySelectorAll('.rounded-rectangle');
+    const multiEditBtn = document.getElementById("multi-edit-modal-btn");
 
     let selectionMode = false;
     let selectedIds = new Set();
@@ -71,6 +72,7 @@ document.addEventListener("DOMContentLoaded", function () {
         selectionMode = !selectionMode;
         grid.classList.toggle('selection-mode', selectionMode);
         toggleBtn.classList.toggle('active', selectionMode);
+        multiEditBtn.classList.toggle('active');
         // (optional) clear previous selections when turning mode off
         if (!selectionMode) {
         selectedIds.clear();
@@ -79,6 +81,10 @@ document.addEventListener("DOMContentLoaded", function () {
             t.querySelector('.select-checkbox').checked = false;
         });
         }
+    });
+
+    multiEditBtn.addEventListener('click', () => {
+        openModal("multi");
     });
 
     // 2) tile click handler

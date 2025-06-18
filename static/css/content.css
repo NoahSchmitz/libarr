@@ -26,6 +26,14 @@
     background-size: cover;
 }
 
+#multi-edit-modal-btn {
+    display: none;
+}
+
+#multi-edit-modal-btn.active {
+    display: inline-block;
+}
+
 #book_settings_content {
     margin-top: 1rem;
 }
