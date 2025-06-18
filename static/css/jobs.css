@@ -1,0 +1,65 @@
+th,
+td {
+    border-right: 1px solid var(--text-or-stroke-color);
+    text-align: left;
+    border-bottom: 1px solid var(--text-or-stroke-color);
+    color: var(--text-or-stroke-color);
+}
+
+.job-table {
+    table-layout: auto;
+    width: auto;
+    max-width: 100%;
+}
+
+/* common cell rules: fixed height, clip/ellipsis overflow */
+.job-table th,
+.job-table td {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    height: 1rem;
+    line-height: 1rem;
+    padding: 0 .5rem;
+    border-bottom: 1px solid var(--text-or-stroke-color);
+}
+
+/* 1st, 4th & 5th columns: just wide enough for their headers */
+.job-table th:nth-child(1),
+.job-table td:nth-child(1),
+.job-table th:nth-child(4),
+.job-table td:nth-child(4),
+.job-table th:nth-child(5),
+.job-table td:nth-child(5) {
+    width: 1%;
+}
+
+/* 2nd (Job-Type) column: fill remaining space */
+.job-table th:nth-child(2),
+.job-table td:nth-child(2) {
+    max-width: 4rem;
+}
+
+.job-table th:nth-child(3),
+.job-table td:nth-child(3) {
+    max-width: .25rem;
+}
+
+/* keep our scrollable wrapper in Job-Type working */
+.scrollable {
+    display: inline-block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    /* Firefox */
+    scrollbar-width: none;
+    /* IE 10+ */
+    -ms-overflow-style: none;
+}
+
+/* WebKit (Chrome, Safari, Edge) */
+.scrollable::-webkit-scrollbar {
+  height: 0;
+}

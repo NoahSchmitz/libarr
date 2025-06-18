@@ -1,5 +1,11 @@
 main {
-    max-width: 75vw;
+    max-width: 85vw;
+}
+
+@media screen and (max-width: 650px) {
+    main {
+        max-width: 95%;
+    }
 }
 
 .settings-form select {
