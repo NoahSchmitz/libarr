@@ -930,10 +930,10 @@ if (epubFilepath !== "None") {
             formatTimeRemaining(estimateSecs);
         }
         // loop to update user progress every 30 seconds in the database
-        // const updateInterval = 30000
+        const updateInterval = 30000
 
         // 3 seconds
-        const updateInterval = 3000
+        // const updateInterval = 3000
 
         setTimeout(function () {
             //console.log("firing intervals after 30 seconds...");

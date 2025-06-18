@@ -48,8 +48,8 @@ header {
 
     width: 100%;
     margin: 0rem;
-    padding-top: .5rem;
-    padding-bottom: .5rem;
+    /* padding-top: .5rem; */
+    /* padding-bottom: .5rem; */
     padding-left: 0rem;
 
     color: var(--text-or-stroke-color);
@@ -76,6 +76,12 @@ nav a {
     font-size: 1.25rem;
     color: var(--text-or-stroke-color);
     text-decoration: none;
+}
+
+#library_search_form {
+    padding-top: .5rem;
+    padding-bottom: .5rem;
+    pointer-events: all;
 }
 
 .search {
@@ -333,12 +339,16 @@ main {
     background: none;
     border: none;
     padding: 0;
-    padding-left: .5rem;
+
     margin: 0;
     z-index: 100;
     transition: top 0.3s var(--ease-style);
 
     opacity: .5;
+}
+
+#toggleSidebar svg {
+    padding: .5rem;
 }
 
 #toggleSidebar:hover {
