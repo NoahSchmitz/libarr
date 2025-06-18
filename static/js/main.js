@@ -118,9 +118,11 @@ document.addEventListener("DOMContentLoaded", function () {
     function toggleState() {
         if (sidebarPinnedOpen) {
             sidebarPinnedOpen = false;
+            toggleButton.classList.remove("pinned");
             setSidebarState("hidden");
         } else {
-            sidebarPinnedOpen = true;
+            sidebarPinnedOpen = true;            
+            toggleButton.classList.add("pinned");
             setSidebarState("collapsed");
         }
         console.log("Sidebar Pinned Open: ", sidebarPinnedOpen);

@@ -74,6 +74,28 @@ if (epubFilepath !== "None") {
     const minSpreadWidthInput = document.getElementById("minSpreadWidth");
     const directionSelect = document.getElementById("direction");
 
+    function determineSpread() {
+        const viewer = document.getElementById("viewer");
+        const divider = document.getElementById("divider");
+        if (window.innerWidth > window.innerHeight) {
+            //console.log("Landscape!");
+            rendition.spread("auto", 0);
+            divider.style.display = "block";
+            viewer.style.backgroundImage = "var(--background-split-page)";
+        } else {
+            //console.log("Portrait!");
+            if (window.innerWidth < minSpreadWidthInput.value) {
+                rendition.spread("none", 0);
+                divider.style.display = "none";
+                viewer.style.backgroundImage = "none";
+            } else {
+                rendition.spread("auto", 0);
+                divider.style.display = "block";
+                viewer.style.backgroundImage = "var(--background-split-page)";
+            }
+        }
+    }
+
     // When the book is ready, setup, display, and define navigation gui and buttons
     book.ready.then(() => {
         const bookId = document.getElementsByName('book_id')[0].content;
@@ -137,6 +159,7 @@ if (epubFilepath !== "None") {
             height: "100%",
             flow: "paginated",
         });
+
         // Layout selection
         layoutSelect.onchange = (e) => {
             const name = e.target.value;
@@ -144,7 +167,6 @@ if (epubFilepath !== "None") {
             if (name === "pre-paginated") {
                 // Pre-paginated (fixed) layout
                 rendition.layout({ name: "pre-paginated" });
-                rendition.flow("scrolled-doc");
                 rendition.spread("none", parseInt(minSpreadWidthInput.value));
 
                 flowSelect.disabled = true;
@@ -158,11 +180,24 @@ if (epubFilepath !== "None") {
         // Flow mode selection
         flowSelect.onchange = (e) => {
             const mode = e.target.value;
+            const divider = document.getElementById("divider");
             rendition.flow(mode);
 
             if (mode === "paginated") {
                 spreadSelect.disabled = false;
+                determineSpread();
+            } else if (mode === "scrolled-doc") {
+                rendition.flow("scrolled-doc");
+                divider.style.display = "none"
+                rendition.resize("100%", viewer.clientHeight);
+                document.getElementsByClassName("epub-container")[0].style.width = "101%";
+            } else if (mode === "scrolled") {
+                rendition.flow("scrolled");
+                divider.style.display = "none"
+                rendition.resize("100%", viewer.clientHeight);
+                document.getElementsByClassName("epub-container")[0].style.width = "101%";
             } else {
+                console.log("Unexpected Input!");
                 rendition.spread("none", parseInt(minSpreadWidthInput.value));
                 spreadSelect.disabled = true;
             }
@@ -311,8 +346,12 @@ if (epubFilepath !== "None") {
                     //console.log("hidden, showing...");
                     header.style.backgroundColor = "rgba(var(--background-color), .95)"
                     document.getElementById("navigation").style.display = "flex";
-                    timeRemaining.style.alignSelf = "unset";
-                    timeRemaining.style.opacity = "1.0";
+                    if (getDeviceType() === "desktop") {
+                        timeRemaining.style.alignSelf = "unset";
+                        timeRemaining.style.opacity = "1.0";
+                    } else {
+                        timeRemaining.style.opacity = "0";
+                    }
                 }
             }
         });
@@ -880,10 +919,10 @@ if (epubFilepath !== "None") {
             formatTimeRemaining(estimateSecs);
         }
         // loop to update user progress every 30 seconds in the database
-        const updateInterval = 30000
+        // const updateInterval = 30000
 
         // 3 seconds
-        // const updateInterval = 3000
+        const updateInterval = 3000
 
         setTimeout(function () {
             //console.log("firing intervals after 30 seconds...");
@@ -943,28 +982,6 @@ if (epubFilepath !== "None") {
             localStorage.setItem("sidebarState", state);
         }
 
-        function determineSpread() {
-            const viewer = document.getElementById("viewer");
-            const divider = document.getElementById("divider");
-            if (window.innerWidth > window.innerHeight) {
-                //console.log("Landscape!");
-                rendition.spread("auto", 0);
-                divider.style.display = "block";
-                viewer.style.backgroundImage = "var(--background-split-page)";
-            } else {
-                //console.log("Portrait!");
-                if (window.innerWidth < minSpreadWidthInput.value) {
-                    rendition.spread("none", 0);
-                    divider.style.display = "none";
-                    viewer.style.backgroundImage = "none";
-                } else {
-                    rendition.spread("auto", 0);
-                    divider.style.display = "block";
-                    viewer.style.backgroundImage = "var(--background-split-page)";
-                }
-            }
-        }
-
         document.addEventListener("fullscreenchange", function () {
             //console.log("Fullscreen Change...");
             const toggleButton = document.getElementById("toggleSidebar");
@@ -974,7 +991,7 @@ if (epubFilepath !== "None") {
                 toggleButton.style.pointerEvents = "none";
             } else {
                 setSidebarState("hidden");
-                toggleButton.style.opacity = 1;
+                toggleButton.style.opacity = .5;
                 toggleButton.style.pointerEvents = "auto";
                 setTimeout(() => {
                     //console.log("delayed fullscreen change trigger");
@@ -1144,7 +1161,7 @@ if (epubFilepath !== "None") {
             determineSpread();
             // const w = window.visualViewport?.width  ?? window.innerWidth;
             const w = viewer.clientWidth;
-            const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight) ));//- parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.75));
+            const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight)));//- parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.75));
             console.log(w, " x ", h);
             rendition.resize(w, h);
             resizeControls();

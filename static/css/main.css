@@ -1,4 +1,6 @@
-* { -webkit-tap-highlight-color: rgba(0,0,0,0); }
+* {
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+}
 
 /* For screens narrower than 600px */
 @media (max-width: 600px) {
@@ -269,12 +271,10 @@ main {
 
 @keyframes scroll-left {
     to {
-      transform: translateX(
-        calc(-1 * max(100% - 8rem, 0px))
-      );
+        transform: translateX(calc(-1 * max(100% - 8rem, 0px)));
     }
-  }
-  
+}
+
 
 .marquee-title-info {
     display: none;
@@ -337,12 +337,28 @@ main {
     margin: 0;
     z-index: 100;
     transition: top 0.3s var(--ease-style);
+
+    opacity: .5;
 }
+
+#toggleSidebar:hover {
+    opacity: .75;
+}
+
+#toggleSidebar:active,
+#toggleSidebar.pinned:active {
+    opacity: .85;
+}
+
+#toggleSidebar.pinned {
+    opacity: 1;
+}
+
 
 @media screen and (max-width: 600px) {
     #toggleSidebar {
         min-height: 3rem;
-        min-width: 3rem;
+        min-width: 2.8rem;
         padding-left: 0;
     }
 }
@@ -384,10 +400,15 @@ svg {
     opacity: .2;
     pointer-events: all;
     z-index: 1000;
+    height: 100%;
+    align-items: center;
 }
 
-.arrow:hover {
-    opacity: .8;
+/* only apply hover styles on pointers that can hover (i.e. non-touchscreens) */
+@media (hover: hover) and (pointer: fine) {
+    .arrow:hover {
+        opacity: .8;
+    }
 }
 
 .arrow:active {
@@ -537,13 +558,18 @@ p {
     width: 33vw;
 }
 
+@media (max-width: 600px) {
+    .custom-select select {
+        width: 25vw;
+    }
+}
 
 select {
     /* Remove default styling in most browsers */
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
-    
+
     /* Base styles */
     background-color: var(--secondary-color);
     color: var(--text-or-stroke-color);

@@ -59,6 +59,7 @@
     --background-color: 0, 0, 0;
     --secondary-color: rgb(41, 40, 40);
     --linear-grad1: black;
+    --border-color: var(--text-or-stroke-color);
 }
 
 [data-theme="Urban Fog"] {
