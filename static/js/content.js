@@ -57,7 +57,50 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
+    // --- BOOK MULTI-SELECTION--- ///
 
+    const grid = document.getElementById('library-grid');
+    const toggleBtn = document.getElementById('select-mode-btn');
+    const tiles = grid.querySelectorAll('.rounded-rectangle');
+
+    let selectionMode = false;
+    let selectedIds = new Set();
+
+    // 1) toggle selection mode on/off
+    toggleBtn.addEventListener('click', () => {
+        selectionMode = !selectionMode;
+        grid.classList.toggle('selection-mode', selectionMode);
+        toggleBtn.classList.toggle('active', selectionMode);
+        // (optional) clear previous selections when turning mode off
+        if (!selectionMode) {
+        selectedIds.clear();
+        tiles.forEach(t => {
+            t.classList.remove('selected');
+            t.querySelector('.select-checkbox').checked = false;
+        });
+        }
+    });
+
+    // 2) tile click handler
+    tiles.forEach(tile => {
+        tile.addEventListener('click', event => {
+        if (!selectionMode) return;         // in normal mode, let the <a> do its thing
+        event.preventDefault();             // stop navigation
+        const cb = tile.querySelector('.select-checkbox');
+        cb.checked = !cb.checked;
+        tile.classList.toggle('selected', cb.checked);
+
+        const id = tile.id;
+        if (cb.checked) selectedIds.add(id);
+        else selectedIds.delete(id);
+
+        console.log('currently selected:', Array.from(selectedIds));
+        // you could fire a custom event or update a count display
+        });
+    });
+
+    // --- END BOOK MULTI-SELECTION--- ///
+    
     // --- MODALS AND BOOK MANAGEMENT ---
 
     const overlay = document.getElementById('overlay');
@@ -144,7 +187,7 @@ document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll('.rounded-rectangle').forEach(link => {
         link.addEventListener('click', function (e) {
             e.preventDefault();
-
+            if (selectionMode) return;
             // Get the book ID from the link ID
             const bookId = this.id;
             console.log("Book clicked:", bookId);

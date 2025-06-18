@@ -1,3 +1,31 @@
+.rounded-rectangle .select-checkbox {
+    position: relative;
+    top: 1rem;
+    display: none;
+    z-index: 10;
+    width: 1.25rem;
+    height: 1.25rem;
+    pointer-events: none;
+}
+
+/* when we’re in selection mode, show all checkboxes */
+#library-grid.selection-mode .rounded-rectangle .select-checkbox {
+    display: block;
+}
+
+.rounded-rectangle.selected {
+    border: 2px solid var(--text-or-stroke-color);
+    /* overlay a uniform semi-transparent grey */
+    background-image: linear-gradient(rgba(128, 128, 128, 0.5),
+            /* start color = grey @ 20% opacity */
+            rgba(128, 128, 128, 0.5)
+            /* end   color = same */
+        );
+    /* ensure both layers cover the box */
+    background-repeat: no-repeat;
+    background-size: cover;
+}
+
 #book_settings_content {
     margin-top: 1rem;
 }
@@ -82,7 +110,8 @@ input[type='file'].cover-upload-input {
 input[type='file'].cover-upload-input::before {
     content: 'Click to upload cover';
     text-align: center;
-    line-height: 8rem; /* Match the height of the input */
+    line-height: 8rem;
+    /* Match the height of the input */
     color: var(--text-or-stroke-color);
 }
 
