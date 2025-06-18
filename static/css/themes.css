@@ -11,13 +11,13 @@
     --optional-radius: 1rem;
     --drop-shadow-color: rgba(0, 0, 0, 0.6);
     --custom-drop-shadow:
-        0 0 50px 15px rgba(0,0,0,0.05),
-        0 0 30px 8px rgba(0,0,0,0.1),
-        0 0 10px 2px rgba(0,0,0,0.15);
+        0 0 50px 15px rgba(0, 0, 0, 0.05),
+        0 0 30px 8px rgba(0, 0, 0, 0.1),
+        0 0 10px 2px rgba(0, 0, 0, 0.15);
     --custom-drop-shadow-hover:
-        0 0 50px 30px rgba(0,0,0,0.1),
-        0 0 30px 16px rgba(0,0,0,0.15),
-        0 0 10px 4px rgba(0,0,0,0.20);
+        0 0 50px 30px rgba(0, 0, 0, 0.1),
+        0 0 30px 16px rgba(0, 0, 0, 0.15),
+        0 0 10px 4px rgba(0, 0, 0, 0.20);
     --show-hide: none;
     --ease-style: ease;
     overscroll-behavior: none;
@@ -75,6 +75,8 @@
     --secondary-color: white;
     --linear-grad1: white;
     --ease-style: steps(1, start);
+    --custom-drop-shadow: none;
+    --custom-drop-shadow-hover: none;
 }
 
 [data-theme="Void Luminescence"] {
