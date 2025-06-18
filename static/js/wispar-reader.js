@@ -676,7 +676,7 @@ if (epubFilepath !== "None") {
         // Display the popup at the given coordinates.
         function showPopup(x, y, selectedText, cfiRange) {
             //console.log(selectedText, " : ", cfiRange);
-            document.getElementById("definition-details").innerHTML = '';
+            document.getElementById("definition-details").innerHTML = '<summary style="display: none"></summary>';
             if (selectedText.trim().length > 1) {
                 updateButtons(selectedText, cfiRange);
                 // Subtract 85px to place *above* word, not bellow

@@ -13,7 +13,7 @@ from library.controller import cache_image_from_binary, cache_online_cover_local
 from django.contrib.auth.decorators import login_required
 from django.core.files.storage import default_storage
 from mutagen.mp4 import MP4
-import os, hashlib, json
+import os, hashlib, json, string
 from math import floor
 from django.core.exceptions import PermissionDenied
 from threading import Lock
@@ -739,9 +739,10 @@ def define(request, word):
     with open(file_path, 'r', encoding='utf-8') as file:
         # Step 2: Convert the JSON content to a dictionary
         data = json.load(file)
-
-    if data[word.strip().upper()] is not None:
-        return JsonResponse(data[word.strip().upper()])
+    key_word = (word.strip().upper()).rstrip(string.punctuation)
+    entry = data.get(key_word)
+    if entry is not None:
+        return JsonResponse(entry)
     return HttpResponse("Word not found", status=404)
  
 @login_required
