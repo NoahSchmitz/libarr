@@ -75,7 +75,7 @@
 .sidebar-expanded .sidebar-text {
     opacity: 1;
     max-width: 1000px;
-    transition: max-width 0.3s var(--ease-style), opacity 0.4s var(--ease-style);
+    transition: max-width 0.1s var(--ease-style), opacity 0.1s var(--ease-style);
     align-self: center;
 }
 .sidebar-expanded #sidebar-menu {
