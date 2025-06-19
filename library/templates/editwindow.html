@@ -68,8 +68,14 @@
             </div>
 
             <div>
-              <label for="filefield">File Name:</label>
-              <input type="text" id="filefield" name="filefield" placeholder="File Field" value="{{ book.filefield }}" disabled />
+              <label for="text-filefield">Text File Name:</label>
+              <input type="text" id="text-filefield" name="text-filefield" placeholder="Text File Field" value="{{ book.filefield }}" disabled />
+            </div>
+
+            <div>
+              <label for="audio-filefield">Audio File Name:</label>
+              <input type="text" id="audio-filefield" name="audio-filefield" placeholder="Audio File Field" value="{{ group.list.1.filefield }}" disabled />
+              <div class="ghost-input">someValue</div>
             </div>
           </div>
         </details>
