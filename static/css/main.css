@@ -344,7 +344,7 @@ main {
     z-index: 100;
     transition: top 0.3s var(--ease-style);
 
-    opacity: .5;
+    opacity: .6;
 }
 
 #toggleSidebar svg {

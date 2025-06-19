@@ -489,6 +489,15 @@ audio {
     }
 }
 
+#fullscreen:hover {
+    opacity: .75;
+}
+
+
+#fullscreen:active {
+    opacity: .85;
+}
+
 #settingsBtn {
     margin-left: .25rem;
     pointer-events: all;
