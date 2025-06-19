@@ -15,7 +15,9 @@
       {% if row_one_visible %}
         <h2>{{ row_one_title }}</h2>
         <div class="library-row" id="row-one">
-          {% for book in row_one %}
+          {% regroup row_one by bookId as row_one_groups %}
+          {% for group in row_one_groups %}
+          {% with book=group.list.0 %}
             <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}-row-one">
               <img width="107" height="160" src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover" alt="{{ book.title }}" />
               <div class="book-details">
@@ -88,6 +90,7 @@
                 </div>
               </div>
             </a>
+            {% endwith %}
           {% endfor %}
         </div>
       {% endif %}
@@ -95,7 +98,9 @@
       {% if row_two_visible %}
         <h2>{{ row_two_title }}</h2>
         <div class="library-row" id="row-two">
-          {% for book in row_two %}
+          {% regroup row_two by bookId as row_two_groups %}
+          {% for group in row_two_groups %}
+          {% with book=group.list.0 %}
             <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}-row-two">
               <img width="107" height="160" src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover" alt="{{ book.title }}" />
               <div class="book-details">
@@ -168,6 +173,7 @@
                 </div>
               </div>
             </a>
+          {% endwith %}
           {% endfor %}
         </div>
       {% endif %}
@@ -175,7 +181,9 @@
       {% if row_three_visible %}
         <h2>{{ row_three_title }}</h2>
         <div class="library-row" id="row-three">
-          {% for book in row_three %}
+          {% regroup row_three by bookId as row_three_groups %}
+          {% for group in row_three_groups %}
+          {% with book=group.list.0 %}
             <a href="./player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}-row-three">
               <img width="107" height="160" src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover" alt="{{ book.title }}" />
               <div class="book-details">
@@ -248,6 +256,7 @@
                 </div>
               </div>
             </a>
+          {% endwith %}
           {% endfor %}
         </div>
       {% endif %}
