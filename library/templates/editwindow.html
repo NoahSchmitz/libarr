@@ -108,39 +108,32 @@
 
 <!-- TODO: Implement Multi Title Logic -->
 <div class="modal" id="modal-multi">
-  <h2>Edit: {{ book.title }}</h2>
+  <h2>Edit:</h2>
   <form action="" class="metadata-form" method="PUT">
     {% csrf_token %}
     <div id="edit-top-row">
       <div id="top-row-left">
         <div class="column">
-          <label for="title">Title: {{ book.title }}</label>
-          <input type="text" id="title" name="title" placeholder="{{ book.title }}" />
+          <label for="title">Title: </label>
+          <input type="text" id="title" name="title" placeholder="" />
 
-          <label for="author">Author: {{ book.author }}</label>
-          <input type="text" id="author" name="author" placeholder="{{ book.author }}" />
+          <label for="author">Author:</label>
+          <input type="text" id="author" name="author" placeholder="" />
 
-          <label for="isbn">ISBN: {{ book.isbn }}</label>
-          <input type="text" id="isbn" name="isbn" placeholder="{{ book.isbn }}" />
+          <label for="isbn">ISBN:</label>
+          <input type="text" id="isbn" name="isbn" placeholder="" />
         </div>
         <div class="column">
           <label for="publisher">Publisher:</label>
           <input type="text" id="publisher" name="publisher" placeholder="NOTE: NOT IMPLEMENTED" />
 
-          <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
-          <input type="date" id="pub-date" name="pub-date" placeholder="{{ book.publication_date }}" />
+          <label for="pub-date">Publication Date: </label>
+          <input type="date" id="pub-date" name="pub-date" placeholder="" />
 
           <label for="language">Language:</label>
-          <input type="text" id="language" name="language" placeholder="{{ book.language }}" />
+          <input type="text" id="language" name="language" placeholder="" />
         </div>
       </div>
-      <img id="edit-cover-{{ book.bookId }}" class="edit-cover" src="../books/cover/{{ book.bookId }}-cover" />
-    </div>
-    <div id="cover-images-{{ book.bookId }}" class="cover-images">
-      <input type="hidden" id="selectedImage-{{ book.bookId }}" name="selectedImage-{{ book.bookId }}" />
-      <label type="hidden" for="cover-upload-{{ book.bookId }}"></label>
-      <input type="file" class="cover-upload-input" id="cover-upload-{{ book.bookId }}" name="cover-upload-{{ book.bookId }}" accept="image/*" />
-      <div id="no-covers-found">No Alternate Covers Found Online</div>
     </div>
     {% if user_perms.is_superuser %}
     <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
