@@ -184,3 +184,19 @@ input[type='file'].cover-upload-input::before {
     padding: 0;
     padding-top: 1rem;
 }
+
+/* Style for the Delete button */
+.delete-multi {
+    margin-right: auto;
+    /* Pushes it to the left */
+    background-color: #f44336;
+    color: white;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.download-multi {
+    margin-right: auto;
+}

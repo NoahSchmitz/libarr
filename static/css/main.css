@@ -492,6 +492,13 @@ button:disabled {
     cursor: pointer;
 }
 
+.cancel {
+    background:
+        /* top layer: semi-transparent grey */
+        linear-gradient(rgba(128, 128, 128, 0.5), rgba(128, 128, 128, 0.5)),
+        var(--secondary-color);
+}
+
 /* The dimmed background overlay */
 .overlay {
     position: fixed;

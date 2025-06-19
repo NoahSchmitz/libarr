@@ -1,7 +1,7 @@
 {% load static %}
 {% regroup library by bookId as book_groups %}
-  {% for group in book_groups %}
-    {% with book=group.list.0 %}
+{% for group in book_groups %}
+  {% with book=group.list.0 %}
     <div class="modal" id="modal-{{ book.bookId }}">
       <h2>Edit: {{ book.title }}</h2>
       <form action="" class="metadata-form" method="PUT">
@@ -38,16 +38,16 @@
           <div id="no-covers-found">No Alternate Covers Found Online</div>
         </div>
         {% if user_perms.is_superuser %}
-        <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
-        <div class="permissions-boxes">
-          {% for group in groups %}
-          <label class="container permissions">
-            {{ group.name }}
-            <input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %} checked {% endif %} />
-            <span class="checkmark"></span>
-          </label>
-          {% endfor %}
-        </div>
+          <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
+          <div class="permissions-boxes">
+            {% for group in groups %}
+              <label class="container permissions">
+                {{ group.name }}
+                <input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %} checked {% endif %} />
+                <span class="checkmark"></span>
+              </label>
+            {% endfor %}
+          </div>
         {% endif %}
 
         <details class="advanced-toggle">
@@ -57,10 +57,9 @@
               <label for="linked-medium">Linked Medium:</label>
               <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" {% if book.linked_medium%} checked {% endif %} />
             </div>
-
             <div>
               <label for="bookId">Book Id: {{ book.bookId }}</label>
-              <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" hidden/>
+              <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" hidden />
             </div>
 
             <div>
@@ -84,7 +83,7 @@
         <!-- Buttons -->
         <div class="buttons">
           {% if user_perms.is_superuser or user_perms.can_delete_books %}
-          <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
+            <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
           {% endif %}
           <button type="button" class="download" id="download-{{ book.bookId }}">Download</button>
           <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
@@ -93,42 +92,41 @@
       </form>
     </div>
 
-    <!-- DOWNLOAD MODAL  -->
+    <!-- DOWNLOAD MODAL -->
     <div id="download-modal-{{ book.bookId }}" class="download-modal modal">
       <h2>Download {{ book.Title }}:</h2>
       <div>
-        <button class="delete" id="cancel-download">Cancel</button>
-        
-        {% if book.medium == "ebook" %}
-          <a href="/books/ebooks/{{ book.filefield }}" id="text-download"><button class="button">Text (.epub)</button></a>
-        {% elif book.medium == "audiobook" %}
-          <a href="{% url 'stream_audio' book.filefield %}" class="" id="audio-download"><button>Audio (.m4b)</button></a>
+        <button class="cancel" id="cancel-download-{{ book.bookId }}">Cancel</button>
+
+        {% if book.medium == 'ebook' %}
+          <a href="/books/ebooks/{{ book.filefield }}" id="text-download-{{ book.bookId }}" class="text-download" download="{{ book.filefield }}"><button class="button">Text (.epub)</button></a>
+        {% elif book.medium == 'audiobook' %}
+          <a href="{% url 'stream_audio' book.filefield %}" id="audio-download-{{ book.bookId }}" class="audio-download" download="{{ book.filefield }}"><button>Audio (.m4b)</button></a>
         {% endif %}
-        
-        {% if group.list.1.medium == "ebook" %}
-          <a href="/books/ebooks/{{ group.list.1.filefield }}" id="text-download"><button class="button">Text (.epub)</button></a>
-        {% elif group.list.1.medium == "audiobook" %}
-          <a href="{% url 'stream_audio' group.list.1.filefield %}" class="" id="audio-download"><button>Audio (.m4b)</button></a>
+
+        {% if group.list.1.medium == 'ebook' %}
+          <a href="/books/ebooks/{{ group.list.1.filefield }}" id="text-download-{{ book.bookId }}" class="text-download" download="{{ group.list.1.filefield }}"><button class="button">Text (.epub)</button></a>
+        {% elif group.list.1.medium == 'audiobook' %}
+          <a href="{% url 'stream_audio' group.list.1.filefield %}" id="audio-download-{{ book.bookId }}" class="audio-download" download="{{ group.list.1.filefield }}"><button>Audio (.m4b)</button></a>
         {% endif %}
-        
+
         {% if book.linked_medium or group.list.1.linked_medium %}
-          <a href="/books/synced/{{ book.title }}-{{ book.bookId }}.wspr" id="synced-download"><button class="" id="synced-download">Synced (.wspr)</button></a>
+          <a href="/books/synced/{{ book.title }}-{{ book.bookId }}.wspr" id="synced-download-{{ book.bookId }}" class="synced-download" download="{{ book.title }}-{{ book.bookId }}.wspr"><button class="button">Synced (.wspr)</button></a>
         {% endif %}
       </div>
     </div>
   {% endwith %}
 {% endfor %}
 
-
 <!-- TODO: Implement Multi Title Logic -->
 <div class="modal" id="modal-multi">
-  <h2>Edit:</h2>
+  <h2>Edit: (Multiple Titles Selected)</h2>
   <form action="" class="metadata-form" method="PUT">
     {% csrf_token %}
     <div id="edit-top-row">
       <div id="top-row-left">
         <div class="column">
-          <label for="title">Title: </label>
+          <label for="title">Title:</label>
           <input type="text" id="title" name="title" placeholder="" />
 
           <label for="author">Author:</label>
@@ -141,7 +139,7 @@
           <label for="publisher">Publisher:</label>
           <input type="text" id="publisher" name="publisher" placeholder="NOTE: NOT IMPLEMENTED" />
 
-          <label for="pub-date">Publication Date: </label>
+          <label for="pub-date">Publication Date:</label>
           <input type="date" id="pub-date" name="pub-date" placeholder="" />
 
           <label for="language">Language:</label>
@@ -150,16 +148,16 @@
       </div>
     </div>
     {% if user_perms.is_superuser %}
-    <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
-    <div class="permissions-boxes">
-      {% for group in groups %}
-      <label class="container permissions">
-        {{ group.name }}
-        <input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %} checked {% endif %} />
-        <span class="checkmark"></span>
-      </label>
-      {% endfor %}
-    </div>
+      <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
+      <div class="permissions-boxes">
+        {% for group in groups %}
+          <label class="container permissions">
+            {{ group.name }}
+            <input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %} checked {% endif %} />
+            <span class="checkmark"></span>
+          </label>
+        {% endfor %}
+      </div>
     {% endif %}
 
     <details class="advanced-toggle">
@@ -169,10 +167,9 @@
           <label for="linked-medium">Linked Medium:</label>
           <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" {% if book.linked_medium%} checked {% endif %} />
         </div>
-
         <div>
           <label for="bookId">Book Id: {{ book.bookId }}</label>
-          <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" hidden/>
+          <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" hidden />
         </div>
 
         <div>
@@ -190,13 +187,23 @@
     <!-- Buttons -->
     <div class="buttons">
       {% if user_perms.is_superuser or user_perms.can_delete_books %}
-      <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
+        <button type="button" class="delete-multi" id="delete-multi">Delete</button>
       {% endif %}
-      <button type="button" class="download" id="download-{{ book.bookId }}">Download</button>
-      <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
+      <button type="button" class="download-multi" id="download-multi">Download</button>
+      <button type="button" class="cancel" id="cancel-multi">Cancel</button>
       <button type="submit">Save</button>
     </div>
   </form>
+</div>
+
+<div id="modal-download" class="download-modal modal">
+  <h2>Download: (Multiple Titles Selected)</h2>
+  <div>
+    <button class="cancel" id="cancel-download-multi">Cancel</button>
+    <a href="#" id="text-download-multi"><button class="button">Text (.epub)</button></a>
+    <a href="#" class="" id="audio-download-multi"><button>Audio (.m4b)</button></a>
+    <a href="#" id="synced-download-multi"><button class="">Synced (.wspr)</button></a>
+  </div>
 </div>
 
 <div id="confirm-modal" class="modal">

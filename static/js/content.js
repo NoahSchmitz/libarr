@@ -1,12 +1,14 @@
 /**
  * This script handles the asynchronous upload of files, deletion of books, 
+ * modal interactions for book management: 
  * displaying of book metadata, and cover image selection.
- * It includes functionality for drag-and-drop file uploads,
- * chunked file uploads, and modal interactions for book management.
+ * It includes functionality for drag-and-drop file uploads, and chunked file uploads
  */
 
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
+
+    // --- BOOK UPLOADING-- ///
     // Find the form by its ID
     const form = document.getElementById("asyncForm");
     const dropContainer = document.getElementById("dropcontainer");
@@ -57,6 +59,8 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
+    // --- END BOOK UPLOADING-- ///
+
     // --- BOOK MULTI-SELECTION--- ///
 
     const grid = document.getElementById('library-grid');
@@ -73,40 +77,42 @@ document.addEventListener("DOMContentLoaded", function () {
         grid.classList.toggle('selection-mode', selectionMode);
         toggleBtn.classList.toggle('active', selectionMode);
         multiEditBtn.classList.toggle('active');
-        // (optional) clear previous selections when turning mode off
+        // clear previous selections when turning mode off
         if (!selectionMode) {
-        selectedIds.clear();
-        tiles.forEach(t => {
-            t.classList.remove('selected');
-            t.querySelector('.select-checkbox').checked = false;
-        });
+            selectedIds.clear();
+            tiles.forEach(t => {
+                t.classList.remove('selected');
+                t.querySelector('.select-checkbox').checked = false;
+            });
         }
     });
 
     multiEditBtn.addEventListener('click', () => {
-        openModal("multi");
+        if (Array.from(selectedIds).length > 0) {
+            openModal("multi");
+        }
     });
 
     // 2) tile click handler
     tiles.forEach(tile => {
         tile.addEventListener('click', event => {
-        if (!selectionMode) return;         // in normal mode, let the <a> do its thing
-        event.preventDefault();             // stop navigation
-        const cb = tile.querySelector('.select-checkbox');
-        cb.checked = !cb.checked;
-        tile.classList.toggle('selected', cb.checked);
+            if (!selectionMode) return;         // in normal mode, let the <a> do its thing
+            event.preventDefault();             // stop navigation
+            const cb = tile.querySelector('.select-checkbox');
+            cb.checked = !cb.checked;
+            tile.classList.toggle('selected', cb.checked);
 
-        const id = tile.id;
-        if (cb.checked) selectedIds.add(id);
-        else selectedIds.delete(id);
+            const id = tile.id;
+            if (cb.checked) selectedIds.add(id);
+            else selectedIds.delete(id);
 
-        console.log('currently selected:', Array.from(selectedIds));
-        // you could fire a custom event or update a count display
+            //console.log('currently selected:', Array.from(selectedIds));
+            // you could fire a custom event or update a count display
         });
     });
 
     // --- END BOOK MULTI-SELECTION--- ///
-    
+
     // --- MODALS AND BOOK MANAGEMENT ---
 
     const overlay = document.getElementById('overlay');
@@ -114,7 +120,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const deleteButtons = document.querySelectorAll('.delete')
     const coverImgs = document.querySelectorAll('.edit-cover');
     const coverUploadInputs = document.querySelectorAll('.cover-upload-input');
-    const downloadButtons = document.querySelectorAll('.download');
 
     deleteButtons.forEach(button => {
         button.addEventListener('click', function (e) {
@@ -135,26 +140,91 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    const deleteMultiple = document.getElementById('delete-multi');
+    deleteMultiple.addEventListener('click', function (e) {
+        selectedIds.forEach(bookId => {
+            console.log("Multi Delete for book ID:", bookId);
+            let modal = document.getElementById('modal-multi');
+            modal.style.display = 'none';
+            let confirmModal = document.getElementById("confirm-modal")
+            confirmModal.style.display = 'block';
+            let confirmed = document.getElementById("delete-confirm");
+            confirmed.addEventListener("click", function (e) {
+                deleteBook(bookId);
+            });
+            let cancel = document.getElementById('cancel-delete');
+            cancel.addEventListener("click", function (e) {
+                closeAnyModal();
+            });
+        });
+    });
+
+    const downloadButtons = document.querySelectorAll('.download');
     downloadButtons.forEach(button => {
         button.addEventListener('click', function (e) {
             let bookId = this.id.split('-')[1];
-            console.log("Download button clicked for book ID:", bookId);
+            // console.log("Download button clicked for book ID:", bookId);
             let modal = document.getElementById('modal-' + this.id.split('-')[1]);
             modal.style.display = 'none';
             document.getElementById("download-modal-" + bookId).style.display = 'block';
-            let audioDownload = document.getElementById("audio-download");
-            // TODO: Implement the audio download functionality
-            audioDownload.addEventListener("click", function (e) {
-                let audioUrl = "";
-            });
-        
         });
     });
+
+    const downloadMultiple = document.getElementById('download-multi');
+    downloadMultiple.addEventListener('click', function (e) {
+        e.preventDefault();
+        let modal = document.getElementById('modal-multi');
+        modal.style.display = 'none';
+        document.getElementById("modal-download").style.display = 'block';
+    });
+
+    let audioDownload = document.getElementById("audio-download-multi");
+    audioDownload.addEventListener("click", function (e) {
+        e.preventDefault();
+        multiDownload(selectedIds, "audio");
+    });
+
+    let textDownload = document.getElementById("text-download-multi");
+    textDownload.addEventListener("click", function (e) {
+        e.preventDefault();
+        multiDownload(selectedIds, "text");
+    });
+
+    let syncedDownload = document.getElementById("synced-download-multi");
+    syncedDownload.addEventListener('click', function (e) {
+        multiDownload(selectedIds, "synced");
+    });
+
+    function multiDownload(selectedIds, type) {
+        console.log("MULTI ", type, " DOWNLOAD: ", selectedIds);
+        if (selectedIds.length < 1) {
+            alert("No Selected Titles!");
+            return;
+        }
+        let filesDownloadedCount = 0;
+        selectedIds.forEach(bookId => {
+            const downloadLink = document.getElementById(type + "-download-" + bookId);
+            console.log("Downloading: ", downloadLink);
+            if (downloadLink) {
+                filesDownloadedCount = filesDownloadedCount + 1;
+                downloadLink.click();
+            }
+        });
+        if (filesDownloadedCount === 0) {
+            alert("No " + type + " copies found among selected titles!");
+        }
+    }
 
     cancelButtons.forEach(cbutton => {
         cbutton.addEventListener('click', function (e) {
             let modal = document.getElementById('modal-' + this.id.split('-')[1]);
-            closeModal(modal);
+            if (modal) {
+                closeModal(modal);
+            }
+            let downloadModal = document.getElementById('download-modal-' + this.id.split('-')[2]);
+            if (downloadModal) {
+                closeModal(downloadModal);
+            }
         });
     });
 
