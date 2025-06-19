@@ -1,88 +1,102 @@
-{% for book in library %}
-<div class="modal" id="modal-{{ book.bookId }}">
-  <h2>Edit: {{ book.title }}</h2>
-  <form action="" class="metadata-form" method="PUT">
-    {% csrf_token %}
-    <div id="edit-top-row">
-      <div id="top-row-left">
-        <div class="column">
-          <label for="title">Title: {{ book.title }}</label>
-          <input type="text" id="title" name="title" placeholder="{{ book.title }}" />
+{% regroup library by bookId as book_groups %}
+  {% for group in book_groups %}
+    {% with book=group.list.0 %}
+    <div class="modal" id="modal-{{ book.bookId }}">
+      <h2>Edit: {{ book.title }}</h2>
+      <form action="" class="metadata-form" method="PUT">
+        {% csrf_token %}
+        <div id="edit-top-row">
+          <div id="top-row-left">
+            <div class="column">
+              <label for="title">Title: {{ book.title }}</label>
+              <input type="text" id="title" name="title" placeholder="{{ book.title }}" />
 
-          <label for="author">Author: {{ book.author }}</label>
-          <input type="text" id="author" name="author" placeholder="{{ book.author }}" />
+              <label for="author">Author: {{ book.author }}</label>
+              <input type="text" id="author" name="author" placeholder="{{ book.author }}" />
 
-          <label for="isbn">ISBN: {{ book.isbn }}</label>
-          <input type="text" id="isbn" name="isbn" placeholder="{{ book.isbn }}" />
+              <label for="isbn">ISBN: {{ book.isbn }}</label>
+              <input type="text" id="isbn" name="isbn" placeholder="{{ book.isbn }}" />
+            </div>
+            <div class="column">
+              <label for="publisher">Publisher:</label>
+              <input type="text" id="publisher" name="publisher" placeholder="NOTE: NOT IMPLEMENTED" />
+
+              <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
+              <input type="date" id="pub-date" name="pub-date" placeholder="{{ book.publication_date }}" />
+
+              <label for="language">Language:</label>
+              <input type="text" id="language" name="language" placeholder="{{ book.language }}" />
+            </div>
+          </div>
+          <img id="edit-cover-{{ book.bookId }}" class="edit-cover" src="../books/cover/{{ book.bookId }}-cover" />
         </div>
-        <div class="column">
-          <label for="publisher">Publisher:</label>
-          <input type="text" id="publisher" name="publisher" placeholder="NOTE: NOT IMPLEMENTED" />
-
-          <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
-          <input type="date" id="pub-date" name="pub-date" placeholder="{{ book.publication_date }}" />
-
-          <label for="language">Language:</label>
-          <input type="text" id="language" name="language" placeholder="{{ book.language }}" />
+        <div id="cover-images-{{ book.bookId }}" class="cover-images">
+          <input type="hidden" id="selectedImage-{{ book.bookId }}" name="selectedImage-{{ book.bookId }}" />
+          <label type="hidden" for="cover-upload-{{ book.bookId }}"></label>
+          <input type="file" class="cover-upload-input" id="cover-upload-{{ book.bookId }}" name="cover-upload-{{ book.bookId }}" accept="image/*" />
+          <div id="no-covers-found">No Alternate Covers Found Online</div>
         </div>
+        {% if user_perms.is_superuser %}
+        <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
+        <div class="permissions-boxes">
+          {% for group in groups %}
+          <label class="container permissions">
+            {{ group.name }}
+            <input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %} checked {% endif %} />
+            <span class="checkmark"></span>
+          </label>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <details class="advanced-toggle">
+          <summary>Show Advanced</summary>
+          <div class="advanced-content">
+            <div>
+              <label for="linked-medium">Linked Medium:</label>
+              <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" {% if book.linked_medium%} checked {% endif %} />
+            </div>
+
+            <div>
+              <label for="bookId">Book Id: {{ book.bookId }}</label>
+              <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" hidden/>
+            </div>
+
+            <div>
+              <label for="newBookId">New Book ID:</label>
+              <input type="number" id="newBookId" name="newBookId" placeholder="New Book ID" value="{{ book.bookId }}" />
+            </div>
+
+            <div>
+              <label for="filefield">File Name:</label>
+              <input type="text" id="filefield" name="filefield" placeholder="File Field" value="{{ book.filefield }}" disabled />
+            </div>
+          </div>
+        </details>
+
+        <!-- Buttons -->
+        <div class="buttons">
+          {% if user_perms.is_superuser or user_perms.can_delete_books %}
+          <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
+          {% endif %}
+          <button type="button" class="download" id="download-{{ book.bookId }}">Download</button>
+          <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- DOWNLOAD MODAL  -->
+    <div id="download-modal-{{ book.bookId }}" class="download-modal modal">
+      <h2>Download {{ book.Title }}:</h2>
+      <div>
+        <button class="delete" id="cancel-download">Cancel</button>
+        <a href="" class="" id="audio-download"><button>Audio (.m4b)</button></a>
+        <a href="/books/ebooks/{{ book.filefield }}" id="text-download"><button class="button">Text (.epub)</button></a>
+        <button class="" id="synced-download">Synced (.wspr)</button>
       </div>
-      <img id="edit-cover-{{ book.bookId }}" class="edit-cover" src="../books/cover/{{ book.bookId }}-cover" />
     </div>
-    <div id="cover-images-{{ book.bookId }}" class="cover-images">
-      <input type="hidden" id="selectedImage-{{ book.bookId }}" name="selectedImage-{{ book.bookId }}" />
-      <label type="hidden" for="cover-upload-{{ book.bookId }}"></label>
-      <input type="file" class="cover-upload-input" id="cover-upload-{{ book.bookId }}" name="cover-upload-{{ book.bookId }}" accept="image/*" />
-      <div id="no-covers-found">No Alternate Covers Found Online</div>
-    </div>
-    {% if user_perms.is_superuser %}
-    <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
-    <div class="permissions-boxes">
-      {% for group in groups %}
-      <label class="container permissions">
-        {{ group.name }}
-        <input type="checkbox" id="{{ group.name }}-toggle" name="{{ group.name }}-toggle" value="{{ group.name }}-toggle" {% if book.id not in group.banned_books %} checked {% endif %} />
-        <span class="checkmark"></span>
-      </label>
-      {% endfor %}
-    </div>
-    {% endif %}
-
-    <details class="advanced-toggle">
-      <summary>Show Advanced</summary>
-      <div class="advanced-content">
-        <div>
-          <label for="linked-medium">Linked Medium:</label>
-          <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" {% if book.linked_medium%} checked {% endif %} />
-        </div>
-
-        <div>
-          <label for="bookId">Book Id: {{ book.bookId }}</label>
-          <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" hidden/>
-        </div>
-
-        <div>
-          <label for="newBookId">New Book ID:</label>
-          <input type="number" id="newBookId" name="newBookId" placeholder="New Book ID" value="{{ book.bookId }}" />
-        </div>
-
-        <div>
-          <label for="filefield">File Name:</label>
-          <input type="text" id="filefield" name="filefield" placeholder="File Field" value="{{ book.filefield }}" disabled />
-        </div>
-      </div>
-    </details>
-
-    <!-- Buttons -->
-    <div class="buttons">
-      {% if user_perms.is_superuser or user_perms.can_delete_books %}
-      <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
-      {% endif %}
-      <button type="button" class="download" id="download-{{ book.bookId }}">Download</button>
-      <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
-      <button type="submit">Save</button>
-    </div>
-  </form>
-</div>
+  {% endwith %}
 {% endfor %}
 
 
@@ -177,15 +191,5 @@
   <div id="confirm-deny">
     <button id="cancel-delete">Cancel</button>
     <button class="delete" id="delete-confirm">DELETE</button>
-  </div>
-</div>
-
-<div id="download-modal" class="download-modal modal">
-  <h2>Download:</h2>
-  <div>
-    <button class="delete" id="cancel-download">Cancel</button>
-    <a href="" class="" id="audio-download">Audio (.m4b)</button>
-    <button class="" id="text-download">Text (.epub)</button>
-    <button class="" id="synced-download">Synced (.wspr)</button>
   </div>
 </div>

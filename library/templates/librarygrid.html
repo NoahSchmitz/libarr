@@ -37,23 +37,28 @@
   {% endif %}
 </span>
 
+{% regroup library by bookId as book_groups %}
 <div id="library-grid">
   {% load mathfilters %}
-  {% for book in library %}
+  {% for group in book_groups %}
+    {% with book=group.list.0 %}
     <a href="/player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}"
-      {% if book.linked_medium == True %}
-        data-audio="true" data-text="true" data-synced="true"
+      {% comment %} you still have access to the *whole* group via group.list {% endcomment %} 
+      {% if group.list|length > 1 %}
+        data-has-multiple-editions="true"
       {% else %}
-        {% if book.medium == 'ebook' %}
-          data-audio="false" data-text="true" data-synced="false"
-        {% else %}
-          {% if book.medium == 'audiobook' %}
-            data-audio="true" data-text="false" data-synced="false"
-          {% endif %}
-        {% endif %}
-      {% endif %} 
-      data-title="{{ book.title|escape }}" 
-      data-author="{{ book.author|escape }}">
+        data-has-multiple-editions="false"
+      {% endif %}
+      data-title="{{ book.title|escape }}"
+      data-author="{{ book.author|escape }}"
+      {% if book.linked_medium %}
+        data-audio="true" data-text="true" data-synced="true"
+      {% elif book.medium == 'ebook' %}
+        data-audio="false" data-text="true" data-synced="false"
+      {% else %}
+        data-audio="true" data-text="false" data-synced="false"
+      {% endif %}
+    >
       
       {% if title == "Content Settings" %}
         <input type="checkbox" class="select-checkbox checkmark" />
@@ -129,6 +134,7 @@
         </div>
       </div>
     </a>
+  {% endwith %}
   {% endfor %}
 </div>
 <script src="/static/js/librarygrid.js"></script>

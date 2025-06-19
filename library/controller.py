@@ -1276,50 +1276,86 @@ def get_books_with_progress_percentage(user, search_string=None):
     )
 
     # Group-based content restriction logic
+    # if not user.is_superuser:
+    #     group = user.groups.first()
+    #     restricted_ids = models.ContentRestrictions.objects\
+    #         .filter(group=group)\
+    #         .values_list('book', flat=True)
+    #     if restricted_ids:
+    #         book_ids = (
+    #             models.Book.objects
+    #             .exclude(id__in=restricted_ids)
+    #             .values('bookId')
+    #             .annotate(min_id=Min('id'))
+    #             .values_list('min_id', flat=True)
+    #         )
+    #     else:
+    #         book_ids = (
+    #             models.Book.objects
+    #             .values('bookId')
+    #             .annotate(min_id=Min('id'))
+    #             .values_list('min_id', flat=True)
+    #         )
+    # else:
+    #     book_ids = (
+    #         models.Book.objects
+    #         .values('bookId')
+    #         .annotate(min_id=Min('id'))
+    #         .values_list('min_id', flat=True)
+    #     )
+
+    # 1) figure out which bookIds survive your restriction logic
     if not user.is_superuser:
         group = user.groups.first()
-        restricted_ids = models.ContentRestrictions.objects\
-            .filter(group=group)\
-            .values_list('book', flat=True)
-        if restricted_ids:
-            book_ids = (
-                models.Book.objects
-                .exclude(id__in=restricted_ids)
-                .values('bookId')
-                .annotate(min_id=Min('id'))
-                .values_list('min_id', flat=True)
-            )
-        else:
-            book_ids = (
-                models.Book.objects
-                .values('bookId')
-                .annotate(min_id=Min('id'))
-                .values_list('min_id', flat=True)
-            )
+        restricted_ids = models.ContentRestrictions.objects.filter(group=group) \
+                                                .values_list('book', flat=True)
+        base_qs = models.Book.objects.exclude(id__in=restricted_ids)
     else:
-        book_ids = (
-            models.Book.objects
-            .values('bookId')
-            .annotate(min_id=Min('id'))
-            .values_list('min_id', flat=True)
-        )
+        base_qs = models.Book.objects.all()
+
+    distinct_book_ids = (
+        base_qs
+        .values_list('bookId', flat=True)
+        .distinct()
+    )
 
     # Annotate with progress, last-read timestamp, and hours-ago
+    # now = timezone.now()
+    # books = (
+    #     models.Book.objects
+    #     .annotate(
+    #         progress_percentage=Coalesce(Subquery(percentage_sq), 0),
+    #         last_read_at=Subquery(last_read_sq),
+    #         last_read_hours_ago=ExpressionWrapper(
+    #             F('last_read_at') - now,
+    #             output_field=DurationField()
+    #         )
+    #     )
+    #     .filter(id__in=book_ids)
+    # )
+
+    # # Apply search if provided
+    # if search_string:
+    #     books = books.filter(
+    #         Q(title__icontains=search_string) |
+    #         Q(author__icontains=search_string)
+    #     )
     now = timezone.now()
+
     books = (
         models.Book.objects
+        .filter(bookId__in=distinct_book_ids)
         .annotate(
             progress_percentage=Coalesce(Subquery(percentage_sq), 0),
-            last_read_at=Subquery(last_read_sq),
+            last_read_at= Subquery(last_read_sq),
             last_read_hours_ago=ExpressionWrapper(
                 F('last_read_at') - now,
                 output_field=DurationField()
             )
         )
-        .filter(id__in=book_ids)
+        .order_by('bookId', 'id')      # so duplicates sort together, primary one first
     )
 
-    # Apply search if provided
     if search_string:
         books = books.filter(
             Q(title__icontains=search_string) |

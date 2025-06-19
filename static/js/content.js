@@ -141,7 +141,7 @@ document.addEventListener("DOMContentLoaded", function () {
             console.log("Download button clicked for book ID:", bookId);
             let modal = document.getElementById('modal-' + this.id.split('-')[1]);
             modal.style.display = 'none';
-            document.getElementById("download-modal").style.display = 'block';
+            document.getElementById("download-modal-" + bookId).style.display = 'block';
             let audioDownload = document.getElementById("audio-download");
             // TODO: Implement the audio download functionality
             audioDownload.addEventListener("click", function (e) {
