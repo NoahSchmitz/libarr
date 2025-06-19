@@ -68,6 +68,7 @@ def job_queue_worker():
                     print(f"Worker {job}({args}) returned {result}. Results will not be handled")
             else:
                 print(f"Server restarted more than {server_crashes_until_skip_task} times. Skipping {job}({args})")
+                finished_job.status = 'failed'
         except Exception as e:
             print("Job Queue Worker Thread Exception:", e)
         finally:
