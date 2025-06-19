@@ -1,3 +1,4 @@
+{% load static %}
 {% regroup library by bookId as book_groups %}
   {% for group in book_groups %}
     {% with book=group.list.0 %}
@@ -97,9 +98,22 @@
       <h2>Download {{ book.Title }}:</h2>
       <div>
         <button class="delete" id="cancel-download">Cancel</button>
-        <a href="/books/ebooks/{{ book.filefield }}" class="" id="audio-download"><button>Audio (.m4b)</button></a>
-        <a href="/audio/{{ group.list.1.filefield }}" id="text-download"><button class="button">Text (.epub)</button></a>
-        <a href="/books/synced/{{ book.title }}-{{ book.bookId }}.wspr" id="synced-download"><button class="" id="synced-download">Synced (.wspr)</button></a>
+        
+        {% if book.medium == "ebook" %}
+          <a href="/books/ebooks/{{ book.filefield }}" id="text-download"><button class="button">Text (.epub)</button></a>
+        {% elif book.medium == "audiobook" %}
+          <a href="{% url 'stream_audio' book.filefield %}" class="" id="audio-download"><button>Audio (.m4b)</button></a>
+        {% endif %}
+        
+        {% if group.list.1.medium == "ebook" %}
+          <a href="/books/ebooks/{{ group.list.1.filefield }}" id="text-download"><button class="button">Text (.epub)</button></a>
+        {% elif group.list.1.medium == "audiobook" %}
+          <a href="{% url 'stream_audio' group.list.1.filefield %}" class="" id="audio-download"><button>Audio (.m4b)</button></a>
+        {% endif %}
+        
+        {% if book.linked_medium or group.list.1.linked_medium %}
+          <a href="/books/synced/{{ book.title }}-{{ book.bookId }}.wspr" id="synced-download"><button class="" id="synced-download">Synced (.wspr)</button></a>
+        {% endif %}
       </div>
     </div>
   {% endwith %}

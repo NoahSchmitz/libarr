@@ -56,7 +56,7 @@ urlpatterns = [
     # NOTE: The usage of "path" vs "str" here prepends the filename with a slash '/'.
     # This is different from above (e.g. epub, vtt, json) where the filename 
     # follows the hardcoded path ending with a slash '/'.
-    path('audio<path:filename>/', views.stream_audio, name='stream_audio'),
+    path('books/audiobooks/<path:filename>/', views.stream_audio, name='stream_audio'),
     
     path("jobs/", views.jobs),
     path("jobs/clear/<int:job_id>/", views.delete_job),

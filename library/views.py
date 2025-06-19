@@ -602,18 +602,36 @@ def serve_vtt(request, filename):
 
 def serve_wspr(request, filename):
     zs = zipstream.ZipFile(mode='w', compression=zipstream.ZIP_DEFLATED)
-    bookId = (filename.split('-')[-1]).split('.')[0]
-    books = models.Book.objects.filter(bookId=bookId)
-    file_list = []
-    for book in books:
-        file_list.append(book.filefield)
-    # TODO: ADD JSON and VTT
-    for f in file_list:
-        zs.write(f.path, arcname=f.name)
-    response = StreamingHttpResponse(zs, content_type='application/zip')
-    # f-string must prefix the entire literal:
-    response['Content-Disposition'] = f"attachment; filename={filename}"
 
+    # extract the bookId
+    book_id = filename.rsplit('-', 1)[-1].rsplit('.', 1)[0]
+    books = models.Book.objects.filter(bookId=book_id)
+
+    files_to_zip = []
+    for book in books:
+        # 1) book file itself
+        book_filepath  = book.filefield.path
+        book_filename  = book.filefield.name
+        files_to_zip.append((book_filepath, book_filename))
+
+        # 2) if audiobook, include .json and .vtt siblings
+        if book.medium == 'audiobook':
+            base_path, _ext   = os.path.splitext(book_filepath)
+            base_name, _ext   = os.path.splitext(book_filename)
+
+            json_path = base_path + '.json'
+            vtt_path  = base_path + '.vtt'
+
+            # check if they exist on disk
+            if os.path.exists(json_path):
+                files_to_zip.append((json_path, base_name + '.json'))
+            if os.path.exists(vtt_path):
+                files_to_zip.append((vtt_path,  base_name + '.vtt'))
+    # stream everything into the zip
+    for disk_path, arcname in files_to_zip:
+        zs.write(disk_path, arcname=arcname)
+    response = StreamingHttpResponse(zs, content_type='application/zip')
+    response['Content-Disposition'] = f"attachment; filename={filename}"
     return response
 
 @login_required

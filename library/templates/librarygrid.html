@@ -42,15 +42,19 @@
   {% load mathfilters %}
   {% for group in book_groups %}
     {% with book=group.list.0 %}
+    
     <a href="/player/{{ book.bookId }}" class="rounded-rectangle" id="{{ book.bookId }}"
       {% comment %} you still have access to the *whole* group via group.list {% endcomment %} 
+      
       {% if group.list|length > 1 %}
         data-has-multiple-editions="true"
       {% else %}
         data-has-multiple-editions="false"
       {% endif %}
+
       data-title="{{ book.title|escape }}"
       data-author="{{ book.author|escape }}"
+      
       {% if book.linked_medium %}
         data-audio="true" data-text="true" data-synced="true"
       {% elif book.medium == 'ebook' %}
