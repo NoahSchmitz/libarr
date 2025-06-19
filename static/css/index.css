@@ -32,6 +32,13 @@
 
 #left-nav, #right-nav {
     display: flex;
+    align-items: center;
+}
+
+#homepage-library-grid {
+    width: 100%;
+    max-width: 75vw;
+    align-self: center;
 }
 
 #left-nav::after {
@@ -45,7 +52,6 @@
     pointer-events: none;
     z-index: 100;
     background: linear-gradient(to right, rgba(var(--background-color), 1), transparent);
-    /* background-color: red; */
 }
 
 #right-nav::after {
@@ -59,7 +65,6 @@
     pointer-events: none;
     z-index: 100;
     background: linear-gradient(to left, rgba(var(--background-color), 1), transparent);
-    /* background-color: red; */
 }
 
 main {

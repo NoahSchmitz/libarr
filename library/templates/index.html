@@ -260,9 +260,6 @@
           {% endfor %}
         </div>
       {% endif %}
-      {% if library_visible %}
-        {% include 'librarygrid.html' %}
-      {% endif %}
     </main>
     <div id="right-nav">
       <div id="right-nav-arrows" class="nav-arrows">
@@ -272,6 +269,13 @@
       </div>
     </div>
   </div>
+
+  {% if library_visible %}
+    <div id="homepage-library-grid">
+      {% include 'librarygrid.html' %}
+    </div>
+  {% endif %}
+
   <link rel="stylesheet" type="text/css" href="/static/css/index.css" />
   <script type="module" src="../static/js/index.js"></script>
 {% endblock %}
