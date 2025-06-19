@@ -20,11 +20,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Check if the form exists
     if (form) {
-        console.log("Form found with ID:", form.id);
         const inputsAndButtons = form.querySelectorAll("input, button");
         inputsAndButtons.forEach(function (element) {
             if (element.type === 'file') {
-                console.log("Found file input:", element.id);
+                // console.log("Found file input:", element.id);
                 // Replace the file input to clear it
                 const newInput = element.cloneNode();
                 newInput.value = '';
@@ -69,7 +68,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const multiEditBtn = document.getElementById("multi-edit-modal-btn");
 
     let selectionMode = false;
-    let selectedIds = new Set();
+    var selectedIds = new Set();
 
     // 1) toggle selection mode on/off
     toggleBtn.addEventListener('click', () => {
@@ -374,12 +373,14 @@ document.addEventListener("DOMContentLoaded", function () {
     // Check if the form exists
     if (metadataForms) {
         metadataForms.forEach(form => {
+            //console.log("Form? ", form);
             // Attach a submit event listener to the form
             form.addEventListener("submit", function (event) {
                 event.preventDefault(); // Prevent the default form submission
 
-                const formData = new FormData(form);
-                //console.log("Form data to be sent:", Object.fromEntries(formData));
+                let payload = Object.fromEntries(new FormData(form));
+                payload["selectedIds"] = Array.from(selectedIds);
+                //console.log("Form data to be sent:", payload);
                 // Send the form data using the Fetch API
                 fetch(form.action, {
                     method: "PUT",
@@ -387,8 +388,8 @@ document.addEventListener("DOMContentLoaded", function () {
                         'Content-Type': 'application/json',
                         'X-CSRFToken': csrfToken
                     },
-                    body: JSON.stringify(Object.fromEntries(formData)),
-                    credentials: 'include', // Include cookies if needed (e.g., for CSRF tokens)
+                    body: JSON.stringify(payload),
+                    credentials: 'include',
                 })
                     .then(function (data) {
                         console.log("Form data sent");

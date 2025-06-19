@@ -4,7 +4,7 @@
   {% with book=group.list.0 %}
     <div class="modal" id="modal-{{ book.bookId }}">
       <h2>Edit: {{ book.title }}</h2>
-      <form action="" class="metadata-form" method="PUT">
+      <form action="" class="metadata-form" id="modal-single-title-form" method="PUT">
         {% csrf_token %}
         <div id="edit-top-row">
           <div id="top-row-left">
@@ -118,10 +118,10 @@
   {% endwith %}
 {% endfor %}
 
-<!-- TODO: Implement Multi Title Logic -->
+<!-- Multi Title Logic -->
 <div class="modal" id="modal-multi">
   <h2>Edit: (Multiple Titles Selected)</h2>
-  <form action="" class="metadata-form" method="PUT">
+  <form action="" class="metadata-form" id="modal-multi-form" method="PUT">
     {% csrf_token %}
     <div id="edit-top-row">
       <div id="top-row-left">
@@ -165,21 +165,15 @@
       <div class="advanced-content">
         <div>
           <label for="linked-medium">Linked Medium:</label>
-          <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" {% if book.linked_medium%} checked {% endif %} />
+          <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" />
         </div>
         <div>
-          <label for="bookId">Book Id: {{ book.bookId }}</label>
-          <input type="number" id="bookId" name="bookId" placeholder="Book ID" value="{{ book.bookId }}" hidden />
+          <label for="bookId">Book Id: </label>
         </div>
 
         <div>
           <label for="newBookId">New Book ID:</label>
-          <input type="number" id="newBookId" name="newBookId" placeholder="New Book ID" value="{{ book.bookId }}" />
-        </div>
-
-        <div>
-          <label for="filefield">File Name:</label>
-          <input type="text" id="filefield" name="filefield" placeholder="File Field" value="{{ book.filefield }}" disabled />
+          <input type="number" id="newBookId" name="newBookId" placeholder="New Book ID" />
         </div>
       </div>
     </details>
