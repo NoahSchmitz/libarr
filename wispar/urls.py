@@ -42,6 +42,7 @@ urlpatterns = [
     path('books/ebooks/<str:filename>/', views.serve_epub),
     path('books/vtt/<str:filename>/', views.serve_vtt),
     path('books/json/<str:filename>/', views.serve_cfi_json),
+    path('books/synced/<str:filename>', views.serve_wspr),
     path('books/progress/<int:book_id>/', views.update_last_read_progress),
     path('books/bookmarks/<int:book_id>/', views.new_bookmark),
     path('books/locations/<int:book_id>/', views.save_locations_json),

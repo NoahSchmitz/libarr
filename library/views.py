@@ -3,7 +3,7 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
-from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified
+from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse
 from wispar import models
 from wispar.settings import MEDIA_ROOT, STATICFILES_DIRS
 from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
@@ -14,6 +14,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.files.storage import default_storage
 from mutagen.mp4 import MP4
 import os, hashlib, json, string
+import zipstream
 from math import floor
 from django.core.exceptions import PermissionDenied
 from threading import Lock
@@ -598,7 +599,23 @@ def serve_vtt(request, filename):
         response = HttpResponse(vtt_file.read(), content_type='text/vtt') 
         response['Content-Disposition'] = f'inline; filename="{filename}"' 
         return response
-    
+
+def serve_wspr(request, filename):
+    zs = zipstream.ZipFile(mode='w', compression=zipstream.ZIP_DEFLATED)
+    bookId = (filename.split('-')[-1]).split('.')[0]
+    books = models.Book.objects.filter(bookId=bookId)
+    file_list = []
+    for book in books:
+        file_list.append(book.filefield)
+    # TODO: ADD JSON and VTT
+    for f in file_list:
+        zs.write(f.path, arcname=f.name)
+    response = StreamingHttpResponse(zs, content_type='application/zip')
+    # f-string must prefix the entire literal:
+    response['Content-Disposition'] = f"attachment; filename={filename}"
+
+    return response
+
 @login_required
 def update_last_read_progress(request, book_id):
     user = request.user
