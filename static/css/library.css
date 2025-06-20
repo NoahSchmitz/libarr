@@ -10,10 +10,10 @@
     }
 }
 
-/* #library-title {
+#library-title {
     display: flex;
     align-items: baseline;
-} */
+}
 
 #library-grid {
     margin-top: 5rem;
@@ -38,10 +38,30 @@
 
 #filter-sort-selects {
     display: inline-flex;
+    gap: .5rem;
 }
 
 #filter-sort-selects span {
     max-width: min-content;
+}
+
+.sort-filter-btn-wrapper {
+    display: flex;
+}
+
+.direction-toggle {
+    cursor: pointer;
+    opacity: .6;
+}
+.direction-toggle:hover {
+    opacity: .8;
+}
+.direction-toggle:active {
+    opacity: 1;
+}
+
+#filtered-book-count {
+    display: inline-flex;
 }
 
 /* Hide any .rounded-rectangle that doesn’t match the container’s filter */

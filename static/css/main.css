@@ -624,6 +624,14 @@ select:focus {
     min-width: 45%;
 }
 
+.unselectable {
+    -moz-user-select: -moz-none;
+    -khtml-user-select: none;
+    -webkit-user-select: none;
+    -o-user-select: none;
+    user-select: none;
+}
+
 /** Z-INDEX:
  ** Base Layer: 1
  ** Main Content: 10

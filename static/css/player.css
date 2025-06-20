@@ -268,14 +268,6 @@ audio {
     background-color: rgba(var(--background-color), 0.4);
 }
 
-.unselectable {
-    -moz-user-select: -moz-none;
-    -khtml-user-select: none;
-    -webkit-user-select: none;
-    -o-user-select: none;
-    user-select: none;
-}
-
 @media screen and (max-width: 600px) {
 
     /* Larger audioplayer SVG buttons on mobile*/
