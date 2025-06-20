@@ -491,6 +491,7 @@ def player(request, book_id):
     context = {
         'book_id': book_id,
         'title': curr_ebook.title if curr_ebook else curr_audiobook.title,
+        'author': curr_ebook.author if curr_ebook else curr_audiobook.author,
         'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium,
         'vtt': None,
         'audiobook': curr_audiobook.filefield if curr_audiobook else None,
