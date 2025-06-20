@@ -98,12 +98,19 @@ input[type='file']::file-selector-button {
     display: flex;
     flex-direction: row;
     justify-content: space-around;
+    gap: .5rem;
 }
 
 #top-row-left {
     display: flex;
-    flex-direction: row;
-    gap: 1rem;
+    flex-wrap: wrap;
+    flex-grow: 1;
+}
+
+/* each column will try to be at least 250px wide, but shrink/grow as needed */
+#top-row-left .column {
+    flex: 1 1 250px;
+    /* flex-grow:1, flex-shrink:1, flex-basis:250px */
 }
 
 #no-covers-found {
@@ -116,6 +123,7 @@ input[type='file']::file-selector-button {
     max-height: 14rem;
     min-width: 8rem;
     cursor: pointer;
+    align-self: center;
 }
 
 input[type='file'].cover-upload-input {

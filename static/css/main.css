@@ -524,11 +524,11 @@ p {
     left: 50%;
     /* Translate -50%, -50% to center the modal on screen */
     transform: translate(-50%, -50%);
-    /* min-width: 50vw; */
-    max-width: 95vw;
-    /* width: 65vw; */
+
+    min-width: 50vw;
+    max-width: 90vw;
+    
     max-height: 90vh;
-    overflow-y: scroll;
     background-color: rgba(var(--background-color), 0.9);
     border-radius: 4px;
     padding: 20px;
