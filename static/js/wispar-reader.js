@@ -43,6 +43,18 @@ function hidePopup() {
     document.getElementById("definition").style.display = 'none';
 }
 
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    toast.classList.remove('hidden');
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+        toast.classList.add('hidden');
+    }, 3000);
+}
+
 // We should phase out this pubFilepath !== "None" check
 const epubFilepath = document.getElementsByName('bookFilepath')[0].content;
 if (epubFilepath !== "None") {
@@ -57,7 +69,7 @@ if (epubFilepath !== "None") {
         //console.log("Clicked on body: ", e.target);
         // Hide the popup if it is currently displayed
         if (!document.getElementById("textPopup").contains(e.target) && !e.target.classList.contains("dict-link")) {
-            console.log("hiding popup...");
+            //console.log("hiding popup...");
             hidePopup();
         }
     });
@@ -166,6 +178,7 @@ if (epubFilepath !== "None") {
         });
 
         // TODO load saved settings on page-load (besides font)
+
         // Layout selection
         function setLayout(layoutStyle) {
             if (layoutStyle === "pre-paginated") {
@@ -181,10 +194,10 @@ if (epubFilepath !== "None") {
                 flowSelect.disabled = false;
             }
         }
-        
+
         layoutSelect.onchange = (e) => {
             const name = e.target.value;
-            setLayout(name);    
+            setLayout(name);
         };
         setLayout(layoutSelect.value);
 
@@ -231,7 +244,7 @@ if (epubFilepath !== "None") {
             rendition.themes.register(theme, "/static/css/injected.css");
         });
         const fontSize = document.getElementById("font-size");
-        
+
         fontSize.addEventListener("input", function () {
             let value = Math.trunc(fontSize.value) + '%';
             rendition.themes.fontSize(value);
@@ -242,15 +255,15 @@ if (epubFilepath !== "None") {
         if (fontValue) {
             rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
             fontSize.value = Math.trunc(fontValue.value);
-                
+
             fontValue.addEventListener("input", function () {
                 rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
                 fontSize.value = Math.trunc(fontValue.value);
                 //console.log(fontSize.value);
                 //console.log(fontValue.value);
-            });    
+            });
         }
-        
+
         let fontSelect = document.getElementById('font-fam');
         if (fontSelect) {
             rendition.themes.font(fontSelect.value);
@@ -376,6 +389,7 @@ if (epubFilepath !== "None") {
             ).then(results => Promise.resolve([].concat.apply([], results)));
         };
 
+        // --- PAGE TURN CONTROLS ---
         const next = document.getElementById("next");
         next.addEventListener("click", function (e) {
             book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
@@ -395,6 +409,8 @@ if (epubFilepath !== "None") {
                 book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
             }
         };
+
+        // -- HIDE/SHOW EPUB HEADER/NAV &/or POPUP ---
         rendition.on("keyup", keyListener);
         document.addEventListener("keyup", keyListener, false);
         rendition.on("click", function (contents, e) {
@@ -446,6 +462,17 @@ if (epubFilepath !== "None") {
             });
             hidePopup();
         }
+
+
+        function removeTitleLocation(bookmark_type, cfiRange) {
+            const bookId = document.getElementsByName('book_id')[0].content;
+            var data = new FormData();
+            data.append('csrfmiddlewaretoken', getCSRFToken());
+            data.append('text_location', cfiRange);
+            data.append('bookmark_type', bookmark_type);
+            navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
+        }
+
         function removeBookmarksOnPage() {
             let bkmrkToDelete = []
             Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
@@ -578,18 +605,6 @@ if (epubFilepath !== "None") {
         function playAudioAtCfi(cfiRange) {
             audio.currentTime = updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1;
             hidePopup();
-        }
-
-        function showToast(message) {
-            const toast = document.getElementById('toast');
-            toast.textContent = message;
-            toast.classList.add('show');
-            toast.classList.remove('hidden');
-
-            setTimeout(() => {
-                toast.classList.remove('show');
-                toast.classList.add('hidden');
-            }, 3000);
         }
 
         function copySelection(selectedText) {
@@ -1041,6 +1056,31 @@ if (epubFilepath !== "None") {
             return rendition.display(saved);
         }
         rendition.display();
+
+        // Clear cached book data. This method is being depreciated, should look into alternatives.
+        window.addEventListener("unload", unloadBook);
+        async function unloadBook() {
+            try {
+                if (rendition) {
+                    await rendition.destroy(); // Detach and clean up the rendition
+                    console.log("Rendition destroyed.");
+                }
+                if (book) {
+                    await book.destroy(); // Clean up the book instance
+                    console.log("Book destroyed.");
+                }
+
+                // Clear the container
+                const container = document.getElementById("viewer");
+                if (container) {
+                    container.innerHTML = "";
+                    console.log("Viewer container cleared.");
+                }
+            } catch (error) {
+                console.error("Error while unloading the book:", error);
+            }
+        }
+
     }).then(() => {
         // Set the sidebar state by applying a CSS class
         // and saving the state in localStorage.
@@ -1079,7 +1119,7 @@ if (epubFilepath !== "None") {
                     const viewer = document.getElementById("viewer");
                     determineSpread();
                     rendition.resize(viewer.clientWidth, (viewer.clientHeight * .8));
-                    resizeControls();
+                    
                 }, 100);
             }
         });
@@ -1219,14 +1259,6 @@ if (epubFilepath !== "None") {
             }
         });
 
-        function removeTitleLocation(bookmark_type, cfiRange) {
-            const bookId = document.getElementsByName('book_id')[0].content;
-            var data = new FormData();
-            data.append('csrfmiddlewaretoken', getCSRFToken());
-            data.append('text_location', cfiRange);
-            data.append('bookmark_type', bookmark_type);
-            navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
-        }
         window.addEventListener("resize", () => {
             //console.log("Window Resizing...");
             const viewer = document.getElementById("viewer");
@@ -1237,7 +1269,7 @@ if (epubFilepath !== "None") {
             const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight)));//- parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.75));
             //console.log(w, " x ", h);
             rendition.resize(w, h);
-            resizeControls();
+            
         });
 
         if (rendition && !cuesProcessed) {
@@ -1268,70 +1300,6 @@ if (epubFilepath !== "None") {
 } else {
     var poster = document.getElementById("player-bar-poster");
     poster.style.transform = "translate(0,0)"
-}
-
-// Clear cached book data. This method is being depreciated, should look into alternatives.
-window.addEventListener("unload", unloadBook);
-async function unloadBook() {
-    try {
-        if (rendition) {
-            await rendition.destroy(); // Detach and clean up the rendition
-            console.log("Rendition destroyed.");
-        }
-        if (book) {
-            await book.destroy(); // Clean up the book instance
-            console.log("Book destroyed.");
-        }
-
-        // Clear the container
-        const container = document.getElementById("viewer");
-        if (container) {
-            container.innerHTML = "";
-            console.log("Viewer container cleared.");
-        }
-    } catch (error) {
-        console.error("Error while unloading the book:", error);
-    }
-}
-
-
-function resizeControls() {
-    return;
-    //console.log("Resizing controls");
-    let speedUI = document.getElementById('speed-ui');
-    let sleepUI = document.getElementById('sleep-timer-ui');
-    let volUI = document.getElementById('volume-ui');
-    let moreMenu = document.getElementById('more-menu');
-    let collapseAudio = document.getElementById("collapse");
-    const deviceType = getDeviceType();
-    console.log("Device Type: ", deviceType);
-    if (deviceType === "phone") {
-        if (speedUI) {
-            speedUI.style.display = "none";
-        }
-        if (sleepUI) {
-            sleepUI.style.display = "none";
-        }
-        if (volUI) {
-            volUI.style.display = "none";
-        }
-        if (moreMenu) {
-            moreMenu.style.display = "flex";
-        }
-    } else if (collapseAudio && collapseAudio.style.display !== "none") {
-        if (speedUI) {
-            speedUI.style.display = "flex";
-        }
-        if (sleepUI) {
-            sleepUI.style.display = "flex";
-        }
-        if (volUI) {
-            volUI.style.display = "flex";
-        }
-        if (moreMenu) {
-            moreMenu.style.display = "none";
-        }
-    }
 }
 
 const audio = document.getElementById("audio-player");
@@ -1433,6 +1401,7 @@ if (audio) {
             playing = false;
             if (sleepTimerRunning) {
                 showToast("Ending Sleep Timer");
+                //console.log("Ending Sleep Timer");
                 clearPreviousTimer();
                 sleepTimerRunning = false;
             }
@@ -1492,30 +1461,15 @@ if (audio) {
             e.preventDefault();
         });
 
-
-        // const volumeControl = document.getElementById("volumeControl");
-        // const volumeValue = document.getElementById("volumeValue");
-        // volumeControl.addEventListener("input", function () {
-        //     audio.volume = parseFloat(volumeControl.value / 100);
-        //     volumeValue.textContent = volumeControl.value + '%';
-        // });
-
-        const extraVolumeControl = document.getElementById("extra-volumeControl");
-        const extraVolumeValue = document.getElementById("extra-volumeValue");
+        const extraVolumeControl = document.getElementById("volumeControl");
+        const extraVolumeValue = document.getElementById("volumeValue");
         extraVolumeControl.addEventListener("input", function () {
             audio.volume = parseFloat(extraVolumeControl.value / 100);
             extraVolumeValue.textContent = extraVolumeControl.value + '%';
         });
 
-        // const speedControl = document.getElementById("speedControl");
-        // const speedValue = document.getElementById("speedValue");
-        // speedControl.addEventListener("input", function () {
-        //     audio.playbackRate = parseFloat(speedControl.value);
-        //     speedValue.textContent = speedControl.value + 'x';
-        // });
-
-        const extraSpeedControl = document.getElementById("extra-speedControl");
-        const extraSpeedValue = document.getElementById("extra-speedValue");
+        const extraSpeedControl = document.getElementById("speedControl");
+        const extraSpeedValue = document.getElementById("speedValue");
         extraSpeedControl.addEventListener("input", function () {
             audio.playbackRate = parseFloat(extraSpeedControl.value);
             extraSpeedValue.textContent = extraSpeedControl.value + 'x';
@@ -1525,8 +1479,6 @@ if (audio) {
         const moreMenuBtn = document.getElementById("more-menu");
         const collapseAudio = document.getElementById("collapse");
         const expandAudio = document.getElementById("expand");
-        // const audioPlayer = document.getElementById("audioplayer");
-        // const sleepTimer = document.getElementById("sleep-timer-ui");
         const progressContainer = document.getElementById('progress-container');
         const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
         const barDropShadow = document.getElementById('bar-drop-shadow');
@@ -1565,50 +1517,20 @@ if (audio) {
 
         // Sleep Timer
 
-        // const sleepTimerInput = document.getElementById('sleep-timer-duration');
-        // const timerValue = document.getElementById('timer-value');
-        // const startTimerButton = document.getElementById('sleep-timer');
-
-        const extraSleepTimerInput = document.getElementById('extra-sleep-timer-duration');
-        const extraTimerValue = document.getElementById('extra-timer-value');
-        const extraStartTimerButton = document.getElementById('extra-sleep-timer');
+        const extraSleepTimerInput = document.getElementById('sleep-timer-duration');
+        const extraTimerValue = document.getElementById('timer-value');
 
         let timer;
         let fadeInterval;
-
-        // sleepTimerInput.addEventListener('input', () => {
-        //     timerValue.textContent = sleepTimerInput.value;
-        // });
 
         extraSleepTimerInput.addEventListener('input', () => {
             extraTimerValue.textContent = extraSleepTimerInput.value + " min";
         });
 
         var sleepTimerRunning = false;
-        // Start timer when button is clicked
-        // startTimerButton.addEventListener('click', () => {
-        //     sleepTimerRunning = true;
-        //     if (playing) {
-        //         const minutes = parseInt(sleepTimerInput.value, 10);
-        //         const milliseconds = minutes * 60 * 1000;
 
-        //         clearPreviousTimer();
-
-        //         showToast(`Sleep timer started for ${minutes} minutes.`);
-        //         console.log("starting timer");
-
-        //         timer = setTimeout(() => {
-        //             console.log("Timer is up, fading...");
-        //             sleepTimerRunning = false;
-        //             fadeOutAudio();
-        //         }, milliseconds);
-        //     }
-        //     else {
-        //         showToast("Resume Playback to Start Timer");
-        //     }
-        // });
-
-        extraStartTimerButton.addEventListener('click', () => {
+        // ????
+        extraSleepTimerInput.addEventListener('click', () => {
             sleepTimerRunning = true;
             if (playing) {
                 const minutes = parseInt(extraSleepTimerInput.value, 10);
@@ -1627,6 +1549,7 @@ if (audio) {
             }
             else {
                 showToast("Resume Playback to Start Timer");
+                //console.log("Resume Playback to Start Timer");
             }
         });
 
@@ -1764,7 +1687,6 @@ function processCues(track, rendition) {
         //console.log("Number of Cues: ", cues.length);
 
         var old_word_highlights = [];
-        var last_chap = undefined;
         track.addEventListener('cuechange', () => {
             //console.log('New Cue: ');
             old_word_highlights.forEach(h_range => {
@@ -1910,11 +1832,7 @@ function formatTime(seconds) {
     const formattedSeconds = secondsRemaining < 10 ? '0' + secondsRemaining : secondsRemaining;
 
     return `${hours}:${formattedMinutes}:${formattedSeconds}`;
-
 }
-
-//console.log("Initial load control resize...");
-resizeControls();
 
 // Function to save the current audio time to localStorage
 function saveAudioProgress() {
@@ -1926,5 +1844,5 @@ function saveAudioProgress() {
     }
 }
 
-// Save progress every 5 seconds (adjust as needed)
+// Save progress every 5 seconds
 setInterval(saveAudioProgress, 5000);

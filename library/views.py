@@ -443,12 +443,9 @@ def player(request, book_id):
     curr_audiobook = None
     last_place_read = None
     past_bookmarks = None
-    book = None
 
     if not can_access_book(request.user, book_id) and not request.user.is_superuser:
         raise Http404
-
-    book = models.Book.objects.filter(bookId=book_id).first()
 
     # Retrieve the ebook
     curr_ebook = models.Book.objects.filter(
@@ -481,7 +478,7 @@ def player(request, book_id):
         'leading': 1.0,
         'layout': 'reflowable',
         'flow': 'paginated',
-        'spread': 'none',
+        'spread': 'auto',
         'min_spread_width': 1000,
         'direction': 'ltr',
         'synced_word_style': 'no-synced'
@@ -509,9 +506,11 @@ def player(request, book_id):
         **settings_values
     }
 
+    # ADD AUDIOBOOK POSITION?
+
     # Retrieve the last place read
     last_place_read = models.TitleLocation.objects.filter(
-        book=book, user=request.user, bookmark_type='last_read_position').first()
+        book=curr_ebook, user=request.user, bookmark_type='last_read_position').first()
     if not last_place_read:
         print("No previous last place read found.")
     if last_place_read:
@@ -525,10 +524,12 @@ def player(request, book_id):
 
     # Retrieve the bookmarks
     past_bookmarks = models.TitleLocation.objects.filter(
-        book=book, user=request.user)
+        book=curr_ebook, user=request.user)
     # print(len(past_bookmarks))
     if not past_bookmarks:
         print("No previous bookmarks.")
+
+    # ADD AUDIOBOOK Bookmarks?
 
     # Check if both curr_ebook and curr_audiobook are retrieved
     if curr_ebook and curr_audiobook:

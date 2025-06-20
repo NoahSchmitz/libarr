@@ -3,15 +3,15 @@
 }
 
 .epub-container {
-  /* Firefox */
-  scrollbar-width: none;
-  /* IE 10+ */
-  -ms-overflow-style: none;
+    /* Firefox */
+    scrollbar-width: none;
+    /* IE 10+ */
+    -ms-overflow-style: none;
 }
 
 /* WebKit (Chrome, Safari, Edge) */
 .epub-container::-webkit-scrollbar {
-  height: 0;
+    height: 0;
 }
 
 #epub-render {
@@ -125,10 +125,6 @@
 
     z-index: 1000;
 }
-/* 
-#collapse-expand {
-    margin-right: auto;
-} */
 
 audio {
     width: 50%;
@@ -137,98 +133,29 @@ audio {
 
 #speed-ui,
 #volume-ui,
-#extra-speed-ui,
-#extra-volume-ui,
-#extra-sleep-timer-ui {
+#sleep-timer-ui {
     display: flex;
     align-items: center;
 }
 
-#extra-speed-ui,
-#extra-volume-ui,
-#extra-sleep-timer-ui {
+#speed-ui,
+#volume-ui,
+#sleep-timer-ui {
     justify-content: space-around;
     gap: 1rem;
 }
 
-/* #extra-sleep-timer-ui {
-    display: flex;
-    flex-direction: row;
-    width: 90%;
-} */
-
-#extra-speedValue,
-#extra-volumeValue,
-#extra-timer-value {
+#speedValue,
+#volumeValue,
+#timer-value {
     width: 3rem;
-}
-
-#volume-ui span,
-#volume-ui input {
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.3s var(--ease-style);
-    color: var(--text-or-stroke-color);
 }
 
 #volume-ui input,
 #speed-ui input,
-#sleep-timer-ui input,
-#extra-volume-ui input,
-#extra-speed-ui input,
-#extra-sleep-timer-ui input {
+#sleep-timer-ui input {
     cursor: pointer;
     flex: 1 1 0;
-}
-
-#volume-ui:hover span,
-#volume-ui:hover input {
-    visibility: visible;
-    opacity: 1;
-    color: var(--text-or-stroke-color);
-}
-
-#speed-ui span,
-#speed-ui input {
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.3s var(--ease-style);
-    color: var(--text-or-stroke-color);
-}
-
-#speed-ui:hover span,
-#speed-ui:hover input {
-    visibility: visible;
-    opacity: 1;
-}
-
-#sleep-timer-ui {
-    display: flex;
-    justify-content: flex-end;
-    margin-left: auto;
-    /* This pushes it to the far right */
-}
-
-#sleep-timer-ui label,
-#sleep-timer-ui input {
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.3s var(--ease-style);
-    align-content: center;
-    padding-right: .1rem;
-}
-
-#sleep-timer-ui input,
-#speed-ui input,
-#volume-ui input {
-    max-width: 4rem;
-    align-content: center;
-}
-
-#sleep-timer-ui:hover label,
-#sleep-timer-ui:hover input {
-    visibility: visible;
-    opacity: 1;
 }
 
 #sleep-timer,
@@ -239,10 +166,6 @@ audio {
     cursor: pointer;
     border: none;
     background-color: transparent;
-}
-
-#sleep-timer {
-    margin-right: 2rem;
 }
 
 #pause {
