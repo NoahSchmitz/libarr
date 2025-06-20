@@ -193,6 +193,7 @@ def file_conversion_worker():
         possible_image_extentions_for_covers)
     valid_nonepub_ebook_extensions = {".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
                                       ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
+    comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
     valid_nonm4b_audiobook_extensions = get_ffmpeg_supported_inputs()
     been_checked = set()
     while True:
@@ -221,12 +222,25 @@ def file_conversion_worker():
                         if file_type != "audiobook" and file_type != "ebook":
                             if old_file_ext in valid_nonepub_ebook_extensions:
                                 new_path = temp_epub
-                                subprocess.run([
-                                    "ebook-convert",
-                                    old_path,
-                                    new_path,
-                                    "--dont-grayscale"
-                                ])
+                                if old_file_ext in comic_book_extensions:
+
+                                    subprocess.run([
+                                        "ebook-convert",
+                                        old_path,               # e.g. "/path/to/comic.cbr"
+                                        new_path,               # e.g. "/path/to/output.epub"
+                                        "--dont-grayscale",     # keep full colour :contentReference
+                                        "--colors", "128",      # limit to a 128-colour PNG palette
+                                        "--comic-image-size", "1200x1800",  # max dimensions before embedding
+                                        "--keep-aspect-ratio",  # don’t stretch or crop pages
+                                        "--dont-normalize",     # skip contrast normalization
+                                        "--dont-sharpen"        # skip sharpening
+                                    ], check=True)
+                                else:
+                                    subprocess.run([
+                                        "ebook-convert",
+                                        old_path,
+                                        new_path,
+                                    ])
                             elif old_file_ext in valid_nonm4b_audiobook_extensions:
                                 new_path = temp_m4b
                                 subprocess.run([
