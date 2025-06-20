@@ -170,3 +170,6 @@ class Job(models.Model):
 
     def __str__(self):
         return f"Job {self.job_id} - {self.status}"
+
+class Title_Settings:
+    pass

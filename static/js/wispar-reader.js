@@ -349,13 +349,15 @@ if (epubFilepath !== "None") {
                 console.log(document.getElementById("navigation").style.display);
                 if (document.getElementById("navigation").style.display === "flex") {
                     //console.log("shown, hiding...");
-                    header.style.backgroundColor = "transparent"
+                    header.style.backgroundColor = "transparent";
+                    header.style.boxShadow = "none";
                     document.getElementById("navigation").style.display = "none";
                     timeRemaining.style.alignSelf = "start";
                     timeRemaining.style.opacity = "0.5";
                 } else {
                     //console.log("hidden, showing...");
                     header.style.backgroundColor = "rgba(var(--background-color), .95)"
+                    header.style.boxShadow = "var(--custom-drop-shadow)";
                     document.getElementById("navigation").style.display = "flex";
                     if (getDeviceType() === "desktop") {
                         timeRemaining.style.alignSelf = "unset";
