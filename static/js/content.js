@@ -88,9 +88,12 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     multiEditBtn.addEventListener('click', () => {
-        if (Array.from(selectedIds).length > 0) {
-            openModal("multi");
-        }
+        if (Array.from(selectedIds).length === 1) {
+            openModal(Array.from(selectedIds)[0]);
+        } else
+            if (Array.from(selectedIds).length > 0) {
+                openModal("multi");
+            }
     });
 
     // 2) tile click handler
