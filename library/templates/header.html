@@ -87,6 +87,15 @@
               </svg>
             </div>
           {% endif %}
+          
+          {% if title == "Login - Wisparr" %}
+            {% if registrations_are_active %}
+              <form action="/profile/register/" method="GET">
+                <span id="register"><h3>No Account?</h3> <button type="submit">Sign Up</button></span>
+              </form>
+            {% endif %}
+          {% endif %}
+            
         </nav>
       </header>
 

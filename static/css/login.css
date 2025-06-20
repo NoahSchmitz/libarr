@@ -3,10 +3,10 @@
     align-items: center;
     justify-content: end;
     gap: 1rem;
-    /* To place UI in the space as the header */
-    margin-top: -1.0rem;
     position: relative;
     z-index: 1000;
+    pointer-events: all;
+    padding-right: .5rem;
 }
 
 .login-form {
