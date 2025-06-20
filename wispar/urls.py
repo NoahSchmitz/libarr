@@ -60,4 +60,7 @@ urlpatterns = [
     
     path("jobs/", views.jobs),
     path("jobs/clear/<int:job_id>/", views.delete_job),
+
+    path('player/display-settings/<int:book_id>/', views.display_settings, name='display_settings'),
 ]
+

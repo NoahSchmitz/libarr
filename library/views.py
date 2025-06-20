@@ -3,14 +3,17 @@ from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
-from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse
+from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse, HttpResponseBadRequest
 from wispar import models
+from wispar.models import Book
+from wispar.models import BookDisplaySettings
 from wispar.settings import MEDIA_ROOT, STATICFILES_DIRS
 from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
     can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
 from mutagen.mp4 import MP4
 import os
@@ -121,6 +124,51 @@ def determine_epub_default(user):
         # Set default values if there's an error
         return False
 
+@login_required
+@require_POST
+def display_settings(request, book_id):
+    """
+    Create or update BookDisplaySettings for the logged-in user and given book.
+    Expects JSON body with any of:
+    font_size, font_family, leading, layout, flow, spread,
+    min_spread_width, direction, synced_word_style
+    """
+    # Parse JSON
+    try:
+        data = json.loads(request.body)
+    except json.JSONDecodeError:
+        return HttpResponseBadRequest("Invalid JSON payload")
+
+    # Lookup the ebook version of the specified bookId
+    try:
+        book = Book.objects.get(bookId=book_id, medium='Ebook')
+    except Book.DoesNotExist:
+        return HttpResponseBadRequest("No Ebook found for the given book_id")
+
+    # Create or fetch the display settings record
+    settings_obj, created = BookDisplaySettings.objects.get_or_create(
+        user=request.user,
+        book=book
+    )
+
+    # Fields allowed to update
+    updatable = [
+        'font_size', 'font_family', 'leading', 'layout',
+        'flow', 'spread', 'min_spread_width', 'direction',
+        'synced_word_style'
+    ]
+
+    # Only overwrite fields if a non-null value is provided
+    for field in updatable:
+        if field in data and data[field] is not None:
+            setattr(settings_obj, field, data[field])
+
+    settings_obj.save()
+
+    return JsonResponse({
+        'status': 'ok',
+        'created': created
+    })
 
 @login_required
 def get_covers(request, bookId):
@@ -417,11 +465,63 @@ def player(request, book_id):
 
     if not curr_audiobook and not curr_ebook:
         raise Http404
+    
+    # Retrieve or default display settings
+    display_settings = None
+    if curr_ebook:
+        display_settings = BookDisplaySettings.objects.filter(
+            user=request.user,
+            book=curr_ebook
+        ).first()
+
+    # Unpack settings or use defaults
+    defaults = {
+        'font_size': 100,
+        'font_family': '',
+        'leading': 1.0,
+        'layout': 'reflowable',
+        'flow': 'paginated',
+        'spread': 'none',
+        'min_spread_width': 1000,
+        'direction': 'ltr',
+        'synced_word_style': 'no-synced'
+    }
+    settings_values = {}
+    for key, default in defaults.items():
+        settings_values[key] = getattr(display_settings, key, default) if display_settings else default
+
+    # Base context
+    context = {
+        'book_id': book_id,
+        'title': curr_ebook.title if curr_ebook else curr_audiobook.title,
+        'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium,
+        'vtt': None,
+        'audiobook': curr_audiobook.filefield if curr_audiobook else None,
+        'book_filepath': curr_ebook.filefield.name if curr_ebook else None,
+        'audio_location': None,
+        'ebook_location': None,
+        'ui_font': determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
+        'user_perms': check_user_permissions(request.user),
+        'custom_epub_default': determine_epub_default(request.user),
+        'bookmarks': models.TitleLocation.objects.filter(book__bookId=book_id, user=request.user),
+        # Inject individual display settings for template use
+        **settings_values
+    }
+
     # Retrieve the last place read
     last_place_read = models.TitleLocation.objects.filter(
         book=book, user=request.user, bookmark_type='last_read_position').first()
     if not last_place_read:
         print("No previous last place read found.")
+    if last_place_read:
+        context.update({
+            'audio_location': str(last_place_read.audio_location),
+            'ebook_location': last_place_read.text_location,
+            'progress_percentage': last_place_read.progress_percentage,
+            'last_read_at': str(last_place_read.last_read_at),
+            'time_remaining': last_place_read.time_remaining,
+        })
 
     # Retrieve the bookmarks
     past_bookmarks = models.TitleLocation.objects.filter(
@@ -432,87 +532,15 @@ def player(request, book_id):
 
     # Check if both curr_ebook and curr_audiobook are retrieved
     if curr_ebook and curr_audiobook:
-        audio_filepath = curr_audiobook.filefield.name
-        vtt_filepath = audio_filepath.split('.')
-        # Remove file extension
-        vtt_filepath = ''.join(vtt_filepath[:len(vtt_filepath) - 1])
-        vtt_filepath = vtt_filepath + '.vtt'
-        # print(f'VTT Filepath: {vtt_filepath}')
-        context = {
-            'vtt': vtt_filepath,
-            'audiobook': curr_audiobook.filefield,
-            'title': curr_ebook.title,
-            'medium': curr_ebook.medium,
-            'book_filepath': curr_ebook.filefield.name,
-            'book_id': book_id,
-            'audio_location': str(last_place_read.audio_location) if last_place_read else None,
-            # convert time to string otherwise javascript butchers it and converts 00:00:00 to midnight
-            'ebook_location': last_place_read.text_location if last_place_read else None,
-            'ui_font': determine_font(request.user),
-            'user_perms': check_user_permissions(request.user),
-            'rounded_corners': determine_corners(request.user),
-            'custom_epub_default': determine_epub_default(request.user),
-            'bookmarks': past_bookmarks,
-            'progress_percentage': last_place_read.progress_percentage if last_place_read else None,
-            'last_read_at': str(last_place_read.last_read_at) if last_place_read else None,
-            'time_remaining': last_place_read.time_remaining if last_place_read else None,
-        }
-        return render(request, 'player.html', context)
-    else:
-        # Handle the case where one or both mediums are not found
-        if curr_ebook:
-            context = {
-                'audiobook': None,
-                'title': curr_ebook.title,
-                'medium': curr_ebook.medium,
-                'book_filepath': curr_ebook.filefield.name,
-                'book_id': book_id,
-                # convert time to string otherwise javascript butchers it
-                'audio_location': str(last_place_read.audio_location) if last_place_read else None,
-                'ebook_location': last_place_read.text_location if last_place_read else None,
-                'ui_font': determine_font(request.user),
-                'rounded_corners': determine_corners(request.user),
-                'user_perms': check_user_permissions(request.user),
-                'custom_epub_default': determine_epub_default(request.user),
-                'bookmarks': past_bookmarks,
-                'progress_percentage': last_place_read.progress_percentage if last_place_read else None,
-                'last_read_at': str(last_place_read.last_read_at) if last_place_read else None,
-                'time_remaining': last_place_read.time_remaining if last_place_read else None,
-            }
-            return render(request, 'player.html', context)
-        if curr_audiobook:
-            books = get_books_with_progress_percentage(request.user)
-            convert_last_read_at_to_hours(books)
+        base = curr_audiobook.filefield.name.rsplit('.', 1)[0]
+        context['vtt'] = f"{base}.vtt"
+    # Library view for audio-only
+    elif curr_audiobook and not curr_ebook:
+        books = get_books_with_progress_percentage(request.user)
+        convert_last_read_at_to_hours(books)
+        context['library'] = books
 
-            context = {
-                'audiobook': curr_audiobook.filefield,
-                'title': curr_audiobook.title,
-                'medium': curr_audiobook.medium,
-                'book_filepath': None,
-                'book_id': book_id,
-                # convert time to string otherwise javascript butchers it
-                'audio_location': str(last_place_read.audio_location) if last_place_read else None,
-                'ebook_location': last_place_read.text_location if last_place_read else None,
-                'ui_font': determine_font(request.user),
-                'rounded_corners': determine_corners(request.user),
-                'user_perms': check_user_permissions(request.user),
-                'custom_epub_default': determine_epub_default(request.user),
-                'bookmarks': past_bookmarks,
-                'library': books,
-                'progress_percentage': last_place_read.progress_percentage if last_place_read else None,
-                'last_read_at': str(last_place_read.last_read_at) if last_place_read else None,
-                'time_remaining': last_place_read.time_remaining if last_place_read else None,
-            }
-        missing_media = []
-        if not curr_ebook:
-            missing_media.append('ebook')
-            context['book_filepath'] = None
-        if not curr_audiobook:
-            missing_media.append('audiobook')
-            context['audiobook'] = None
-        missing_media_str = ' and '.join(missing_media)
-        return render(request, 'player.html', context)
-        # return HttpResponseNotFound(f"The requested {missing_media_str} could not be found.")
+    return render(request, 'player.html', context)
 
 
 @login_required

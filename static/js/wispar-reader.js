@@ -165,23 +165,29 @@ if (epubFilepath !== "None") {
             flow: "paginated",
         });
 
+        // TODO load saved settings on page-load (besides font)
         // Layout selection
-        layoutSelect.onchange = (e) => {
-            const name = e.target.value;
-
-            if (name === "pre-paginated") {
+        function setLayout(layoutStyle) {
+            if (layoutStyle === "pre-paginated") {
                 // Pre-paginated (fixed) layout
-                rendition.layout({ name: "pre-paginated" });
+                rendition.layout({ layoutStyle: "pre-paginated" });
                 rendition.spread("none", parseInt(minSpreadWidthInput.value));
 
                 flowSelect.disabled = true;
                 spreadSelect.disabled = true;
             } else {
                 // Reflowable
-                rendition.layout({ name });
+                rendition.layout({ layoutStyle });
                 flowSelect.disabled = false;
             }
+        }
+        
+        layoutSelect.onchange = (e) => {
+            const name = e.target.value;
+            setLayout(name);    
         };
+        setLayout(layoutSelect.value);
+
         // Flow mode selection
         flowSelect.onchange = (e) => {
             const mode = e.target.value;
@@ -225,20 +231,29 @@ if (epubFilepath !== "None") {
             rendition.themes.register(theme, "/static/css/injected.css");
         });
         const fontSize = document.getElementById("font-size");
-        let fontValue = document.getElementById("font-value");
+        
         fontSize.addEventListener("input", function () {
             let value = Math.trunc(fontSize.value) + '%';
             rendition.themes.fontSize(value);
             fontValue.value = Math.trunc(fontSize.value);
         });
-        fontValue.addEventListener("input", function () {
+
+        let fontValue = document.getElementById("font-value");
+        if (fontValue) {
             rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
             fontSize.value = Math.trunc(fontValue.value);
-            //console.log(fontSize.value);
-            //console.log(fontValue.value);
-        });
+                
+            fontValue.addEventListener("input", function () {
+                rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
+                fontSize.value = Math.trunc(fontValue.value);
+                //console.log(fontSize.value);
+                //console.log(fontValue.value);
+            });    
+        }
+        
         let fontSelect = document.getElementById('font-fam');
         if (fontSelect) {
+            rendition.themes.font(fontSelect.value);
             fontSelect.addEventListener('change', function () {
                 rendition.themes.font(fontSelect.value);
                 //console.log(fontSize.value);
@@ -253,6 +268,55 @@ if (epubFilepath !== "None") {
                 //console.log(leading.value);
             });
         }
+
+        // Function to collect current control values
+        function collectDisplaySettings() {
+            return {
+                font_size: parseInt(document.getElementById('font-size').value, 10),
+                font_family: document.getElementById('font-fam').value,
+                leading: parseFloat(document.getElementById('leading').value) || null,
+                layout: document.getElementById('layout').value,
+                flow: document.getElementById('flow').value,
+                spread: document.getElementById('spread').value,
+                min_spread_width: parseInt(document.getElementById('minSpreadWidth').value, 10),
+                direction: document.getElementById('direction').value,
+                synced_word_style: document.querySelector('input[name="synced-word"]:checked').value
+            };
+        }
+
+        // Attach to Done/Save button
+        document.getElementById("donewsettings").addEventListener('click', async () => {
+            closeModal();
+            const payload = collectDisplaySettings();
+            const bookId = document.getElementsByName('book_id')[0].content;
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            console.log(bookId)
+            try {
+                const response = await fetch(`/player/display-settings/${bookId}/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrfToken,
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    console.error('Save failed:', err);
+                    // alert('Failed to save settings.');
+                    return;
+                }
+
+                // alert('Settings saved successfully!');
+                console.log('Settings saved successfully!');
+            } catch (error) {
+                console.error('Network error:', error);
+                // alert('Could not communicate with server.');
+            }
+        });
+
+
         let settingsBtn = document.getElementById("settingsBtn");
         let modal = document.getElementById("modal");
         const settingsOverlay = document.getElementById("settings-overlay")
@@ -263,7 +327,6 @@ if (epubFilepath !== "None") {
         const textSearchResults = document.getElementById("search-results");
         settingsOverlay.addEventListener('click', closeModal);
         settingsOverlay.addEventListener('click', closeModal);
-        document.getElementById("donewsettings").addEventListener('click', closeModal);
         function closeModal() {
             settingsOverlay.style.display = 'none';
             modal.style.display = 'none';

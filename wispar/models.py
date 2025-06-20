@@ -3,6 +3,8 @@ from django.contrib.auth.models import User, Group
 from django.core.files.storage import default_storage
 import os
 from wispar.settings import MEDIA_ROOT
+from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 
 class WisparUser(models.Model):
     # fields
@@ -171,5 +173,98 @@ class Job(models.Model):
     def __str__(self):
         return f"Job {self.job_id} - {self.status}"
 
-class Title_Settings:
-    pass
+class BookDisplaySettings(models.Model):
+    class FontFamily(models.TextChoices):
+        DEFAULT = '', _('Default')
+        LIBRE_BASKERVILLE = 'Libre Baskerville', _('Libre Baskerville')
+        EB_GARAMOND = 'EB Garamond', _('EB Garamond')
+        ZILLA_SLAB = 'Zilla Slab', _('Zilla Slab')
+        INTER = 'Inter', _('Inter')
+        ROBOTO_SLAB = 'Roboto Slab', _('Roboto Slab')
+        ARIAL = 'Arial', _('Arial')
+
+    class Flow(models.TextChoices):
+        PAGINATED = 'paginated', _('Paginated')
+        SCROLLED = 'scrolled', _('Scrolled')
+        SCROLLED_DOC = 'scrolled-doc', _('Scrolled Document')
+
+    class Layout(models.TextChoices):
+        REFLOWABLE = 'reflowable', _('Reflowable')
+
+    class Spread(models.TextChoices):
+        NONE = 'none', _('None')
+        AUTO = 'auto', _('Auto')
+
+    class Direction(models.TextChoices):
+        LTR = 'ltr', _('Left-to-Right')
+        RTL = 'rtl', _('Right-to-Left')
+
+    class SyncedWordStyle(models.TextChoices):
+        HIGHLIGHT = 'highlight-synced', _('Highlight Synced Word')
+        UNDERLINE = 'underline-synced', _('Underline Synced Word')
+        NONE = 'no-synced', _('No Synced Indicator')
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='book_display_settings'
+    )
+    book = models.ForeignKey(
+        Book,
+        on_delete=models.CASCADE,
+        related_name='display_settings'
+    )
+    font_size = models.PositiveIntegerField(
+        default=100,
+        help_text=_('Font size as percentage')
+    )
+    font_family = models.CharField(
+        max_length=50,
+        choices=FontFamily.choices,
+        default=FontFamily.DEFAULT
+    )
+    leading = models.DecimalField(
+        max_digits=4,
+        decimal_places=2,
+        default=1.0,
+        help_text=_('Line height (e.g., 1.5)')
+    )
+    layout = models.CharField(
+        max_length=20,
+        choices=Layout.choices,
+        default=Layout.REFLOWABLE
+    )
+    flow = models.CharField(
+        max_length=20,
+        choices=Flow.choices,
+        default=Flow.PAGINATED
+    )
+    spread = models.CharField(
+        max_length=10,
+        choices=Spread.choices,
+        default=Spread.NONE
+    )
+    min_spread_width = models.PositiveIntegerField(
+        default=1000,
+        help_text=_('Minimum width for two-page spread')
+    )
+    direction = models.CharField(
+        max_length=3,
+        choices=Direction.choices,
+        default=Direction.LTR
+    )
+    synced_word_style = models.CharField(
+        max_length=20,
+        choices=SyncedWordStyle.choices,
+        default=SyncedWordStyle.NONE
+    )
+    updated = models.DateTimeField(auto_now=True)
+    created = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'book')
+        verbose_name = _('Book Display Setting')
+        verbose_name_plural = _('Book Display Settings')
+
+    def __str__(self):
+        return f"{self.user}'s settings for {self.book}"
