@@ -10,10 +10,10 @@
     }   
 }
 
-#library-title {
+/* #library-title {
     display: flex;
     align-items: baseline;
-}
+} */
 
 #library-grid {
     margin-top: 5rem;
@@ -31,9 +31,13 @@
 
 #sort-container {
     display: flex;
+    padding-top: .5rem;
     justify-content: space-between;
     align-items: center;
-    gap: 1rem;
+}
+
+#filter-sort-selects {
+    display: inline-flex;
 }
 
 /* Hide any .rounded-rectangle that doesn’t match the container’s filter */

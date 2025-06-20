@@ -75,6 +75,7 @@ document.addEventListener("DOMContentLoaded", function () {
         selectionMode = !selectionMode;
         grid.classList.toggle('selection-mode', selectionMode);
         toggleBtn.classList.toggle('active', selectionMode);
+        toggleBtn.classList.toggle('cancel');
         multiEditBtn.classList.toggle('active');
         // clear previous selections when turning mode off
         if (!selectionMode) {

@@ -39,6 +39,8 @@
     width: 100%;
     max-width: 75vw;
     align-self: center;
+
+    z-index: 10;
 }
 
 #left-nav::after {

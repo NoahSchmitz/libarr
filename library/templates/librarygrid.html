@@ -6,24 +6,25 @@
       <h2>Library</h2>
     {% endif %}- {{ library|length }} book{{ library|length|pluralize }}
   </span>
-  <span>
-    <label for="sort-select">Sort by:</label>
-    <select id="sort-select" class="custom-select">
-      <option>--</option>
-      <option value="title">Title</option>
-      <option value="author">Author</option>
-    </select>
+    <span id="filter-sort-selects">
+      <span>
+      <label for="sort-select">Sort by:</label>
+      <select id="sort-select" class="custom-select">
+        <option>--</option>
+        <option value="title">Title</option>
+        <option value="author">Author</option>
+      </select>
+    </span>
+    <span>
+      <label for="media-select">Show:</label>
+      <select id="media-select">
+        <option value="both">All</option>
+        <option value="audio">Audio</option>
+        <option value="text">Text</option>
+        <option value="synced">Synced</option>
+      </select>
+    </span>
   </span>
-  <span>
-    <label for="media-select">Show:</label>
-    <select id="media-select">
-      <option value="both">All</option>
-      <option value="audio">Audio</option>
-      <option value="text">Text</option>
-      <option value="synced">Synced</option>
-    </select>
-  </span>
-
   {% if title == 'Content Settings' %}
     <span id="sort-controls">
       <button type="button" id="multi-edit-modal-btn" class="button">Edit Selected</button>
