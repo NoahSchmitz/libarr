@@ -189,10 +189,12 @@ def file_conversion_worker():
                         if file_type != "audiobook" and file_type != "ebook":
                             if old_file_ext in valid_nonepub_ebook_extensions:
                                 new_path = temp_epub
-                                
-                                subprocess.run(
-                                    ["ebook-convert", old_path, new_path]
-                                )
+                                subprocess.run([
+                                    "ebook-convert",
+                                    old_path,
+                                    new_path,
+                                    "--dont-grayscale"
+                                ])
                             elif old_file_ext in valid_nonm4b_audiobook_extensions:
                                 new_path = temp_m4b   
                                 subprocess.run([
