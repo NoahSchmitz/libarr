@@ -1461,18 +1461,18 @@ if (audio) {
             e.preventDefault();
         });
 
-        const extraVolumeControl = document.getElementById("volumeControl");
-        const extraVolumeValue = document.getElementById("volumeValue");
-        extraVolumeControl.addEventListener("input", function () {
-            audio.volume = parseFloat(extraVolumeControl.value / 100);
-            extraVolumeValue.textContent = extraVolumeControl.value + '%';
+        const volumeControl = document.getElementById("volumeControl");
+        const volumeValue = document.getElementById("volumeValue");
+        volumeControl.addEventListener("input", function () {
+            audio.volume = parseFloat(volumeControl.value / 100);
+            volumeValue.textContent = volumeControl.value + '%';
         });
 
-        const extraSpeedControl = document.getElementById("speedControl");
-        const extraSpeedValue = document.getElementById("speedValue");
-        extraSpeedControl.addEventListener("input", function () {
-            audio.playbackRate = parseFloat(extraSpeedControl.value);
-            extraSpeedValue.textContent = extraSpeedControl.value + 'x';
+        const speedControl = document.getElementById("speedControl");
+        const speedValue = document.getElementById("speedValue");
+        speedControl.addEventListener("input", function () {
+            audio.playbackRate = parseFloat(speedControl.value);
+            speedValue.textContent = speedControl.value + 'x';
         });
 
         const moreMenuControls = document.getElementById('more-menu-controls');
@@ -1517,23 +1517,23 @@ if (audio) {
 
         // Sleep Timer
 
-        const extraSleepTimerInput = document.getElementById('sleep-timer-duration');
-        const extraTimerValue = document.getElementById('timer-value');
+        const sleepTimerInput = document.getElementById('sleep-timer-duration');
+        const timerValue = document.getElementById('timer-value');
 
         let timer;
         let fadeInterval;
 
-        extraSleepTimerInput.addEventListener('input', () => {
-            extraTimerValue.textContent = extraSleepTimerInput.value + " min";
+        sleepTimerInput.addEventListener('input', () => {
+            timerValue.textContent = sleepTimerInput.value + " min";
         });
 
         var sleepTimerRunning = false;
 
         // ????
-        extraSleepTimerInput.addEventListener('click', () => {
+        sleepTimerInput.addEventListener('click', () => {
             sleepTimerRunning = true;
             if (playing) {
-                const minutes = parseInt(extraSleepTimerInput.value, 10);
+                const minutes = parseInt(sleepTimerInput.value, 10);
                 const milliseconds = minutes * 60 * 1000;
 
                 clearPreviousTimer();
