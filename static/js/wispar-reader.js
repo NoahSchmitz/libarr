@@ -29,8 +29,22 @@ const hasValidCFI = typeof raw === "string"
     && raw !== "null"
     && raw !== "None";
 const saved = hasValidCFI ? raw : 0;
-const time_remaining_on_pageload = document.getElementsByName("time_remaining")[0].content;
 
+function formatTimeRemaining(time_remaining) {
+    const time_remaining_p_tag = document.getElementById("time_remaining")
+    if (time_remaining > 3600) {
+        // convert to hours, then round to nearest whole number
+        const hours = Math.round(time_remaining / 3600);
+        time_remaining_p_tag.innerHTML = `~${hours} hrs remaining`;
+    } else if (time_remaining > 300) {
+        // convert to minutes, then round to nearest whole number
+        const minutes = Math.round(time_remaining / 60);
+        time_remaining_p_tag.innerHTML = `~${minutes} mins remaining`;
+    } else {
+        time_remaining_p_tag.innerHTML = `< 5 mins remaining`;
+    }
+}
+const time_remaining_on_pageload = document.getElementsByName("time_remaining")[0].content;
 if (time_remaining_on_pageload && time_remaining_on_pageload != "-1" && time_remaining_on_pageload != "None") {
     formatTimeRemaining(time_remaining_on_pageload)
 }
@@ -80,9 +94,6 @@ if (epubFilepath !== "None") {
     }
 
     // Loosley based around/inspired by: https://intity.github.io/epub-js/examples/layout.html
-    const layoutSelect = document.getElementById("layout");
-    const flowSelect = document.getElementById("flow");
-    const spreadSelect = document.getElementById("spread");
     const minSpreadWidthInput = document.getElementById("minSpreadWidth");
     const directionSelect = document.getElementById("direction");
 
@@ -167,120 +178,32 @@ if (epubFilepath !== "None") {
         const header = document.querySelector("header");
         header.style.backgroundColor = "transparent"
         document.getElementById("navigation").style.display = "none";
+
+        const flowSelect = document.getElementById("flow");
+        const layoutSelect = document.getElementById("layout");
+        const spreadSelect = document.getElementById("spread");
+        console.log("Spread: ", spreadSelect.value, " - Layout: ", layoutSelect.value, " - Flow: ", flowSelect.value);
         // Render book to veiwer div
         //console.log("▶︎ spine length ➞", book.spine.spineItems.length);
         //console.log("▶︎ spine hrefs  ➞", book.spine.spineItems.map(i => i.href));
-        console.log("▶︎ saved ➞", saved, typeof saved);
+        //console.log("▶︎ saved ➞", saved, typeof saved);
         rendition = book.renderTo("viewer", {
             width: "100%",
             height: "100%",
-            flow: "paginated",
+            flow: flowSelect.value ? flowSelect.value : "paginated",
+            layout: layoutSelect.value ? layoutSelect.value : "reflowable",
         });
 
-        // TODO load saved settings on page-load (besides font)
-
-        // Layout selection
-        function setLayout(layoutStyle) {
-            if (layoutStyle === "pre-paginated") {
-                // Pre-paginated (fixed) layout
-                rendition.layout({ layoutStyle: "pre-paginated" });
-                rendition.spread("none", parseInt(minSpreadWidthInput.value));
-
-                flowSelect.disabled = true;
-                spreadSelect.disabled = true;
-            } else {
-                // Reflowable
-                rendition.layout({ layoutStyle });
-                flowSelect.disabled = false;
-            }
-        }
-
-        layoutSelect.onchange = (e) => {
-            const name = e.target.value;
-            setLayout(name);
-        };
-        setLayout(layoutSelect.value);
-
-        // Flow mode selection
-        flowSelect.onchange = (e) => {
-            const mode = e.target.value;
-            const divider = document.getElementById("divider");
-            rendition.flow(mode);
-
-            if (mode === "paginated") {
-                spreadSelect.disabled = false;
-                determineSpread();
-            } else if (mode === "scrolled-doc") {
-                rendition.flow("scrolled-doc");
-                divider.style.display = "none"
-                rendition.resize("100%", viewer.clientHeight);
-                document.getElementsByClassName("epub-container")[0].style.width = "101%";
-            } else if (mode === "scrolled") {
-                rendition.flow("scrolled");
-                divider.style.display = "none"
-                rendition.resize("100%", viewer.clientHeight);
-                document.getElementsByClassName("epub-container")[0].style.width = "101%";
-            } else {
-                console.log("Unexpected Input!");
-                rendition.spread("none", parseInt(minSpreadWidthInput.value));
-                spreadSelect.disabled = true;
-            }
-        };
-        // Spread width selection
-        spreadSelect.onchange = (e) => {
-            rendition.spread(e.target.value, parseInt(minSpreadWidthInput.value));
-        };
-
-        const viewer = document.getElementById("viewer");
-        // Direction (ltr/rtl)
-        directionSelect.onchange = (e) => {
-            viewer.setAttribute("dir", e.target.value);
-        };
-        rendition.themes.register("/static/css/fonts.css");
         let theme_list = "Classic-Light, Modern-Light, Modern-Dark, Classic-Dark, Urban-Fog, Paperwhite, Void-Luminescence, Ocean-Depths, \
                     Emerald-Canopy, Twilight-Bloom, Frosted-Horizon, Sunset-Marina, Skyline-Mist, Velvet-Dusk, Meadow-Breeze, Golden-Ember, \
                     Seafoam-Serenity, Desert-Mirage, Golden-Harvest, Stormy-Harbor, Charcoal-Ember, Sunlit-Blush, Autumn-Fog".split(", ");
         theme_list.forEach(theme => {
             rendition.themes.register(theme, "/static/css/injected.css");
         });
-        const fontSize = document.getElementById("font-size");
 
-        fontSize.addEventListener("input", function () {
-            let value = Math.trunc(fontSize.value) + '%';
-            rendition.themes.fontSize(value);
-            fontValue.value = Math.trunc(fontSize.value);
-        });
+        // TODO load saved settings on page-load (besides font)
 
-        let fontValue = document.getElementById("font-value");
-        if (fontValue) {
-            rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
-            fontSize.value = Math.trunc(fontValue.value);
 
-            fontValue.addEventListener("input", function () {
-                rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
-                fontSize.value = Math.trunc(fontValue.value);
-                //console.log(fontSize.value);
-                //console.log(fontValue.value);
-            });
-        }
-
-        let fontSelect = document.getElementById('font-fam');
-        if (fontSelect) {
-            rendition.themes.font(fontSelect.value);
-            fontSelect.addEventListener('change', function () {
-                rendition.themes.font(fontSelect.value);
-                //console.log(fontSize.value);
-                //console.log(fontValue.value);
-
-            });
-        }
-        let leading = document.getElementById('leading');
-        if (leading) {
-            leading.addEventListener('change', function () {
-                rendition.themes.override("line-height", leading.value);
-                //console.log(leading.value);
-            });
-        }
 
         // Function to collect current control values
         function collectDisplaySettings() {
@@ -1034,28 +957,132 @@ if (epubFilepath !== "None") {
             update_last_read_position();
         });
 
-        function formatTimeRemaining(time_remaining) {
-            const time_remaining_p_tag = document.getElementById("time_remaining")
-            if (time_remaining > 3600) {
-                // convert to hours, then round to nearest whole number
-                const hours = Math.round(time_remaining / 3600);
-                time_remaining_p_tag.innerHTML = `~${hours} hrs remaining`;
-            } else if (time_remaining > 300) {
-                // convert to minutes, then round to nearest whole number
-                const minutes = Math.round(time_remaining / 60);
-                time_remaining_p_tag.innerHTML = `~${minutes} mins remaining`;
-            } else {
-                time_remaining_p_tag.innerHTML = `< 5 mins remaining`;
-            }
-        }
-
-
         // END RENDITION HANDLERS
-        if (saved) {
-            console.log("loading saved location...");
-            return rendition.display(saved);
-        }
-        rendition.display();
+        const displayPromise = saved
+            ? rendition.display(saved)
+            : rendition.display();
+
+        displayPromise.then(() => {
+            // now the book is rendered, so apply fonts, etc
+            const spreadSelect = document.getElementById("spread");
+            const flowSelect = document.getElementById("flow");
+            const layoutSelect = document.getElementById("layout");
+
+            // Layout selection
+            function setLayout(layoutStyle) {
+                if (layoutStyle === "pre-paginated") {
+                    // Pre-paginated (fixed) layout
+                    rendition.layout({ layoutStyle: "pre-paginated" });
+                    rendition.spread("none", parseInt(minSpreadWidthInput.value));
+
+                    flowSelect.disabled = true;
+                    spreadSelect.disabled = true;
+                } else {
+                    // Reflowable
+                    rendition.layout({ layoutStyle });
+                    flowSelect.disabled = false;
+                }
+            }
+
+            if (layoutSelect) {
+                layoutSelect.onchange = (e) => {
+                    const name = e.target.value;
+                    setLayout(name);
+                };
+            }
+
+            if (spreadSelect) {
+                rendition.spread(spreadSelect.value, parseInt(minSpreadWidthInput.value));
+                // Spread width selection
+                spreadSelect.onchange = (e) => {
+                    rendition.spread(e.target.value, parseInt(minSpreadWidthInput.value));
+                };
+            }
+
+            if (flowSelect) {
+                // Flow mode selection
+                flowSelect.onchange = (e) => {
+                    const mode = e.target.value;
+                    const divider = document.getElementById("divider");
+                    rendition.flow(mode);
+
+                    if (mode === "paginated") {
+                        spreadSelect.disabled = false;
+                        determineSpread();
+                        // } else if (mode === "scrolled-doc") {
+                        //     rendition.flow("scrolled-doc");
+                        //     divider.style.display = "none"
+                        //     rendition.resize("100%", viewer.clientHeight);
+                        //     document.getElementsByClassName("epub-container")[0].style.width = "101%";
+                    } else if (mode === "scrolled") {
+                        rendition.flow("scrolled");
+                        divider.style.display = "none"
+                        rendition.resize("100%", viewer.clientHeight);
+                        document.getElementsByClassName("epub-container")[0].style.width = "101%";
+                    } else {
+                        console.log("Unexpected Input!");
+                        rendition.spread("none", parseInt(minSpreadWidthInput.value));
+                        spreadSelect.disabled = true;
+                    }
+                };
+            }
+
+            const viewer = document.getElementById("viewer");
+            // Direction (ltr/rtl)
+            directionSelect.onchange = (e) => {
+                viewer.setAttribute("dir", e.target.value);
+            };
+
+            let fontValue = document.getElementById("font-value");
+            let fontSize = document.getElementById("font-size");
+
+            rendition.themes.register("/static/css/fonts.css");
+            if (fontValue) {
+                rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
+                fontSize.value = Math.trunc(fontValue.value);
+
+                fontValue.addEventListener("input", function () {
+                    rendition.themes.fontSize(Math.trunc(fontValue.value) + '%')
+                    fontSize.value = Math.trunc(fontValue.value);
+                    //console.log(fontSize.value);
+                    //console.log(fontValue.value);
+                });
+            }
+
+            if (fontSize) {
+                let value = Math.trunc(fontSize.value) + '%';
+                rendition.themes.fontSize(value);
+                fontValue.value = Math.trunc(fontSize.value);
+                console.log("Setting font size to: ", value);
+                fontSize.addEventListener("input", function () {
+                    let value = Math.trunc(fontSize.value) + '%';
+                    rendition.themes.fontSize(value);
+                    console.log("Setting font size to: ", value);
+                    fontValue.value = Math.trunc(fontSize.value);
+                });
+            }
+
+            let fontSelect = document.getElementById('font-fam');
+            if (fontSelect) {
+                rendition.themes.font(fontSelect.value);
+                fontSelect.addEventListener('change', function () {
+                    console.log("changing font!");
+                    rendition.themes.font(fontSelect.value);
+                    //console.log(fontSize.value);
+                    //console.log(fontValue.value);
+
+                });
+            }
+            let leading = document.getElementById('leading');
+            if (leading) {
+                rendition.themes.override("line-height", leading.value);
+                leading.addEventListener('change', function () {
+                    rendition.themes.override("line-height", leading.value);
+                    //console.log(leading.value);
+                });
+            }
+        });
+
 
         // Clear cached book data. This method is being depreciated, should look into alternatives.
         window.addEventListener("unload", unloadBook);
@@ -1119,7 +1146,6 @@ if (epubFilepath !== "None") {
                     const viewer = document.getElementById("viewer");
                     determineSpread();
                     rendition.resize(viewer.clientWidth, (viewer.clientHeight * .8));
-                    
                 }, 100);
             }
         });
@@ -1269,7 +1295,6 @@ if (epubFilepath !== "None") {
             const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight)));//- parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.75));
             //console.log(w, " x ", h);
             rendition.resize(w, h);
-            
         });
 
         if (rendition && !cuesProcessed) {

@@ -62,15 +62,16 @@
         <select name="flow" id="flow">
           <option value="paginated" {% if flow == 'paginated' %}selected{% endif %}>paginated</option>
           <option value="scrolled" {% if flow == 'scrolled' %}selected{% endif %}>scrolled</option>
-          <option value="scrolled-doc" {% if flow == 'scrolled-doc' %}selected{% endif %}>scrolled-doc</option>
+          {% comment %} <option value="scrolled-doc" {% if flow == 'scrolled-doc' %}selected{% endif %}>scrolled-doc</option> {% endcomment %}
         </select>
       </div>
 
       <div class="box">
         <label for="spread">Spread:</label>
         <select name="spread" id="spread">
-          <option value="none" {% if spread == 'none' %}selected{% endif %}>none</option>
-          <option value="auto" {% if spread == 'auto' %}selected{% endif %}>auto</option>
+          <option value="none" {% if spread == 'none' %}selected{% endif %}>None</option>
+          <option value="auto" {% if spread == 'auto' %}selected{% endif %}>Auto</option>
+          <option value="always" {% if spread == 'always' %}selected{% endif %}>Always</option>
         </select>
       </div>
 
