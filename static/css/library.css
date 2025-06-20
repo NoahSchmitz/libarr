@@ -62,6 +62,7 @@
 
 #filtered-book-count {
     display: inline-flex;
+    font-size: .75rem;
 }
 
 /* Hide any .rounded-rectangle that doesn’t match the container’s filter */

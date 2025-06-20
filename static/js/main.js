@@ -57,6 +57,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // ---END IMAGE LOADING---
 
     // ---MARQUEE SCROLLING---
+
+    // This is a little helper to scale things non-linearly w/ the length of the text.
     function scaleValue(x, n = 20) {
         const maxInput = 100;
         const maxOutput = 30;
@@ -101,7 +103,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // and saving the state in localStorage.
     function setSidebarState(state) {
         // Remove any previous state classes
-        sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
+        sidebar.classList.remove("sidebar-expanded", "sidebar-collapsed", "sidebar-hidden",);
         if (state === "hidden") {
             sidebar.classList.add("sidebar-hidden");
         } else if (state === "collapsed") {
@@ -260,4 +262,11 @@ document.addEventListener("DOMContentLoaded", function () {
             setSidebarState(this.localStorage.getItem("sidebarState") || "expanded");
         }
     }, false);
+
+    document.querySelectorAll("select").forEach(select => {
+        select.addEventListener('mouseleave', () => {
+                //console.log("mouse left select");
+                select.blur();
+            });
+    });
 });

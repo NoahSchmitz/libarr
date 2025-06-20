@@ -12,9 +12,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     function countVisibleItems() {
-    return Array.from(container.querySelectorAll('.rounded-rectangle'))
-        .filter(el => window.getComputedStyle(el).display !== 'none')
-        .length;
+        return Array.from(container.querySelectorAll('.rounded-rectangle'))
+            .filter(el => window.getComputedStyle(el).display !== 'none')
+            .length;
     }
 
     // Filter Library Grid by Media Type
@@ -24,9 +24,8 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log(`There are ${visibleCount} items visible`);
         document.getElementById("number-of-books").innerHTML = `${visibleCount}`
         if (visibleCount != Array.from(container.querySelectorAll('.rounded-rectangle')).length) {
-            document.getElementById("filtered").style.display = "block";   
-        } else
-        {
+            document.getElementById("filtered").style.display = "block";
+        } else {
             document.getElementById("filtered").style.display = "none";
         }
     });
