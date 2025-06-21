@@ -1,16 +1,19 @@
-.tab {
-    overflow: hidden;
-}
-
 .tab button {
     float: left;
     border: none;
     transition: 0.3s;
     border-radius: 0;
+    box-shadow: none;
+}
+
+.tab button:hover {
+    box-shadow: none;
 }
 
 .tab button.active {
-    background-color: gray;
+    border-left: 2px solid var(--text-or-stroke-color);
+    border-right: 2px solid var(--text-or-stroke-color);
+    border-top: 2px solid var(--text-or-stroke-color);
 }
 
 .iframe-container {

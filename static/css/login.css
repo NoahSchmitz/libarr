@@ -1,8 +1,18 @@
-.login {
+#register {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: 1rem;
+    position: relative;
+    z-index: 1000;
+    pointer-events: all;
+    padding-right: .5rem;
+}
+
+.login-form {
     display: flex;
     flex-direction: column;
-
-    font-size: 1.25rem;
+    align-self: center;
 }
 
 .row {
@@ -10,32 +20,17 @@
     flex-direction: row;
     justify-content: space-between;
 
-    margin-top: 1rem;
+    margin-top: .5rem;
+    margin-bottom: .5rem;
 }
 
 .row input {
-    width: 50%;
+    width: 25vw;
 }
 
-label {
+.row label {
     color: var(--text-or-stroke-color);
-}
-
-.center {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-
-    margin-top: 1rem;
-}
-
-.center button {
-    width: 50%;
-    font-size: 1.25rem;
-}
-
-.row:last-child {
-    justify-content: center;
+    align-self: center;
 }
 
 output {
@@ -55,11 +50,6 @@ input:invalid {
     color: green;
 }
 
-#password_requirements_message {
-    display: none;
-}
-
-#passwords_must_match {
-    display: none;
-    color: red;
+#password_requirements_message p {
+    margin: 0;
 }

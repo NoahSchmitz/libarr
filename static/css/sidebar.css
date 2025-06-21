@@ -1,15 +1,25 @@
-#sidebar {
-    top: 1rem;
-    position: sticky;
+#sidebar-wrapper {
+    position: fixed;
     display: flex;
     flex-direction: column;
-    padding-left: .5rem;
-    padding-right: .5rem;
-    border-radius: var(--optional-radius);
-    height: 97vh;
-    min-width: fit-content;
+    height: 95vh;
+    z-index: 1002;
+    width: 10rem;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+#sidebar {
+    margin-top: 2.75rem;
+    display: flex;
+    flex-direction: column;
     background-color: var(--secondary-color);
+    box-shadow: var(--custom-drop-shadow);
+    border-radius: var(--optional-radius);
     color: var(--text-or-stroke-color);
+    max-width: fit-content;
+    pointer-events: all;
+    min-height: 86.5vh;
 }
 
 @media screen and (max-width: 600px) {
@@ -17,95 +27,92 @@
         min-width: 30px;
         max-width: 20vw;
         position: fixed;
-        /* fixed positioning overlays the content */
-        top: 5rem;
-        height: 100vh;
-        z-index: 999;
+        top: 1rem;
+        height: 85vh;
     }
 }
 
-/* Hidden */
-html body div#sidebar.sidebar-hidden {
-    display: none;
-    max-width: 0rem;
+#toggleSidebar svg {
+    pointer-events: all;
+}
+
+/* ---COLLAPSED--- */
+#sidebar.sidebar-collapsed {
+    transform: translateX(0rem);
+    transition: transform 0.3s var(--ease-style);
+}
+.sidebar-collapsed #sidebar-menu {
+    align-items: center;
+}
+.sidebar-collapsed #submenu {
+    padding-left: 0rem;
+}
+.sidebar-collapsed .sidebar-text {
+    opacity: 0;
+    max-width: 0px;
+    transition: max-width 0.3s var(--ease-style), opacity 0.2s var(--ease-style);
+}
+
+@media screen and (max-width: 600px) {
+    .sidebar-collapsed #sidebar-menu {
+        /* The settings svg icons have more hadcoded vertical whitespace than the nav icons */
+        gap: 1.5rem;
+    }
+
+    .sidebar-collapsed #submenu li {
+        padding-top: 1rem;
+    }
+}
+/* ---END COLLAPSED--- */
+
+/* ---EXPANDED--- */
+#sidebar.sidebar-expanded {
+    width: 128px;
+}
+#sidebar-content {
+    opacity: 1;
+}
+.sidebar-expanded .sidebar-text {
+    opacity: 1;
+    max-width: 1000px;
+    transition: max-width 0.1s var(--ease-style), opacity 0.1s var(--ease-style);
+    align-self: center;
+}
+.sidebar-expanded #sidebar-menu {
+    align-items: flex-start;
+}
+.sidebar-expanded #submenu {
+    padding-left: 0.5rem;   
+}
+
+/* ---END EXPANDED--- */
+
+/* ---HIDDEN--- */
+#sidebar.sidebar-hidden {
+    transform: translateX(-10rem);
+    transition: transform 0.3s var(--ease-style);
+    pointer-events: none;
 }
 
 .sidebar-hidden .submenu {
     padding-left: 0rem;
 }
-
-.sidebar-hidden .sidebar-menu {
-    align-items: center;
+.sidebar-hidden #sidebar-content {
+    opacity: 0;
 }
-
-.sidebar-hidden .W-logo {
-    display: flex;
-}
-
-/* Collapsed */
-#sidebar .sidebar-collapsed {
-    display: flex;
-}
-
-.sidebar-collapsed .sidebar-text {
-    display: none;
+.sidebar-hidden .sidebar-text {
+    opacity: 0;
     padding: 0rem;
 }
 
-.sidebar-collapsed #W-logo {
-    display: flex;
+/* ---END HIDDEN--- */
+
+#sidebar-content {
+    padding: .5rem;
 }
 
-.sidebar-collapsed #sidebar-menu {
-    align-items: center;
-}
-
-.sidebar-collapsed #submenu {
-    padding-left: 0rem;
-}
-
-@media screen and (max-width: 600px) {
-    .sidebar-collapsed #sidebar-menu {
-        gap: 3rem;
-    }
-
-    .sidebar-collapsed #submenu li {
-        padding-top: 2rem;
-    }
-}
-
-/* Expanded */
-.sidebar-expanded #submenu {
-    padding-left: 1.8rem;
-}
-
-.sidebar-expanded .sidebar-text {
-    display: flex;
-}
-
-.sidebar-expanded #sidebar-menu {
-    align-items: flex-start;
-}
-
-.sidebar-expanded #W-logo {
-    display: none;
-}
-
-.sidebar-content {
-    position: sticky;
-    top: 0rem;
-    z-index: 2;
-}
-
-.sidebar-content a {
+#sidebar-content a {
     text-decoration: none;
-}
-
-#W-logo {
-    display: none;
-    justify-content: center;
-    margin-top: .5rem;
-    margin-bottom: .5rem;
 }
 
 .sidebar-text {
@@ -124,13 +131,10 @@ menu {
     margin: 0;
 
     list-style: none;
-
-    border-color: var(--border-color);
-    border-style: solid;
-    border-width: 0px 0px 1px 0px;
 }
 
-menu li a {
+menu li a,
+lh {
     display: flex;
 
     font-size: 1.25rem;
@@ -142,7 +146,7 @@ menu li ul li a {
     font-size: 1rem;
 }
 
-menu a:hover {
+#sidebar-content a:hover {
     text-decoration: underline solid var(--text-or-stroke-color);
 }
 
@@ -150,6 +154,9 @@ menu a:hover {
     display: flex;
     flex-direction: column;
     padding-bottom: 1rem;
+
+    border-top: thin solid var(--text-or-stroke-color);
+    border-bottom: thin solid var(--text-or-stroke-color);
 }
 
 #sidebar-settings a {
@@ -158,22 +165,36 @@ menu a:hover {
 }
 
 #submenu {
-    display: none;
+    display: flex;
+    flex-direction: column;
+    align-content: end;
 
-    margin-top: 2rem;
+    gap: 2rem;
+    margin-top: 1rem;
+
     position: relative;
-
     list-style: none;
-    padding-bottom: 2rem;
+    padding: 0rem;
+}
+
+@media screen and (max-width: 600px) {
+    #submenu {
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+
 }
 
 #submenu li a {
     font-size: .8rem;
 }
 
-#sidebar-settings:hover #submenu {
-    display: flex;
-    flex-direction: column;
-    align-content: end;
-    gap: 2rem;
+#sidebar-content a h1 {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* W logo w/ "ispar" text to the right */
+#sidebar-content a h1 svg {
+    min-width: unset;
 }

@@ -18,14 +18,13 @@ import io
 from bs4 import BeautifulSoup
 import magic
 import zipfile
-import tempfile
-import shutil
 from datetime import datetime
 from django.contrib.contenttypes.models import ContentType
-
 import sys
-sys.path.append("alignment")
-import forced_alignment_worker #type: ignore
+from PIL import Image
+import subprocess
+from alignment import forced_alignment_worker
+
 
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
@@ -39,7 +38,6 @@ def update_homescreen(recently_read_row, recently_added_row, recent_release_row,
     user_settings.row_order = row_order
     # Save the changes to the database
     user_settings.save()
-
 
 def determine_row_order(context, user, recently_read, recently_added, recent_release):
     try:
@@ -89,16 +87,16 @@ def determine_row_order(context, user, recently_read, recently_added, recent_rel
         context['row_three_visible'] = True
     return context
 
-"""
-Fixes missing metadata fields by identifying and handling 'Unknown' values.
-
-Parameters:
-    metadata (dict): A dictionary containing book metadata.
-    
-Returns:
-    dict: The updated metadata dictionary.
-"""
 def fix_missing_metadata(metadata):
+    """
+    Fixes missing metadata fields by identifying and handling 'Unknown' values.
+
+    Parameters:
+        metadata (dict): A dictionary containing book metadata.
+        
+    Returns:
+        dict: The updated metadata dictionary.
+    """
     # If local metadata is complete, return
     if update_metadata(metadata, None, None):
         #print(f'Local Metadata is complete, skipping online sources...')
@@ -485,14 +483,14 @@ def is_epub(file_content):
     except zipfile.BadZipFile:
         return False
 
-"""
-Upload file and save new book object:
-Args:
-    book_file (epub): new book to be added
-Returns:
-"""
 def upload_and_save_book(book_file):
-    file_root, file_ext = os.path.splitext(book_file.name)
+    """
+    Upload file and save new book object:
+    Args:
+        book_file (epub): new book to be added
+    Returns:
+    """
+    # file_root, file_ext = os.path.splitext(book_file.name)
     
     try:
         saved_book = models.Book.objects.get(bookId='1')
@@ -519,7 +517,7 @@ def upload_and_save_book(book_file):
     #print("Initial Save")
     saved_book = models.Book.objects.get(bookId='1')
 
-    highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
+    # highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
     #print(f'Current Highest bookId: {highest_bookid}')
 
     if saved_book.medium == "ebook":
@@ -627,11 +625,12 @@ def upload_and_save_book(book_file):
     except Exception as e:
         print("Exception while updating metadata: ", e)
         
-
+    #print(f'Using Alignment? {settings.USE_ALIGN}')
     if saved_book.medium == "audiobook" and settings.USE_ALIGN:
         forced_alignment_worker.add_job_to_queue(forced_alignment_worker.cache_audiobook,(default_storage.path(saved_book.filefield.name),))
 
-    forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
+    if settings.USE_ALIGN:
+        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(saved_book, models.Book.objects, default_storage, Max,))
     
 """
 Returns a ID number unique to Wisparrinstance
@@ -668,8 +667,44 @@ def get_book_id(saved_book):
         return book_id
     
     highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
-    return (highest_bookid) + 1
+    # Before returning the next bookId, perform cleanup for leftover files due to user error or filesytem failures
+    book_id_prep_cleaup(highest_bookid + 1)
+    return (highest_bookid + 1)
 
+def book_id_prep_cleaup(bookId):
+    """
+    Cleans up erroneous leftover files from previous failed uploads/deletions and/or user error.
+    Args:
+        bookId (int): The bookId for which to clean up cached files.
+    """
+    cached_cover_file_path = default_storage.path(f'{bookId}-cover.jpeg')
+    if os.path.isfile(cached_cover_file_path):
+        print(f"Removing cached cover file at: {cached_cover_file_path}")
+        os.remove(cached_cover_file_path)
+    else:
+        cached_cover_file_path = default_storage.path(f'{bookId}-cover.webp')
+        if os.path.isfile(cached_cover_file_path):
+            print(f"Removing cached cover file at: {cached_cover_file_path}")
+            os.remove(cached_cover_file_path)
+        else:
+            print(f"No leftover cached cover file: {cached_cover_file_path}")
+    locations_filepath = default_storage.path(f'locations/{bookId}_locations.json')
+    if os.path.isfile(locations_filepath):
+        os.remove(locations_filepath)
+
+    # To check for these, we will need to either include the bookId in the filename, or pass in other information to identify the book
+    # json_chap_file = self.filefield.path.split('.')[0] + '.json'
+    # if os.path.isfile(json_chap_file):
+    #     os.remove(json_chap_file)
+    # vtt_file = self.filefield.path.split('.')[0] + '.vtt'
+    # if os.path.isfile(vtt_file):
+    #     os.remove(vtt_file)
+    # emissions_file = self.filefield.path.split('.')[0] + '_emissions.cache'
+    # if os.path.isfile(emissions_file):
+    #     os.remove(emissions_file)
+    # waveform_file = self.filefield.path.split('.')[0] + '_waveformsize.cache'
+    # if os.path.isfile(waveform_file):
+    #     os.remove(waveform_file)
 
 """
 Remove spaces and dashes from the ISBN.
@@ -820,19 +855,33 @@ def get_cover(bookId):
     #print(f'Looking  for local  cover for: {saved_book.title}')
     # First look for a jpg saved by wispar
     try:
-        file_name = f'{bookId}-cover.jpg'
+        file_name = f'{bookId}-cover.jpeg'
         # Get the file path using default_storage
         file_path = default_storage.path(file_name)
         
         # Open the file in binary mode
         with open(file_path, 'rb') as file:
             # Create an HTTP response with the image content
-            response = HttpResponse(file.read(), content_type='image/png')
-            response['Content-Disposition'] = f'inline; filename="{file_name}"'
+            response = HttpResponse(file.read(), content_type='image/jpeg')
+            response['Content-Disposition'] = f'inline; filename="{"cover.jpeg"}"'
             return response
     except Exception as e:
         pass
-        #print(f"No locally cached image: {str(e)}")
+        # print(f"No locally cached jpeg image: {str(e)}")
+    # Next look for a webp saved by wispar
+    try:
+        file_name = f'{bookId}-cover.webp'
+        # Get the file path using default_storage
+        file_path = default_storage.path(file_name)
+        
+        # Open the file in binary mode
+        with open(file_path, 'rb') as file:
+            # Create an HTTP response with the image content
+            response = HttpResponse(file.read(), content_type='image/webp')
+            response['Content-Disposition'] = f'inline; filename="{"cover.webp"}"'
+            return response
+    except Exception as e:
+        print(f"No locally cached webp image: {str(e)}")
         
     if saved_book.medium == "ebook":
         try:
@@ -884,12 +933,14 @@ def extract_cover(book):
             maybe_cover_item = book.get_item_with_id(cover_id)
             if maybe_cover_item and maybe_cover_item.media_type.startswith('image'):
                 #print("Cover found via <meta name='cover'> in the OPF (Method 1).")
+                cache_image_from_binary(maybe_cover_item.content, book.bookId)
                 return maybe_cover_item.content
 
     # Method 2: Look for an item with ID="cover" in the manifest (some EPUBs do this).
     cover_item = book.get_item_with_id('cover')
     if cover_item and cover_item.media_type.startswith('image'):
         #print("Cover found via ID='cover' in the manifest (Method 2).")
+        cache_image_from_binary(cover_item.content, book.bookId)
         return cover_item.content
 
     # Method 3: Look for any image file that has 'cover' in its filename
@@ -900,6 +951,7 @@ def extract_cover(book):
             # Check if the filename has 'cover' and a valid image extension
             if 'cover' in filename_lower:
                 #print(f"Cover found via a matching filename: {item.file_name} (Method 3).")
+                cache_image_from_binary(item.content, book.bookId)
                 return item.content
 
     # Method 4: Parse cover.xhtml to see if it references an image
@@ -913,7 +965,7 @@ def extract_cover(book):
             soup = BeautifulSoup(html_item.content, 'html.parser')
             img_tag = soup.find('img')
             if img_tag and 'src' in img_tag.attrs:
-                # The src might be relative (e.g. "../images/cover.jpg"), find the right item by matching the end of the path/relative path
+                # The src might be relative (e.g. "../images/cover.jpeg"), find the right item by matching the end of the path/relative path
                 img_src = img_tag['src'].strip()
                 # Normalize and try to find it in the manifest items
                 img_src_basename = img_src.split('/')[-1]
@@ -921,6 +973,7 @@ def extract_cover(book):
                     # Compare with or without path
                     if item.file_name.endswith(img_src_basename) and item.media_type.startswith('image'):
                         #print("Cover found by parsing cover.xhtml (Method 4).")
+                        cache_image_from_binary(item.content, book.bookId)
                         return item.content
 
     # If all methods fail, return None
@@ -989,88 +1042,152 @@ Args: saved_book (wispar book model): book information to used in searching for 
 Returns: cover (Http Response): Cover image, or 404 if none found, or 500 server error on exception
 """
 def get_online_cover(saved_book):
-    try:
-        isbn = saved_book.isbn
-        title = saved_book.title
-        author = saved_book.author
+    with open(f'{settings.STATICFILES_DIRS[0]}/placeholder.png', 'rb') as file:
+        try:
+            isbn = saved_book.isbn
+            title = saved_book.title
+            author = saved_book.author
 
-        if validate_isbn(isbn):
-            #print(f'ISBN: {isbn} validated, looking for cover...')
-            query = f'isbn:{sanitize_isbn(isbn)}'
-            data = google_books_api_query(query)
-            isbn_cover_response  = select_best_cover(data, saved_book)
-        
-            if isbn_cover_response:
-                #print(f'Found cover based on ISBN: {isbn}, returning...')
-                return isbn_cover_response
-            '''
-            else:
-                # Open Library
-                cover_url = f'https://covers.openlibrary.org/b/ISBN/{isbn}-L.jpg"
-                image_response = requests.get(cover_url)
-                if image_response.status_code == 200:
-                    response = HttpResponse(image_response.content, content_type='image/jpeg')
-                    response['Content-Disposition'] = 'inline; filename="cover.jpg"'
-                    print('OPEN LIBRARY')
-                    return response
+            if validate_isbn(isbn):
+                #print(f'ISBN: {isbn} validated, looking for cover...')
+                query = f'isbn:{sanitize_isbn(isbn)}'
+                data = google_books_api_query(query)
+                isbn_cover_response  = select_best_cover(data, saved_book)
+            
+                if isbn_cover_response:
+                    #print(f'Found cover based on ISBN: {isbn}, returning...')
+                    return isbn_cover_response
+                '''
                 else:
-                    print("No ISBN  cover match,")
-'''
-        #print("Looking with title for cover...")
-        query = f'intitle:{title}+inauthor:{author}'
-        data = google_books_api_query(query)
-        title_cover_response  = select_best_cover(data, saved_book)
-        if title_cover_response:
-            #print("Found cover based on title, returning cover...")
-            return title_cover_response
-        
-        return HttpResponse("File not found", status=404) 
-    except Exception as e:
-        print("Error fetching cover from Google Books API:", e)
-        return HttpResponse('Error fetching cover image', status=500)
+                    # Open Library
+                    cover_url = f'https://covers.openlibrary.org/b/ISBN/{isbn}-L.jpg"
+                    image_response = requests.get(cover_url)
+                    if image_response.status_code == 200:
+                        response = HttpResponse(image_response.content, content_type='image/jpeg')
+                        response['Content-Disposition'] = 'inline; filename="cover.jpg"'
+                        print('OPEN LIBRARY')
+                        return response
+                    else:
+                        print("No ISBN  cover match,")
+                '''
+            #print("Looking with title for cover...")
+            query = f'intitle:{title}+inauthor:{author}'
+            data = google_books_api_query(query)
+            title_cover_response  = select_best_cover(data, saved_book)
+            if title_cover_response:
+                #print("Found cover based on title, returning cover...")
+                return title_cover_response
+            response = HttpResponse(file.read(), content_type='image/png', status=404)
+        except Exception as e:
+            print("Error fetching cover from Google Books API:", e)
+            response = HttpResponse(file.read(), content_type='image/png', status=500)
+
+    response['Content-Disposition'] = f'inline; filename="{"cover.png"}"'
+    return response
+
+def detect_image_type_pillow(binary_content: bytes) -> str | None:
+    """
+    Returns uppercase format (e.g. "JPEG", "PNG", "GIF"), or None if invalid.
+    """
+    try:
+        with Image.open(io.BytesIO(binary_content)) as img:
+            return img.format.lower()  # e.g. "jpeg", "png", ...
+    except Exception:
+        return None
+
+
+def convert_to_webp_with_imagemagick(raw_bytes: bytes, target_width: int, target_height: int, quality: int = 80) -> bytes | None:
+    """
+    Convert raw image bytes into a WebP of exactly target_width x target_height
+    (center-cropped or padded with transparency), then return the WebP bytes.
+    Returns None on failure.
+    """
+    geom = f"{target_width}x{target_height}"
+    # Build the ImageMagick command:
+    cmd = [
+        "magick", "-",                  # read from stdin
+        "-quality", str(quality),       # WebP quality
+        "-resize", f"{geom}^",          # cover resize
+        "-gravity", "center",           # center for extent
+        "-background", "none",          # transparent pad
+        "-alpha", "set",                # ensure alpha channel
+        "-extent", geom,                # crop/pad to exact box
+        "webp:-"                        # write WebP to stdout
+    ]
+
+    # Try ImageMagick v7+ ("magick"), then fallback to v6 ("convert")
+    for binary in (cmd, ["convert"] + cmd[1:]):
+        try:
+            proc = subprocess.Popen(
+                binary,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE
+            )
+        except FileNotFoundError:
+            continue  # try the next binary
+
+        out, err = proc.communicate(input=raw_bytes)
+        if proc.returncode != 0:
+            print(f"{binary[0]} conversion failed:", err.decode(errors="ignore"))
+            return None
+
+        return out
+
+    print("ImageMagick not found on PATH.")
+    return None
 
 def cache_online_cover_locally(url, bookId):
     try:
         response = requests.get(url, stream=True)
         if response.status_code == 200:
-            #print('Caching image...')
+            print('Caching image...')
             # Extract the file name from the URL
-            file_name = f'{bookId}-cover.jpg'
-            file_path = default_storage.path(file_name)
-
-            # Save the image
-            with open(file_path, "wb") as file:
-                for chunk in response.iter_content(1024):
-                    file.write(chunk)
+            try:
+                raw_bytes = response.content
+                cache_image_from_binary(raw_bytes, bookId)
+            except Exception as e:
+                print(f"Could not read response content: {e}")
+                return
     except:
         print('Could not cache cover')
-def cache_online_cover_in_epub(saved_book, cover_image_content):
-    print('lol')
-"""     # Load the EPUB file
+
+def cache_image_from_binary(binary_content: bytes, bookId: str):
+    """
+    Save raw image bytes to your default storage under "{bookId}-cover.{ext}".
+    """
+    print(f"Caching image for bookId {bookId}...")
     try:
-        book = epub.read_epub(saved_book.filefield.path)
-        print('book loaded')
-    except:
-        print('Error loading ebook for cover caching...')
-    # Print items
-    print("Items in the EPUB:", [item.file_name for item in book.get_items()])
-
-    # Add the cover image
-    book.set_cover(file_name='cover.jpg', content=cover_image_content)
-    print('cover set')
-    print("Items in the EPUB:", [item.file_name for item in book.get_items()])
-
-    try:
-        # Save back to the original file path
-        # Write to a temporary file first
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".epub") as tmp_file:
-            tmp_path = tmp_file.name
-        epub.write_epub(tmp_path, book)
-        shutil.move(tmp_path, saved_book.filefield.path)
-        print(f"Cover image updated in '{saved_book.filefield.path}'")
-
+        ext = detect_image_type_pillow(binary_content)
+        if ext is None:
+            print("Unknown image format; defaulting to .jpeg")
+            ext = "jpeg"
+        else:
+            # Should figure out a good quality default for WebP
+            print(f"Detected image format: {ext}")
+            webp_bytes = convert_to_webp_with_imagemagick(binary_content, 107, 160)
+            if webp_bytes is None:
+                # Conversion failed; fall back to saving the original raw bytes
+                print("WebP conversion failed. Saving original bytes as JPEG fallback.")
+                file_name = f"{bookId}-cover"
+                try:
+                    file_path = default_storage.path((file_name + '.' + ext) if ext else file_name)
+                    with open(file_path, "wb") as f:
+                        f.write(binary_content)
+                except Exception as e:
+                    print(f"Could not save fallback image: {e}")
+                return
+            print("WebP conversion successful, saving as .webp")
+            file_name = f"{bookId}-cover.webp"
+            try:
+                file_path = default_storage.path(file_name)
+                with open(file_path, "wb") as f:
+                    f.write(webp_bytes)
+                print(f"Cached image as {file_name}")
+            except Exception as e:
+                print(f"Could not save WebP image: {e}")
     except Exception as e:
-        print(f'Error saving updated epub with cover: {e}') """
+        print("Could not cache image:", e)
 
 """
 Sorts list of potential covers based on prioritize function, returns "top" result
@@ -1099,7 +1216,7 @@ def select_best_cover(data, saved_book):
 
                     cache_online_cover_locally(image_url, saved_book.bookId)
                     response = HttpResponse(image_response.content, content_type='image/jpeg')
-                    response['Content-Disposition'] = 'inline; filename="cover.jpg"'
+                    response['Content-Disposition'] = 'inline; filename="cover.jpeg"'
                     return response
     return None
 
@@ -1159,50 +1276,86 @@ def get_books_with_progress_percentage(user, search_string=None):
     )
 
     # Group-based content restriction logic
+    # if not user.is_superuser:
+    #     group = user.groups.first()
+    #     restricted_ids = models.ContentRestrictions.objects\
+    #         .filter(group=group)\
+    #         .values_list('book', flat=True)
+    #     if restricted_ids:
+    #         book_ids = (
+    #             models.Book.objects
+    #             .exclude(id__in=restricted_ids)
+    #             .values('bookId')
+    #             .annotate(min_id=Min('id'))
+    #             .values_list('min_id', flat=True)
+    #         )
+    #     else:
+    #         book_ids = (
+    #             models.Book.objects
+    #             .values('bookId')
+    #             .annotate(min_id=Min('id'))
+    #             .values_list('min_id', flat=True)
+    #         )
+    # else:
+    #     book_ids = (
+    #         models.Book.objects
+    #         .values('bookId')
+    #         .annotate(min_id=Min('id'))
+    #         .values_list('min_id', flat=True)
+    #     )
+
+    # 1) figure out which bookIds survive your restriction logic
     if not user.is_superuser:
         group = user.groups.first()
-        restricted_ids = models.ContentRestrictions.objects\
-            .filter(group=group)\
-            .values_list('book', flat=True)
-        if restricted_ids:
-            book_ids = (
-                models.Book.objects
-                .exclude(id__in=restricted_ids)
-                .values('bookId')
-                .annotate(min_id=Min('id'))
-                .values_list('min_id', flat=True)
-            )
-        else:
-            book_ids = (
-                models.Book.objects
-                .values('bookId')
-                .annotate(min_id=Min('id'))
-                .values_list('min_id', flat=True)
-            )
+        restricted_ids = models.ContentRestrictions.objects.filter(group=group) \
+                                                .values_list('book', flat=True)
+        base_qs = models.Book.objects.exclude(id__in=restricted_ids)
     else:
-        book_ids = (
-            models.Book.objects
-            .values('bookId')
-            .annotate(min_id=Min('id'))
-            .values_list('min_id', flat=True)
-        )
+        base_qs = models.Book.objects.all()
+
+    distinct_book_ids = (
+        base_qs
+        .values_list('bookId', flat=True)
+        .distinct()
+    )
 
     # Annotate with progress, last-read timestamp, and hours-ago
+    # now = timezone.now()
+    # books = (
+    #     models.Book.objects
+    #     .annotate(
+    #         progress_percentage=Coalesce(Subquery(percentage_sq), 0),
+    #         last_read_at=Subquery(last_read_sq),
+    #         last_read_hours_ago=ExpressionWrapper(
+    #             F('last_read_at') - now,
+    #             output_field=DurationField()
+    #         )
+    #     )
+    #     .filter(id__in=book_ids)
+    # )
+
+    # # Apply search if provided
+    # if search_string:
+    #     books = books.filter(
+    #         Q(title__icontains=search_string) |
+    #         Q(author__icontains=search_string)
+    #     )
     now = timezone.now()
+
     books = (
         models.Book.objects
+        .filter(bookId__in=distinct_book_ids)
         .annotate(
             progress_percentage=Coalesce(Subquery(percentage_sq), 0),
-            last_read_at=Subquery(last_read_sq),
+            last_read_at= Subquery(last_read_sq),
             last_read_hours_ago=ExpressionWrapper(
                 F('last_read_at') - now,
                 output_field=DurationField()
             )
         )
-        .filter(id__in=book_ids)
+        .order_by('bookId', 'id')      # so duplicates sort together, primary one first
     )
 
-    # Apply search if provided
     if search_string:
         books = books.filter(
             Q(title__icontains=search_string) |
@@ -1241,7 +1394,6 @@ def get_groups_and_group_permissions():
         group_dict[group.name] = permission_list
 
     return group_dict
-
 
 def create_new_perms_role(perms_data):
     new_group = Group(
@@ -1326,7 +1478,6 @@ def edit_user_roles(perms_data):
     
     if err_message:
         return err_message
-
 
 def can_access_content_page(user):
     return user.has_perm('wispar.add_book') or user.has_perm('wispar.delete_book') or user.is_superuser

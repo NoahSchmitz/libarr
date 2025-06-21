@@ -1,3 +1,8 @@
+/** 
+ *  Downloader.js
+ *  This script handles the functionality of the external downloads page.
+ *  It allows users to switch between Gutenberg and Librivox and displays a corresponding iframe.
+ *  **/
 document.addEventListener("DOMContentLoaded", function () {
   document.querySelectorAll('.srcbutton').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -10,5 +15,4 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     });
   });
-    
 });

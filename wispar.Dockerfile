@@ -25,7 +25,10 @@ FROM python:3.12
 
 RUN apt-get -y update
 RUN apt-get -y upgrade
-RUN apt-get install -y ffmpeg calibre
+RUN apt-get install -y ffmpeg calibre imagemagick libarchive-tools unar
+
+COPY unrardll.py /usr/lib/calibre/unrardll.py
+RUN chmod 644 /usr/lib/calibre/unrardll.py
 
 RUN useradd -m -r appuser && \
     mkdir /app&& \

@@ -13,10 +13,13 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 from pathlib import Path
 
 #Dockerization imports - required for '... runserver' to still work, as well as the container to recongize 'os.environ...'
+from dotenv import load_dotenv
 import os
 import mimetypes
 
 mimetypes.add_type('application/javascript', '.js', True)
+
+load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -26,14 +29,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/5.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY', 'django-insecure-vq^yt!2bo^@7m#1m^(gfu+pjuo&zsds4ym9%kd*ndrnsy@47ur')
+SECRET_KEY = os.getenv('DJANGO_SECRET_KEY', 'django-insecure-vq^yt!2bo^@7m#1m^(gfu+pjuo&zsds4ym9%kd*ndrnsy@47ur')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = bool(os.environ.get('DEBUG', default=1))
+DEBUG = bool(os.getenv('DEBUG', default=False))
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', "*").split(' ')
+ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', "*").split(' ')
 
 MEDIA_ROOT = os.path.join(BASE_DIR / "volume/books/")
 MEDIA_URL = "books/"
@@ -51,6 +54,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'corsheaders',
     'library',
+    'alignment',
     'wispar',
     'pwa',
     'mathfilters',
@@ -93,16 +97,16 @@ WSGI_APPLICATION = 'wispar.wsgi.application'
 
 DATABASES = {
     'default': {
-        'ENGINE': os.environ.get('DB_ENGINE', 'django.db.backends.mysql'),
-        'NAME': os.environ.get('DB_NAME', 'wispar_db'),
-        'USER': os.environ.get('DB_USER', 'root'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'password'),
-        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
-        'PORT': os.environ.get('DB_PORT', '3306')
+        'ENGINE': os.getenv('DB_ENGINE', 'django.db.backends.mysql'),
+        'NAME': os.getenv('DB_NAME', 'wispar_db'),
+        'USER': os.getenv('DB_USER', 'root'),
+        'PASSWORD': os.getenv('DB_PASSWORD', 'password'),
+        'HOST': os.getenv('DB_HOST', '127.0.0.1'),
+        'PORT': os.getenv('DB_PORT', '3306')
     }
 }
 
-CSRF_TRUSTED_ORIGINS = os.environ.get("CSRF_TRUSTED_ORIGINS", "http://localhost").split(" ")
+CSRF_TRUSTED_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS", "http://localhost").split(" ")
 
 
 # Password validation
@@ -142,7 +146,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT= os.path.join(BASE_DIR / 'volume/staticfiles')
-STATICFILES_DIRS = [ 'static/' ]
+STATICFILES_DIRS = [ os.path.join(BASE_DIR, 'static/') ]
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
 
@@ -161,24 +165,24 @@ PWA_APP_STATUS_BAR_COLOR = 'default'
 PWA_SERVICE_WORKER_PATH = os.path.join(BASE_DIR, 'static', 'serviceworker.js')
 PWA_APP_ICONS = [
     {
-        'src': '/static/W.png',
+        'src': '/static/W.webp',
         'sizes': '96x96'
     },
     {
-        'src': '/static/W_large.png',
+        'src': '/static/W_large.webp',
         'sizes': '144x144',
         'purpose': 'any',
     }
 ]
 PWA_APP_ICONS_APPLE = [
     {
-        'src': '/static/W.png',
+        'src': '/static/W.webp',
         'sizes': '96x96'
     }
 ]
 PWA_APP_SPLASH_SCREEN = [
     {
-        'src': '/static/screenshot.png',
+        'src': '/static/screenshot.webp',
         'media': '(device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2)'
     }
 ]
@@ -191,20 +195,20 @@ PWA_APP_LANG = 'en-US'
 ] """
 PWA_APP_SCREENSHOTS = [
     {
-      'src': '/static/screenshot.png',
+      'src': '/static/screenshot.webp',
       'sizes': '337x642',
-      "type": "image/png"
+      "type": "image/webp"
     },
     {
-      'src': '/static/screenshot_wide.png',
+      'src': '/static/screenshot_wide.webp',
       'sizes': '941x665',
-      "type": "image/png",
+      "type": "image/webp",
       "form_factor": "wide",
     }
 ]
-DJANGO_SUPERUSER_USERNAME = os.environ.get('DJANGO_SUPERUSER_USERNAME', 'admin')
-DJANGO_SUPERUSER_PASSWORD = os.environ.get('DJANGO_SUPERUSER_PASSWORD', 'Wispar123')
-DJANGO_SUPERUSER_EMAIL = os.environ.get('DJANGO_SUPERUSER_EMAIL', '')
+DJANGO_SUPERUSER_USERNAME = os.getenv('DJANGO_SUPERUSER_USERNAME', 'admin')
+DJANGO_SUPERUSER_PASSWORD = os.getenv('DJANGO_SUPERUSER_PASSWORD', 'Wispar123')
+DJANGO_SUPERUSER_EMAIL = os.getenv('DJANGO_SUPERUSER_EMAIL', '')
 
-USE_ALIGN = os.environ.get('FORCED_ALIGN', True)
-EDIT_DISTANCE = os.environ.get('EDIT_DISTANCE', 30)
+USE_ALIGN = os.getenv('FORCED_ALIGN', False)
+EDIT_DISTANCE = 30#int(os.getenv('EDIT_DISTANCE', 8))

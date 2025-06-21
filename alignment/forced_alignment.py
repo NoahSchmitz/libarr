@@ -136,7 +136,7 @@ class ForcedAlignment:
         word_counter = {}
         old_chapter_marker = None
         words_checked = 0
-        chapters_counted =0
+        chapters_counted = 0
         word_tracker = {}
         for cfi, word in cfi_and_words:
             current_chapter_marker = ForcedAlignment.chapter_marker_from_cfi(cfi)
@@ -311,7 +311,6 @@ class ForcedAlignment:
                 emissions_and_time_offsets_and_good_chapters.append( (chapter_emission,span_to_timestamp(emissions_start_index),preprocessed_cfi_word_chunks[cfi_word_chunk_index]))
         
         return emissions_and_time_offsets_and_good_chapters
-
     
     def chunk_text(preprocessed_cfi_word_pairs):
         '''
@@ -482,7 +481,6 @@ class ForcedAlignment:
 
         return [(efi_word,span_to_timestamp(span[0].start),span_to_timestamp(span[-1].end),average_token_score_per_span(span) )  for efi_word,span in zip(cfi_word_chunk,token_spans)]
 
-
     def format_time(seconds)->str:
         '''
         format_time - takes in seconds and returns VTT compliant hours:minutes:seconds.milliseconds formatting
@@ -557,7 +555,6 @@ class ForcedAlignment:
             html_text = html_content.decode("utf-8", errors="ignore")
             results.append((idx, idref, html_text))
         return results
-
 
     def build_word_cfis_for_spine_item(spine_index, item_id, html_str, ignore_classes_or_ids=None):
         """

@@ -1,9 +1,26 @@
+.library-page {
+    width: 100%;
+    max-width: 75vw;
+    align-self: center;
+}
+
+@media screen and (max-width: 650px) {
+    .library-page {
+        max-width: 90vw;
+    }
+}
+
+#library-title {
+    display: flex;
+    align-items: baseline;
+}
+
 #library-grid {
-    margin-top: 1rem;
+    margin-top: 5rem;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 1rem;
-    row-gap: 2.5rem;
+    row-gap: 4.5rem;
     justify-content: center;
     width: 100%;
 }
@@ -14,14 +31,56 @@
 
 #sort-container {
     display: flex;
+    padding-top: .5rem;
     justify-content: space-between;
     align-items: center;
-    gap: 1rem;
+}
+
+#filter-sort-selects {
+    display: inline-flex;
+    gap: .5rem;
+}
+
+#filter-sort-selects span {
+    max-width: min-content;
+}
+
+.sort-filter-btn-wrapper {
+    display: flex;
+}
+
+.direction-toggle {
+    cursor: pointer;
+    opacity: .6;
+}
+.direction-toggle:hover {
+    opacity: .8;
+}
+.direction-toggle:active {
+    opacity: 1;
+}
+
+#filtered-book-count {
+    display: inline-flex;
+    font-size: .75rem;
 }
 
 /* Hide any .rounded-rectangle that doesn’t match the container’s filter */
-.filter-audio  .rounded-rectangle:not([data-audio="true"])  { display: none; }
-.filter-text   .rounded-rectangle:not([data-text="true"])   { display: none; }
-.filter-synced .rounded-rectangle:not([data-synced="true"]) { display: none; }
-.filter-both   .rounded-rectangle                            { display: flex; /* default */ }
+.filter-audio .rounded-rectangle:not([data-audio="true"]) {
+    display: none;
+}
+
+.filter-text .rounded-rectangle:not([data-text="true"]) {
+    display: none;
+}
+
+.filter-synced .rounded-rectangle:not([data-synced="true"]) {
+    display: none;
+}
+
+.filter-both .rounded-rectangle {
+    display: flex;
+    /* default */
+}
+
 /* No filter class or .filter-both shows all items */

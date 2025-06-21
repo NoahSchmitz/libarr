@@ -1,57 +1,117 @@
-.fade-wrapper {
-    position: relative;
-    overflow: hidden;
-    width: 100%;
-}
 
 .library-row {
     display: flex;
     flex-direction: row;
-    align-items: center;
+    align-items: flex-end;
     gap: 1rem;
     row-gap: 2.5rem;
 
-    padding: 1rem;
-    padding-top: 3rem;
+    padding-left: 1rem;
+    padding-bottom: 5rem;
+    height: 21rem;
 
-    flex: 1 1 auto;
-    /* Allows the div to grow and shrink based on content */
     overflow-x: auto;
-    overflow-y: hidden;
+    overflow-y: visible;
     white-space: nowrap;
+
+    scrollbar-width: none; /* Hides scrollbar in Firefox */
 }
 
-.fade-wrapper::before,
-.fade-wrapper::after {
+.library-row::-webkit-scrollbar {
+    display: none; /* Hides scrollbar in WebKit browsers (Chrome, Safari) */
+}
+
+.nav-arrows {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: 101; /* Above the fade wrapper, below the header */
+    background-color: rgba(var(--background-color), 1);
+    gap: 11.5rem;
+}
+
+#left-nav, #right-nav {
+    display: flex;
+    align-items: center;
+}
+
+#homepage-library-grid {
+    width: 100%;
+    max-width: 75vw;
+    align-self: center;
+
+    z-index: 10;
+}
+
+#left-nav::after {
     content: "";
     position: absolute;
-    top: 0rem;
-    bottom: 0;
-    width: 20px;
-    /* Adjust width as needed */
+    top: 2rem;
+    bottom: 0rem;
+    left: 8.5vw;
+    width: 35px;
+    height: calc(100% - 3rem);
     pointer-events: none;
-    /* Allow interaction with content behind */
-    z-index: 1;
+    z-index: 100;
+    background: linear-gradient(to right, rgba(var(--background-color), 1), transparent);
 }
 
-.fade-wrapper:before {
-    left: 0;
-    background: linear-gradient(to right, var(--linear-grad1), transparent);
-
+#right-nav::after {
+    content: "";
+    position: absolute;
+    top: 2rem;
+    bottom: 0rem;
+    right: 8.5vw;
+    width: 35px;
+    height: calc(100% - 3rem);
+    pointer-events: none;
+    z-index: 100;
+    background: linear-gradient(to left, rgba(var(--background-color), 1), transparent);
 }
 
-.fade-wrapper::after {
-    right: 0;
-    background: linear-gradient(to left, var(--linear-grad1), transparent);
+main {
+    max-width: 80vw;
 }
 
-.nav-row .home-nav {
-    align-self: center;
-    font-size: 4rem;
-    padding: 0rem;
+.nav-arrows .arrow {
+    opacity: 0.50;
+    cursor: pointer;
+    pointer-events: painted;
+    z-index: 100;
+    color: var(--secondary-color);
+    text-shadow:
+    -1px -1px 0 var(--text-or-stroke-color),
+    1px -1px 0 var(--text-or-stroke-color),
+    -1px 1px 0 var(--text-or-stroke-color),
+    1px 1px 0 var(--text-or-stroke-color);
+    align-items: center;
 }
 
-.nav-row {
-    display: flex;
-    flex-direction: row;
+h2 {
+    padding-left: 1rem;
 }
+
+/** This chicanery is to ensure the element "box" 
+ ** of the rounded rectangle cards is large enough to not clip off
+ ** the drop shadow. Theses negative margins are applied to offset the
+ ** oversized box. Thus the drop shadow is not clipped, but there is no
+ ** extra wasted space around the card.
+ **/
+.homepage h2 {
+    margin-bottom: -3rem;
+    margin-top: -3rem;
+}
+
+.homepage h2:first-of-type {
+    margin-top: 0rem;
+}
+
+
+/** Z-INDEX:
+ ** Base Layer: 1
+ ** Main Content: 10
+ ** Layered on Main Content: 100
+ ** Floating Above Content: 1000
+ ** Overlays: 1001
+ ** Menu/Modals: 1002
+**/

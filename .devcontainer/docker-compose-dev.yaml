@@ -8,14 +8,16 @@ services:
       DB_NAME: "wispar_db"
       DB_USER: "root"
       DB_PASSWORD: "password"
-      DB_HOST: "db"
+      DB_HOST: "192.168.1.3"
+    ports: 
+      - "8000:8000"
 
     volumes:
       - ../..:/workspaces:cached
 
     command: sleep infinity
 
-    network_mode: service:db
+    network_mode: host
     # deploy:
     #   resources:
     #     reservations:
@@ -36,6 +38,7 @@ services:
       - "3306:3306"
     volumes:
       - dev_db_volume:/var/lib/mysql
+    network_mode: host
 
 volumes:
   dev_db_volume:

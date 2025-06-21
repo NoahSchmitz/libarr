@@ -1,30 +1,18 @@
 {% extends 'header.html' %}
-<link rel="prefetch" href="https://librivox.org/search?…">
+<link rel="prefetch" href="https://librivox.org/search?…" />
 {% block content %}
-<div class=centermain>
+  <div class="centermain">
     <main>
-
-        <div class="tabs">
-            <button id="gutenberg" class="srcbutton active">Gutenberg</button>
-            <button id="librivox" class="srcbutton">Librivox</button>
-        </div>
-        
-        <div class="iframe-container">
-            <iframe id="iframe-gutenberg"
-                    title="Project Gutenberg"
-                    src="https://www.gutenberg.org/browse/scores/top"
-                    loading="lazy"
-                    class="active">
-            </iframe>
-            <iframe id="iframe-librivox"
-                    title="LibriVox"
-                    src="https://librivox.org/search?search_page=1"
-                    loading="eager">
-            </iframe>
-        </div>
-    
+      <div class="tab">
+        <button id="gutenberg" type="button" class="srcbutton active">Gutenberg</button>
+        <button id="librivox" type="button" class="srcbutton">Librivox</button>
+      </div>
+      <div class="iframe-container">
+        <iframe id="iframe-gutenberg" title="Project Gutenberg" src="https://www.gutenberg.org/browse/scores/top" loading="lazy" class="active"></iframe>
+        <iframe id="iframe-librivox" title="LibriVox" src="https://librivox.org/search?search_page=1" loading="eager"></iframe>
+      </div>
     </main>
-</div>
-<link rel="stylesheet" type="text/css" href="/static/css/downloader.css" />
-<script type="module" src="/static/js/downloader.js"></script>
+  </div>
+  <link rel="stylesheet" type="text/css" href="/static/css/downloader.css" />
+  <script type="module" src="/static/js/downloader.js"></script>
 {% endblock %}

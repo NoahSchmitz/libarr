@@ -1,17 +1,17 @@
-main {
-    display: flex;
-    flex-direction: column;
-    width: 90vw;
-}
-
-@media screen and (max-width: 600px) {
-    main {
-        max-width: unset;
-    }
-}
-
 .epub-view {
     width: 100%;
+}
+
+.epub-container {
+    /* Firefox */
+    scrollbar-width: none;
+    /* IE 10+ */
+    -ms-overflow-style: none;
+}
+
+/* WebKit (Chrome, Safari, Edge) */
+.epub-container::-webkit-scrollbar {
+    height: 0;
 }
 
 #epub-render {
@@ -27,12 +27,12 @@ main {
 
 #reader-row {
     display: flex;
-    height: 90%;
+    height: 98%;
     justify-content: center;
     padding: 0px;
-    margin-bottom: 3rem;
     gap: 0;
-    width: 100%;
+    width: calc(100% - 6rem);
+    position: relative;
 }
 
 @media screen and (max-width: 600px) {
@@ -45,18 +45,26 @@ main {
 #toc {
     position: sticky;
     top: 0rem;
-    z-index: 1;
+    z-index: 100;
 
     padding-left: 1rem;
     padding-right: 1rem;
+    pointer-events: all;
+}
+
+#bookmarks {
+    pointer-events: all;
 }
 
 #navigation {
     display: flex;
     justify-content: center;
+    gap: .25rem;
     align-items: center;
-    width: 75vw;
     align-self: center;
+    max-width: 80%;
+    background-color: rgba(var(--background-color), .95);
+    z-index: 1001;
 }
 
 #font-size-controls,
@@ -74,10 +82,20 @@ main {
 }
 
 #viewer {
+    align-self: center;
     height: 100%;
-    max-height: 95vh;
-    background-color: white;
     width: 100%;
+    border: 1px solid var(--text-or-stroke-color);
+    border-radius: var(--optional-radius);
+    box-shadow: var(--custom-drop-shadow);
+    background-color: ivory;
+    background-size: 50% 100%, 50% 100%;
+    background-position: right top, left top;
+    background-repeat: no-repeat;
+}
+
+#viewer>div {
+    border-radius: var(--optional-radius);
 }
 
 #audioplayer {
@@ -85,35 +103,27 @@ main {
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-evenly;
+    justify-content: space-between;
 }
 
 #collapse {
     cursor: pointer;
-    padding-left: 1rem;
+    /* padding-left: 1rem; */
     height: 100%;
     pointer-events: all;
+    z-index: 1000;
 }
 
 #expand {
     display: none;
     cursor: pointer;
+    pointer-events: visiblePainted;
     padding-left: 1rem;
 
     height: 100%;
     width: 2rem;
 
-    z-index: 9999;
-}
-
-#collapse-expand {
-    margin-right: auto;
-    /* This pushes it to the far left */
-}
-
-
-#end-of-chapter-spacer {
-    height: 4rem;
+    z-index: 1000;
 }
 
 audio {
@@ -123,96 +133,29 @@ audio {
 
 #speed-ui,
 #volume-ui,
-#extra-speed-ui,
-#extra-volume-ui,
-#extra-sleep-timer-ui {
+#sleep-timer-ui {
     display: flex;
     align-items: center;
 }
 
-#extra-speed-ui,
-#extra-volume-ui,
-#extra-sleep-timer-ui {
-    width: 90%;
+#speed-ui,
+#volume-ui,
+#sleep-timer-ui {
+    justify-content: space-around;
+    gap: 1rem;
 }
 
-/* #extra-sleep-timer-ui {
-    display: flex;
-    flex-direction: row;
-    width: 90%;
-} */
-
-#extra-speedValue, 
-#extra-volumeValue,
-#extra-timer-value {
+#speedValue,
+#volumeValue,
+#timer-value {
     width: 3rem;
-}
-
-#volume-ui span,
-#volume-ui input {
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    color: var(--text-or-stroke-color);
 }
 
 #volume-ui input,
 #speed-ui input,
-#sleep-timer-ui input,
-#extra-volume-ui input,
-#extra-speed-ui input,
-#extra-sleep-timer-ui input {
-    cursor: pointer;
-}
-
-#volume-ui:hover span,
-#volume-ui:hover input {
-    visibility: visible;
-    opacity: 1;
-    color: var(--text-or-stroke-color);
-}
-
-#speed-ui span,
-#speed-ui input {
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    color: var(--text-or-stroke-color);
-}
-
-#speed-ui:hover span,
-#speed-ui:hover input {
-    visibility: visible;
-    opacity: 1;
-}
-
-#sleep-timer-ui {
-    display: flex;
-    justify-content: flex-end;
-    margin-left: auto;
-    /* This pushes it to the far right */
-}
-
-#sleep-timer-ui label,
 #sleep-timer-ui input {
-    visibility: hidden;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-    align-content: center;
-    padding-right: .1rem;
-}
-
-#sleep-timer-ui input,
-#speed-ui input,
-#volume-ui input {
-    max-width: 4rem;
-    align-content: center;
-}
-
-#sleep-timer-ui:hover label,
-#sleep-timer-ui:hover input {
-    visibility: visible;
-    opacity: 1;
+    cursor: pointer;
+    flex: 1 1 0;
 }
 
 #sleep-timer,
@@ -225,17 +168,13 @@ audio {
     background-color: transparent;
 }
 
-#sleep-timer {
-    margin-right: 2rem;
-}
-
 #pause {
     display: none;
 }
 
 #progress-container {
     width: 70vw;
-    height: 5px;
+    height: 10px;
     align-self: center;
     /* background-color:rgba(var(--background-color), 1); */
     background-color: var(--secondary-color);
@@ -243,6 +182,7 @@ audio {
     margin-top: .5rem;
     cursor: pointer;
     position: relative;
+    pointer-events: auto;
 }
 
 #progress-bar {
@@ -250,6 +190,45 @@ audio {
     background-color: var(--text-or-stroke-color);
     width: 0%;
     transition: width 0.1s linear;
+    position: relative;
+    /* pointer-events: none; */
+}
+
+#progress-bar::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 100%;
+    width: 24px;
+    height: 24px;
+    /* center the circle */
+    transform: translate(-50%, -50%) scale(0.5);
+    background-color: var(--text-or-stroke-color);
+    /* use the SVG’s alpha channel as a mask */
+    mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'%20fill='white'/%3E%3C/svg%3E") no-repeat center / contain;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%3E%3Ccircle%20cx='12'%20cy='12'%20r='10'%20fill='white'/%3E%3C/svg%3E") no-repeat center / contain;
+
+    opacity: 0;
+    transition:
+        opacity 0.2s var(--ease-style),
+        transform 0.2s var(--ease-style);
+    pointer-events: all;
+}
+
+#progress-bar:hover::after {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    cursor: grab;
+}
+
+#progress-container:hover #progress-bar::after {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    cursor: grab;
+}
+
+#progress-bar:active::after {
+    cursor: grabbing;
 }
 
 #progress-time {
@@ -262,12 +241,11 @@ audio {
 }
 
 #control-row {
-    background-color: rgba(var(--background-color), 0.75);
     display: flex;
     padding-top: .5rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
     pointer-events: auto;
-    z-index: 100;
-    backdrop-filter: blur(5px);
 }
 
 #player-bar {
@@ -278,19 +256,16 @@ audio {
     bottom: 0rem;
     align-self: center;
     pointer-events: none;
+    z-index: 1000;
 }
 
 #bar-drop-shadow {
-    box-shadow: 0px 0px 2rem 1px #000000;
+    box-shadow: var(--custom-drop-shadow);
     z-index: 100;
-}
-
-.unselectable {
-    -moz-user-select: -moz-none;
-    -khtml-user-select: none;
-    -webkit-user-select: none;
-    -o-user-select: none;
-    user-select: none;
+    border-top-left-radius: var(--optional-radius);
+    border-top-right-radius: var(--optional-radius);
+    backdrop-filter: blur(5px);
+    background-color: rgba(var(--background-color), 0.4);
 }
 
 @media screen and (max-width: 600px) {
@@ -307,9 +282,9 @@ audio {
 }
 
 .toast {
-    z-index: 3;
+    z-index: 1000;
     position: fixed;
-    bottom: 20px;
+    bottom: 1.75rem;
     left: 75%;
     transform: translateX(-50%);
     background-color: rgba(var(--background-color), 1.0);
@@ -318,8 +293,10 @@ audio {
     border-radius: 5px;
     font-size: 1rem;
     opacity: 0;
-    transition: opacity 0.5s ease, transform 0.5s ease;
+    transition: opacity 0.5s var(--ease-style), transform 0.5s var(--ease-style);
     pointer-events: none;
+    border: 1px solid var(--text-or-stroke-color);
+    box-shadow: var(--custom-drop-shadow)
 }
 
 .toast.show {
@@ -331,62 +308,72 @@ audio {
     transform: translateX(-50%) translateY(20px);
 }
 
-#speedValue,
-#volumeValue,
-#timer-value {
+/* Values for control elements. speed, vol, etc. */
+.uiValue {
     min-width: 3rem;
+    text-align: center;
 }
 
 #time_remaining {
+    position: fixed;
+    left: 3.5rem;
+    align-self: start;
+    margin-top: 0rem;
+    padding: 0rem;
+    padding-top: .75rem;
+    color: var(--text-or-stroke-color);
+    opacity: 0.5;
     font-size: .75rem;
-    margin: 0rem;
-    min-width: 3rem;
-    padding: 0rem; 
-    flex-grow: 1;
-    padding-left: .25rem;
 }
 
-#text-search-form {
-    min-width: 1rem;
-    width: 6rem;
+#text-search-container {
+    overflow: visible;
+    max-height: fit-content;
+    margin-bottom: .25rem;
 }
 
 #text-search-bar {
-    margin-left: auto;
-    max-width: 45vw;
+    padding: 0;
+    margin: 0;
+    margin-left: unset;
+    padding-left: 1rem;
+    min-width: calc(100% - 1rem);
+
 }
 
 #more-menu {
-    display: none;
+    /* display: none; */
     cursor: pointer;
 }
 
 #more-menu-controls {
     display: none;
     flex-direction: column;
-    background-color: rgba(var(--background-color), 0.75);
     padding-top: .5rem;
+    padding-left: 2rem;
+    padding-right: 2rem;
     pointer-events: auto;
     z-index: 100;
-    backdrop-filter: blur(5px);
+    border-top-left-radius: var(--optional-radius);
+    border-top-right-radius: var(--optional-radius);
 }
 
-#more-menu-controls input {
+/* #more-menu-controls input {
     width: 100%;
+} */
+
+#player-center {
+    display: flex;
+    flex-direction: row;
+    gap: 10vw;
 }
 
 #epub-player-and-controls {
-    width: 75vw;
+    width: 100%;
     display: flex;
     height: 100%;
     align-items: center;
-    align-self: center;
-}
-
-@media screen and (max-width: 600px) {
-    #epub-player-and-controls {
-        width: 85%;
-    }
+    z-index: 100;
 }
 
 #loading {
@@ -400,89 +387,62 @@ audio {
 }
 
 #fullscreen {
-    display: none;
-    align-content: center;
-
-    min-height: 100%;
-    min-width: 2rem;
-
     cursor: pointer;
+    pointer-events: all;
+    padding-right: .5rem;
+    padding-left: .5rem;
+    min-height: 2rem;
+    min-width: 2rem;
+    opacity: .5;
+}
 
-    background: none;
-    border: none;
-    padding: 0;
-    margin: 0;
-    margin-right: .5rem;
+@media screen and (max-width: 600px) {
+    #fullscreen {
+        min-height: 3rem;
+        min-width: 3rem;
+        padding: 0;
+    }
+}
+
+#fullscreen:hover {
+    opacity: .75;
+}
+
+
+#fullscreen:active {
+    opacity: .85;
 }
 
 #settingsBtn {
     margin-left: .25rem;
-}
-
-#player-lib-grid {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    max-width: 75vw;
+    pointer-events: all;
+    cursor: pointer;
 }
 
 #player-bar-poster {
-    z-index: 1;
+    z-index: 100;
     max-width: 8rem;
     position: relative;
     box-shadow: 0 2px 4px black;
     transform: translateY(10rem);
     /* move it down so only a bit peeks out */
-    transition: transform 0.3s ease, z-index 0s linear;
+    transition: transform 0.3s var(--ease-style), z-index 0s linear;
     pointer-events: visiblePainted;
 }
 
+#player-bar-poster:hover,
 #player-bar:hover #player-bar-poster {
     transform: translateY(0);
-    z-index: 200;  /* this will apply after the 0.3s translate */
-    transition: transform 0.3s ease, z-index 0s linear 0.3s;
-}
-
-#player-bar-poster:hover {
-    transform: translateY(0);
-    z-index: 200;  /* this will apply after the 0.3s translate */
-    transition: transform 0.3s ease, z-index 0s linear 0.3s;
+    z-index: 1000;
+    /* this will apply after the 0.3s translate */
+    transition: transform 0.3s var(--ease-style), z-index 0s linear 0.3s;
 }
 
 #progress-background-wrapper {
-    background-color: rgba(var(--background-color), 0.75);
     display: flex;
     flex-direction: column;
     pointer-events: auto;
     z-index: 100;
-    backdrop-filter: blur(5px);
-}
-
-
-#delete-annotation {
-    margin-right: unset;
-    margin-left: 2rem;
-    align-self: center;
-}
-
-#delete-annotation:disabled,
-#delete-annotation[disabled] {
-    border: 1px solid #999999;
-    background-color: #cccccc;
-    color: #666666;
-    pointer-events: none;
-    /* Prevents hover/active events */
-}
-
-/* disabled delete annotation should not change on hover/active */
-#delete-annotation:disabled:hover,
-#delete-annotation[disabled]:hover,
-#delete-annotation:disabled:active,
-#delete-annotation[disabled]:active {
-    border: 1px solid #999999;
-    background-color: #cccccc;
-    color: #666666;
-    pointer-events: none;
 }
 
 #textPopup {
@@ -490,41 +450,52 @@ audio {
     background: rgba(var(--background-color), 1);
     border: 1px solid var(--text-or-stroke-color);
     color: var(--text-or-stroke-color);
-    padding: 5px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--custom-drop-shadow);
     z-index: 9999;
     display: none;
+    flex-direction: column;
     border-radius: 3px;
+    max-width: 40rem;
 }
 
-#textPopup button,
-#textPopup div {
-    margin-right: .5rem;
-    margin-bottom: .5rem;
+#textPopup button {
+    padding: .25rem;
+    /* Combo of the 100% scaling of the SVG's + button padding requires this min-width */
+    min-width: 2.9rem;
+}
+
+#popup-buttons {
+    padding: .25rem;
+    display: flex;
+    flex-direction: row;
+    gap: .25rem;
+}
+
+#definition {
+    padding: .25rem;
+}
+
+#definition-details {
+    display: none;
+}
+
+.meaning p {
+    margin-top: .25rem;
+    margin-bottom: .25rem;
+}
+
+#removeHighlightBtn {
+    display: none;
+}
+
+#bookmark-page {
+    pointer-events: all;
     cursor: pointer;
 }
 
 #is-bookmarked {
     display: none;
 }
-
-#page-turn {
-    display: flex;
-    flex-direction: row;
-    position: absolute;
-    column-gap: 75vw;
-    margin-left: -3rem;
-    pointer-events: painted;
-    cursor: pointer;
-}
-
-@media screen and (max-width: 700px) {
-    #page-turn {
-        column-gap: calc(85vw);
-        margin-left: -2rem;
-    }
-}
-
 
 .epubjs-ul line {
     stroke: var(--text-or-stroke-color);
@@ -533,10 +504,48 @@ audio {
 
 .epubjs-hl,
 .epubjs-hl g {
-  fill: var(--secondary-color);
+    fill: var(--secondary-color);
 }
 
 #sync-word-style {
     display: flex;
     flex-direction: column;
 }
+
+#divider {
+    position: absolute;
+    width: 1px;
+    height: 100%;
+    z-index: 1000;
+    overflow: hidden;
+
+    background:
+        linear-gradient(to bottom,
+            rgba(0, 0, 0, 0.5) 0%,
+            rgba(0, 0, 0, 0.7) 25%,
+            rgba(0, 0, 0, 1.0) 50%,
+            rgba(0, 0, 0, 0.7) 75%,
+            rgba(0, 0, 0, 0.5) 100%);
+    filter:
+        drop-shadow(5px 0 4px rgba(0, 0, 0, .90)) drop-shadow(-5px 0 4px rgba(0, 0, 0, .90)) drop-shadow(10px 0 8px rgba(0, 0, 0, .90)) drop-shadow(-10px 0 8px rgba(0, 0, 0, .90));
+
+}
+
+.player-modal-content {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+}
+
+#text-search-form {
+    flex-direction: row;
+}
+
+/** Z-INDEX:
+ ** Base Layer: 1
+ ** Main Content: 10
+ ** Layered on Main Content: 100
+ ** Floating Above Content: 1000
+ ** Overlay: 1001
+ ** Menu/Modal: 1002
+**/
