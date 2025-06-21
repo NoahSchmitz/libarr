@@ -10,6 +10,8 @@ RUN apt-get clean \
 COPY unrardll.py /usr/lib/calibre/unrardll.py
 RUN chmod 644 /usr/lib/calibre/unrardll.py
 
+RUN mkdir volume/books/temp
+
 COPY requirements.txt /tmp/pip-tmp/
 
 RUN pip3 --disable-pip-version-check --no-cache-dir install -r /tmp/pip-tmp/requirements.txt \
