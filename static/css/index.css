@@ -1,4 +1,3 @@
-
 .library-row {
     display: flex;
     flex-direction: row;
@@ -14,25 +13,28 @@
     overflow-y: visible;
     white-space: nowrap;
 
-    scrollbar-width: none; /* Hides scrollbar in Firefox */
+    scrollbar-width: none;
+    /* Hides scrollbar in Firefox */
 }
 
 .library-row::-webkit-scrollbar {
-    display: none; /* Hides scrollbar in WebKit browsers (Chrome, Safari) */
+    display: none;
+    /* Hides scrollbar in WebKit browsers (Chrome, Safari) */
 }
 
 .nav-arrows {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    z-index: 101; /* Above the fade wrapper, below the header */
+    z-index: 101;
+    /* Above the fade wrapper, below the header */
     background-color: rgba(var(--background-color), 1);
     gap: 11.5rem;
 }
 
-#left-nav, #right-nav {
+#left-nav,
+#right-nav {
     display: flex;
-    align-items: center;
 }
 
 #homepage-library-grid {
@@ -80,10 +82,10 @@ main {
     z-index: 100;
     color: var(--secondary-color);
     text-shadow:
-    -1px -1px 0 var(--text-or-stroke-color),
-    1px -1px 0 var(--text-or-stroke-color),
-    -1px 1px 0 var(--text-or-stroke-color),
-    1px 1px 0 var(--text-or-stroke-color);
+        -1px -1px 0 var(--text-or-stroke-color),
+        1px -1px 0 var(--text-or-stroke-color),
+        -1px 1px 0 var(--text-or-stroke-color),
+        1px 1px 0 var(--text-or-stroke-color);
     align-items: center;
 }
 
