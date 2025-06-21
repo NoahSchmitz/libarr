@@ -69,7 +69,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const toggleBtn = document.getElementById('select-mode-btn');
     const tiles = grid.querySelectorAll('.rounded-rectangle');
     const multiEditBtn = document.getElementById("multi-edit-modal-btn");
-
+    const selectAll = document.getElementById("select-all-btn");
     let selectionMode = false;
     var selectedIds = new Set();
 
@@ -79,6 +79,8 @@ document.addEventListener("DOMContentLoaded", function () {
         grid.classList.toggle('selection-mode', selectionMode);
         toggleBtn.classList.toggle('active', selectionMode);
         toggleBtn.classList.toggle('cancel');
+        selectAll.classList.toggle('active', selectionMode);
+        selectAll.innerText = "Select All";
         multiEditBtn.classList.toggle('active');
         // clear previous selections when turning mode off
         if (!selectionMode) {
@@ -99,20 +101,51 @@ document.addEventListener("DOMContentLoaded", function () {
             }
     });
 
+    function selectTile(tile) {
+        if (multiEditBtn.disabled) {
+            multiEditBtn.disabled = false;
+        }
+        const cb = tile.querySelector('.select-checkbox');
+        cb.checked = !cb.checked;
+        tile.classList.toggle('selected', cb.checked);
+
+        const id = tile.id;
+        if (cb.checked) selectedIds.add(id);
+        else selectedIds.delete(id);
+        if (Array.from(selectedIds).length === 0) {
+            multiEditBtn.disabled = true;
+        }
+    }
+
+    selectAll.addEventListener('click', () => {
+        selectAll.classList.toggle('cancel');
+        console.log("Selected: ", Array.from(selectedIds).length, " - Tile Count: ", tiles.length);
+        if (Array.from(selectedIds).length === 0) {
+            selectAll.innerText = "Select None";
+        } else if (Array.from(selectedIds).length === tiles.length) {
+            selectAll.innerText = "Select All";
+        } else {
+            selectAll.innerText = "Select Inverse";
+        }
+
+        tiles.forEach(tile => {
+            selectTile(tile);
+        });
+    });
+
     // 2) tile click handler
     tiles.forEach(tile => {
         tile.addEventListener('click', event => {
             if (!selectionMode) return;         // in normal mode, let the <a> do its thing
             event.preventDefault();             // stop navigation
-            const cb = tile.querySelector('.select-checkbox');
-            cb.checked = !cb.checked;
-            tile.classList.toggle('selected', cb.checked);
 
-            const id = tile.id;
-            if (cb.checked) selectedIds.add(id);
-            else selectedIds.delete(id);
+            selectTile(tile);
 
             //console.log('currently selected:', Array.from(selectedIds));
+            selectAll.innerText = "Select Inverse";
+            if (Array.from(selectedIds).length === tiles.length) {
+                selectAll.innerText = "Select None";
+            }
         });
     });
 
@@ -415,7 +448,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 })
                     .then(function (data) {
                         console.log("Form data sent");
-                        window.location.reload();
+                        // window.location.reload();
                     })
                     .catch(function (error) {
                         form.before = "<output>Upload Failed! Please rety.</output>";
