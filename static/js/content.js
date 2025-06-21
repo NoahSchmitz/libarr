@@ -7,7 +7,7 @@
 
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
-
+    var currentlySelectedToDeleteCount = 0;
     // --- BOOK UPLOADING-- ///
     // Find the form by its ID
     const form = document.getElementById("asyncForm");
@@ -51,10 +51,13 @@ document.addEventListener("DOMContentLoaded", function () {
                 element.disabled = false;
             });
 
-            dropContainer.innerHTML = "Please don't refresh until all books have finished uploading. Progress: 0/" + totalFiles.toString();
+            dropContainer.innerText =
+                `Please don't refresh until all books uploaded...
+                Progress: ${progressFiles}/${totalFiles} files
+                Current File: 0%`;
 
             if (fileUploadError !== "") {
-                dropContainer.innerHTML = fileUploadError;
+                dropContainer.innerText = fileUploadError;
             }
         });
     }
@@ -110,7 +113,6 @@ document.addEventListener("DOMContentLoaded", function () {
             else selectedIds.delete(id);
 
             //console.log('currently selected:', Array.from(selectedIds));
-            // you could fire a custom event or update a count display
         });
     });
 
@@ -129,7 +131,9 @@ document.addEventListener("DOMContentLoaded", function () {
             let bookId = this.id.split('-')[1];
             console.log("Delete button clicked for book ID:", bookId);
             let modal = document.getElementById('modal-' + this.id.split('-')[1]);
-            modal.style.display = 'none';
+            if (modal) {
+                modal.style.display = 'none';
+            } // Hide Modal if modal with such id exists, otherwise is a bulk edit.
             let confirmModal = document.getElementById("confirm-modal")
             confirmModal.style.display = 'block';
             let confirmed = document.getElementById("delete-confirm");
@@ -145,15 +149,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const deleteMultiple = document.getElementById('delete-multi');
     deleteMultiple.addEventListener('click', function (e) {
+        currentlySelectedToDeleteCount = 0;
         selectedIds.forEach(bookId => {
             console.log("Multi Delete for book ID:", bookId);
+            currentlySelectedToDeleteCount = currentlySelectedToDeleteCount + 1;
+            //console.log(currentlySelectedToDeleteCount, "!!!!");
             let modal = document.getElementById('modal-multi');
             modal.style.display = 'none';
             let confirmModal = document.getElementById("confirm-modal")
             confirmModal.style.display = 'block';
             let confirmed = document.getElementById("delete-confirm");
             confirmed.addEventListener("click", function (e) {
-                deleteBook(bookId);
+                deleteBook(bookId, "multi");
             });
             let cancel = document.getElementById('cancel-delete');
             cancel.addEventListener("click", function (e) {
@@ -199,7 +206,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function multiDownload(selectedIds, type) {
-        console.log("MULTI ", type, " DOWNLOAD: ", selectedIds);
+        //console.log("MULTI ", type, " DOWNLOAD: ", selectedIds);
         if (selectedIds.length < 1) {
             alert("No Selected Titles!");
             return;
@@ -207,7 +214,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let filesDownloadedCount = 0;
         selectedIds.forEach(bookId => {
             const downloadLink = document.getElementById(type + "-download-" + bookId);
-            console.log("Downloading: ", downloadLink);
+            //console.log("Downloading: ", downloadLink);
             if (downloadLink) {
                 filesDownloadedCount = filesDownloadedCount + 1;
                 downloadLink.click();
@@ -250,8 +257,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Check This
             fd.append(`cover-upload-${bookId}`, this.files[0]);
-            document.getElementById(`modal-single-title-form-${ bookId }`).style.display = "none";
-            document.getElementById(`loading-${ bookId }`).style.display = "block";
+            document.getElementById(`modal-single-title-form-${bookId}`).style.display = "none";
+            document.getElementById(`loading-${bookId}`).style.display = "block";
             fetch(`/books/cover/${bookId}/upload`, {
                 method: 'POST',
                 headers: {
@@ -271,7 +278,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (selectionMode) return;
             // Get the book ID from the link ID
             const bookId = this.id;
-            console.log("Book clicked:", bookId);
+            //console.log("Book clicked:", bookId);
 
             openModal(bookId);
         });
@@ -308,7 +315,7 @@ document.addEventListener("DOMContentLoaded", function () {
             })
             .then(data => {
                 // data.images should be an array of image URLs
-                console.log(data);
+                //console.log(data);
                 const images = data.images;
                 if (images.length > 0) {
                     images.forEach(url => {
@@ -322,7 +329,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             preview_img.src = url;
                         });
                         // Append each image to the container
-                        console.log('Appending img...')
+                        //console.log('Appending img...')
                         coverImgContainer.appendChild(img);
                     });
                 } else {
@@ -349,7 +356,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    function deleteBook(bookId) {
+    function deleteBook(bookId, quantity = "single") {
         // Send the book ID in the body of the DELETE request
         fetch('/content/', {
             method: 'DELETE',
@@ -363,7 +370,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (response.ok) {
                     console.log("Book deleted successfully");
                     // This breaks bulk deletion as it is triggered on the first response, thus cancelling remaining unsent fetches...
-                    window.location.reload();
+                    if (quantity === "single") {
+                        window.location.reload();
+                    } else {
+                        currentlySelectedToDeleteCount = currentlySelectedToDeleteCount - 1;
+                        if (currentlySelectedToDeleteCount === 0) {
+                            window.location.reload();
+                        }
+                    }
                 } else {
                     console.error("Error deleting the book:", response.statusText);
                 }
@@ -385,7 +399,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 event.preventDefault(); // Prevent the default form submission
                 let bookId = this.id.split('-')[4];
                 form.style.display = "none";
-                document.getElementById(`loading-${ bookId }`).style.display = "block";
+                document.getElementById(`loading-${bookId}`).style.display = "block";
                 let payload = Object.fromEntries(new FormData(form));
                 payload["selectedIds"] = Array.from(selectedIds);
                 // console.log("Form data to be sent:", payload);
@@ -481,15 +495,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 return response.json();
             })
             .then(data => {
+                dropContainer.innerText =
+                    `Please don't refresh until all books uploaded...
+                    Progress: ${progressFiles}/${totalFiles} files
+                    Current File: ${Math.round(((nextOffset / file.size) * 100))}%`;
+
                 if (!isLast) {
                     // more to upload
                     upload_file(nextOffset, data.existingPath, file);
                 } else {
                     // final chunk
                     progressFiles++;
-                    dropContainer.textContent =
-                        `Please don't refresh until all books uploaded. Progress: ` +
-                        `${progressFiles}/${totalFiles}`;
                     if (progressFiles === totalFiles) {
                         window.location.reload();
                     }

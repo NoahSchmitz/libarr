@@ -226,3 +226,7 @@ input[type='file'].cover-upload-input::before {
     width: 100%;
     text-align: center;
 }
+
+#dropcontainer {
+    white-space: pre-line;
+}
