@@ -447,7 +447,6 @@ def attempt_merge(saved_book, models_books_objects, default_storage, django_max)
 
                 spine_items = ForcedAlignment.load_spine_html(ebook_path)
                 all_cfi_word_pairs = []
-                print("generating cfis")
                 for idx, item_id, html_str in spine_items:
                     pairs = ForcedAlignment.build_word_cfis_for_spine_item(
                         spine_index=idx,
