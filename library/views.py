@@ -55,6 +55,10 @@ def index(request):
         'library': books,
         'library_visible': False,
         'title': 'Wisparr',
+        'description':
+            'Wisparr is a free, open-source, self-hostable ebook/audiobook management solution. \
+            Wisparr handles the syncing of progress, annotations, and metadata between devices, \
+            as well as syncing progress between audio and text versions of the same title.',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(user),
         'rounded_corners': determine_corners(user),
@@ -124,6 +128,7 @@ def determine_epub_default(user):
         # Set default values if there's an error
         return False
 
+
 @login_required
 @require_POST
 def display_settings(request, book_id):
@@ -170,6 +175,7 @@ def display_settings(request, book_id):
         'created': created
     })
 
+
 @login_required
 def get_covers(request, bookId):
     return get_cover_options(bookId)
@@ -202,6 +208,9 @@ def library(request):
     context = {
         'library': books,
         'title': 'Library - Wisparr',
+        'description':
+            'The Wisparr Library Page gives you easy access to all your digital books, with \
+                sorting and filtering availible to helpfind your next read!',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
@@ -219,6 +228,9 @@ def personal(request):
         'library': None,
         'library_visible': False,
         'title': 'Profile - Wisparr',
+        'description':
+            'Your Wisparr Profile Page offers settings to customize your Wisparr experience, \
+            from the appearance of the UI, to your eBooks defaults styling, here you can customize to your preferences.',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
@@ -338,6 +350,9 @@ def content(request):
 
     context = {
         'title': 'Content Settings',
+        'description':
+            'The Wisparr Content Page is a one stop shop for uploading and editing your Titles. \
+            Here you can add new content, and manage the metadata and syncing of your current media.',
         'library': books,
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
@@ -462,7 +477,7 @@ def player(request, book_id):
 
     if not curr_audiobook and not curr_ebook:
         raise Http404
-    
+
     # Retrieve or default display settings
     display_settings = None
     if curr_ebook:
@@ -485,12 +500,17 @@ def player(request, book_id):
     }
     settings_values = {}
     for key, default in defaults.items():
-        settings_values[key] = getattr(display_settings, key, default) if display_settings else default
+        settings_values[key] = getattr(
+            display_settings, key, default) if display_settings else default
 
     # Base context
     context = {
         'book_id': book_id,
         'title': curr_ebook.title if curr_ebook else curr_audiobook.title,
+        # I should add a description section to the model so we can put the actual description here
+        'description':
+            'The Wisparr Player is a full featured online player for your eBook and Audiobook collection.\
+            With syncing between your audio and text copies, you can switch between reading and listening with ease.',
         'author': curr_ebook.author if curr_ebook else curr_audiobook.author,
         'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium,
         'vtt': None,
@@ -616,6 +636,8 @@ def login_form(request):
             login_error = "Username and password do not match"
     context = {
         "title": 'Login - Wisparr',
+        'description':
+            'Please login with your username and password to continue to the Wisparr app!',
         "next": next_url,
         "login_error": login_error,
         "registrations_are_active": models.RegistrationToggle.objects.get_or_create(id=1)[0].users_can_register
@@ -649,6 +671,9 @@ def register(request):
                 register_error = e
     context = {
         "title": 'Register - Wisparr',
+        'description':
+            'Choose a username and password for your Wisparr account, and prepare to experience \
+            your book library in a whole new way, with synced playback between your ebooks and audiobooks, as well as across all your devices',
         "register_error": register_error
     }
     return render(request, "register.html", context)
@@ -827,6 +852,8 @@ def search_library(request):
         'library': found_books,
         'is_search_query': True,
         'title': 'Search Results - Wisparr',
+        'description':
+            'Here we have the search results for your query',
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
     }
@@ -1074,6 +1101,9 @@ def jobs(request):
         'ui_font': determine_font(request.user),
         'rounded_corners': determine_corners(request.user),
         "title": 'Jobs - Wisparr',
+        'description':
+            'A visual listing of all the tasks being executed in the background by the Wisparr server.\
+            Here you can see the status of your syncing, converting, and other scheduled tasks',
     }
     return render(request, "jobs.html", context)
 

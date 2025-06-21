@@ -3,6 +3,8 @@
 {% load pwa %}
 <!DOCTYPE html>
 <html lang="en">
+  <meta name="{{ title }}"
+        content="{{ description }}">
   <head>
     <meta charset="utf-8" />
     {% progressive_web_app_meta %}
@@ -48,7 +50,7 @@
     <title>{{ title }}</title>
   </head>
   <body style="overflow: hidden;">
-    {% comment %} Style included here delibretly, so it is loaded before the css file is ready.{% endcomment %}
+    {% comment %} Style included here deliberately, so it is loaded before the css file is ready.{% endcomment %}
     <div id="loadOverlay"
          class="fade"
          style="background-color:#323639;

@@ -116,7 +116,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // --- END BOOK MULTI-SELECTION--- ///
 
-    // --- MODALS AND BOOK MANAGEMENT ---
+    // --- METADATA MODALS AND BOOK MANAGEMENT ---
 
     const overlay = document.getElementById('overlay');
     const cancelButtons = document.querySelectorAll('.cancel');
@@ -381,7 +381,7 @@ document.addEventListener("DOMContentLoaded", function () {
             // Attach a submit event listener to the form
             form.addEventListener("submit", function (event) {
                 event.preventDefault(); // Prevent the default form submission
-
+                form.innerHTML = "Loading... Please wait...";
                 let payload = Object.fromEntries(new FormData(form));
                 payload["selectedIds"] = Array.from(selectedIds);
                 //console.log("Form data to be sent:", payload);
