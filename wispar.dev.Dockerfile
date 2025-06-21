@@ -10,7 +10,7 @@ RUN apt-get clean \
 COPY unrardll.py /usr/lib/calibre/unrardll.py
 RUN chmod 644 /usr/lib/calibre/unrardll.py
 
-RUN mkdir volume/books/temp
+# RUN mkdir volume/books/temp
 
 COPY requirements.txt /tmp/pip-tmp/
 
