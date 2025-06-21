@@ -330,21 +330,18 @@ main {
     display: flex;
     position: relative;
     align-items: center;
-
     min-height: 2rem;
     min-width: 2rem;
-
     cursor: pointer;
-
     background: none;
     border: none;
     padding: 0;
-
     margin: 0;
     z-index: 100;
     transition: top 0.3s var(--ease-style);
-
     opacity: .6;
+    padding-right: 4rem;
+    pointer-events: all;
 }
 
 #toggleSidebar svg {
@@ -527,7 +524,7 @@ p {
 
     min-width: 50vw;
     max-width: 90vw;
-    
+
     max-height: 90vh;
     background-color: rgba(var(--background-color), 0.9);
     border-radius: 4px;

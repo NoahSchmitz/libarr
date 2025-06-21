@@ -30,11 +30,13 @@
     /* Above the fade wrapper, below the header */
     background-color: rgba(var(--background-color), 1);
     gap: 11.5rem;
+    padding-top: 11rem;
 }
 
 #left-nav,
 #right-nav {
     display: flex;
+    align-items: flex-start;
 }
 
 #homepage-library-grid {
