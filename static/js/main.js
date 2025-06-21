@@ -45,7 +45,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Load images after pageload async, using data-src attribute
     const io = new IntersectionObserver((entries, obs) => {
         entries.forEach(e => {
-            if (e.isIntersecting) {
+            if (e.isIntersecting && !e.target.classList.contains("preloaded-img")) {
                 const img = e.target;
                 img.src = img.dataset.src;
                 img.onload = () => img.removeAttribute('data-src');
