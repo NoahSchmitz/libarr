@@ -344,12 +344,9 @@ main {
     z-index: 100;
     transition: top 0.3s var(--ease-style);
     opacity: .6;
-    padding-right: 4rem;
+    padding-right: 2rem;
     pointer-events: all;
-}
-
-#toggleSidebar svg {
-    padding: .5rem;
+    padding-left: .5rem;
 }
 
 #toggleSidebar:hover,

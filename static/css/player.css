@@ -65,6 +65,10 @@
     max-width: 80%;
     background-color: rgba(var(--background-color), .95);
     z-index: 1001;
+    
+    /* This is to counteract the extra padding 
+    on the right of the sidebar toggle */
+    margin-left: -1rem;
 }
 
 #font-size-controls,
