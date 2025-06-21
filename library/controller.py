@@ -889,7 +889,7 @@ def get_cover(bookId):
             book_meta = epub.read_epub(saved_book.filefield.path)
 
             # Return the cover image as an HTTP response
-            cover = extract_cover(book_meta)
+            cover = extract_cover(book_meta, bookId)
             if cover:
                 response = HttpResponse(cover, content_type='image/png')
                 response['Content-Disposition'] = 'inline; filename="cover.png"'
@@ -920,7 +920,7 @@ def get_cover(bookId):
 Returns the raw binary content of the cover image if found,
 otherwise returns None.
 """
-def extract_cover(book):
+def extract_cover(book, bookId):
     # Method 1: <meta name="cover" content="cover-id" />
     #    This is the standard OPF-based way for some EPUBs.
     cover_meta = book.get_metadata('OPF', 'cover')
@@ -933,14 +933,14 @@ def extract_cover(book):
             maybe_cover_item = book.get_item_with_id(cover_id)
             if maybe_cover_item and maybe_cover_item.media_type.startswith('image'):
                 #print("Cover found via <meta name='cover'> in the OPF (Method 1).")
-                cache_image_from_binary(maybe_cover_item.content, book.bookId)
+                cache_image_from_binary(maybe_cover_item.content, bookId)
                 return maybe_cover_item.content
 
     # Method 2: Look for an item with ID="cover" in the manifest (some EPUBs do this).
     cover_item = book.get_item_with_id('cover')
     if cover_item and cover_item.media_type.startswith('image'):
         #print("Cover found via ID='cover' in the manifest (Method 2).")
-        cache_image_from_binary(cover_item.content, book.bookId)
+        cache_image_from_binary(cover_item.content, bookId)
         return cover_item.content
 
     # Method 3: Look for any image file that has 'cover' in its filename
@@ -951,7 +951,7 @@ def extract_cover(book):
             # Check if the filename has 'cover' and a valid image extension
             if 'cover' in filename_lower:
                 #print(f"Cover found via a matching filename: {item.file_name} (Method 3).")
-                cache_image_from_binary(item.content, book.bookId)
+                cache_image_from_binary(item.content, bookId)
                 return item.content
 
     # Method 4: Parse cover.xhtml to see if it references an image
@@ -973,7 +973,7 @@ def extract_cover(book):
                     # Compare with or without path
                     if item.file_name.endswith(img_src_basename) and item.media_type.startswith('image'):
                         #print("Cover found by parsing cover.xhtml (Method 4).")
-                        cache_image_from_binary(item.content, book.bookId)
+                        cache_image_from_binary(item.content, bookId)
                         return item.content
 
     # If all methods fail, return None
