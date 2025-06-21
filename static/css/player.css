@@ -79,6 +79,13 @@
 #font-size-controls span,
 #font-size-controls input {
     color: var(--text-or-stroke-color);
+    flex: 3;
+}
+
+@media screen and (max-width: 600px) {
+    #font-size-controls input {
+        max-width: 7rem;
+    }
 }
 
 #viewer {
@@ -539,6 +546,33 @@ audio {
 
 #text-search-form {
     flex-direction: row;
+}
+
+.box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: .5rem;
+    border-bottom: 1px solid var(--text-or-stroke-color);
+    /* margin-bottom: .5rem; */
+}
+
+.box select {
+    flex: 1;
+    max-width: 16rem;
+}
+
+#book-display-settings {
+    gap: .5rem;
+}
+
+input[type="number" i] {
+    flex: 1;
+}
+
+#donewsettings {
+    display: flex;
+    justify-self: end;
 }
 
 /** Z-INDEX:

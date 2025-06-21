@@ -348,7 +348,6 @@ if (epubFilepath !== "None") {
             } else {
                 const header = document.querySelector("header");
                 const timeRemaining = document.getElementById("time_remaining");
-                console.log(document.getElementById("navigation").style.display);
                 if (document.getElementById("navigation").style.display === "flex") {
                     //console.log("shown, hiding...");
                     header.style.backgroundColor = "transparent";
@@ -1328,54 +1327,55 @@ if (epubFilepath !== "None") {
 }
 
 const audio = document.getElementById("audio-player");
-
-// -- MEDIA SESSION API CONFIG ---
-if ('mediaSession' in navigator) {
-    let title = document.querySelector('title').textContent;
-    const author = document.getElementsByName('author')[0].content;
-    // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
-    navigator.mediaSession.metadata = new MediaMetadata({
-        title: title ? title : "",
-        artist: author,
-        // album: 'Greatest Hits',
-        artwork: [
-            { src: `/books/cover/${document.getElementsByName('book_id')[0].content}-cover`, sizes: '107x160', type: 'image/png' },
-            // We should get higher resolution options for this, also something wide, and/or square in addition to poster shaped
-        ]
-    });
-
-    // 2. Wire up action handlers for play/pause/seek/etc.
-    navigator.mediaSession.setActionHandler('play', () => { audio.play(); });
-    navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); });
-    navigator.mediaSession.setActionHandler('stop', () => {
-        audio.pause();
-        audio.currentTime = 0;
-    });
-    navigator.mediaSession.setActionHandler('seekbackward', details => {
-        rewind();
-    });
-    navigator.mediaSession.setActionHandler('seekforward', details => {
-        fastforward();
-    });
-    navigator.mediaSession.setActionHandler('seekto', details => {
-        if (details.fastSeek && 'fastSeek' in audio) {
-            audio.fastSeek(details.seekTime);
-        } else {
-            audio.currentTime = details.seekTime;
-        }
-    });
-
-    function updateState() {
-        navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
-    }
-    audio.addEventListener('play', updateState);
-    audio.addEventListener('pause', updateState);
-}
-
-
-// Audio Playback
 var track = undefined;
 if (audio) {
+
+    // -- MEDIA SESSION API CONFIG ---
+    if ('mediaSession' in navigator) {
+        let title = document.querySelector('title').textContent;
+        const author = document.getElementsByName('author')[0].content;
+        // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: title ? title : "",
+            artist: author,
+            // album: 'Greatest Hits',
+            artwork: [
+                { src: `/books/cover/${document.getElementsByName('book_id')[0].content}-cover`, sizes: '107x160', type: 'image/png' },
+                // We should get higher resolution options for this, also something wide, and/or square in addition to poster shaped
+            ]
+        });
+
+        // 2. Wire up action handlers for play/pause/seek/etc.
+        navigator.mediaSession.setActionHandler('play', () => { audio.play(); });
+        navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); });
+        navigator.mediaSession.setActionHandler('stop', () => {
+            audio.pause();
+            audio.currentTime = 0;
+        });
+        navigator.mediaSession.setActionHandler('seekbackward', details => {
+            rewind();
+        });
+        navigator.mediaSession.setActionHandler('seekforward', details => {
+            fastforward();
+        });
+        navigator.mediaSession.setActionHandler('seekto', details => {
+            if (details.fastSeek && 'fastSeek' in audio) {
+                audio.fastSeek(details.seekTime);
+            } else {
+                audio.currentTime = details.seekTime;
+            }
+        });
+
+        function updateState() {
+            navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+        }
+        audio.addEventListener('play', updateState);
+        audio.addEventListener('pause', updateState);
+    }
+    // -- END MEDIA SESSION API CONFIG ---
+    
+    // ---Audio Playback---
+
     const trackElement = document.getElementById('textTrack');
     const audioSrcUrl = document.getElementsByName('audio-src-url')[0].content;
     audio.src = audioSrcUrl;
