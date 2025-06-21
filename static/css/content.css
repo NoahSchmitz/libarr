@@ -219,3 +219,10 @@ input[type='file'].cover-upload-input::before {
     flex-direction: column;
     gap: 1rem;
 }
+
+.loading-notice {
+    display: none;
+    font-size: 3rem;
+    width: 100%;
+    text-align: center;
+}

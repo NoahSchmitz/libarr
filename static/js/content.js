@@ -250,16 +250,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Check This
             fd.append(`cover-upload-${bookId}`, this.files[0]);
-
+            document.getElementById(`modal-single-title-form-${ bookId }`).style.display = "none";
+            document.getElementById(`loading-${ bookId }`).style.display = "block";
             fetch(`/books/cover/${bookId}/upload`, {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': csrfToken,
                 },
                 body: fd,
-            })
-                .then(res => res)
-                .catch(err => console.error(err));
+            }).then(function (data) {
+                console.log("Form data sent");
+                window.location.reload();
+            }).catch(err => console.error(err));
         });
     });
 
@@ -360,7 +362,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .then(response => {
                 if (response.ok) {
                     console.log("Book deleted successfully");
-
+                    // This breaks bulk deletion as it is triggered on the first response, thus cancelling remaining unsent fetches...
                     window.location.reload();
                 } else {
                     console.error("Error deleting the book:", response.statusText);
@@ -381,10 +383,12 @@ document.addEventListener("DOMContentLoaded", function () {
             // Attach a submit event listener to the form
             form.addEventListener("submit", function (event) {
                 event.preventDefault(); // Prevent the default form submission
-                form.innerHTML = "Loading... Please wait...";
+                let bookId = this.id.split('-')[4];
+                form.style.display = "none";
+                document.getElementById(`loading-${ bookId }`).style.display = "block";
                 let payload = Object.fromEntries(new FormData(form));
                 payload["selectedIds"] = Array.from(selectedIds);
-                //console.log("Form data to be sent:", payload);
+                // console.log("Form data to be sent:", payload);
                 // Send the form data using the Fetch API
                 fetch(form.action, {
                     method: "PUT",

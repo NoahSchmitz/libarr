@@ -248,11 +248,15 @@ main {
 
 .rounded-rectangle img {
     filter: blur(0em);
-    min-height: 10rem;
     box-shadow: var(--custom-drop-shadow);
 
+    min-height: 10rem;
     max-width: 8rem;
     max-height: 12rem;
+
+    width: 107px;
+    height: 140px;
+    object-fit: cover;
 
     position: relative;
     transition: box-shadow 0.3s var(--ease-style);
