@@ -123,7 +123,7 @@ document.addEventListener("DOMContentLoaded", function () {
             toggleButton.classList.remove("pinned");
             setSidebarState("hidden");
         } else {
-            sidebarPinnedOpen = true;            
+            sidebarPinnedOpen = true;
             toggleButton.classList.add("pinned");
             setSidebarState("collapsed");
         }
@@ -263,10 +263,13 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }, false);
 
-    document.querySelectorAll("select").forEach(select => {
-        select.addEventListener('mouseleave', () => {
-                //console.log("mouse left select");
+    if (!(navigator.userAgent.search(/gecko/i) > 0 && navigator.userAgent.search(/like Gecko/i)) === 0) {
+        //Not Firefox lol. Firefox doesn't "see" the dropdown as part of the element like blink based browsers
+        document.querySelectorAll("select").forEach(select => {
+            select.addEventListener('mouseleave', () => {
+                console.log("mouse left select");
                 select.blur();
             });
-    });
+        });
+    }
 });

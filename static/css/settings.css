@@ -23,6 +23,7 @@ main {
 .settings-block {
     display: flex;
     flex-direction: column;
+    flex: 2;
     border-radius: var(--optional-radius);
     background-color: var(--secondary-color);
     /* min-width: fit-content; */
@@ -103,6 +104,9 @@ main {
     margin-left: 1.5rem;
 }
 
+.block-right {
+    flex: 1;
+}
 
 .block-right button.delete {
     display: unset;
