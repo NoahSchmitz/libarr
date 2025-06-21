@@ -263,12 +263,16 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }, false);
 
-    if (!(navigator.userAgent.search(/gecko/i) > 0 && navigator.userAgent.search(/like Gecko/i) === 0)) {
-        //console.log("NOT Gecko based browser");
-        //Not Firefox lol. Firefox doesn't "see" the dropdown as part of the element like blink based browsers
+    // I gather sniffing the user agent isn't best practice, bc everyone lies in thier UA.
+    // Nevertheless - If there is an erroneous positive, the select box focus won't end until you click off, 
+    // and then click something else w/ left mouse (default behavior). Which is not even a problem per-se, but it bugs me. 
+    // This works in the blink based browsers I have tried.
+    let areWeUsingFF = /mozilla/i.test(navigator.userAgent) && /mozilla/i.test(navigator.userAgent) && (!/like gecko/i.test(navigator.userAgent))
+    console.log("Are we in FF? ", areWeUsingFF);
+    if (!areWeUsingFF) {
         document.querySelectorAll("select").forEach(select => {
             select.addEventListener('mouseleave', () => {
-                console.log("mouse left select");
+                //console.log("mouse left select");
                 select.blur();
             });
         });

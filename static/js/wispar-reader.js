@@ -338,7 +338,7 @@ if (epubFilepath !== "None") {
         document.addEventListener("keyup", keyListener, false);
         rendition.on("click", function (contents, e) {
             const popup = document.getElementById('textPopup');
-            //console.log("Clicked on rendition, contents: [", contents, "]");
+            // console.log("Clicked on rendition, contents: [", contents, "]");
             // Hide the popup if it is currently displayed)
             let selection = contents.view.window.getSelection();
             //console.log("selection type: [", selection.type, "]");
@@ -1144,7 +1144,7 @@ if (epubFilepath !== "None") {
                     //console.log("delayed fullscreen change trigger");
                     const viewer = document.getElementById("viewer");
                     determineSpread();
-                    rendition.resize(viewer.clientWidth, (viewer.clientHeight * .8));
+                    rendition.resize(viewer.clientWidth, (viewer.clientHeight));
                 }, 100);
             }
         });
