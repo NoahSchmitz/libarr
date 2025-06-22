@@ -1,3 +1,8 @@
+main {
+    max-width: 75vw;
+    align-self: center;
+}
+
 #library-title {
     display: flex;
     align-items: baseline;
@@ -41,9 +46,11 @@
     cursor: pointer;
     opacity: .6;
 }
+
 .direction-toggle:hover {
     opacity: .8;
 }
+
 .direction-toggle:active {
     opacity: 1;
 }

@@ -2,11 +2,12 @@ main {
     max-width: 90%;
 }
 
-th,
-td {
-    border-right: 1px solid var(--text-or-stroke-color);
+.job-table th,
+.job-table td {
+    border: 1px solid var(--text-or-stroke-color);
+    border-top: none;
+    border-left: none;
     text-align: left;
-    border-bottom: 1px solid var(--text-or-stroke-color);
     color: var(--text-or-stroke-color);
 }
 
@@ -14,18 +15,6 @@ td {
     table-layout: auto;
     width: auto;
     max-width: 100%;
-}
-
-/* common cell rules: fixed height, clip/ellipsis overflow */
-.job-table th,
-.job-table td {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    height: 1rem;
-    line-height: 1rem;
-    /* padding: 0 .5rem; */
-    border-bottom: 1px solid var(--text-or-stroke-color);
 }
 
 /* 1st, 4th & 5th columns: just wide enough for their headers */
@@ -65,5 +54,5 @@ td {
 
 /* WebKit (Chrome, Safari, Edge) */
 .scrollable::-webkit-scrollbar {
-  height: 0;
+    height: 0;
 }

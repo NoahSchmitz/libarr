@@ -1,7 +1,6 @@
 .centermain {
     display: flex;
     justify-content: center;
-    /* align-self: center; */
     position: relative;
     height: 100%;
     width: 100%;
@@ -113,7 +112,13 @@ h2 {
 }
 
 .homepage h2:first-of-type {
-    margin-top: 0rem;
+    margin-top: 1rem;
+
+}
+
+.homepage .library-row:last-of-type {
+    padding-bottom: 1rem;
+
 }
 
 
