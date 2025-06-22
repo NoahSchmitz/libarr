@@ -1,9 +1,9 @@
-{% extends 'header.html' %}
+{% extends "header.html" %}
 
 {% block content %}
   <div class="centermain">
     <main>
-      <form action="/profile/login/" method="POST" class="login-form">
+      <form action="/profile/login/" method="post" class="login-form">
         <h2>Log in</h2>
         <output>{{ login_error }}</output>
         <div class="row">
@@ -25,4 +25,4 @@
     </main>
   </div>
   <link rel="stylesheet" type="text/css" href="/static/css/login.css" />
-{% endblock %}
+{% endblock content %}

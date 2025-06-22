@@ -1,5 +1,7 @@
 main {
-    max-width: 85vw;
+    width: 100%;
+    max-width: 75vw;
+    align-self: center;
 }
 
 @media screen and (max-width: 650px) {

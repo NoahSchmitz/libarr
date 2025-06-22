@@ -187,22 +187,6 @@ h4 {
     margin: 0;
 }
 
-.centermain {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-self: center;
-    position: relative;
-
-    padding: 0rem;
-    height: 100%;
-    width: 100%;
-    border-color: var(--border-color);
-    border-style: solid;
-    border-width: 0px 0px 0px 0px;
-    background-color: rgba(var(--background-color), 1.0);
-}
-
 .page-content {
     display: flex;
     flex-direction: column;

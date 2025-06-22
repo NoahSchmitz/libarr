@@ -1,15 +1,3 @@
-.library-page {
-    width: 100%;
-    max-width: 75vw;
-    align-self: center;
-}
-
-@media screen and (max-width: 650px) {
-    .library-page {
-        max-width: 90vw;
-    }
-}
-
 #library-title {
     display: flex;
     align-items: baseline;

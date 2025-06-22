@@ -1,10 +1,10 @@
-{% extends 'header.html' %}
+{% extends "header.html" %}
 
 {% block content %}
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/2.1.1/jquery.min.js"></script>
   <div class="centermain">
     <main>
-      <form action="/profile/register/" method="POST" class="login-form">
+      <form action="/profile/register/" method="post" class="login-form">
         <h2>Register your account</h2>
         <output>{{ register_error }}</output>
         {% csrf_token %}
@@ -46,4 +46,4 @@
   </div>
   <script type="module" src="/static/js/register.js"></script>
   <link rel="stylesheet" type="text/css" href="/static/css/login.css" />
-{% endblock %}
+{% endblock content %}
