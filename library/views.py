@@ -395,7 +395,7 @@ def content(request):
     elif request.method == 'PUT':
         print('Updating metadata...')
         data = json.loads(request.body)
-
+        print(data)
         # map your JSON keys → model attributes
         field_map = {
             'title':       'title',
@@ -403,8 +403,7 @@ def content(request):
             'isbn':        'isbn',
             'pub-date':    'publication_date',
             'language':    'language',
-            'bookId':      'bookId',
-            'newBookId':   'newBookId',
+            'newBookId':   'bookId',
         }
         bookIdList = data.get('selectedIds')
         bookId = data.get('bookId')

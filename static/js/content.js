@@ -171,6 +171,8 @@ document.addEventListener("DOMContentLoaded", function () {
             confirmModal.style.display = 'block';
             let confirmed = document.getElementById("delete-confirm");
             confirmed.addEventListener("click", function (e) {
+                document.getElementById("confirm-deny").style.display = "none";
+                document.getElementById("loading-delete").style.display = "block";
                 deleteBook(bookId);
             });
             let cancel = document.getElementById('cancel-delete');
@@ -448,7 +450,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 })
                     .then(function (data) {
                         console.log("Form data sent");
-                        // window.location.reload();
+                        window.location.reload();
                     })
                     .catch(function (error) {
                         form.before = "<output>Upload Failed! Please rety.</output>";

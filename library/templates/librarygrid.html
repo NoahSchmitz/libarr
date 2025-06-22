@@ -1,4 +1,5 @@
 {% load mathfilters %}
+{% regroup library by bookId as book_groups %}
 <span id="sort-container">
   {% comment %} Library - # books(s) {% endcomment %}
   <span id="library-title">
@@ -7,12 +8,10 @@
     {% else %}
       <h2>Library</h2>
     {% endif %}
-    {% comment %} The -1 is to account for the transient book1 which exists only when observed
-    (kidding, it's the temp bookId in creation of new titles){% endcomment %}
-    {% comment %} Okay but that doesn't happen in searches, soperhaps I was completly wrong {% endcomment %}
-    {% comment %} library|length|sub:1  {% endcomment %}
+    {% comment %} Obviuous in hindsight, library| length is the total counting each medium seperatly.
+    book_groups|length  gives you a count of distinct bookIds{% endcomment %}
     <span id="filtered-book-count">
-      -&nbsp;<span id="number-of-books">{{ library|length }}</span>&nbsp;book{{ library|length|pluralize }}&nbsp;
+      -&nbsp;<span id="number-of-books">{{ book_groups|length }}</span>&nbsp;book{{ book_groups|length|pluralize }}&nbsp;
       <span id="filtered" style="display: none;">(filtered)</span>
     </span>
   </span>
@@ -56,7 +55,8 @@
       <button type="button"
               name="Edit the selected titles metadata"
               id="multi-edit-modal-btn"
-              class="button" disabled>Edit Selected</button>
+              class="button"
+              disabled>Edit Selected</button>
       <button type="button"
               name="Toggle Selection Mode"
               id="select-mode-btn"
@@ -71,7 +71,6 @@
     </span>
   {% endif %}
 </span>
-{% regroup library by bookId as book_groups %}
 <div id="library-grid">
   {% for group in book_groups %}
     {% with book=group.list.0 %}
