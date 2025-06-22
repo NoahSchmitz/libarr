@@ -74,8 +74,8 @@
           <div class="advanced-content">
             <div>
               <label for="linked-medium">Linked Medium:</label>
-              <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" {% if book.linked_medium
-                %}checked{% endif %} />
+              <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" 
+              {% if book.linked_medium %} checked {% endif %} />
               </div>
               <div>
                 <label for="bookId">Book Id: {{ book.bookId }}</label>
