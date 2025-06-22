@@ -12,7 +12,7 @@
     <main class="homepage">
       {% if row_one_visible %}
         <h2>{{ row_one_title }}</h2>
-        <div class="library-row" id="row-one">
+        <div class="library-row minimal-scrollbar" id="row-one">
           {% regroup row_one by bookId as row_one_groups %}
           {% for group in row_one_groups %}
             {% with book=group.list.0 %}
@@ -124,7 +124,7 @@
       {% endif %}
       {% if row_two_visible %}
         <h2>{{ row_two_title }}</h2>
-        <div class="library-row" id="row-two">
+        <div class="library-row minimal-scrollbar" id="row-two">
           {% regroup row_two by bookId as row_two_groups %}
           {% for group in row_two_groups %}
             {% with book=group.list.0 %}
@@ -231,7 +231,7 @@
       {% endif %}
       {% if row_three_visible %}
         <h2>{{ row_three_title }}</h2>
-        <div class="library-row" id="row-three">
+        <div class="library-row minimal-scrollbar" id="row-three">
           {% regroup row_three by bookId as row_three_groups %}
           {% for group in row_three_groups %}
             {% with book=group.list.0 %}

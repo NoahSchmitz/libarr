@@ -13,19 +13,16 @@
     gap: 1rem;
 
     padding-left: 1rem;
-    padding-bottom: 5rem;
+    padding-bottom: 1rem;
+    margin-bottom: 4rem;
     height: 21rem;
 
     overflow-x: auto;
     flex-wrap: nowrap;
-
-    scrollbar-width: none;
-    /* Hides scrollbar in Firefox */
 }
 
-.library-row::-webkit-scrollbar {
-    display: none;
-    /* Hides scrollbar in WebKit browsers (Chrome, Safari) */
+.library-row:last-of-type {
+    margin-bottom: 0;
 }
 
 .nav-arrows {
@@ -35,7 +32,7 @@
     z-index: var(--z-nav-arrows);
     /* Above the fade wrapper, below the header */
     background-color: rgba(var(--background-color), 1);
-    gap: 11.5rem;
+    gap: 10.5rem;
     padding-top: 11rem;
 }
 

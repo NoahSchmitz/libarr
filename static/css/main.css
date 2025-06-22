@@ -70,58 +70,42 @@ nav a {
     text-decoration: none;
 }
 
-#library_search_form {
-    padding-top: .5rem;
-    padding-bottom: .5rem;
+input {
+    color: unset;
+    border: unset;
+    background: unset;
 }
 
-.search {
+.searchbar {
     display: flex;
-    margin-left: auto;
-    min-height: 2rem;
-    max-width: 15rem;
-}
-
-/* Not sure if I like this or not */
-/* @media screen and (max-width: 600px) {
-    .search {
-        min-height: 3rem;
-    }
-} */
-
-.search input {
     border: 1px solid var(--optional-rnd-rect-border-color);
     border-radius: calc(var(--optional-radius) * 0.75);
-    padding-left: 10px;
     background-color: var(--secondary-color);
     color: var(--text-or-stroke-color);
     box-shadow: none;
     transition: box-shadow 0.3s var(--ease-style);
 }
 
-.search input::placeholder {
+.searchbar input {
+    border: none;
+    background: none;
+    color: var(--text-or-stroke-color);
+    border-radius: calc(var(--optional-radius) * 0.75);
+    padding-left: .5rem;
+}
+
+.searchbar input::placeholder {
     color: var(--text-or-stroke-color);
 }
 
-.search input:focus {
-    border: 1px solid var(--border-color);
-    outline: none;
-    box-shadow: 0 0 4px var(--drop-shadow-color);
-    transition: box-shadow 0.3s var(--ease-style);
-}
-
-.search input:focus::placeholder {
+.searchbar input:focus::placeholder {
     color: transparent;
 }
 
-.search #search-button {
-    position: relative;
-    /* Adjusts button icon into Search bar visual element*/
-    left: -23%;
-
+#search-button {
     background: none;
     border: none;
-
+    /* !!! */
     cursor: pointer;
     box-shadow: none;
     border-radius: 0;
@@ -597,4 +581,14 @@ select:focus {
 
 .pointer-important {
     pointer-events: all;
+}
+
+.minimal-scrollbar {
+    scrollbar-width: none;
+    /* Hides scrollbar in Firefox */
+}
+
+.minimal-scrollbar::-webkit-scrollbar {
+    display: none;
+    /* Hides scrollbar in WebKit browsers (Chrome, Safari) */
 }

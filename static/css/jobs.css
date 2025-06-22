@@ -45,14 +45,4 @@ main {
     white-space: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
-
-    /* Firefox */
-    scrollbar-width: none;
-    /* IE 10+ */
-    -ms-overflow-style: none;
-}
-
-/* WebKit (Chrome, Safari, Edge) */
-.scrollable::-webkit-scrollbar {
-    height: 0;
 }
