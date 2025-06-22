@@ -30,7 +30,9 @@
 #multi-edit-modal-btn {
     opacity: 0;
     pointer-events: none;
-    min-width: 8rem;
+    padding-left: 0;
+    padding-right: 0;
+    /* min-width: 8rem; */
 }
 
 #select-all-btn.active,
@@ -218,4 +220,14 @@ input[type='file'].cover-upload-input::before {
     font-size: 3rem;
     width: 100%;
     text-align: center;
+}
+
+#sort-controls {
+    display: inline-flex;
+}
+
+@media (max-width: 750px) {
+    #sort-controls {
+        flex-direction: row-reverse;
+    }
 }

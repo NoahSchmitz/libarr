@@ -6,10 +6,11 @@ main {
 #library-title {
     display: flex;
     align-items: baseline;
+    align-self: center;
 }
 
 #library-grid {
-    margin-top: 5rem;
+    margin-top: 2rem;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 1rem;
@@ -23,10 +24,12 @@ main {
 }
 
 #sort-container {
-    display: flex;
+    display: inline-flex;
     padding-top: .5rem;
     justify-content: space-between;
-    align-items: center;
+    align-items: end;
+    flex-wrap: wrap;
+    width: 100%;
 }
 
 #filter-sort-selects {
