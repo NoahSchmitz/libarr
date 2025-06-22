@@ -1,33 +1,24 @@
 .centermain {
     display: flex;
-    flex-direction: row;
     justify-content: center;
-    align-self: center;
+    /* align-self: center; */
     position: relative;
-
-    padding: 0rem;
     height: 100%;
     width: 100%;
-    border-color: var(--border-color);
-    border-style: solid;
-    border-width: 0px 0px 0px 0px;
     background-color: rgba(var(--background-color), 1.0);
 }
 
 .library-row {
     display: flex;
-    flex-direction: row;
     align-items: flex-end;
     gap: 1rem;
-    row-gap: 2.5rem;
 
     padding-left: 1rem;
     padding-bottom: 5rem;
     height: 21rem;
 
     overflow-x: auto;
-    overflow-y: visible;
-    white-space: nowrap;
+    flex-wrap: nowrap;
 
     scrollbar-width: none;
     /* Hides scrollbar in Firefox */
@@ -96,7 +87,6 @@ main {
 .nav-arrows .arrow {
     opacity: 0.50;
     cursor: pointer;
-    pointer-events: painted;
     z-index: 100;
     color: var(--secondary-color);
     text-shadow:
