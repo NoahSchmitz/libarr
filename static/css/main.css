@@ -1,5 +1,3 @@
-/* Left off CSS revisions here */
-
 * {
     -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
 }
@@ -13,8 +11,8 @@
 }
 
 html {
-    margin: 0rem;
-    padding: 0rem;
+    margin: 0;
+    padding: 0;
     width: 100%;
     height: 100%;
 }
@@ -23,12 +21,8 @@ body {
     display: flex;
     flex-direction: row;
 
-    /* Setting in js on DOM load */
-    /* overflow-x: hidden;
-    overflow-y: auto; */
-
-    margin: 0rem;
-    padding: 0rem;
+    margin: 0;
+    padding: 0;
     min-height: 100vh;
     width: 100%;
     background-color: rgba(var(--background-color), 1.0);
@@ -41,24 +35,23 @@ body {
 
 header {
     position: fixed;
-    top: 0rem;
-    z-index: 1000;
+    top: 0;
+    z-index: var(--z-floating);
 
     display: flex;
     flex-direction: row;
     justify-content: center;
 
     width: 100%;
-    margin: 0rem;
+    margin: 0;
     padding-top: .25rem;
     padding-bottom: .25rem;
-    padding-left: 0rem;
+    padding-left: 0;
 
     color: var(--text-or-stroke-color);
     background-color: rgba(var(--background-color), .95);
     transition: top 0.3s var(--ease-style);
     pointer-events: none;
-    /* box-shadow: var(--custom-drop-shadow); */
 }
 
 header nav {
@@ -66,10 +59,7 @@ header nav {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    /* gap: 1rem; */
-
     width: 100%;
-
 }
 
 nav a {
@@ -83,20 +73,21 @@ nav a {
 #library_search_form {
     padding-top: .5rem;
     padding-bottom: .5rem;
-    pointer-events: all;
 }
 
 .search {
     display: flex;
     margin-left: auto;
     min-height: 2rem;
+    max-width: 15rem;
 }
 
-@media screen and (max-width: 600px) {
+/* Not sure if I like this or not */
+/* @media screen and (max-width: 600px) {
     .search {
         min-height: 3rem;
     }
-}
+} */
 
 .search input {
     border: 1px solid var(--optional-rnd-rect-border-color);
@@ -113,9 +104,7 @@ nav a {
 }
 
 .search input:focus {
-    border-color: var(--border-color);
-    border-width: 1px;
-    border-style: solid;
+    border: 1px solid var(--border-color);
     outline: none;
     box-shadow: 0 0 4px var(--drop-shadow-color);
     transition: box-shadow 0.3s var(--ease-style);
@@ -155,38 +144,42 @@ nav a:hover {
     padding-top: .5rem;
 }
 
+h1,
+h2,
+h3,
+h4,
+p,
+output {
+    color: var(--text-or-stroke-color);
+    margin: 0;
+}
+
+.book-details p {
+    display: flex;
+    font-size: .9rem;
+}
 
 /*Site Title*/
 h1 {
-    margin: 0;
     padding-top: .5rem;
-
     font-size: 1.25rem;
     font-weight: bold;
-    color: var(--text-or-stroke-color);
 }
 
 /*Page Title*/
 h2 {
-    margin: 0rem;
     border-bottom: 1px solid var(--border-color);
-
     font-size: 1.5rem;
-    color: var(--text-or-stroke-color);
 }
 
 /*Book Title*/
 h3 {
     font-size: 1rem;
-    color: var(--text-or-stroke-color);
-    margin: 0;
 }
 
 h4 {
     display: flex;
     font-size: .75rem;
-    color: var(--text-or-stroke-color);
-    margin: 0;
 }
 
 .page-content {
@@ -292,23 +285,12 @@ main {
     display: block;
 }
 
-.book-details p {
-    display: flex;
-    font-size: .9rem;
-    color: var(--text-or-stroke-color);
-    margin: 0;
-}
-
 .formats-and-percentage {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-
     border: 0;
-    border-top: var(--border-color);
-    border-top-width: 1px;
-    border-style: solid;
-
+    border-top: 1px solid var(--border-color);
     width: 100%;
 }
 
@@ -322,16 +304,14 @@ main {
     align-items: center;
     min-height: 2rem;
     min-width: 2rem;
-    cursor: pointer;
     background: none;
     border: none;
     padding: 0;
     margin: 0;
-    z-index: 100;
+    z-index: var(--z-layered-on-main);
     transition: top 0.3s var(--ease-style);
     opacity: .6;
     padding-right: 2rem;
-    pointer-events: all;
     padding-left: .5rem;
 }
 
@@ -388,13 +368,11 @@ svg {
 
 .arrow {
     display: flex;
-
     font-size: 10rem;
     text-decoration: none;
     color: var(--text-or-stroke-color);
     opacity: .2;
-    pointer-events: all;
-    z-index: 1000;
+    z-index: var(--z-floating);
     height: 100%;
     align-items: center;
 }
@@ -413,13 +391,10 @@ svg {
 
 button {
     padding: 8px 16px;
-    border: none;
     cursor: pointer;
     border-radius: 4px;
     background-color: var(--secondary-color);
     color: var(--text-or-stroke-color);
-    border-style: solid;
-    border-width: 1px;
     border: 1px solid var(--optional-rnd-rect-border-color);
     box-shadow: none;
     transition: box-shadow 0.3s var(--ease-style);
@@ -465,7 +440,7 @@ button:disabled {
 }
 
 
-/* Style for the Delete button */
+#logout-button,
 .delete {
     margin-right: auto;
     /* Pushes it to the left */
@@ -494,12 +469,8 @@ button:disabled {
     background-color: rgba(0, 0, 0, 0.5);
     /* Hidden by default - shown when modal is triggered */
     display: none;
-    z-index: 1001;
+    z-index: var(--z-overlay);
     /* so it’s on top of the main page */
-}
-
-p {
-    color: var(--text-or-stroke-color);
 }
 
 /* The modal container */
@@ -511,15 +482,15 @@ p {
     transform: translate(-50%, -50%);
 
     min-width: 50vw;
-    max-width: 90vw;
+    /* max-width: 90vw; */
 
-    max-height: 90vh;
+    /* max-height: 90vh; */
     background-color: rgba(var(--background-color), 0.9);
     border-radius: 4px;
     padding: 20px;
     display: none;
     /* Hidden by default */
-    z-index: 1002;
+    z-index: var(--z-modal);
     /* Above the overlay */
     box-shadow: var(--custom-drop-shadow);
     transition: opacity 0.3s var(--ease-style), transform 0.3s var(--ease-style);
@@ -541,11 +512,13 @@ p {
 .modal label {
     margin-bottom: 4px;
     font-weight: bold;
+    width: 15rem;
+    max-width: 15rem;
 }
 
 .modal input[type="text"],
 .modal input[type="date"] {
-    margin-bottom: 12px;
+    margin-bottom: .25rem;
     padding: 8px;
     border: 1px solid var(--text-or-stroke-color);
     border-radius: 4px;
@@ -600,7 +573,7 @@ select:focus {
     background: var(--secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='rgba(255, 255, 255, 0.5)' viewBox='0 0 10 6'%3E%3Cpath d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
 }
 
-.column {
+.modal-column {
     display: flex;
     flex-direction: column;
     padding-right: .5rem;
@@ -617,12 +590,11 @@ select:focus {
     user-select: none;
 }
 
-/** Z-INDEX:
- ** Base Layer: 1
- ** Main Content: 10
- ** Layered on Main Content: 100
- ** Floating Above Content: 1000
- ** Overlay: 1001
- ** Menu/Modal: 1002
+.clickable {
+    cursor: pointer;
+    pointer-events: auto;
+}
 
-**/
+.pointer-important {
+    pointer-events: all;
+}

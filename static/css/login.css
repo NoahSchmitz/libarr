@@ -4,8 +4,7 @@
     justify-content: flex-end; 
     gap: 1rem;
     position: relative;
-    z-index: 1000;
-    pointer-events: all;
+    z-index: var(--z-floating);
     padding-right: .5rem;
 }
 

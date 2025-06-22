@@ -11,7 +11,7 @@
         {% csrf_token %}
         <div id="edit-top-row">
           <div id="top-row-left">
-            <div class="column">
+            <div class="modal-column">
               <label for="title">Title: {{ book.title }}</label>
               <input type="text" id="title" name="title" placeholder="{{ book.title }}" />
               <label for="author">Author: {{ book.author }}</label>
@@ -19,7 +19,7 @@
               <label for="isbn">ISBN: {{ book.isbn }}</label>
               <input type="text" id="isbn" name="isbn" placeholder="{{ book.isbn }}" />
             </div>
-            <div class="column">
+            <div class="modal-column">
               <label for="publisher">Publisher:</label>
               <input type="text"
                      id="publisher"
@@ -41,7 +41,7 @@
                class="edit-cover"
                src="../books/cover/{{ book.bookId }}-cover" />
         </div>
-        <div id="cover-images-{{ book.bookId }}" class="cover-images">
+        <div id="cover-images-{{ book.bookId }}" class="cover-images clickable">
           <input type="hidden"
                  id="selectedImage-{{ book.bookId }}"
                  name="selectedImage-{{ book.bookId }}" />
@@ -98,6 +98,7 @@
                 <label for="text-filefield">Text File Name:</label>
                 <input type="text"
                        id="text-filefield"
+                       class="modal-filefield"
                        name="text-filefield"
                        placeholder="Text File Field"
                        value="{{ book.filefield }}"
@@ -107,6 +108,7 @@
                 <label for="audio-filefield">Audio File Name:</label>
                 <input type="text"
                        id="audio-filefield"
+                       class="modal-filefield"
                        name="audio-filefield"
                        placeholder="Audio File Field"
                        value="{{ group.list.1.filefield }}"
@@ -181,7 +183,7 @@
       {% csrf_token %}
       <div id="edit-top-row">
         <div id="top-row-left">
-          <div class="column">
+          <div class="modal-column">
             <label for="title">Title:</label>
             <input type="text" id="title" name="title" placeholder="" />
             <label for="author">Author:</label>
@@ -189,7 +191,7 @@
             <label for="isbn">ISBN:</label>
             <input type="text" id="isbn" name="isbn" placeholder="" />
           </div>
-          <div class="column">
+          <div class="modal-column">
             <label for="publisher">Publisher:</label>
             <input type="text"
                    id="publisher"

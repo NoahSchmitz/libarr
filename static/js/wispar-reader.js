@@ -253,7 +253,7 @@ if (epubFilepath !== "None") {
         });
 
 
-        let settingsBtn = document.getElementById("settingsBtn");
+        let settingsBtn = document.getElementById("ebook-settings-btn");
         let modal = document.getElementById("modal");
         const settingsOverlay = document.getElementById("settings-overlay")
         settingsBtn.addEventListener("click", function (params) {

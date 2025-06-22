@@ -2,10 +2,10 @@
 {% block content %}
   <main>
     <h2>Wisparr Profile</h2>
-    <div class="actionBox">
+    <div class="settings-block login-info">
       <span>Currently logged in as {{ user }}.</span>
       <form action="/profile/logout/">
-        <button id="logout-button" type="submit">Log out</button>
+        <button id="logout-button" class="delete" type="submit">Log out</button>
       </form>
     </div>
     <h2>Settings</h2>

@@ -32,7 +32,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    z-index: 101;
+    z-index: var(--z-nav-arrows);
     /* Above the fade wrapper, below the header */
     background-color: rgba(var(--background-color), 1);
     gap: 11.5rem;
@@ -50,19 +50,19 @@
     max-width: 75vw;
     align-self: center;
 
-    z-index: 10;
+    z-index: var(--z-main-content);
 }
 
 #left-nav::after {
     content: "";
     position: absolute;
     top: 2rem;
-    bottom: 0rem;
+    bottom: 0;
     left: 8.5vw;
     width: 35px;
     height: calc(100% - 3rem);
     pointer-events: none;
-    z-index: 100;
+    z-index: var(--z-layered-on-main);
     background: linear-gradient(to right, rgba(var(--background-color), 1), transparent);
 }
 
@@ -70,12 +70,12 @@
     content: "";
     position: absolute;
     top: 2rem;
-    bottom: 0rem;
+    bottom: 0;
     right: 8.5vw;
     width: 35px;
     height: calc(100% - 3rem);
     pointer-events: none;
-    z-index: 100;
+    z-index: var(--z-layered-on-main);
     background: linear-gradient(to left, rgba(var(--background-color), 1), transparent);
 }
 
@@ -86,7 +86,7 @@ main {
 .nav-arrows .arrow {
     opacity: 0.50;
     cursor: pointer;
-    z-index: 100;
+    z-index: var(--z-layered-on-main);
     color: var(--secondary-color);
     text-shadow:
         -1px -1px 0 var(--text-or-stroke-color),
@@ -120,13 +120,3 @@ h2 {
     padding-bottom: 1rem;
 
 }
-
-
-/** Z-INDEX:
- ** Base Layer: 1
- ** Main Content: 10
- ** Layered on Main Content: 100
- ** Floating Above Content: 1000
- ** Overlays: 1001
- ** Menu/Modals: 1002
-**/

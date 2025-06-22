@@ -20,9 +20,7 @@
     min-height: 300vh;
 
     border: 0;
-    border-left: var(--border-color);
-    border-left-width: 2px;
-    border-style: solid;
+    border-left: 2px solid var(--border-color);
 }
 
 #reader-row {
@@ -30,30 +28,16 @@
     height: 98%;
     justify-content: center;
     padding: 0px;
-    gap: 0;
     width: calc(100% - 6rem);
     position: relative;
 }
 
-@media screen and (max-width: 600px) {
-    #reader-row {
-        display: flex;
-        flex-direction: column;
-    }
-}
-
 #toc {
     position: sticky;
-    top: 0rem;
-    z-index: 100;
-
+    top: 0;
+    z-index: var(--z-layered-on-main);
     padding-left: 1rem;
     padding-right: 1rem;
-    pointer-events: all;
-}
-
-#bookmarks {
-    pointer-events: all;
 }
 
 #navigation {
@@ -64,8 +48,8 @@
     align-self: center;
     max-width: 80%;
     background-color: rgba(var(--background-color), .95);
-    z-index: 1001;
-    
+    z-index: var(--z-overlay);
+
     /* This is to counteract the extra padding 
     on the right of the sidebar toggle */
     margin-left: -1rem;
@@ -75,7 +59,6 @@
 #font-family-controls,
 #leading-controls {
     display: flex;
-    flex-direction: row;
     align-items: center;
     gap: .25rem;
 }
@@ -118,23 +101,19 @@
 }
 
 #collapse {
-    cursor: pointer;
-    /* padding-left: 1rem; */
     height: 100%;
-    pointer-events: all;
-    z-index: 1000;
+    z-index: var(--z-floating);
 }
 
 #expand {
     display: none;
-    cursor: pointer;
     pointer-events: visiblePainted;
     padding-left: 1rem;
 
     height: 100%;
     width: 2rem;
 
-    z-index: 1000;
+    z-index: var(--z-floating);
 }
 
 audio {
@@ -142,31 +121,23 @@ audio {
     min-height: 100%;
 }
 
-#speed-ui,
-#volume-ui,
-#sleep-timer-ui {
+.audio-ui {
     display: flex;
     align-items: center;
-}
-
-#speed-ui,
-#volume-ui,
-#sleep-timer-ui {
     justify-content: space-around;
     gap: 1rem;
 }
 
-#speedValue,
-#volumeValue,
-#timer-value {
-    width: 3rem;
-}
-
-#volume-ui input,
-#speed-ui input,
-#sleep-timer-ui input {
+.audio-ui input {
     cursor: pointer;
     flex: 1 1 0;
+}
+
+/* Values for control elements. speed, vol, etc. */
+.uiValue {
+    min-width: 3rem;
+    width: 3rem;
+    text-align: center;
 }
 
 #sleep-timer,
@@ -247,15 +218,12 @@ audio {
     justify-content: space-between;
     font-size: 0.8rem;
     color: var(--text-or-stroke-color);
-    padding-left: 1rem;
-    padding-right: 2rem;
 }
 
 #control-row {
     display: flex;
-    padding-top: .5rem;
-    padding-left: 2rem;
-    padding-right: 2rem;
+    /* Top: .5, L/R: 2 */
+    padding: .5rem 2rem 0;
     pointer-events: auto;
 }
 
@@ -264,15 +232,15 @@ audio {
     flex-direction: column;
     position: fixed;
     width: 80vw;
-    bottom: 0rem;
+    bottom: 0;
     align-self: center;
     pointer-events: none;
-    z-index: 1000;
+    z-index: var(--z-floating);
 }
 
 #bar-drop-shadow {
     box-shadow: var(--custom-drop-shadow);
-    z-index: 100;
+    z-index: var(--z-layered-on-main);
     border-top-left-radius: var(--optional-radius);
     border-top-right-radius: var(--optional-radius);
     backdrop-filter: blur(5px);
@@ -293,7 +261,7 @@ audio {
 }
 
 .toast {
-    z-index: 1000;
+    z-index: var(--z-floating);
     position: fixed;
     bottom: 1.75rem;
     left: 75%;
@@ -319,18 +287,12 @@ audio {
     transform: translateX(-50%) translateY(20px);
 }
 
-/* Values for control elements. speed, vol, etc. */
-.uiValue {
-    min-width: 3rem;
-    text-align: center;
-}
-
 #time_remaining {
     position: fixed;
     left: 3.5rem;
     align-self: start;
-    margin-top: 0rem;
-    padding: 0rem;
+    margin-top: 0;
+    padding: 0;
     padding-top: .75rem;
     color: var(--text-or-stroke-color);
     opacity: 0.5;
@@ -353,18 +315,17 @@ audio {
 }
 
 #more-menu {
-    /* display: none; */
     cursor: pointer;
 }
 
 #more-menu-controls {
     display: none;
     flex-direction: column;
-    padding-top: .5rem;
+    /* padding-top: .5rem;
     padding-left: 2rem;
     padding-right: 2rem;
-    pointer-events: auto;
-    z-index: 100;
+    pointer-events: auto; */
+    z-index: var(--z-layered-on-main);
     border-top-left-radius: var(--optional-radius);
     border-top-right-radius: var(--optional-radius);
 }
@@ -384,7 +345,7 @@ audio {
     display: flex;
     height: 100%;
     align-items: center;
-    z-index: 100;
+    z-index: var(--z-layered-on-main);
 }
 
 #loading {
@@ -398,8 +359,6 @@ audio {
 }
 
 #fullscreen {
-    cursor: pointer;
-    pointer-events: all;
     padding-right: .5rem;
     padding-left: .5rem;
     min-height: 2rem;
@@ -419,19 +378,12 @@ audio {
     opacity: .75;
 }
 
-
 #fullscreen:active {
     opacity: .85;
 }
 
-#settingsBtn {
-    margin-left: .25rem;
-    pointer-events: all;
-    cursor: pointer;
-}
-
 #player-bar-poster {
-    z-index: 100;
+    z-index: var(--z-layered-on-main);
     max-width: 8rem;
     position: relative;
     box-shadow: 0 2px 4px black;
@@ -444,7 +396,7 @@ audio {
 #player-bar-poster:hover,
 #player-bar:hover #player-bar-poster {
     transform: translateY(0);
-    z-index: 1000;
+    z-index: var(--z-floating);
     /* this will apply after the 0.3s translate */
     transition: transform 0.3s var(--ease-style), z-index 0s linear 0.3s;
 }
@@ -453,7 +405,7 @@ audio {
     display: flex;
     flex-direction: column;
     pointer-events: auto;
-    z-index: 100;
+    z-index: var(--z-layered-on-main);
 }
 
 #textPopup {
@@ -462,7 +414,7 @@ audio {
     border: 1px solid var(--text-or-stroke-color);
     color: var(--text-or-stroke-color);
     box-shadow: var(--custom-drop-shadow);
-    z-index: 9999;
+    z-index: var(--z-modal);
     display: none;
     flex-direction: column;
     border-radius: 3px;
@@ -491,17 +443,11 @@ audio {
 }
 
 .meaning p {
-    margin-top: .25rem;
-    margin-bottom: .25rem;
+    margin: .25rem 0;
 }
 
 #removeHighlightBtn {
     display: none;
-}
-
-#bookmark-page {
-    pointer-events: all;
-    cursor: pointer;
 }
 
 #is-bookmarked {
@@ -527,7 +473,7 @@ audio {
     position: absolute;
     width: 1px;
     height: 100%;
-    z-index: 1000;
+    z-index: var(--z-floating);
     overflow: hidden;
 
     background:
@@ -578,12 +524,3 @@ input[type="number" i] {
     display: flex;
     justify-self: end;
 }
-
-/** Z-INDEX:
- ** Base Layer: 1
- ** Main Content: 10
- ** Layered on Main Content: 100
- ** Floating Above Content: 1000
- ** Overlay: 1001
- ** Menu/Modal: 1002
-**/

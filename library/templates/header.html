@@ -63,7 +63,7 @@
     <div class="page-content">
       <header>
         <nav>
-          <div id="toggleSidebar">
+          <div id="toggleSidebar" class="clickable pointer-important">
             <svg xmlns="http://www.w3.org/2000/svg"
                  fill="currentColor"
                  viewBox="0 0 512 512">
@@ -72,7 +72,7 @@
           </div>
           <div id="time_remaining"></div>
           {% if user.is_authenticated and not book_id %}
-            <form class="search"
+            <form class="search pointer-important"
                   id="library_search_form"
                   action="/library/search/"
                   method="post">
@@ -89,7 +89,7 @@
           {% endif %}
           {% if book_filepath %}
             <div id="navigation" class="custom-select">
-              <div id="bookmark-page">
+              <div id="bookmark-page" class="clickable pointer-important">
                 <div class="two-rem-icon">
                   <svg xmlns="http://www.w3.org/2000/svg"
                        id="not-bookmarked"
@@ -109,8 +109,8 @@
                   </svg>
                 </div>
               </div>
-              <select id="toc"></select>
-              <select id="bookmarks">
+              <select id="toc" class="pointer-important"></select>
+              <select id="bookmarks" class="pointer-important">
                 <option id="bookmark-placeholder-option" value="Bookmarks" selected>Bookmarks</option>
                 {% for bookmark in bookmarks %}
                   <option value="{{ bookmark.text_location }}">
@@ -119,7 +119,7 @@
                   </option>
                 {% endfor %}
               </select>
-              <div class="two-rem-icon" id="settingsBtn">
+              <div class="two-rem-icon clickable pointer-important" id="ebook-settings-btn">
                 <svg xmlns="http://www.w3.org/2000/svg"
                      fill="currentColor"
                      viewBox="0 0 512 512">
@@ -127,7 +127,7 @@
                 </svg>
               </div>
             </div>
-            <div id="fullscreen">
+            <div id="fullscreen" class="clickable pointer-important">
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
                 <path fill="currentColor" d="M13 3.5v3a.5.5 0 0 1-1 0V4.71L9.85 6.86a.5.5 0 0 1-.707-.707l2.15-2.15h-1.79a.5.5 0 0 1 0-1h3a.5.5 0 0 1 .351.144l.004.004a.5.5 0 0 1 .144.348v.004zM3.5 9a.5.5 0 0 1 .5.5v1.79l2.15-2.15a.5.5 0 0 1 .707.707l-2.15 2.15h1.79a.5.5 0 0 1 0 1H3.494a.5.5 0 0 1-.497-.499v-3a.5.5 0 0 1 .5-.5z" />
                 <path fill="currentColor" fill-rule="evenodd" d="M0 4.8c0-1.68 0-2.52.327-3.16A3.02 3.02 0 0 1 1.637.33c.642-.327 1.48-.327 3.16-.327h6.4c1.68 0 2.52 0 3.16.327a3.02 3.02 0 0 1 1.31 1.31c.327.642.327 1.48.327 3.16v6.4c0 1.68 0 2.52-.327 3.16a3 3 0 0 1-1.31 1.31c-.642.327-1.48.327-3.16.327h-6.4c-1.68 0-2.52 0-3.16-.327a3 3 0 0 1-1.31-1.31C0 13.718 0 12.88 0 11.2zM4.8 1h6.4c.857 0 1.44 0 1.89.038c.438.035.663.1.819.18c.376.192.682.498.874.874c.08.156.145.38.18.819c.037.45.038 1.03.038 1.89v6.4c0 .857-.001 1.44-.038 1.89c-.036.438-.101.663-.18.819a2 2 0 0 1-.874.874c-.156.08-.381.145-.819.18c-.45.036-1.03.037-1.89.037H4.8c-.857 0-1.44 0-1.89-.037c-.438-.036-.663-.101-.819-.18a2 2 0 0 1-.874-.874c-.08-.156-.145-.381-.18-.82C1 12.64.999 12.06.999 11.2V4.8c0-.856.001-1.44.038-1.89c.036-.437.101-.662.18-.818c.192-.376.498-.682.874-.874c.156-.08.381-.145.819-.18C3.36 1 3.94 1 4.8 1" clip-rule="evenodd" />
@@ -137,7 +137,7 @@
           {% if title == "Login - Wisparr" %}
             {% if registrations_are_active %}
               <form action="{% url 'register' %}" method="get">
-                <span id="register">
+                <span class="pointer-important" id="register">
                   <h3>No Account?</h3>
                   <button type="submit">Sign Up</button>
                 </span>
