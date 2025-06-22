@@ -5,7 +5,7 @@
     <h2>Content</h2>
     <output>{{ error_message }}</output>
     {% if user_perms.is_superuser or user_perms.can_add_books %}
-      <form action="" id="asyncForm" method="post" enctype="multipart/form-data">
+      <form action="" id="async-form" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <label for="books" class="drop-container" id="dropcontainer">
           <span id="drop-title">Click or Drop files here</span>
@@ -14,7 +14,7 @@
         <button id="content_upload" title="content_upload" type="submit">Upload Selected Files</button>
       </form>
     {% endif %}
-    <div id="book_settings_content">
+    <div id="book-settings-content">
       <h3>Click on any library book to edit it.</h3>
       {% include "librarygrid.html" %}
     </div>

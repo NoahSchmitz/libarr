@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var currentlySelectedToDeleteCount = 0;
     // --- BOOK UPLOADING-- ///
     // Find the form by its ID
-    const form = document.getElementById("asyncForm");
+    const form = document.getElementById("async-form");
     const dropContainer = document.getElementById("dropcontainer");
     const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
