@@ -10,8 +10,9 @@
 }
 
 #sidebar {
-    margin-top: 2.75rem;
+    top: 2.75rem;
     display: flex;
+    position: fixed;
     flex-direction: column;
     background-color: var(--secondary-color);
     box-shadow: var(--custom-drop-shadow);
@@ -26,7 +27,7 @@
         min-width: 30px;
         max-width: 20vw;
         position: fixed;
-        top: 1rem;
+        top: 3.25rem;
         height: 85vh;
     }
 }

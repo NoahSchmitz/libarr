@@ -4,11 +4,15 @@
 function getDeviceType() {
     const PHONE_MAX = 720;
     const TABLET_MAX = 850;
+    const LARGE_TABLET = 1200;
+    // const LARGE_TABLET
     const width = window.innerWidth;
     if (width < PHONE_MAX) {
         return "phone";
     } else if (width < TABLET_MAX) {
         return "tablet";
+    } else if (width < LARGE_TABLET) {
+        return "largeTablet";
     } else {
         return "desktop";
     }
@@ -1644,7 +1648,6 @@ if (audio) {
         }
 
         let moreMenu = document.getElementById('more-menu');
-        const deviceType = getDeviceType();
 
         moreMenu.addEventListener('click', function () {
             if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
