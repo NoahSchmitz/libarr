@@ -100,7 +100,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ---SIDEBAR LOGIC---
     const sidebar = document.getElementById("sidebar");
-    const toggleButton = document.getElementById("toggleSidebar");
+    const toggleButton = document.getElementById("toggle-sidebar");
 
     // Set the sidebar state by applying a CSS class
     // and saving the state in localStorage.

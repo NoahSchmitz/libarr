@@ -1130,7 +1130,7 @@ if (epubFilepath !== "None") {
 
         document.addEventListener("fullscreenchange", function () {
             //console.log("Fullscreen Change...");
-            const toggleButton = document.getElementById("toggleSidebar");
+            const toggleButton = document.getElementById("toggle-sidebar");
             if (document.fullscreenElement) {
                 setSidebarState("hidden");
                 toggleButton.style.maxHeight = "0px";

@@ -44,17 +44,9 @@
 
 #navigation {
     display: flex;
-    justify-content: center;
     gap: .25rem;
     align-items: center;
-    align-self: center;
-    max-width: 80%;
-    background-color: rgba(var(--background-color), .95);
     z-index: var(--z-overlay);
-
-    /* This is to counteract the extra padding 
-    on the right of the sidebar toggle */
-    margin-left: -1rem;
 }
 
 #font-size-controls,
@@ -361,11 +353,11 @@ audio {
 }
 
 #fullscreen {
-    padding-right: .5rem;
-    padding-left: .5rem;
+    position: absolute;
     min-height: 2rem;
     min-width: 2rem;
     opacity: .5;
+    right: 0;
 }
 
 @media screen and (max-width: 600px) {

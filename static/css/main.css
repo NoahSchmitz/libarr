@@ -40,11 +40,10 @@ header {
 
     display: flex;
     flex-direction: row;
-    justify-content: center;
+    justify-content: flex-end;
 
     width: 100%;
     margin: 0;
-    padding-top: .25rem;
     padding-bottom: .25rem;
     padding-left: 0;
 
@@ -58,8 +57,6 @@ header nav {
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    width: 100%;
 }
 
 nav a {
@@ -84,6 +81,8 @@ input {
     color: var(--text-or-stroke-color);
     box-shadow: none;
     transition: box-shadow 0.3s var(--ease-style);
+    margin-right: .5rem;
+    margin-top: .25rem;
 }
 
 .searchbar input {
@@ -282,9 +281,10 @@ main {
     display: inline-flex;
 }
 
-#toggleSidebar {
+#toggle-sidebar {
     display: flex;
-    position: relative;
+    position: fixed;
+    left: 0rem;
     align-items: center;
     min-height: 2rem;
     min-width: 2rem;
@@ -295,27 +295,28 @@ main {
     z-index: var(--z-layered-on-main);
     transition: top 0.3s var(--ease-style);
     opacity: .6;
-    padding-right: 2rem;
+    padding-right: 4rem;
     padding-left: .5rem;
+    padding-top: .5rem;
 }
 
-#toggleSidebar:hover,
-#toggleSidebar.pinned:hover {
+#toggle-sidebar:hover,
+#toggle-sidebar.pinned:hover {
     opacity: .75;
 }
 
-#toggleSidebar:active,
-#toggleSidebar.pinned:active {
+#toggle-sidebar:active,
+#toggle-sidebar.pinned:active {
     opacity: .85;
 }
 
-#toggleSidebar.pinned {
+#toggle-sidebar.pinned {
     opacity: 1;
 }
 
 
 @media screen and (max-width: 600px) {
-    #toggleSidebar {
+    #toggle-sidebar {
         min-height: 3rem;
         min-width: 2.8rem;
         padding-left: 0;
