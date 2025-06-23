@@ -74,7 +74,7 @@ services:
       - net
     labels:
       - "traefik.enable=true"
-      - "traefik.http.routers.libarr.rule=Host(`libarr.org`)"
+      - "traefik.http.routers.libarr.rule=Host(`app.libarr.org`)"
       - "traefik.http.routers.libarr.entrypoints=https"
       - "traefik.http.routers.libarr.tls.certresolver=myresolver"
 
