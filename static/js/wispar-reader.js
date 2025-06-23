@@ -1133,17 +1133,17 @@ if (epubFilepath !== "None") {
             const toggleButton = document.getElementById("toggle-sidebar");
             if (document.fullscreenElement) {
                 setSidebarState("hidden");
-                toggleButton.style.maxHeight = "0px";
-                toggleButton.style.minHeight = "0px";
-                toggleButton.style.overflow = "clip"
+                // toggleButton.style.maxHeight = "0px";
+                // toggleButton.style.minHeight = "0px";
+                // toggleButton.style.overflow = "clip"
                 // toggleButton.style.pointerEvents = "none";
             } else {
                 setSidebarState("hidden");
                 // toggleButton.style.opacity = .5;
                 // toggleButton.style.pointerEvents = "auto";
-                toggleButton.style.maxHeight = "revert";
-                toggleButton.style.minHeight = "revert";
-                toggleButton.style.overflow = "unset"
+                // toggleButton.style.maxHeight = "revert";
+                // toggleButton.style.minHeight = "revert";
+                // toggleButton.style.overflow = "unset"
                 setTimeout(() => {
                     //console.log("delayed fullscreen change trigger");
                     const viewer = document.getElementById("viewer");
