@@ -674,7 +674,7 @@ def upload_and_save_book(book_file):
 
 
 """
-Returns a ID number unique to libarrinstance
+Returns a ID number unique to Libarr instance
 - Implementation looks for exact matches
 Args:
     saved_book : book object with metadata contining a valid title and author
@@ -925,7 +925,7 @@ def get_cover(bookId):
         bookId=bookId).order_by('id').first()
     # Get cover saved in local file/metadata:
     # print(f'Looking  for local  cover for: {saved_book.title}')
-    # First look for a jpg saved by libarr
+    # First look for a jpg saved by Libarr
     try:
         file_name = f'{bookId}-cover.jpeg'
         # Get the file path using default_storage
@@ -940,7 +940,7 @@ def get_cover(bookId):
     except Exception as e:
         pass
         # print(f"No locally cached jpeg image: {str(e)}")
-    # Next look for a webp saved by libarr
+    # Next look for a webp saved by Libarr
     try:
         file_name = f'{bookId}-cover.webp'
         # Get the file path using default_storage

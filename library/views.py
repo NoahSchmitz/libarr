@@ -207,9 +207,9 @@ def library(request):
     convert_last_read_at_to_hours(books)
     context = {
         'library': books,
-        'title': 'Library - libarr',
+        'title': 'Library - Libarr',
         'description':
-            'The libarr Library Page gives you easy access to all your digital books, with \
+            'The Libarr Library Page gives you easy access to all your digital books, with \
                 sorting and filtering availible to helpfind your next read!',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
@@ -227,9 +227,9 @@ def personal(request):
         "themes": themes,
         'library': None,
         'library_visible': False,
-        'title': 'Profile - libarr',
+        'title': 'Profile - Libarr',
         'description':
-            'Your libarr Profile Page offers settings to customize your libarr experience, \
+            'Your Libarr Profile Page offers settings to customize your Libarr experience, \
             from the appearance of the UI, to your eBooks defaults styling, here you can customize to your preferences.',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
@@ -351,7 +351,7 @@ def content(request):
     context = {
         'title': 'Content Settings',
         'description':
-            'The libarr Content Page is a one stop shop for uploading and editing your Titles. \
+            'The Libarr Content Page is a one stop shop for uploading and editing your Titles. \
             Here you can add new content, and manage the metadata and syncing of your current media.',
         'library': books,
         'ui_font': determine_font(request.user),
@@ -508,7 +508,7 @@ def player(request, book_id):
         'title': curr_ebook.title if curr_ebook else curr_audiobook.title,
         # I should add a description section to the model so we can put the actual description here
         'description':
-            'The libarr Player is a full featured online player for your eBook and Audiobook collection.\
+            'The Libarr Player is a full featured online player for your eBook and Audiobook collection.\
             With syncing between your audio and text copies, you can switch between reading and listening with ease.',
         'author': curr_ebook.author if curr_ebook else curr_audiobook.author,
         'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium,
@@ -634,9 +634,9 @@ def login_form(request):
             print("Cant verify User!")
             login_error = "Username and password do not match"
     context = {
-        "title": 'Login - libarr',
+        "title": 'Login - Libarr',
         'description':
-            'Please login with your username and password to continue to the libarr app!',
+            'Please login with your username and password to continue to the Libarr app!',
         "next": next_url,
         "login_error": login_error,
         "registrations_are_active": models.RegistrationToggle.objects.get_or_create(id=1)[0].users_can_register
@@ -669,9 +669,9 @@ def register(request):
             else:
                 register_error = e
     context = {
-        "title": 'Register - libarr',
+        "title": 'Register - Libarr',
         'description':
-            'Choose a username and password for your libarr account, and prepare to experience \
+            'Choose a username and password for your Libarr account, and prepare to experience \
             your book library in a whole new way, with synced playback between your ebooks and audiobooks, as well as across all your devices',
         "register_error": register_error
     }
@@ -850,7 +850,7 @@ def search_library(request):
     context = {
         'library': found_books,
         'is_search_query': True,
-        'title': 'Search Results - libarr',
+        'title': 'Search Results - Libarr',
         'description':
             'Here we have the search results for your query',
         'user_perms': check_user_permissions(request.user),
@@ -1010,7 +1010,7 @@ def handle_file_upload(request):
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def download_books(request):
     context = {
-        'title': 'Download Books - libarr',
+        'title': 'Download Books - Libarr',
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
         'rounded_corners': determine_corners(request.user),
@@ -1099,9 +1099,9 @@ def jobs(request):
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
         'rounded_corners': determine_corners(request.user),
-        "title": 'Jobs - libarr',
+        "title": 'Jobs - Libarr',
         'description':
-            'A visual listing of all the tasks being executed in the background by the libarr server.\
+            'A visual listing of all the tasks being executed in the background by the Libarr server.\
             Here you can see the status of your syncing, converting, and other scheduled tasks',
     }
     return render(request, "jobs.html", context)
