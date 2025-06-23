@@ -609,22 +609,26 @@ def upload_and_save_book(book_file):
             }
     elif saved_book.medium == "audiobook":
         file_path = default_storage.path(saved_book.filefield.name)
-        audio = MP4(file_path)
 
-        metadata = {
-            'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
-            'author': audio.tags.get('\xa9ART', ['Unknown'])[0],
-            "identifier": audio.tags.get('----:com.apple.iTunes:ASIN', ['Unknown'])[0],
-            # Cutting off pub dates after this, all I have seen that are longer than this
-            # include info I feel irrelevant, and make styling much harder
-            'publication_date': audio.tags.get('\xa9day', [''])[0][:10],
-            'language': audio.tags.get('\xa9lan', ['Unknown'])[0],
-            # None of below are currently saved/used by model
-            'album': audio.tags.get('\xa9alb', ['Unknown'])[0],
-            'genre': audio.tags.get('\xa9gen', ['Unknown'])[0],
-            'description': audio.tags.get('desc', [''])[0],
-            'filepath': "Unknown",
-        }
+        try:
+            audio = MP4(file_path)
+
+            metadata = {
+                'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
+                'author': audio.tags.get('\xa9ART', ['Unknown'])[0],
+                "identifier": audio.tags.get('----:com.apple.iTunes:ASIN', ['Unknown'])[0],
+                # Cutting off pub dates after this, all I have seen that are longer than this
+                # include info I feel irrelevant, and make styling much harder
+                'publication_date': audio.tags.get('\xa9day', [''])[0][:10],
+                'language': audio.tags.get('\xa9lan', ['Unknown'])[0],
+                # None of below are currently saved/used by model
+                'album': audio.tags.get('\xa9alb', ['Unknown'])[0],
+                'genre': audio.tags.get('\xa9gen', ['Unknown'])[0],
+                'description': audio.tags.get('desc', [''])[0],
+                'filepath': "Unknown",
+            }
+        except e:
+            print('Exception opening audio: ', e)
     else:
         print("Unkown Medium")
         # Handle unknown mediums or other file types

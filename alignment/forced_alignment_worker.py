@@ -342,6 +342,8 @@ def add_job_to_queue(function, args):
         print("Adding cache_audiobook to the job queue")
         # Create a job record in the database
         job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(
+            args[0]).split('/')[5] if str(
+            args[0]).split('/')[5] is not None else str(
             args[0]), status='queued', progress=0, result=None, error=None)
         job.save()
         pass
