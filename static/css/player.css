@@ -300,12 +300,21 @@ audio {
 }
 
 #text-search-bar {
-    padding: 0;
-    margin: 0;
-    margin-left: unset;
-    padding-left: 1rem;
-    min-width: calc(100% - 1rem);
+    border: none;
+    flex: 1;
+}
 
+#outer-text-search{
+    min-width: 100%
+}
+
+#search-results {
+    overflow-y: scroll;
+    max-height: 75vh;
+}
+
+#search-results a {
+    color: var(--text-or-stroke-color);
 }
 
 #more-menu {

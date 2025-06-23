@@ -74,19 +74,22 @@ input {
     background: unset;
 }
 
-.searchbar {
-    display: flex;
+#title-searchbar {
     position: absolute;
     right: 0;
     top: 0;
+    margin-right: .5rem;
+    margin-top: .5rem;
+}
+
+.searchbar {
+    display: flex;
     border: 1px solid var(--optional-rnd-rect-border-color);
     border-radius: calc(var(--optional-radius) * 0.75);
     background-color: var(--secondary-color);
     color: var(--text-or-stroke-color);
     box-shadow: none;
     transition: box-shadow 0.3s var(--ease-style);
-    margin-right: .5rem;
-    margin-top: .5rem;
 }
 
 .searchbar input {
@@ -471,9 +474,8 @@ button:disabled {
     transform: translate(-50%, -50%);
 
     min-width: 50vw;
-    /* max-width: 90vw; */
-
-    /* max-height: 90vh; */
+    max-width: 90vw;
+    max-height: 90vh;
     background-color: rgba(var(--background-color), 0.9);
     border-radius: 4px;
     padding: 20px;
