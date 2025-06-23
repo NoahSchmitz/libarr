@@ -54,10 +54,10 @@ def index(request):
     context = {
         'library': books,
         'library_visible': False,
-        'title': 'libarr',
+        'title': 'Libarr',
         'description':
-            'libarr is a free, open-source, self-hostable ebook/audiobook management solution. \
-            libarr handles the syncing of progress, annotations, and metadata between devices, \
+            'Libarr is a free, open-source, self-hostable ebook/audiobook management solution. \
+            Libarr handles the syncing of progress, annotations, and metadata between devices, \
             as well as syncing progress between audio and text versions of the same title.',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(user),

@@ -24,7 +24,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
                 db_pw += secrets.choice(string.ascii_uppercase)
                 db_pw += secrets.choice(string.digits)
                 db_pw += secrets.choice(symbols)
-            print("Your database password is " + db_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your libarr project directory.")
+            print("Your database password is " + db_pw + ".\nTo view this password, as well as all the other environment variables, open the '.env' file in your Libarr project directory.")
             break
         if not re.match("^(?=.*[A-Za-z])(?=.*\\d)(?=.*[@$!%*#?&])[A-Za-z\\d@$!%*#?&]{8,}$", db_pw):
             print ("Error! Password must consist of eight characters, with one letter, number and special character!\n")
@@ -40,7 +40,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
 
     # Validates the user's libarr username
     while True:
-        libarr_user = input('\nPlease enter the username for your libarr admin account (leave empty for admin):\n')
+        libarr_user = input('\nPlease enter the username for your Libarr admin account (leave empty for admin):\n')
         if not libarr_user:
             libarr_user = "admin"
             break
@@ -52,7 +52,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
 
 
     while True:
-        libarr_pw = getpass.getpass('\nPlease enter a password for your libarr account.\nPassword must be at least eight characters long, with one letter, number and special character (leave empty for a randomly generated password):\n')
+        libarr_pw = getpass.getpass('\nPlease enter a password for your Libarr account.\nPassword must be at least eight characters long, with one letter, number and special character (leave empty for a randomly generated password):\n')
         if not libarr_pw:
             alphabet = string.ascii_letters + string.digits
             libarr_pw = ''.join(secrets.choice(alphabet) for i in range(13))
