@@ -85,9 +85,10 @@
       <div class="box custom-select">
         <label for="spread">Spread:</label>
         <select name="spread" id="spread">
-          <option value="none" {% if spread == 'none' %}selected{% endif %}>None</option>
+          {% comment %} <option value="none" {% if spread == 'none' %}selected{% endif %}>None</option>
           <option value="auto" {% if spread == 'auto' %}selected{% endif %}>Auto</option>
-          <option value="always" {% if spread == 'always' %}selected{% endif %}>Always</option>
+          <option value="always" {% if spread == 'always' %}selected{% endif %}>Always</option> {% endcomment %}
+          <option value="auto" selected>Auto</option>
         </select>
       </div>
       <div class="box custom-select">

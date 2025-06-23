@@ -186,7 +186,7 @@ if (epubFilepath !== "None") {
         const flowSelect = document.getElementById("flow");
         const layoutSelect = document.getElementById("layout");
         const spreadSelect = document.getElementById("spread");
-        console.log("Spread: ", spreadSelect.value, " - Layout: ", layoutSelect.value, " - Flow: ", flowSelect.value);
+        // console.log("Spread: ", spreadSelect.value, " - Layout: ", layoutSelect.value, " - Flow: ", flowSelect.value);
         // Render book to veiwer div
         //console.log("▶︎ spine length ➞", book.spine.spineItems.length);
         //console.log("▶︎ spine hrefs  ➞", book.spine.spineItems.map(i => i.href));
@@ -195,7 +195,7 @@ if (epubFilepath !== "None") {
             width: "100%",
             height: "100%",
             flow: flowSelect.value ? flowSelect.value : "paginated",
-            layout: layoutSelect.value ? layoutSelect.value : "reflowable",
+            // layout: layoutSelect.value ? layoutSelect.value : "reflowable",
         });
 
         let theme_list = "Classic-Light, Modern-Light, Modern-Dark, Classic-Dark, Urban-Fog, Paperwhite, Void-Luminescence, Ocean-Depths, \

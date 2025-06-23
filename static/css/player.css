@@ -358,6 +358,7 @@ audio {
     min-width: 2rem;
     opacity: .5;
     right: 0;
+    padding: .5rem;
 }
 
 @media screen and (max-width: 600px) {
