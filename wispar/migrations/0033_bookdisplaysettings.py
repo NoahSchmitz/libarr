@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0032_alter_personalsettings_library_visible"),
+        ("libarr", "0032_alter_personalsettings_library_visible"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
@@ -117,7 +117,7 @@ class Migration(migrations.Migration):
                     models.ForeignKey(
                         on_delete=django.db.models.deletion.CASCADE,
                         related_name="display_settings",
-                        to="wispar.book",
+                        to="libarr.book",
                     ),
                 ),
                 (

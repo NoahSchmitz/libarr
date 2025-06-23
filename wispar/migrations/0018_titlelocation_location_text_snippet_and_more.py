@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0017_personalsettings_custom_epub_default"),
+        ("libarr", "0017_personalsettings_custom_epub_default"),
     ]
 
     operations = [

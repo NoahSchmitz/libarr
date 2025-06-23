@@ -2,11 +2,11 @@ from django.db import models
 from django.contrib.auth.models import User, Group
 from django.core.files.storage import default_storage
 import os
-from wispar.settings import MEDIA_ROOT
+from libarr.settings import MEDIA_ROOT
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 
-class WisparUser(models.Model):
+class libarrUser(models.Model):
     # fields
     first_name = models.CharField(max_length=255)
     last_name = models.CharField(max_length=255)
@@ -18,7 +18,7 @@ class WisparUser(models.Model):
     # meta options to make sure the table name is "users"
     class Meta:
         db_table = 'users'
-        app_label = 'wispar'
+        app_label = 'libarr'
 
 class PersonalSettings(models.Model):
     # fields
@@ -34,7 +34,7 @@ class PersonalSettings(models.Model):
     row_order = models.CharField(max_length=255, default='recently_read,recently_added,recent_release,library')
     class Meta:
         db_table = 'personalsettings'
-        app_label = 'wispar'
+        app_label = 'libarr'
     
 class Book(models.Model):
     # fields
@@ -168,7 +168,7 @@ class Job(models.Model):
     error = models.TextField(null=True, blank=True)
     class Meta:
         db_table = 'jobs'
-        app_label = 'wispar'
+        app_label = 'libarr'
 
     def __str__(self):
         return f"Job {self.job_id} - {self.status}"

@@ -2,12 +2,12 @@
 
 # Function to create the database and tables
 create_db() {
-    echo "Creating the database 'wispar_db' and tables..."
+    echo "Creating the database 'libarr_db' and tables..."
 
     # Log into MariaDB and create database
     mysql -u root -p -e "
-        CREATE DATABASE IF NOT EXISTS wispar_db CHARACTER SET utf8;"
-    echo "Database 'wispar_db' created successfully."
+        CREATE DATABASE IF NOT EXISTS libarr_db CHARACTER SET utf8;"
+    echo "Database 'libarr_db' created successfully."
 }
 
 start_mariadb() {

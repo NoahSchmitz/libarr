@@ -6,8 +6,8 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0015_personalsettings_curved_radius"),
-        ("wispar", "0015_personalsettings_ui_font"),
+        ("libarr", "0015_personalsettings_curved_radius"),
+        ("libarr", "0015_personalsettings_ui_font"),
     ]
 
     operations = []

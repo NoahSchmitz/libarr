@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('wispar', '0008_alter_book_filefield_alter_book_title'),
+        ('libarr', '0008_alter_book_filefield_alter_book_title'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

@@ -148,7 +148,7 @@ document.addEventListener("DOMContentLoaded", function () {
     listContainer.appendChild(liLibrary);
 
     // Theme Settings
-    document.querySelectorAll('input[name="wispar_theme"]').forEach(radio => {
+    document.querySelectorAll('input[name="libarr_theme"]').forEach(radio => {
         radio.addEventListener('click', () => toggleTheme(radio.value));
     });
     var theme = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;

@@ -4,10 +4,10 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
 from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse, HttpResponseBadRequest
-from wispar import models
-from wispar.models import Book
-from wispar.models import BookDisplaySettings
-from wispar.settings import MEDIA_ROOT, STATICFILES_DIRS
+from libarr import models
+from libarr.models import Book
+from libarr.models import BookDisplaySettings
+from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS
 from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
@@ -54,10 +54,10 @@ def index(request):
     context = {
         'library': books,
         'library_visible': False,
-        'title': 'Wisparr',
+        'title': 'libarr',
         'description':
-            'Wisparr is a free, open-source, self-hostable ebook/audiobook management solution. \
-            Wisparr handles the syncing of progress, annotations, and metadata between devices, \
+            'libarr is a free, open-source, self-hostable ebook/audiobook management solution. \
+            libarr handles the syncing of progress, annotations, and metadata between devices, \
             as well as syncing progress between audio and text versions of the same title.',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(user),
@@ -207,9 +207,9 @@ def library(request):
     convert_last_read_at_to_hours(books)
     context = {
         'library': books,
-        'title': 'Library - Wisparr',
+        'title': 'Library - libarr',
         'description':
-            'The Wisparr Library Page gives you easy access to all your digital books, with \
+            'The libarr Library Page gives you easy access to all your digital books, with \
                 sorting and filtering availible to helpfind your next read!',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
@@ -227,9 +227,9 @@ def personal(request):
         "themes": themes,
         'library': None,
         'library_visible': False,
-        'title': 'Profile - Wisparr',
+        'title': 'Profile - libarr',
         'description':
-            'Your Wisparr Profile Page offers settings to customize your Wisparr experience, \
+            'Your libarr Profile Page offers settings to customize your libarr experience, \
             from the appearance of the UI, to your eBooks defaults styling, here you can customize to your preferences.',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
@@ -351,7 +351,7 @@ def content(request):
     context = {
         'title': 'Content Settings',
         'description':
-            'The Wisparr Content Page is a one stop shop for uploading and editing your Titles. \
+            'The libarr Content Page is a one stop shop for uploading and editing your Titles. \
             Here you can add new content, and manage the metadata and syncing of your current media.',
         'library': books,
         'ui_font': determine_font(request.user),
@@ -508,7 +508,7 @@ def player(request, book_id):
         'title': curr_ebook.title if curr_ebook else curr_audiobook.title,
         # I should add a description section to the model so we can put the actual description here
         'description':
-            'The Wisparr Player is a full featured online player for your eBook and Audiobook collection.\
+            'The libarr Player is a full featured online player for your eBook and Audiobook collection.\
             With syncing between your audio and text copies, you can switch between reading and listening with ease.',
         'author': curr_ebook.author if curr_ebook else curr_audiobook.author,
         'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium,
@@ -573,7 +573,7 @@ def theme(request):
     if request.method == "POST":
         try:
             # Reads from post request to change user's preferred theme
-            theme = request.POST.get("wispar_theme", "")
+            theme = request.POST.get("libarr_theme", "")
             update_theme(theme, request.user)
             return render(request, 'personal.html', context)
 
@@ -634,9 +634,9 @@ def login_form(request):
             print("Cant verify User!")
             login_error = "Username and password do not match"
     context = {
-        "title": 'Login - Wisparr',
+        "title": 'Login - libarr',
         'description':
-            'Please login with your username and password to continue to the Wisparr app!',
+            'Please login with your username and password to continue to the libarr app!',
         "next": next_url,
         "login_error": login_error,
         "registrations_are_active": models.RegistrationToggle.objects.get_or_create(id=1)[0].users_can_register
@@ -669,9 +669,9 @@ def register(request):
             else:
                 register_error = e
     context = {
-        "title": 'Register - Wisparr',
+        "title": 'Register - libarr',
         'description':
-            'Choose a username and password for your Wisparr account, and prepare to experience \
+            'Choose a username and password for your libarr account, and prepare to experience \
             your book library in a whole new way, with synced playback between your ebooks and audiobooks, as well as across all your devices',
         "register_error": register_error
     }
@@ -850,7 +850,7 @@ def search_library(request):
     context = {
         'library': found_books,
         'is_search_query': True,
-        'title': 'Search Results - Wisparr',
+        'title': 'Search Results - libarr',
         'description':
             'Here we have the search results for your query',
         'user_perms': check_user_permissions(request.user),
@@ -1010,7 +1010,7 @@ def handle_file_upload(request):
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def download_books(request):
     context = {
-        'title': 'Download Books - Wisparr',
+        'title': 'Download Books - libarr',
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
         'rounded_corners': determine_corners(request.user),
@@ -1099,9 +1099,9 @@ def jobs(request):
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
         'rounded_corners': determine_corners(request.user),
-        "title": 'Jobs - Wisparr',
+        "title": 'Jobs - libarr',
         'description':
-            'A visual listing of all the tasks being executed in the background by the Wisparr server.\
+            'A visual listing of all the tasks being executed in the background by the libarr server.\
             Here you can see the status of your syncing, converting, and other scheduled tasks',
     }
     return render(request, "jobs.html", context)

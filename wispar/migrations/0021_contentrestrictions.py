@@ -8,7 +8,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         ("auth", "0012_alter_user_first_name_max_length"),
-        ("wispar", "0020_registrationtoggle"),
+        ("libarr", "0020_registrationtoggle"),
     ]
 
     operations = [
@@ -27,7 +27,7 @@ class Migration(migrations.Migration):
                 (
                     "book",
                     models.ForeignKey(
-                        on_delete=django.db.models.deletion.CASCADE, to="wispar.book"
+                        on_delete=django.db.models.deletion.CASCADE, to="libarr.book"
                     ),
                 ),
                 (

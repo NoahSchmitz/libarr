@@ -7,7 +7,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0025_alter_tempfile_existingpath_alter_tempfile_name"),
+        ("libarr", "0025_alter_tempfile_existingpath_alter_tempfile_name"),
     ]
 
     operations = [
@@ -22,7 +22,7 @@ class Migration(migrations.Migration):
                 default="",
                 on_delete=django.db.models.deletion.CASCADE,
                 related_name="title_locations",
-                to="wispar.book",
+                to="libarr.book",
             ),
             preserve_default=False,
         ),

@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0026_remove_titlelocation_book_id_titlelocation_book"),
+        ("libarr", "0026_remove_titlelocation_book_id_titlelocation_book"),
     ]
 
     operations = [

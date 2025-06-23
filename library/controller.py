@@ -9,7 +9,7 @@ from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
 from mutagen.mp4 import MP4, MP4Info
 from ebooklib import epub
-from wispar import models, settings
+from libarr import models, settings
 from olclient.openlibrary import OpenLibrary
 import requests
 import os
@@ -674,7 +674,7 @@ def upload_and_save_book(book_file):
 
 
 """
-Returns a ID number unique to Wisparrinstance
+Returns a ID number unique to libarrinstance
 - Implementation looks for exact matches
 Args:
     saved_book : book object with metadata contining a valid title and author
@@ -925,7 +925,7 @@ def get_cover(bookId):
         bookId=bookId).order_by('id').first()
     # Get cover saved in local file/metadata:
     # print(f'Looking  for local  cover for: {saved_book.title}')
-    # First look for a jpg saved by wispar
+    # First look for a jpg saved by libarr
     try:
         file_name = f'{bookId}-cover.jpeg'
         # Get the file path using default_storage
@@ -940,7 +940,7 @@ def get_cover(bookId):
     except Exception as e:
         pass
         # print(f"No locally cached jpeg image: {str(e)}")
-    # Next look for a webp saved by wispar
+    # Next look for a webp saved by libarr
     try:
         file_name = f'{bookId}-cover.webp'
         # Get the file path using default_storage
@@ -1129,7 +1129,7 @@ def get_cover_options(bookId):
 """
 Search Google Books API for cover image
 TODO: Add API key?
-Args: saved_book (wispar book model): book information to used in searching for cover
+Args: saved_book (libarr book model): book information to used in searching for cover
 Returns: cover (Http Response): Cover image, or 404 if none found, or 500 server error on exception
 """
 
@@ -1490,8 +1490,8 @@ def convert_last_read_at_to_hours(books):
 def check_user_permissions(user):
 
     return_user = {
-        'can_delete_books': user.has_perm('wispar.delete_book'),
-        'can_add_books': user.has_perm('wispar.add_book'),
+        'can_delete_books': user.has_perm('libarr.delete_book'),
+        'can_add_books': user.has_perm('libarr.add_book'),
         'can_change_permission': user.has_perm('auth.change_permission'),
         'is_superuser': user.is_superuser
     }
@@ -1516,16 +1516,16 @@ def create_new_perms_role(perms_data):
         name=perms_data['new_group_name_input']
     )
     new_group.save()
-    wispar_book_content_type = ContentType.objects.get_for_model(models.Book)
+    libarr_book_content_type = ContentType.objects.get_for_model(models.Book)
     auth_content_type = ContentType.objects.get_for_model(Permission)
     # user_content_type = ContentType.objects.get_for_model(User)
     if ('add_content_check' in perms_data):
         add_book_permission = Permission.objects.get(
-            codename="add_book", content_type=wispar_book_content_type)
+            codename="add_book", content_type=libarr_book_content_type)
         new_group.permissions.add(add_book_permission)
     if ('remove_content_check' in perms_data):
         delete_book_permission = Permission.objects.get(
-            codename="delete_book", content_type=wispar_book_content_type)
+            codename="delete_book", content_type=libarr_book_content_type)
         new_group.permissions.add(delete_book_permission)
     if ('manage_perms_check' in perms_data):
         manage_perms_permission = Permission.objects.get(
@@ -1557,16 +1557,16 @@ def edit_perms_role(perms_data):
     can_manage_perms = 'manage_perms_check' in perms_data
     # can_remove_user = 'remove_users_check' in perms_data
 
-    wispar_book_content_type = ContentType.objects.get_for_model(models.Book)
+    libarr_book_content_type = ContentType.objects.get_for_model(models.Book)
     auth_content_type = ContentType.objects.get_for_model(Permission)
     # user_content_type = ContentType.objects.get_for_model(User)
 
     if can_add_books:
         group_to_edit.permissions.add(Permission.objects.get(
-            codename="add_book", content_type=wispar_book_content_type))
+            codename="add_book", content_type=libarr_book_content_type))
     if can_remove_books:
         group_to_edit.permissions.add(Permission.objects.get(
-            codename="delete_book", content_type=wispar_book_content_type))
+            codename="delete_book", content_type=libarr_book_content_type))
     if can_manage_perms:
         group_to_edit.permissions.add(Permission.objects.get(
             codename="change_permission", content_type=auth_content_type))
@@ -1607,7 +1607,7 @@ def edit_user_roles(perms_data):
 
 
 def can_access_content_page(user):
-    return user.has_perm('wispar.add_book') or user.has_perm('wispar.delete_book') or user.is_superuser
+    return user.has_perm('libarr.add_book') or user.has_perm('libarr.delete_book') or user.is_superuser
 
 
 def can_access_permissions_page(user):

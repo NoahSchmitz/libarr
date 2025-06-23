@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0023_tempfile"),
+        ("libarr", "0023_tempfile"),
     ]
 
     operations = [

@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0021_contentrestrictions"),
+        ("libarr", "0021_contentrestrictions"),
     ]
 
     operations = [

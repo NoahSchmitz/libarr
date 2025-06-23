@@ -7,7 +7,7 @@ class Migration(migrations.Migration):
 
     dependencies = [
         (
-            "wispar",
+            "libarr",
             "0019_rename_recent_releases_visible_personalsettings_recent_release_visible_and_more",
         ),
     ]

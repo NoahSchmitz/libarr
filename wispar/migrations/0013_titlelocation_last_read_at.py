@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0012_titlelocation_progress_percentage_and_more"),
+        ("libarr", "0012_titlelocation_progress_percentage_and_more"),
     ]
 
     operations = [

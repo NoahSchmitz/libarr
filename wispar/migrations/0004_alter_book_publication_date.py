@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('wispar', '0003_remove_book_filepath_book_filefield'),
+        ('libarr', '0003_remove_book_filepath_book_filefield'),
     ]
 
     operations = [

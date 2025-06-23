@@ -1,7 +1,7 @@
 {% extends "header.html" %}
 {% block content %}
   <main>
-    <h2>Wisparr Profile</h2>
+    <h2>libarr Profile</h2>
     <div class="settings-block login-info">
       <span>Currently logged in as {{ user }}.</span>
       <form action="/profile/logout/">
@@ -27,7 +27,7 @@
             <div>
               <input type="radio"
                      id="{{ theme }}_theme"
-                     name="wispar_theme"
+                     name="libarr_theme"
                      value="{{ theme }}" />
               <label for="{{ theme }}_theme">{{ theme|capfirst }}</label>
             </div>

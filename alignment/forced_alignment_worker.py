@@ -1,6 +1,6 @@
-from wispar.models import Job
+from libarr.models import Job
 from django.conf import settings
-from wispar.settings import MEDIA_ROOT
+from libarr.settings import MEDIA_ROOT
 import threading
 import time
 import random
@@ -15,7 +15,7 @@ from persistqueue import Queue
 from Levenshtein import distance as edit_distance
 
 from tqdm import tqdm
-from wispar import settings
+from libarr import settings
 from django.core.files import File
 use_align = settings.USE_ALIGN
 

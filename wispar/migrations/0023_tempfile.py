@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0022_titlelocation_time_remaining"),
+        ("libarr", "0022_titlelocation_time_remaining"),
     ]
 
     operations = [

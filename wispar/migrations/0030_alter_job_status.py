@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0029_job_arguments_job_progress"),
+        ("libarr", "0029_job_arguments_job_progress"),
     ]
 
     operations = [

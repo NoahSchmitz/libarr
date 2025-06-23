@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("wispar", "0014_personalsettings_library_visible"),
+        ("libarr", "0014_personalsettings_library_visible"),
     ]
 
     operations = [
