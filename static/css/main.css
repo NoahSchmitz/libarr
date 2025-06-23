@@ -583,14 +583,13 @@ select:focus {
 .pointer-important {
     pointer-events: all;
 }
-/* 
+
 .minimal-scrollbar {
-    scrollbar-width: none;     /* Hides scrollbar in Firefox
+    scrollbar-width: none;     /* Hides scrollbar in Firefox */
+}
 
-} */
 
-/*
 .minimal-scrollbar::-webkit-scrollbar {
     display: none;
-     Hides scrollbar in WebKit browsers (Chrome, Safari) 
-}*/
+     /* Hides scrollbar in WebKit browsers (Chrome, Safari)  */
+}
