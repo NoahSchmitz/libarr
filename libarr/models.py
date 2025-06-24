@@ -43,13 +43,14 @@ class Book(models.Model):
     author = models.CharField(max_length=255, null=True, blank=True)  # optional field
     medium = models.CharField(
         max_length=10, 
-        choices=[('Audiobook', 'Audiobook'), ('Ebook', 'Ebook')]
+        choices=[('Audiobook', 'Audiobook'), ('Ebook', 'Ebook'), ('Linked', 'Linked')]
     )
     linked_medium = models.BooleanField()
     isbn = models.CharField(max_length=50)
     publication_date = models.CharField(null=True, blank=True, max_length=50)
     language = models.CharField(max_length=255, null=True, blank=True)
-    filefield = models.FileField(null = True, max_length=255)
+    text_filefield = models.FileField(null = True, max_length=255)
+    audio_filefield = models.FileField(null = True, max_length=255)
 
     # meta options to ensure table name and constraint
     class Meta:
@@ -60,11 +61,14 @@ class Book(models.Model):
     
     def delete(self, *args, **kwargs):
         # Delete the associated file before deleting the instance
-        if self.filefield:
+        if self.text_filefield or self.audio_filefield:
             # Ensure the file path is correct and exists
-            file_path = self.filefield.path
-            if os.path.isfile(file_path):
-                os.remove(file_path)
+            text_file_path = self.text_filefield
+            audio_file_path = self.audio_filefield
+            if os.path.isfile(text_file_path):
+                os.remove(text_file_path)
+            if os.path.isfile(audio_file_path):
+                os.remove(audio_file_path)
             cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.jpeg')
             if os.path.isfile(cached_cover_file_path):
                 print(f"Removing cached cover file at: {cached_cover_file_path}")
@@ -81,16 +85,16 @@ class Book(models.Model):
                 if os.path.isfile(locations_filepath):
                     os.remove(locations_filepath)
             if self.medium == 'audiobook' or self.linked_medium:
-                json_chap_file = self.filefield.path.split('.')[0] + '.json'
+                json_chap_file = self.audio_filefield.path.split('.')[0] + '.json'
                 if os.path.isfile(json_chap_file):
                     os.remove(json_chap_file)
-                vtt_file = self.filefield.path.split('.')[0] + '.vtt'
+                vtt_file = self.audio_filefield.path.split('.')[0] + '.vtt'
                 if os.path.isfile(vtt_file):
                     os.remove(vtt_file)
-                emissions_file = self.filefield.path.split('.')[0] + '_emissions.cache'
+                emissions_file = self.audio_filefield.path.split('.')[0] + '_emissions.cache'
                 if os.path.isfile(emissions_file):
                     os.remove(emissions_file)
-                waveform_file = self.filefield.path.split('.')[0] + '_waveformsize.cache'
+                waveform_file = self.audio_filefield.path.split('.')[0] + '_waveformsize.cache'
                 if os.path.isfile(waveform_file):
                     os.remove(waveform_file)
         TitleLocation.objects.filter(book_id=self.bookId).delete()

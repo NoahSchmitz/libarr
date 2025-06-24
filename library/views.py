@@ -514,8 +514,8 @@ def player(request, book_id):
         'author': curr_ebook.author if curr_ebook else curr_audiobook.author,
         'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium,
         'vtt': None,
-        'audiobook': curr_audiobook.filefield if curr_audiobook else None,
-        'book_filepath': curr_ebook.filefield.name if curr_ebook else None,
+        'audiobook': curr_audiobook.audio_filefield if curr_audiobook else None,
+        'book_filepath': curr_ebook.text_filefield.name if curr_ebook else None,
         'audio_location': None,
         'ebook_location': None,
         'ui_font': determine_font(request.user),
@@ -554,7 +554,7 @@ def player(request, book_id):
 
     # Check if both curr_ebook and curr_audiobook are retrieved
     if curr_ebook and curr_audiobook:
-        base = curr_audiobook.filefield.name.rsplit('.', 1)[0]
+        base = curr_audiobook.audio_filefield.name.rsplit('.', 1)[0]
         context['vtt'] = f"{base}.vtt"
     # Library view for audio-only
     elif curr_audiobook and not curr_ebook:
@@ -723,14 +723,22 @@ def serve_wspr(request, filename):
     files_to_zip = []
     for book in books:
         # 1) book file itself
-        book_filepath = book.filefield.path
-        book_filename = book.filefield.name
-        files_to_zip.append((book_filepath, book_filename))
+        ebook_filepath = book.text_filefield.path if book.text_filefield.path else None
+        ebook_filename = book.text_filefield.name if book.text_filefield.name else None
+        
+        audiobook_filepath = book.audio_filefield.path if book.text_filefield.path else None
+        audiobook_filename = book.audio_filefield.name if book.text_filefield.name else None
+        
+        if ebook_filepath is not None:
+            files_to_zip.append((ebook_filepath, ebook_filename))
+        if audiobook_filepath is not None:
+            files_to_zip.append((audiobook_filepath, audiobook_filename))
+        
 
         # 2) if audiobook, include .json and .vtt siblings
-        if book.medium == 'audiobook':
-            base_path, _ext = os.path.splitext(book_filepath)
-            base_name, _ext = os.path.splitext(book_filename)
+        if audiobook_filepath is not None:
+            base_path, _ext = os.path.splitext(audiobook_filepath)
+            base_name, _ext = os.path.splitext(audiobook_filename)
 
             json_path = base_path + '.json'
             vtt_path = base_path + '.vtt'

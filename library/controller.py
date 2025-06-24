@@ -527,7 +527,7 @@ def upload_and_save_book(book_file):
     """
     Upload file and save new book object:
     Args:
-        book_file (epub): new book to be added
+        book_file (epub, m4b): new book to be added
     Returns:
     """
     # file_root, file_ext = os.path.splitext(book_file.name)
@@ -541,7 +541,7 @@ def upload_and_save_book(book_file):
 
     # print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
-    //print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
+    #print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
     new_book = models.Book(
         bookId='1',
         title="",
@@ -551,19 +551,17 @@ def upload_and_save_book(book_file):
         isbn='',
         publication_date='1',
         language='',
-        filefield=File(book_file, name=os.path.basename(book_file.name)),
     )
     new_book.save()
     # print("Initial Save")
     saved_book = models.Book.objects.get(bookId='1')
 
-    # highest_bookid = models.Book.objects.aggregate(Max('bookId'))['bookId__max']
-    # print(f'Current Highest bookId: {highest_bookid}')
-
     if saved_book.medium == "ebook":
+        saved_book.text_filefield=File(book_file, name=os.path.basename(book_file.name))
+        new_book.save()
         try:
-            # print(f'Loading Book at: {saved_book.filefield.path}')
-            book_meta = epub.read_epub(saved_book.filefield.path)
+            # print(f'Loading Book at: {saved_book.text_filefield.path}')
+            book_meta = epub.read_epub(saved_book.text_filefield.path)
             # Look in metadata for ISBN id
             isbn = "Unknown"
             identifiers = book_meta.get_metadata('DC', "identifier")
@@ -614,7 +612,9 @@ def upload_and_save_book(book_file):
                 'filepath': "Unknown",
             }
     elif saved_book.medium == "audiobook":
-        file_path = default_storage.path(saved_book.filefield.name)
+        saved_book.audio_filefield=File(book_file, name=os.path.basename(book_file.name))
+        new_book.save()
+        file_path = default_storage.path(saved_book.audio_filefield.name)
 
         try:
             audio = MP4(file_path)
@@ -658,11 +658,14 @@ def upload_and_save_book(book_file):
     # Update missing metadata
     try:
         #print("Checking for unkown metadata...")
-        metadata['filepath'] = saved_book.filefield
-        #print("Filepath set")
         if saved_book.medium == "ebook":
+            metadata['filepath'] = saved_book.text_filefield
+            #print("Filepath set")
             print("looking for missing metadata")
             all_validated = update_metadata(metadata, None, None)
+        else:
+            metadata['filepath'] = saved_book.audio_filefield
+            #print("Filepath set")
         saved_book.title            = metadata.get("title",            saved_book.title)
         #print("title set")
         saved_book.author           = metadata.get("author",           saved_book.author)
@@ -684,7 +687,7 @@ def upload_and_save_book(book_file):
     # print(f'Using Alignment? {settings.USE_ALIGN}')
     if saved_book.medium == "audiobook" and settings.USE_ALIGN:
         forced_alignment_worker.add_job_to_queue(
-            forced_alignment_worker.cache_audiobook, (default_storage.path(saved_book.filefield.name),))
+            forced_alignment_worker.cache_audiobook, (default_storage.path(saved_book.audio_filefield.name),))
 
     if settings.USE_ALIGN:
         forced_alignment_worker.add_job_to_queue(
@@ -761,16 +764,16 @@ def book_id_prep_cleaup(bookId):
         os.remove(locations_filepath)
 
     # To check for these, we will need to either include the bookId in the filename, or pass in other information to identify the book
-    # json_chap_file = self.filefield.path.split('.')[0] + '.json'
+    # json_chap_file = self.audio_filefield.path.split('.')[0] + '.json'
     # if os.path.isfile(json_chap_file):
     #     os.remove(json_chap_file)
-    # vtt_file = self.filefield.path.split('.')[0] + '.vtt'
+    # vtt_file = self.audio_filefield.path.split('.')[0] + '.vtt'
     # if os.path.isfile(vtt_file):
     #     os.remove(vtt_file)
-    # emissions_file = self.filefield.path.split('.')[0] + '_emissions.cache'
+    # emissions_file = self.audio_filefield.path.split('.')[0] + '_emissions.cache'
     # if os.path.isfile(emissions_file):
     #     os.remove(emissions_file)
-    # waveform_file = self.filefield.path.split('.')[0] + '_waveformsize.cache'
+    # waveform_file = self.audio_filefield.path.split('.')[0] + '_waveformsize.cache'
     # if os.path.isfile(waveform_file):
     #     os.remove(waveform_file)
 
@@ -976,7 +979,7 @@ def get_cover(bookId):
     if saved_book.medium == "ebook":
         try:
             # Read the EPUB file
-            book_meta = epub.read_epub(saved_book.filefield.path)
+            book_meta = epub.read_epub(saved_book.text_filefield.path)
 
             # Return the cover image as an HTTP response
             cover = extract_cover(book_meta, bookId)
@@ -990,7 +993,7 @@ def get_cover(bookId):
 
     elif saved_book.medium == "audiobook":
         try:
-            audio = MP4(saved_book.filefield)
+            audio = MP4(saved_book.audio_filefield)
             cover = audio.tags.get('covr')
             if cover:
                 # print("cover exists!")
