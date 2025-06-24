@@ -1,4 +1,5 @@
 from libarr.models import Job
+from libarr.models import Book
 from django.conf import settings
 from libarr.settings import MEDIA_ROOT
 import threading
@@ -180,7 +181,8 @@ def get_ffmpeg_supported_inputs() -> set:
 
 
 def file_conversion_worker():
-    '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media. If there is, it converts it to supported media and deletes the old copy'''
+    '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media, or not yet added media.
+    If there is, it converts it to supported media and deletes the old copy'''
     from library.controller import identify_file_type
     from library.controller import upload_and_save_book
     from library.views import lock
@@ -188,13 +190,13 @@ def file_conversion_worker():
     possible_image_extentions_for_covers = {".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".jfi", ".gif", ".png", ".jp2", ".j2k", ".jpf", ".jpm", ".jpg2", ".j2c", ".jpc", ".jpx", ".mj2",
                                             ".webp", ".heif", ".heifs", ".heic", ".heics", ".avci", ".avcs", ".hif", ".avif", ".jxl", ".tif", ".tiff", ".bmp", ".dip", ".pbm", ".pgm", ".ppm", ".pnm", "bpg", ".svg", ".svgz"}
     other_extentions = {"", ".cache", ".json",
-                        ".vtt", ".old", ".m4b", ".epub", ".npy"}
+                        ".vtt", ".old", ".npy"}
     exclude_extention_from_search = other_extentions.union(
         possible_image_extentions_for_covers)
-    valid_nonepub_ebook_extensions = {".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
+    valid_nonepub_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
                                       ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
     comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
-    valid_nonm4b_audiobook_extensions = get_ffmpeg_supported_inputs()
+    valid_audiobook_extensions = get_ffmpeg_supported_inputs()
     been_checked = set()
     while True:
         time.sleep(5)
@@ -210,16 +212,26 @@ def file_conversion_worker():
             if os.path.exists(temp_m4b):
                 os.remove(temp_m4b)
 
+            files_already_in_db = list(
+                Book.objects
+                .filter(filefield__isnull=False)   # drop NULLs
+                .exclude(filefield='')             # drop empty strings
+                .values_list('filefield', flat=True)
+            )
+
             for dir_entry in os.listdir(directory):
                 old_file_root, old_file_ext = os.path.splitext(dir_entry)
-                if old_file_ext.lower() not in exclude_extention_from_search:
+                # print("is this: " , dir_entry, "already in db? ", dir_entry in files_already_in_db)
+                if old_file_ext.lower() not in exclude_extention_from_search and dir_entry not in files_already_in_db:
                     if dir_entry not in been_checked:
                         been_checked.add(dir_entry)
                         old_path = "/".join([directory, dir_entry])
                         with open(old_path, "rb") as old_file_binary:
                             file_type = identify_file_type(
                                 File(old_file_binary))
-                        if file_type != "audiobook" and file_type != "ebook":
+                            print("Found File: ", old_path,
+                                  "With filetype: ", file_type)
+                        #if file_type == "audiobook" or file_type == "ebook":
                             if old_file_ext in valid_nonepub_ebook_extensions:
                                 new_path = temp_epub
                                 if old_file_ext in comic_book_extensions:
@@ -240,8 +252,25 @@ def file_conversion_worker():
                                         "ebook-convert",
                                         old_path,
                                         new_path,
+                                        "--output-profile",         "generic_eink",
+                                        "--change-justification",   "original",
+                                        "--chapter",                r"//*[((name()='h1' or name()='h2') and re:test(., '\s*((chapter|book|section|part)\s+)|((prolog|prologue|epilogue)(\s+|$))', 'i')) or @class = 'chapter']",
+                                        "--chapter-mark",           "pagebreak",
+                                        # turns on dehyphenate, delete-blank-paragraphs, etc.
+                                        "--enable-heuristics",
+                                        "--flow-size",              "260",
+                                        "--html-unwrap-factor",     "0.4",
+                                        "--margin-top",             "5.0",
+                                        "--margin-bottom",          "5.0",
+                                        "--margin-left",            "5.0",
+                                        "--margin-right",           "5.0",
+                                        "--max-toc-links",          "50",
+                                        "--minimum-line-height",    "120.0",
+                                        "--page-breaks-before",     "/",
+                                        "--pretty-print",
+                                        "--epub-version",           "2",
                                     ])
-                            elif old_file_ext in valid_nonm4b_audiobook_extensions:
+                            elif old_file_ext in valid_audiobook_extensions:
                                 new_path = temp_m4b
                                 subprocess.run([
                                     "ffmpeg",
@@ -260,6 +289,8 @@ def file_conversion_worker():
                                     new_path                   # output path
                                 ])
                             else:
+                                print(
+                                    "Unkown filetype, check file validity and extension!")
                                 continue  # skip entry if cannot be converted
 
                             if os.path.exists(new_path):
@@ -283,9 +314,9 @@ def file_conversion_worker():
                                 os.remove(new_path)
                             # no longer in directory so can be removed from check list
                             been_checked.remove(dir_entry)
-                        else:
-                            print(
-                                f"Failed to convert {old_file_root+old_file_ext} to {old_file_root+new_file_ext}")
+                        #else:
+                        #    print(
+                        #        f"Failed to convert {old_file_root+old_file_ext}!")
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)
 
