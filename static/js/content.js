@@ -530,10 +530,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 return response.json();
             })
             .then(data => {
+                let curr_percent = 0;
+                if (Math.round(((nextOffset / file.size) * 100)) < 100) {
+                        curr_percent = Math.round(((nextOffset / file.size) * 100))
+                    } else {
+                        curr_percent = 100;
+                    }
                 dropContainer.innerText =
                     `Please don't refresh until all books uploaded...
                     Progress: ${progressFiles}/${totalFiles} files
-                    Current File: ${Math.round(((nextOffset / file.size) * 100))}%`;
+                    Current File: ${curr_percent}%`;
 
                 if (!isLast) {
                     // more to upload

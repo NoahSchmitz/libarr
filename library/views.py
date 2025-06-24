@@ -15,6 +15,7 @@ from library.controller import cache_image_from_binary, cache_online_cover_local
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 from mutagen.mp4 import MP4
 import os
 import hashlib
@@ -923,97 +924,138 @@ def toggle_registrations(request):
         return HttpResponse(status=200)
 
 
+# def handle_file_upload(request):
+#     file = request.FILES['file'].read()
+#     fileName = request.POST['filename']
+#     existingPath = request.POST['existingPath']
+#     end = request.POST['end']
+#     nextSlice = request.POST['nextSlice']
+#     print("Handling Upload")
+
+#     # Return invaild response if any part of the file is invalid
+#     if file == "" or fileName == "" or existingPath == "" or end == "" or nextSlice == "":
+#         res = JsonResponse({'data': 'Invalid Request'})
+#         return res
+#     else:
+#         # If the file upload has not begun, begin to write new file
+#         if existingPath == 'null':
+#             print("Path was null")
+#             path = MEDIA_ROOT + '/temp/' + fileName
+#             with open(path, 'wb+') as destination:
+#                 destination.write(file)
+#             # If old temp exists, delete it from temp folder/models.
+#             try:
+#                 old = models.TempFile.objects.get(existingPath=fileName)
+#                 old.delete()
+#             except Exception as e:
+#                 print("Temp File issue:", e)
+#                 # pass
+
+#             TempFile = models.TempFile()
+#             TempFile.existingPath = fileName
+#             TempFile.eof = end
+#             TempFile.name = fileName
+#             TempFile.save()
+
+#             # If the first chunk was the only chunk, open the file and upload it, before deleting the temporary location
+#             if int(end):
+#                 res = JsonResponse(
+#                     {'data': 'Uploaded Successfully', 'existingPath': fileName})
+#                 path = MEDIA_ROOT + '/temp/' + TempFile.existingPath
+#                 # EXPLANATION: Going to try to continue leverageing the auto-converter worker Jed wrote for *all* upload handling
+#                 # Benefits: Page becomes responsive immediatley after file is uploaded, does not have to wait for caching/merging jobs to queue
+#                 # or for any of the metadata api calls to finish. This also means we get a Calibre/ffmpeg pass on everything, which helps
+#                 # with epub compatibility w/ epub.js for example Standard Ebooks look great after a calibre pass, get weird navigation 
+#                 # (and previously sizing issues) without. For Audio similarly, even if the file is already an M4B or similar, a pass through 
+#                 # ffmpeg => mono 32k opus will make alignment more likely to complete, esp with "limited" memeory (32GB is limiting atm for long titles)   
+#                 try:
+#                     lock.acquire()
+#                     with open(path, 'rb') as uploaded_book_file:
+#                         upload_and_save_book(uploaded_book_file)
+#                 except Exception as e:
+#                     print(e)
+#                 finally:
+#                     lock.release()
+#                     TempFile.delete()
+#             else:
+#                 res = JsonResponse({'existingPath': fileName})
+#             return res
+#         else:
+#             # If the file is in progress being uploaded, continue upload
+#             path = MEDIA_ROOT + '/temp/' + existingPath
+#             model_id = models.TempFile.objects.get(existingPath=existingPath)
+#             if model_id.name == fileName:
+#                 if not model_id.eof:
+#                     with open(path, 'ab+') as destination:
+#                         destination.write(file)
+#                     if int(end):
+#                         model_id.eof = int(end)
+#                         model_id.save()
+#                         res = JsonResponse(
+#                             {'data': 'Uploaded Successfully', 'existingPath': model_id.existingPath})
+#                         try:
+#                             lock.acquire()
+#                             with open(path, 'rb') as uploaded_book_file:
+#                                 upload_and_save_book(uploaded_book_file)
+#                         except Exception as e:
+#                             print(e)
+#                         finally:
+#                             lock.release()
+#                             model_id.delete()
+
+#                     else:
+#                         # Continue upload
+#                         res = JsonResponse(
+#                             {'existingPath': model_id.existingPath})
+#                     return res
+#                 else:
+#                     res = JsonResponse({'data': 'EOF found. Invalid request'})
+#                     return res
+#             else:
+#                 res = JsonResponse(
+#                     {'data': 'No such file exists in the existingPath'})
+
+
 def handle_file_upload(request):
-    file = request.FILES['file'].read()
-    fileName = request.POST['filename']
-    existingPath = request.POST['existingPath']
-    end = request.POST['end']
-    nextSlice = request.POST['nextSlice']
-    print("Handling Upload")
+    """
+    Chunked upload → temp in MEDIA_ROOT/temp/
+    On last chunk, move to MEDIA_ROOT/ (books folder).
+    """
+    chunk_file = request.FILES['file']
+    filename   = request.POST['filename']
+    is_final   = bool(int(request.POST['end']))  # "1" for last chunk
 
-    # Return invaild response if any part of the file is invalid
-    if file == "" or fileName == "" or existingPath == "" or end == "" or nextSlice == "":
-        res = JsonResponse({'data': 'Invalid Request'})
-        return res
+    # relative paths under MEDIA_ROOT
+    temp_rel_path  = f"temp/{filename}"
+    final_rel_path = filename   # ends up at MEDIA_ROOT/filename
+
+    # 1) write or append this chunk into temp/
+    if default_storage.exists(temp_rel_path):
+        with default_storage.open(temp_rel_path, 'ab') as dest:
+            dest.write(chunk_file.read())
     else:
-        # If the file upload has not begun, begin to write new file
-        if existingPath == 'null':
-            print("Path was null")
-            path = MEDIA_ROOT + '/temp/' + fileName
-            with open(path, 'wb+') as destination:
-                destination.write(file)
-            # If old temp exists, delete it from temp folder/models.
-            try:
-                old = models.TempFile.objects.get(existingPath=fileName)
-                old.delete()
-            except Exception as e:
-                print("Temp File issue:", e)
-                # pass
+        default_storage.save(temp_rel_path, ContentFile(chunk_file.read()))
 
-            TempFile = models.TempFile()
-            TempFile.existingPath = fileName
-            TempFile.eof = end
-            TempFile.name = fileName
-            TempFile.save()
+    # 2) if final chunk, copy into root and delete temp
+    if is_final:
+        # if a file with this name already exists, overwrite it
+        if default_storage.exists(final_rel_path):
+            default_storage.delete(final_rel_path)
 
-            # If the first chunk was the only chunk, open the file and upload it, before deleting the temporary location
-            if int(end):
-                res = JsonResponse(
-                    {'data': 'Uploaded Successfully', 'existingPath': fileName})
-                path = MEDIA_ROOT + '/temp/' + TempFile.existingPath
-                # EXPLANATION: Going to try to continue leverageing the auto-converter worker Jed wrote for *all* upload handling
-                # Benefits: Page becomes responsive immediatley after file is uploaded, does not have to wait for caching/merging jobs to queue
-                # or for any of the metadata api calls to finish. This also means we get a Calibre/ffmpeg pass on everything, which helps
-                # with epub compatibility w/ epub.js for example Standard Ebooks look great after a calibre pass, get weird navigation 
-                # (and previously sizing issues) without. For Audio similarly, even if the file is already an M4B or similar, a pass through 
-                # ffmpeg => mono 32k opus will make alignment more likely to complete, esp with "limited" memeory (32GB is limiting atm for long titles)   
-                # try:
-                #     lock.acquire()
-                #     with open(path, 'rb') as uploaded_book_file:
-                #         upload_and_save_book(uploaded_book_file)
-                # except Exception as e:
-                #     print(e)
-                # finally:
-                # lock.release()
-                TempFile.delete()
-            else:
-                res = JsonResponse({'existingPath': fileName})
-            return res
-        else:
-            # If the file is in progress being uploaded, continue upload
-            path = MEDIA_ROOT + '/temp/' + existingPath
-            model_id = models.TempFile.objects.get(existingPath=existingPath)
-            if model_id.name == fileName:
-                if not model_id.eof:
-                    with open(path, 'ab+') as destination:
-                        destination.write(file)
-                    if int(end):
-                        model_id.eof = int(end)
-                        model_id.save()
-                        res = JsonResponse(
-                            {'data': 'Uploaded Successfully', 'existingPath': model_id.existingPath})
-                        # lock.acquire()
-                        # try:
-                        #     with open(path, 'rb') as uploaded_book_file:
-                        #         upload_and_save_book(uploaded_book_file)
-                        # except Exception as e:
-                        #     print(e)
-                        # finally:
-                        # lock.release()
-                        model_id.delete()
+        # copy bytes from temp → final
+        with default_storage.open(temp_rel_path, 'rb') as src:
+            default_storage.save(final_rel_path, ContentFile(src.read()))
 
-                    else:
-                        # Continue upload
-                        res = JsonResponse(
-                            {'existingPath': model_id.existingPath})
-                    return res
-                else:
-                    res = JsonResponse({'data': 'EOF found. Invalid request'})
-                    return res
-            else:
-                res = JsonResponse(
-                    {'data': 'No such file exists in the existingPath'})
+        # remove the temp assembly
+        default_storage.delete(temp_rel_path)
 
+        return JsonResponse({
+            'data': 'Uploaded Successfully',
+            'file_path': final_rel_path,  # e.g. "mybook.epub"
+        })
+
+    # 3) not final yet: tell client where to resume
+    return JsonResponse({'existingPath': filename})
 
 @login_required
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)

@@ -3,6 +3,7 @@
   <div class="overlay" id="overlay"></div>
   <main>
     <h2>Content</h2>
+    <h3>Recently uploaded files may still be proccesing for compatibility or alignment, you can see status in <a href="/jobs">Jobs</a>, or check back later!</h3>
     <output>{{ error_message }}</output>
     {% if user_perms.is_superuser or user_perms.can_add_books %}
       <form action="" id="async-form" method="post" enctype="multipart/form-data">
@@ -15,7 +16,7 @@
       </form>
     {% endif %}
     <div id="book-settings-content">
-      <h3>Click on any library book to edit it.</h3>
+      <h3>Click on any library book below to edit it's Metadata.</h3>
       {% include "librarygrid.html" %}
     </div>
   </main>

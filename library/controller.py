@@ -541,7 +541,7 @@ def upload_and_save_book(book_file):
 
     # print(f'Identifying Filetype')
     book_medium = identify_file_type(book_file)
-    # print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
+    //print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
     new_book = models.Book(
         bookId='1',
         title="",

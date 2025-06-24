@@ -33,6 +33,19 @@ body {
     justify-content: space-between;
 }
 
+a {
+    color: var(--text-or-stroke-color);
+}
+
+a:hover {
+    text-decoration-style: dotted;
+}
+
+a:-webkit-any-link {
+    cursor: pointer;
+    color: var(--text-or-stroke-color);
+}
+
 header {
     position: fixed;
     top: 0;
@@ -591,11 +604,12 @@ select:focus {
 }
 
 .minimal-scrollbar {
-    scrollbar-width: none;     /* Hides scrollbar in Firefox */
+    scrollbar-width: none;
+    /* Hides scrollbar in Firefox */
 }
 
 
 .minimal-scrollbar::-webkit-scrollbar {
     display: none;
-     /* Hides scrollbar in WebKit browsers (Chrome, Safari)  */
+    /* Hides scrollbar in WebKit browsers (Chrome, Safari)  */
 }
