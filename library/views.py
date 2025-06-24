@@ -929,6 +929,7 @@ def handle_file_upload(request):
     existingPath = request.POST['existingPath']
     end = request.POST['end']
     nextSlice = request.POST['nextSlice']
+    print("Handling Upload")
 
     # Return invaild response if any part of the file is invalid
     if file == "" or fileName == "" or existingPath == "" or end == "" or nextSlice == "":
@@ -937,6 +938,7 @@ def handle_file_upload(request):
     else:
         # If the file upload has not begun, begin to write new file
         if existingPath == 'null':
+            print("Path was null")
             path = MEDIA_ROOT + '/temp/' + fileName
             with open(path, 'wb+') as destination:
                 destination.write(file)
@@ -944,8 +946,9 @@ def handle_file_upload(request):
             try:
                 old = models.TempFile.objects.get(existingPath=fileName)
                 old.delete()
-            except:
-                pass
+            except Exception as e:
+                print("Temp File issue:", e)
+                # pass
 
             TempFile = models.TempFile()
             TempFile.existingPath = fileName
@@ -958,15 +961,21 @@ def handle_file_upload(request):
                 res = JsonResponse(
                     {'data': 'Uploaded Successfully', 'existingPath': fileName})
                 path = MEDIA_ROOT + '/temp/' + TempFile.existingPath
-                try:
-                    lock.acquire()
-                    with open(path, 'rb') as uploaded_book_file:
-                        upload_and_save_book(uploaded_book_file)
-                except Exception as e:
-                    print(e)
-                finally:
-                    lock.release()
-                    TempFile.delete()
+                # EXPLANATION: Going to try to continue leverageing the auto-converter worker Jed wrote for *all* upload handling
+                # Benefits: Page becomes responsive immediatley after file is uploaded, does not have to wait for caching/merging jobs to queue
+                # or for any of the metadata api calls to finish. This also means we get a Calibre/ffmpeg pass on everything, which helps
+                # with epub compatibility w/ epub.js for example Standard Ebooks look great after a calibre pass, get weird navigation 
+                # (and previously sizing issues) without. For Audio similarly, even if the file is already an M4B or similar, a pass through 
+                # ffmpeg => mono 32k opus will make alignment more likely to complete, esp with "limited" memeory (32GB is limiting atm for long titles)   
+                # try:
+                #     lock.acquire()
+                #     with open(path, 'rb') as uploaded_book_file:
+                #         upload_and_save_book(uploaded_book_file)
+                # except Exception as e:
+                #     print(e)
+                # finally:
+                # lock.release()
+                TempFile.delete()
             else:
                 res = JsonResponse({'existingPath': fileName})
             return res
@@ -983,15 +992,15 @@ def handle_file_upload(request):
                         model_id.save()
                         res = JsonResponse(
                             {'data': 'Uploaded Successfully', 'existingPath': model_id.existingPath})
-                        lock.acquire()
-                        try:
-                            with open(path, 'rb') as uploaded_book_file:
-                                upload_and_save_book(uploaded_book_file)
-                        except Exception as e:
-                            print(e)
-                        finally:
-                            lock.release()
-                            model_id.delete()
+                        # lock.acquire()
+                        # try:
+                        #     with open(path, 'rb') as uploaded_book_file:
+                        #         upload_and_save_book(uploaded_book_file)
+                        # except Exception as e:
+                        #     print(e)
+                        # finally:
+                        # lock.release()
+                        model_id.delete()
 
                     else:
                         # Continue upload

@@ -136,7 +136,7 @@ def fix_missing_metadata(metadata):
                 return metadata
     except Exception as e:
         print("Error while fixing metadata:", e)
-        return metadata
+        return metadata or {}
 
 
 google = True  # Assuming we want to use Google API too
@@ -246,8 +246,12 @@ def fix_with_text(metadata, all_validated):
 
 
 def update_metadata(metadata, fetched_metadata_ol, fetched_metadata_google):
+    #print("In update_metadata")
+    fetched_metadata_ol     = fetched_metadata_ol     or {}
+    fetched_metadata_google = fetched_metadata_google or {}
     all_validated = True
     for metadata_type, value in metadata.items():
+        #print(metadata_type," - ", value)
         if value == "Unknown":
             new_value = "Unknown"
             if fetched_metadata_ol:
@@ -495,13 +499,15 @@ def identify_file_type(file):
     # Use MIME type first
     if mime_type == 'application/epub+zip' or 'EPUB document' in file_description:
         file_type = 'ebook'
-    elif mime_type in ['audio/mp4', 'audio/x-m4b'] or 'ISO Media' in file_description:
-        file_type = 'audiobook'
     elif mime_type == 'application/zip':
         if is_epub(file_content):
             file_type = 'ebook'
         else:
             file_type = 'Invalid ePub, or other zip file'
+    elif mime_type in ['audio/mp4', 'audio/x-m4b'] or 'ISO Media' in file_description:
+        file_type = 'audiobook'
+    elif mime_type == 'audio/mpeg':
+        file_type == 'audio_other'
     else:
         file_type = f'Unknown or other file type: {mime_type} ({file_description})'
 
@@ -651,17 +657,25 @@ def upload_and_save_book(book_file):
 
     # Update missing metadata
     try:
-        # print("Checking for unkown metadata...")
+        #print("Checking for unkown metadata...")
         metadata['filepath'] = saved_book.filefield
+        #print("Filepath set")
         if saved_book.medium == "ebook":
-            metadata = fix_missing_metadata(metadata)
-        saved_book.title = metadata["title"]
-        saved_book.author = metadata['author']
-        saved_book.isbn = metadata["identifier"]
-        saved_book.publication_date = metadata["publication_date"]
-        saved_book.language = metadata['language']
+            print("looking for missing metadata")
+            all_validated = update_metadata(metadata, None, None)
+        saved_book.title            = metadata.get("title",            saved_book.title)
+        #print("title set")
+        saved_book.author           = metadata.get("author",           saved_book.author)
+        #print("Author set")
+        saved_book.isbn             = metadata.get("identifier",       saved_book.isbn)
+        #print("ISBN set")
+        saved_book.publication_date = metadata.get("publication_date", saved_book.publication_date)
+        #print("Pub Date set")
+        saved_book.language         = metadata.get("language",         saved_book.language)
+        #print("Lang set")
         new_book_id = get_book_id(saved_book)
         saved_book.bookId = new_book_id
+        #print("updated metadata.. saving...")
         # print("Corrected New Book ID: ", new_book_id)
         saved_book.save()
     except Exception as e:

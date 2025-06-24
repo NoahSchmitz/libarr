@@ -193,7 +193,7 @@ def file_conversion_worker():
                         ".vtt", ".old", ".npy"}
     exclude_extention_from_search = other_extentions.union(
         possible_image_extentions_for_covers)
-    valid_nonepub_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
+    valid_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
                                       ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
     comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
     valid_audiobook_extensions = get_ffmpeg_supported_inputs()
@@ -231,8 +231,13 @@ def file_conversion_worker():
                                 File(old_file_binary))
                             print("Found File: ", old_path,
                                   "With filetype: ", file_type)
-                        #if file_type == "audiobook" or file_type == "ebook":
-                            if old_file_ext in valid_nonepub_ebook_extensions:
+                        # In this context audiobook means m4b (or mp4 audio in general), audio other means mp3 or other mpeg audio.add()
+                        # Those should all be fine for ffmpeg, in fact this check seems overly restrictive, calibre and ffmpeg can just fail worst case
+                        # it is not a bad idea to build one more expansive function with filetypes beyond m4b and epub as the original function focused on
+                        # for now I think the extenstion lists here are more useful
+
+                        #if file_type == "audiobook" or file_type == "audio_other" or file_type == "ebook":
+                            if old_file_ext in valid_ebook_extensions:
                                 new_path = temp_epub
                                 if old_file_ext in comic_book_extensions:
 
@@ -271,6 +276,7 @@ def file_conversion_worker():
                                         "--epub-version",           "2",
                                     ])
                             elif old_file_ext in valid_audiobook_extensions:
+                                # print("Trying ffmpeg...")
                                 new_path = temp_m4b
                                 subprocess.run([
                                     "ffmpeg",
@@ -279,7 +285,7 @@ def file_conversion_worker():
                                     "-i", old_path,            # input file
                                     "-map_chapters", "0",      # preserve chapters
                                     "-c:a", "libopus",         # use Opus codec
-                                    "-b:a", "64k",             # 64 kbps
+                                    "-b:a", "32k",             # 32 kbps (should make this configurable)
                                     "-ac", "1",                # mono
                                     # resample to 48 kHz (libopus’s required rate)
                                     "-ar", "48000",
