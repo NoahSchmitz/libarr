@@ -82,7 +82,7 @@
          {% if group.list|length > 1 %} data-has-multiple-editions="true" {% else %} data-has-multiple-editions="false" {% endif %}
          data-title="{{ book.title|escape }}"
          data-author="{{ book.author|escape }}"
-         {% if book.linked_medium %} data-audio="true" data-text="true" data-synced="true" {% elif book.medium == 'ebook' %} data-audio="false" data-text="true" data-synced="false" {% else %} data-audio="true" data-text="false" data-synced="false" {% endif %}>
+         {% if book.medium == "both" %} data-audio="true" data-text="true" data-synced="true" {% elif book.medium == 'ebook' %} data-audio="false" data-text="true" data-synced="false" {% else %} data-audio="true" data-text="false" data-synced="false" {% endif %}>
         {% if title == 'Content Settings' %}<input type="checkbox" class="select-checkbox checkmark" />{% endif %}
         <img width="107"
              height="160"
@@ -127,7 +127,7 @@
           {% endif %}
           <div class="formats-and-percentage">
             <span id="title-formats">
-              {% if book.linked_medium == True %}
+              {% if book.medium == "both" %}
                 <p>
                   <svg xmlns="http://www.w3.org/2000/svg"
                        class="one-rem-icon"

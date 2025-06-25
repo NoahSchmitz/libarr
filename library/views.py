@@ -147,7 +147,7 @@ def display_settings(request, book_id):
 
     # Lookup the ebook version of the specified bookId
     try:
-        book = Book.objects.get(bookId=book_id, medium='Ebook')
+        book = Book.objects.get(bookId=book_id, text_filefield__isnull=False, )
     except Book.DoesNotExist:
         return HttpResponseBadRequest("No Ebook found for the given book_id")
 
@@ -434,8 +434,6 @@ def content(request):
                     if json_key in data and data[json_key]:
                         setattr(title, attr, data[json_key])
 
-                # linked-medium is a boolean flag
-                title.linked_medium = bool(data.get('linked-medium'))
                 title.save()
                 if request.user.is_superuser:
                     for group in Group.objects.all():
@@ -463,14 +461,12 @@ def player(request, book_id):
         raise Http404
 
     # Retrieve the ebook
-    curr_ebook = models.Book.objects.filter(
-        bookId=book_id, medium='ebook').first()
+    curr_ebook = Book.objects.get(bookId=book_id, text_filefield__isnull=False, )
     if not curr_ebook:
         print(f"No ebook found with bookId={book_id}")
 
     # Retrieve the audiobook
-    curr_audiobook = models.Book.objects.filter(
-        bookId=book_id, medium='audiobook').first()
+    curr_audiobook = Book.objects.get(bookId=book_id, audio_filefield__isnull=False, )
     if not curr_audiobook:
         print(f"No audiobook found with bookId={book_id}")
     context = {}

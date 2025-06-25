@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models import Q, CheckConstraint
 from django.contrib.auth.models import User, Group
 from django.core.files.storage import default_storage
 import os
@@ -35,75 +36,89 @@ class PersonalSettings(models.Model):
     class Meta:
         db_table = 'personalsettings'
         app_label = 'libarr'
-    
+        
 class Book(models.Model):
-    # fields
-    bookId = models.IntegerField(null=False, blank=False)
-    title = models.CharField(max_length=255)
-    author = models.CharField(max_length=255, null=True, blank=True)  # optional field
-    medium = models.CharField(
-        max_length=10, 
-        choices=[('Audiobook', 'Audiobook'), ('Ebook', 'Ebook'), ('Linked', 'Linked')]
-    )
-    linked_medium = models.BooleanField()
-    isbn = models.CharField(max_length=50)
-    publication_date = models.CharField(null=True, blank=True, max_length=50)
-    language = models.CharField(max_length=255, null=True, blank=True)
-    text_filefield = models.FileField(null = True, max_length=255)
-    audio_filefield = models.FileField(null = True, max_length=255)
+    bookId           = models.IntegerField(null=False, blank=False)
+    title            = models.CharField(max_length=255)
+    author           = models.CharField(max_length=255, null=True, blank=True)
+    isbn             = models.CharField(max_length=50)
+    publication_date = models.CharField(max_length=50, null=True, blank=True)
+    language         = models.CharField(max_length=255, null=True, blank=True)
+    text_filefield   = models.FileField(null=True, blank=True) #upload_to='ebooks/',
+    audio_filefield  = models.FileField(null=True, blank=True) #upload_to='audiobooks/', 
+    description      = models.TextField(null=True, blank=True)
+    publisher        = models.CharField(max_length=255, null=True, blank=True)
 
-    # meta options to ensure table name and constraint
     class Meta:
         db_table = 'books'
+        # constraints = [
+        #     # Ensure at least one of text or audio is present
+        #     CheckConstraint(
+        #         check=(Q(text_filefield__isnull=False) | Q(audio_filefield__isnull=False)),
+        #         name='at_least_one_filefield'
+        #     ),
+        # ]
 
     def __str__(self):
-        return f"{self.title} by {self.author} as an {self.medium}"
-    
+        return f"{self.title} by {self.author or 'Unknown Author'} ({self.medium})"
+
+    @property
+    def medium(self) -> str:
+        """
+        Determine availability based on which file fields are populated:
+            - 'ebook' if only text exists
+            - 'audiobook' if only audio exists
+            - 'both' if both exist
+            - 'none' if neither exist (unlikely under constraint)
+        """
+        has_text  = bool(self.text_filefield)
+        has_audio = bool(self.audio_filefield)
+        if has_text and has_audio:
+            return 'both'
+        if has_text:
+            return 'ebook'
+        if has_audio:
+            return 'audiobook'
+        return 'none'
+
     def delete(self, *args, **kwargs):
-        # Delete the associated file before deleting the instance
-        if self.text_filefield or self.audio_filefield:
-            # Ensure the file path is correct and exists
+        # Remove associated files before deleting model
+        if self.text_filefield and self.text_filefield.name:
+            text_path = self.text_filefield.path
+            if os.path.isfile(text_path):
+                os.remove(text_path)
 
-            # Only try to delete if there's actually a filename
-            if self.text_filefield and self.text_filefield.name:
-                text_path = self.text_filefield.path
-                if os.path.isfile(text_path):
-                    os.remove(text_path)
+        if self.audio_filefield and self.audio_filefield.name:
+            audio_path = self.audio_filefield.path
+            if os.path.isfile(audio_path):
+                os.remove(audio_path)
 
-            if self.audio_filefield and self.audio_filefield.name:
-                audio_path = self.audio_filefield.path
-                if os.path.isfile(audio_path):
-                    os.remove(audio_path)
-            cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.jpeg')
-            if os.path.isfile(cached_cover_file_path):
-                print(f"Removing cached cover file at: {cached_cover_file_path}")
-                os.remove(cached_cover_file_path)
-            else:
-                cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.webp')
-                if os.path.isfile(cached_cover_file_path):
-                    print(f"Removing cached cover file at: {cached_cover_file_path}")
-                    os.remove(cached_cover_file_path)
-                else:
-                    print(f"Cached cover file not found at: {cached_cover_file_path}")
-            if self.medium == 'ebook' or self.linked_medium:
-                locations_filepath =default_storage.path(f'locations/{self.bookId}_locations.json')
-                if os.path.isfile(locations_filepath):
-                    os.remove(locations_filepath)
-            if self.medium == 'audiobook' or self.linked_medium:
-                json_chap_file = self.audio_filefield.path.split('.')[0] + '.json'
-                if os.path.isfile(json_chap_file):
-                    os.remove(json_chap_file)
-                vtt_file = self.audio_filefield.path.split('.')[0] + '.vtt'
-                if os.path.isfile(vtt_file):
-                    os.remove(vtt_file)
-                emissions_file = self.audio_filefield.path.split('.')[0] + '_emissions.cache'
-                if os.path.isfile(emissions_file):
-                    os.remove(emissions_file)
-                waveform_file = self.audio_filefield.path.split('.')[0] + '_waveformsize.cache'
-                if os.path.isfile(waveform_file):
-                    os.remove(waveform_file)
+        # Remove cached cover
+        for ext in ('jpeg', 'webp'):
+            cover_path = default_storage.path(f'{self.bookId}-cover.{ext}')
+            if os.path.isfile(cover_path):
+                os.remove(cover_path)
+                break
+
+        # Remove location JSON if ebook or linked
+        if self.medium in ('ebook', 'both'):
+            loc_path = default_storage.path(f'locations/{self.bookId}_locations.json')
+            if os.path.isfile(loc_path):
+                os.remove(loc_path)
+
+        # Remove chapter/emission/vtt files if audio or linked
+        if self.medium in ('audiobook', 'both'):
+            base, _ = os.path.splitext(self.audio_filefield.path)
+            for suffix in ('', '.json', '.vtt', '_emissions.cache', '_waveformsize.cache'):
+                path = base + suffix
+                if os.path.isfile(path):
+                    os.remove(path)
+
+        # Remove any related TitleLocation records
+        from .models import TitleLocation
         TitleLocation.objects.filter(book_id=self.bookId).delete()
-        super(Book, self).delete(*args, **kwargs)
+
+        super().delete(*args, **kwargs)
 
 class TitleLocation(models.Model):
     # Timestamp

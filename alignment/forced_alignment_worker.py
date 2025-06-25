@@ -433,161 +433,106 @@ def cache_audiobook(book_path):
     ForcedAlignment.get_emissions_from_audio(book_path)
     print("Finished caching emissions for forced alignment")
 
-
 def attempt_merge(saved_book: Book, models_books_objects, default_storage, django_max):
     """
-    attempt_merge - takes in a newly uploaded book and tries to match it with other books in library for forced alignment
+    attempt_merge - takes in a newly uploaded book and tries to match it with other books in library
+    for forced alignment, using the Book.medium property to determine availability.
     Args:
         saved_book : book object that was just uploaded
     """
     difference_tolerance = settings.EDIT_DISTANCE
-    book_values_from_db = models_books_objects.exclude(bookId=1).values_list(
-        'bookId', 'title', 'author', 'medium', 'audio_filefield', 'text_filefield')
-    mediums_calculated = []
-    lowest_diff = None
-    closest_id = 0
+    # Iterate over Book instances instead of raw tuples
+    candidates = models_books_objects.exclude(bookId=1)
 
-    for bookId, title, author, medium, audio_filefield, text_filefield in book_values_from_db:
-        #diff = calculate_difference(saved_book.title, title, saved_book.author, author)
-        # switch choice if a better match is found and is within tolerance
-        raw_diff = calculate_difference(saved_book.title, title, saved_book.author, author)
-        diff = float(raw_diff)
+    lowest_diff = None
+    closest_id = None
+    to_align = []  # store (book, diff)
+
+    for candidate in candidates:
+        diff = float(calculate_difference(
+            saved_book.title, candidate.title,
+            saved_book.author, candidate.author
+        ))
         print("DEBUG types:", diff, type(diff), difference_tolerance, type(difference_tolerance))
 
-        if diff <= difference_tolerance:
-            ebook_audiobook_pairing = saved_book.medium == "ebook" and medium == "audiobook"
-            audiobook_ebook_pairing = saved_book.medium == "audiobook" and medium == "ebook"
-            # skip cases where the media are the same type or one of the media is an invalid type
-            if not (ebook_audiobook_pairing or audiobook_ebook_pairing):
-                print(
-                    f"skipping {saved_book.title}({saved_book.medium}) and {title}({medium}). ")
-                continue
-            else:  # (saved_book.medium == "ebook" and medium == "audiobook") or (saved_book.medium == "audiobook" and medium == "ebook")
-                print(
-                    f"attempting matches for {saved_book.title}({saved_book.medium}) and {title}({medium})")
-                if ebook_audiobook_pairing:
-                    ebook_path = default_storage.path(
-                        saved_book.text_filefield.name)
-                    audiobook_path = default_storage.path(audio_filefield)
-                elif audiobook_ebook_pairing:
-                    ebook_path = default_storage.path(text_filefield)
-                    audiobook_path = default_storage.path(
-                        saved_book.audio_filefield.name)
-                # TODO: Figure out how to skip alignment when a vtt exists (prevents double alignment attempts when media is uploaded seperately e.g. (audiobook1 audiobook2), (ebook2). Such a grouping will make book2 have 2 alignment attempts). Keeping this code causes books to have the same bookID but have 0 in the linked_medium section
-                # print("audiobook_path",audiobook_path)
-                # vtt_path = get_vtt_path(audiobook_path)
-                # print("vtt_path",vtt_path)
-                # try:
-                #    if os.path.exists(vtt_path):
-                #        print(f"VTT already Made. Skipping {saved_book.title}({saved_book.medium}) and {title}({medium}). ")
-                #        continue
-                # except:
-                #    ...
+        if diff > difference_tolerance:
+            continue
 
-                spine_items = ForcedAlignment.load_spine_html(ebook_path)
-                all_cfi_word_pairs = []
-                for idx, item_id, html_str in spine_items:
-                    pairs = ForcedAlignment.build_word_cfis_for_spine_item(
-                        spine_index=idx,
-                        item_id=item_id,
-                        html_str=html_str,
-                        ignore_classes_or_ids=[
-                            "pg-footer", "pg-header", "pg-header-heading", "pg-title-no-subtitle", "pg-machine-header"]
-                    )
-                    all_cfi_word_pairs.extend(pairs)
+        # Use medium property on both objects
+        saved_med = saved_book.medium  # 'ebook', 'audiobook', or 'both'
+        cand_med  = candidate.medium
 
-                if not settings.USE_ALIGN:
-                    if lowest_diff is None:
-                        lowest_diff = diff
-                        closest_id = bookId
-                    elif diff < lowest_diff:
-                        lowest_diff = diff
-                        closest_id = bookId
+        # Only pair ebook->audiobook or audiobook->ebook (or allow 'both' accordingly)
+        if (saved_med == 'ebook' and 'audio' in cand_med) or \
+           (saved_med == 'audiobook' and 'text' in cand_med):
+            print(f"attempting match: {saved_book.title}({saved_med}) <-> {candidate.title}({cand_med})")
+            to_align.append((candidate, diff))
+        else:
+            print(f"skipping {saved_book.title}({saved_med}) <-> {candidate.title}({cand_med})")
 
-                elif settings.USE_ALIGN:
-                    spine_items = ForcedAlignment.load_spine_html(ebook_path)
-                    all_cfi_word_pairs = []
-                    print("generating cfis")
-                    for idx, item_id, html_str in spine_items:
-                        pairs = ForcedAlignment.build_word_cfis_for_spine_item(
-                            spine_index=idx,
-                            item_id=item_id,
-                            html_str=html_str,
-                            ignore_classes_or_ids=[
-                                "pg-footer", "pg-header", "pg-header-heading", "pg-title-no-subtitle", "pg-machine-header"]
-                        )
-                        all_cfi_word_pairs.extend(pairs)
-
-                    confidence_score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(
-                        audiobook_path, all_cfi_word_pairs)
-                    mediums_calculated.append(
-                        (bookId, title, author, medium, audio_filefield, text_filefield, confidence_score, vtt_text, json_text))
-
+    # If not using full alignment, pick best fuzzy title match
     if not settings.USE_ALIGN:
-        if lowest_diff is not None:
+        for candidate, diff in to_align:
+            if lowest_diff is None or diff < lowest_diff:
+                lowest_diff = diff
+                closest_id = candidate.bookId
+        if closest_id:
             link_books(saved_book, closest_id, models_books_objects)
         return
 
-    confidence_match_threshold = ForcedAlignment.confidence_match_threshold
-    medium_calculated_index = 0
-    match_found = False
-    best_guess = (None, float("-inf"))
-    for medium in mediums_calculated:
-        confidence_score = medium[6]
-        print(confidence_score, type(confidence_score))
-        # if book found was deleted during alignment, don't merge with it
-        candidate_path = default_storage.path(medium[4])
-        if not os.path.exists(candidate_path):
-            candidate_path = default_storage.path(medium[5])
-            if not os.path.exists(candidate_path):
-                continue
-        print("DEBUG types:", confidence_match_threshold, type(confidence_match_threshold), confidence_score, type(confidence_score))
-        if confidence_match_threshold < confidence_score:
-            match_found = True
-            if best_guess[1] < confidence_score:
-                best_guess = (medium_calculated_index, confidence_score)
+    # If USE_ALIGN, perform alignment and collect confidences
+    alignments = []
+    for candidate, _ in to_align:
+        # determine file paths based on which side has which medium
+        if saved_book.medium == 'ebook':
+            ebook_path     = default_storage.path(saved_book.text_filefield.name)
+            audiobook_path = default_storage.path(candidate.audio_filefield.name)
         else:
-            medium_calculated_index += 1
-    if saved_book.linked_medium:
-        unlink_book(saved_book.bookId, models_books_objects, django_max)
+            ebook_path     = default_storage.path(candidate.text_filefield.name)
+            audiobook_path = default_storage.path(saved_book.audio_filefield.name)
 
-    if match_found:
-        new_book_id = mediums_calculated[best_guess[0]][0]
-        vtt = mediums_calculated[best_guess[0]][7]
-        json = mediums_calculated[best_guess[0]][8]
+        # skip if VTT already exists
+        vtt_path = get_vtt_path(audiobook_path)
+        if os.path.exists(vtt_path):
+            print(f"VTT exists for {candidate.title}, skipping alignment")
+            continue
 
+        # build CFIs
+        spine = ForcedAlignment.load_spine_html(ebook_path)
+        pairs = []
+        for idx, item_id, html in spine:
+            pairs.extend(ForcedAlignment.build_word_cfis_for_spine_item(
+                spine_index=idx,
+                item_id=item_id,
+                html_str=html,
+                ignore_classes_or_ids=[
+                    "pg-footer","pg-header","pg-header-heading",
+                    "pg-title-no-subtitle","pg-machine-header"]
+            ))
 
-        #print("saved book: ", saved_book.medium)
-        # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
-        if saved_book.medium == "audiobook":
-            # If book being aligned gets deleted during alignment, don't merge.
-            if not os.path.exists(default_storage.path(saved_book.audio_filefield.path)):
-                #print("saved audiobook not found, returning...")
-                return
-            current_medium_file_path = default_storage.path(
-                saved_book.audio_filefield.name)
-            vtt_save_file_path = get_vtt_path(current_medium_file_path)
-            json_save_file_path = get_json_path(current_medium_file_path)
-        elif mediums_calculated[best_guess[0]][3] == "audiobook":
-            if not os.path.exists(default_storage.path(saved_book.text_filefield.path)):
-                # print("saved text file not found, returning...")
-                return
-            new_medium_file_path = default_storage.path(
-                mediums_calculated[best_guess[0]][4])
-            vtt_save_file_path = get_vtt_path(new_medium_file_path)
-            json_save_file_path = get_json_path(new_medium_file_path)
-        else:
-            print("This edge case should never be encountered since at least one of the media would need to be an audiobook")
-            return
+        # generate VTT & JSON, capture confidence
+        conf, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(
+            audiobook_path, pairs)
+        alignments.append((candidate, conf, vtt_text, json_text))
 
-        ForcedAlignment.write_string_to_file(vtt, vtt_save_file_path)
-        ForcedAlignment.write_string_to_file(json, json_save_file_path)
+    # pick best alignment above threshold
+    best = [(c, conf, v, j) for c, conf, v, j in alignments
+            if conf > ForcedAlignment.confidence_match_threshold]
+    if not best:
+        print("No high-confidence match found.")
+        return
+    candidate, _, vtt, json_data = max(best, key=lambda x: x[1])
 
-        link_books(saved_book, new_book_id, models_books_objects)
-    else:
-        if saved_book.linked_medium:
+    # write out VTT & JSON
+    vtt_out = get_vtt_path(default_storage.path(
+        (saved_book.medium=='audiobook' and saved_book.audio_filefield.name)
+        or candidate.audio_filefield.name))
+    json_out = get_json_path(vtt_out.replace('.vtt', '.json'))
+    ForcedAlignment.write_string_to_file(vtt, vtt_out)
+    ForcedAlignment.write_string_to_file(json_data, json_out)
 
-            unlink_book(saved_book.bookId, models_books_objects, django_max)
+    # perform linking
+    link_books(saved_book, candidate.bookId, models_books_objects)
 
 
 def get_vtt_path(audiobook_path):
@@ -645,23 +590,29 @@ def link_books(saved_book: Book, new_book_id: int, models_books_objects):
         saved_book: book to be linked to new_book_id
         new_book_id: book_id of existing medium to link the newly saved_book to
     """
-    print("Linking old book: ", )
     already_extant_book = Book.objects.get(bookId=new_book_id)
-    already_extant_book.linked_medium = True
-    if saved_book.medium == "Audiobook":
-        already_extant_book.audio_filefield = saved_book.audio_filefield
-        saved_book.audio_filefield = None # to prevent file being deleted with old model object
-    elif saved_book.medium == "Ebook":
-        already_extant_book.text_filefield = saved_book.text_filefield
+    print("Linking old book: ", new_book_id, " : ", already_extant_book.title, " : ", already_extant_book.medium)
+    # ???? Caps?
+    if saved_book.medium == "audiobook":
+        print("Setting Audiofield on extant book")
+        already_extant_book.audio_filefield.name = saved_book.audio_filefield.name
+        saved_book.audio_filefield.name = "" # to prevent file being deleted with old model object
+        saved_book.audio_filefield = None
+    elif saved_book.medium == "ebook":
+        print("Setting textfield on extant book")
+        already_extant_book.text_filefield.name = saved_book.text_filefield.name
+        saved_book.text_filefield.name = ""
         saved_book.text_filefield = None
     already_extant_book.save()
-    if saved_book.audio_filefield is not None and saved_book.text_filefield is not None:
+    saved_book.save()
+    if already_extant_book.audio_filefield is not None and already_extant_book.text_filefield is not None:
+        print("Deleting new book, merge successfull")
         saved_book.delete()
     else:
         print(
             f"Unexpected case when linking books. New book_id is {new_book_id}")
 
-
+# Remove?
 def unlink_book(book_id, models_books_objects, django_max):
     """
     unlink_book - Takes in a book_id and unlinks all mediums associated with given book_id
@@ -678,7 +629,7 @@ def unlink_book(book_id, models_books_objects, django_max):
     # Renumber the newly unlinked mediums, leaving only one element with the original book_id
     keep_id = True
     book_values_from_db = models_books_objects.filter(
-        bookId=book_id).values_list('id', 'medium', 'audio_filefield', 'text_filefield')
+        bookId=book_id).values_list('id', 'audio_filefield', 'text_filefield')
     for element_id, medium, audio_filefield, text_filefield in book_values_from_db:
         if medium == "audiobook":
             file_root, file_ext = os.path.splitext(audio_filefield)

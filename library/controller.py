@@ -24,7 +24,8 @@ import sys
 from PIL import Image
 import subprocess
 from alignment import forced_alignment_worker
-
+from django.db.models import Max
+from libarr.models import Book
 
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
@@ -539,15 +540,10 @@ def upload_and_save_book(book_file):
     except:
         print("No book with ID 1")
 
-    # print(f'Identifying Filetype')
-    book_medium = identify_file_type(book_file)
-    #print(f'filetype found: {book_medium}, is ebook: {book_medium == 'ebook'}, is audiobook: {book_medium == 'audiobook'}')
     new_book = models.Book(
         bookId='1',
         title="",
         author="",
-        medium=book_medium,
-        linked_medium=False,
         isbn='',
         publication_date='1',
         language='',
@@ -555,8 +551,8 @@ def upload_and_save_book(book_file):
     new_book.save()
     # print("Initial Save")
     saved_book = models.Book.objects.get(bookId='1')
-
-    if saved_book.medium == "ebook":
+    file_medium = identify_file_type(book_file)
+    if file_medium == "ebook":
         saved_book.text_filefield=File(book_file, name=os.path.basename(book_file.name))
         new_book.save()
         try:
@@ -611,7 +607,7 @@ def upload_and_save_book(book_file):
                 'language': "Unknown",
                 'filepath': "Unknown",
             }
-    elif saved_book.medium == "audiobook":
+    elif file_medium == "audiobook":
         saved_book.audio_filefield=File(book_file, name=os.path.basename(book_file.name))
         new_book.save()
         file_path = default_storage.path(saved_book.audio_filefield.name)
@@ -707,41 +703,51 @@ Returns:
 """
 
 
-def get_book_id(saved_book):
-    title_needing_id = saved_book.title.strip()
-    author_of_media = saved_book.author.strip()
+def get_book_id(saved_book: Book) -> int:
+    """
+    Look for an exact (diff == 0) title/author match in the opposite medium.
+    If found, unlink any previous pairing and link to this bookId.
+    Otherwise, return a new bookId (max + 1).
+    """
+    title_to_match  = saved_book.title.strip()
+    author_to_match = (saved_book.author or "").strip()
 
-    # find an existing bookid with a title and author closest to the new title and author
-    book_id = None
-    is_linked = False
-    book_id_and_titles = models.Book.objects.exclude(bookId=1).values_list(
-        'bookId', 'title', 'author', 'medium', 'linked_medium')
-    for bookId, title, author, medium, linked in book_id_and_titles:
-        # skip if book is same medium
-        if medium == saved_book.medium:
+    # Search candidates (exclude the “null” placeholder bookId=1)
+    for candidate in Book.objects.exclude(bookId=1):
+        # 1) Skip same-medium books
+        if candidate.medium == saved_book.medium:
             continue
 
-        diff = forced_alignment_worker.calculate_difference(
-            title_needing_id, title, author_of_media, author)
-        # Force match on exact pairing
-        if diff == 0:
-            book_id = bookId
-            is_linked = linked
-            break
+        # 2) Compute diff
+        diff = float(forced_alignment_worker.calculate_difference(
+            title_to_match, candidate.title,
+            author_to_match, candidate.author or ""
+        ))
+        if diff != 0:
+            continue
 
-    if book_id:
-        if is_linked:
+        # 3) Exact match: handle any existing link, then link new one
+        if candidate.linked_medium:
             forced_alignment_worker.unlink_book(
-                book_id, models.Book.objects, Max)
-        forced_alignment_worker.link_books(
-            saved_book, book_id, models.Book.objects)
-        return book_id
+                candidate.bookId,
+                Book.objects,
+                Max
+            )
 
-    highest_bookid = models.Book.objects.aggregate(Max('bookId'))[
-        'bookId__max']
-    # Before returning the next bookId, perform cleanup for leftover files due to user error or filesytem failures
-    book_id_prep_cleaup(highest_bookid + 1)
-    return (highest_bookid + 1)
+        forced_alignment_worker.link_books(
+            saved_book,
+            candidate.bookId,
+            Book.objects
+        )
+        return candidate.bookId
+
+    # No exact match → generate next ID
+    max_id = Book.objects.aggregate(max_id=Max('bookId'))['max_id'] or 0
+    next_id = max_id + 1
+
+    # Clean up any orphaned files before returning the new slot
+    book_id_prep_cleaup(next_id)
+    return next_id
 
 
 def book_id_prep_cleaup(bookId):

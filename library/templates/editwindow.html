@@ -75,7 +75,7 @@
             <div>
               <label for="linked-medium">Linked Medium:</label>
               <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" 
-              {% if book.linked_medium %} checked {% endif %} />
+              {% if book.medium == "both" %} checked {% endif %} />
               </div>
               <div>
                 <label for="bookId">Book Id: {{ book.bookId }}</label>
@@ -164,7 +164,7 @@
               <button>Audio (.m4b)</button>
             </a>
           {% endif %}
-          {% if book.linked_medium or group.list.1.linked_medium %}
+          {% if book.medium == "both" %}
             <a href="/books/synced/{{ book.title }}-{{ book.bookId }}.wspr"
                id="synced-download-{{ book.bookId }}"
                class="synced-download"
