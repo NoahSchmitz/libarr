@@ -727,7 +727,7 @@ def get_book_id(saved_book: Book) -> int:
             continue
 
         # 3) Exact match: handle any existing link, then link new one
-        if candidate.linked_medium:
+        if candidate.medium == "both":
             forced_alignment_worker.unlink_book(
                 candidate.bookId,
                 Book.objects,

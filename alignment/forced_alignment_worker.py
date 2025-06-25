@@ -619,12 +619,6 @@ def unlink_book(book_id, models_books_objects, django_max):
     Args:
         book_id: book_id of mediums to be unlinked
     """
-    # Mark all books with book_id unlinked
-    num_of_fields_updated = models_books_objects.filter(
-        bookId=book_id).update(linked_medium=False)
-    if num_of_fields_updated != 2:
-        print(
-            f"Unexpected case when unlinking books. Encountered {num_of_fields_updated} instead of 2. Old book_id is {book_id}")
 
     # Renumber the newly unlinked mediums, leaving only one element with the original book_id
     keep_id = True
