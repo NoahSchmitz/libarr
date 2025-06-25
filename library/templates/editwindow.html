@@ -101,7 +101,7 @@
                        class="modal-filefield"
                        name="text-filefield"
                        placeholder="Text File Field"
-                       value="{{ book.filefield }}"
+                       value="{{ book.text_filefield }}"
                        disabled />
               </div>
               <div>
@@ -111,7 +111,7 @@
                        class="modal-filefield"
                        name="audio-filefield"
                        placeholder="Audio File Field"
-                       value="{{ group.list.1.filefield }}"
+                       value="{{ group.list.1.audio_filefield }}"
                        disabled />
                 <div aria-hidden="true" class="ghost-input">someValue</div>
               </div>
@@ -135,32 +135,32 @@
         <div>
           <button class="cancel" id="cancel-download-{{ book.bookId }}">Cancel</button>
           {% if book.medium == 'ebook' %}
-            <a href="/books/ebooks/{{ book.filefield }}"
+            <a href="/books/ebooks/{{ book.text_filefield }}"
                id="text-download-{{ book.bookId }}"
                class="text-download"
-               download="{{ book.filefield }}">
+               download="{{ book.text_filefield }}">
               <button class="button">Text (.epub)</button>
             </a>
           {% elif book.medium == 'audiobook' %}
-            <a href="{% url 'stream_audio' book.filefield %}"
+            <a href="{% url 'stream_audio' book.audio_filefield %}"
                id="audio-download-{{ book.bookId }}"
                class="audio-download"
-               download="{{ book.filefield }}">
+               download="{{ book.audio_filefield }}">
               <button>Audio (.m4b)</button>
             </a>
           {% endif %}
           {% if group.list.1.medium == 'ebook' %}
-            <a href="/books/ebooks/{{ group.list.1.filefield }}"
+            <a href="/books/ebooks/{{ group.list.1.text_filefield }}"
                id="text-download-{{ book.bookId }}"
                class="text-download"
-               download="{{ group.list.1.filefield }}">
+               download="{{ group.list.1.text_filefield }}">
               <button class="button">Text (.epub)</button>
             </a>
           {% elif group.list.1.medium == 'audiobook' %}
-            <a href="{% url 'stream_audio' group.list.1.filefield %}"
+            <a href="{% url 'stream_audio' group.list.1.audio_filefield %}"
                id="audio-download-{{ book.bookId }}"
                class="audio-download"
-               download="{{ group.list.1.filefield }}">
+               download="{{ group.list.1.audio_filefield }}">
               <button>Audio (.m4b)</button>
             </a>
           {% endif %}

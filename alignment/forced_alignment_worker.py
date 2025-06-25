@@ -212,17 +212,13 @@ def file_conversion_worker():
             if os.path.exists(temp_m4b):
                 os.remove(temp_m4b)
 
-            files_already_in_db = list(
-                Book.objects
-                .values_list('audio_filefield', flat=True),
-                Book.objects
-                .values_list('text_filefield', flat=True),
-                
-            )
+            audio_files = list(Book.objects.values_list('audio_filefield', flat=True))
+            text_files  = list(Book.objects.values_list('text_filefield', flat=True))
+            files_already_in_db = audio_files + text_files
 
             for dir_entry in os.listdir(directory):
                 old_file_root, old_file_ext = os.path.splitext(dir_entry)
-                print("is this: " , dir_entry, "already in db? ", dir_entry in files_already_in_db)
+                # print("is this: " , dir_entry, "already in db? ", dir_entry in files_already_in_db)
                 if old_file_ext.lower() not in exclude_extention_from_search and dir_entry not in files_already_in_db:
                     if dir_entry not in been_checked:
                         been_checked.add(dir_entry)
@@ -433,7 +429,7 @@ def cache_audiobook(book_path):
     '''
     print("Caching emissions for forced alignment")
     job = Job.objects.filter(arguments=book_path).first()
-    print("Job ID: ", job.job_id)
+
     ForcedAlignment.get_emissions_from_audio(book_path)
     print("Finished caching emissions for forced alignment")
 
@@ -452,9 +448,12 @@ def attempt_merge(saved_book: Book, models_books_objects, default_storage, djang
     closest_id = 0
 
     for bookId, title, author, medium, audio_filefield, text_filefield in book_values_from_db:
-        diff = calculate_difference(
-            saved_book.title, title, saved_book.author, author)
+        #diff = calculate_difference(saved_book.title, title, saved_book.author, author)
         # switch choice if a better match is found and is within tolerance
+        raw_diff = calculate_difference(saved_book.title, title, saved_book.author, author)
+        diff = float(raw_diff)
+        print("DEBUG types:", diff, type(diff), difference_tolerance, type(difference_tolerance))
+
         if diff <= difference_tolerance:
             ebook_audiobook_pairing = saved_book.medium == "ebook" and medium == "audiobook"
             audiobook_ebook_pairing = saved_book.medium == "audiobook" and medium == "ebook"
@@ -534,13 +533,15 @@ def attempt_merge(saved_book: Book, models_books_objects, default_storage, djang
     match_found = False
     best_guess = (None, float("-inf"))
     for medium in mediums_calculated:
-        confidence_score = medium[5]
-
+        confidence_score = medium[6]
+        print(confidence_score, type(confidence_score))
         # if book found was deleted during alignment, don't merge with it
         candidate_path = default_storage.path(medium[4])
         if not os.path.exists(candidate_path):
-            continue
-
+            candidate_path = default_storage.path(medium[5])
+            if not os.path.exists(candidate_path):
+                continue
+        print("DEBUG types:", confidence_match_threshold, type(confidence_match_threshold), confidence_score, type(confidence_score))
         if confidence_match_threshold < confidence_score:
             match_found = True
             if best_guess[1] < confidence_score:
@@ -552,8 +553,8 @@ def attempt_merge(saved_book: Book, models_books_objects, default_storage, djang
 
     if match_found:
         new_book_id = mediums_calculated[best_guess[0]][0]
-        vtt = mediums_calculated[best_guess[0]][6]
-        json = mediums_calculated[best_guess[0]][7]
+        vtt = mediums_calculated[best_guess[0]][7]
+        json = mediums_calculated[best_guess[0]][8]
 
 
 
@@ -650,9 +651,9 @@ def link_books(saved_book: Book, new_book_id: int, models_books_objects):
     elif saved_book.medium == "Ebook":
         book_being_linked_to.text_filefield = saved_book.text_filefield
     book_being_linked_to.save()
-    mediums_updated = models_books_objects.filter(
-        bookId=new_book_id).update(linked_medium=True)
-    if mediums_updated == 2:
+    #mediums_updated = models_books_objects.filter(
+    #    bookId=new_book_id).update(linked_medium=True)
+    if True:#mediums_updated == 2:
         saved_book.delete()
     else:
         print(

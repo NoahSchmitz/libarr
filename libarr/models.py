@@ -63,12 +63,17 @@ class Book(models.Model):
         # Delete the associated file before deleting the instance
         if self.text_filefield or self.audio_filefield:
             # Ensure the file path is correct and exists
-            text_file_path = self.text_filefield
-            audio_file_path = self.audio_filefield
-            if os.path.isfile(text_file_path):
-                os.remove(text_file_path)
-            if os.path.isfile(audio_file_path):
-                os.remove(audio_file_path)
+
+            # Only try to delete if there's actually a filename
+            if self.text_filefield and self.text_filefield.name:
+                text_path = self.text_filefield.path
+                if os.path.isfile(text_path):
+                    os.remove(text_path)
+
+            if self.audio_filefield and self.audio_filefield.name:
+                audio_path = self.audio_filefield.path
+                if os.path.isfile(audio_path):
+                    os.remove(audio_path)
             cached_cover_file_path = default_storage.path(f'{self.bookId}-cover.jpeg')
             if os.path.isfile(cached_cover_file_path):
                 print(f"Removing cached cover file at: {cached_cover_file_path}")
