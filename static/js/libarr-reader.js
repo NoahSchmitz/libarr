@@ -205,6 +205,32 @@ if (epubFilepath !== "None") {
             rendition.themes.register(theme, "/static/css/injected.css");
         });
 
+        
+
+        var inputElement = document.getElementById("input");
+
+        inputElement.addEventListener('change', function (e) {
+            console.log("file input changed");
+            var file = e.target.files[0];
+            if (window.FileReader) {
+                var reader = new FileReader();
+                reader.onload = function openBook(e) {
+            var bookData = e.target.result;
+
+            book.open(bookData);
+            rendition = book.renderTo("viewer", {
+                width: "100%",
+                height: "100%",
+                flow: flowSelect.value ? flowSelect.value : "paginated",
+                // layout: layoutSelect.value ? layoutSelect.value : "reflowable",
+            });
+
+            rendition.display();
+        };
+                reader.readAsArrayBuffer(file);
+            }
+        });
+
         // TODO load saved settings on page-load (besides font)
 
 
@@ -1327,7 +1353,9 @@ if (epubFilepath !== "None") {
 
 } else {
     var poster = document.getElementById("player-bar-poster");
-    poster.style.transform = "translate(0,0)"
+    if (poster) {
+        poster.style.transform = "translate(0,0)";
+    }
 }
 
 const audio = document.getElementById("audio-player");
@@ -1377,7 +1405,7 @@ if (audio) {
         audio.addEventListener('pause', updateState);
     }
     // -- END MEDIA SESSION API CONFIG ---
-    
+
     // ---Audio Playback---
 
     const trackElement = document.getElementById('textTrack');
@@ -1915,3 +1943,4 @@ function saveAudioProgress() {
 
 // Save progress every 5 seconds
 setInterval(saveAudioProgress, 5000);
+

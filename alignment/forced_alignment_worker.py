@@ -557,18 +557,20 @@ def attempt_merge(saved_book: Book, models_books_objects, default_storage, djang
         json = mediums_calculated[best_guess[0]][8]
 
 
-
+        #print("saved book: ", saved_book.medium)
         # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
         if saved_book.medium == "audiobook":
             # If book being aligned gets deleted during alignment, don't merge.
-            if not os.path.exists(default_storage.path(saved_book.audio_filefield.name)):
+            if not os.path.exists(default_storage.path(saved_book.audio_filefield.path)):
+                #print("saved audiobook not found, returning...")
                 return
             current_medium_file_path = default_storage.path(
                 saved_book.audio_filefield.name)
             vtt_save_file_path = get_vtt_path(current_medium_file_path)
             json_save_file_path = get_json_path(current_medium_file_path)
         elif mediums_calculated[best_guess[0]][3] == "audiobook":
-            if not os.path.exists(default_storage.path(saved_book.text_filefield.name)):
+            if not os.path.exists(default_storage.path(saved_book.text_filefield.path)):
+                # print("saved text file not found, returning...")
                 return
             new_medium_file_path = default_storage.path(
                 mediums_calculated[best_guess[0]][4])
@@ -635,29 +637,29 @@ def calculate_difference(title1: str, title2: str, author1: str, author2: str) -
 
     return total_diff
 
-
+# Recently Uploaded/saved book
 def link_books(saved_book: Book, new_book_id: int, models_books_objects):
     """
     link_books - Takes in a save_book and links it to an existing book_id
     Args:
         saved_book: book to be linked to new_book_id
-        new_book_id: book_id of existing medium to link the saved_book to
+        new_book_id: book_id of existing medium to link the newly saved_book to
     """
-    book_being_linked_to = Book.objects.get(bookId=new_book_id)
-    #saved_book.bookId = new_book_id
-    book_being_linked_to.linked_medium = True
+    print("Linking old book: ", )
+    already_extant_book = Book.objects.get(bookId=new_book_id)
+    already_extant_book.linked_medium = True
     if saved_book.medium == "Audiobook":
-        book_being_linked_to.audio_filefield = saved_book.audio_filefield
+        already_extant_book.audio_filefield = saved_book.audio_filefield
+        saved_book.audio_filefield = None # to prevent file being deleted with old model object
     elif saved_book.medium == "Ebook":
-        book_being_linked_to.text_filefield = saved_book.text_filefield
-    book_being_linked_to.save()
-    #mediums_updated = models_books_objects.filter(
-    #    bookId=new_book_id).update(linked_medium=True)
-    if True:#mediums_updated == 2:
+        already_extant_book.text_filefield = saved_book.text_filefield
+        saved_book.text_filefield = None
+    already_extant_book.save()
+    if saved_book.audio_filefield is not None and saved_book.text_filefield is not None:
         saved_book.delete()
     else:
         print(
-            f"Unexpected case when linking books. Encountered {mediums_updated} instead of 2. New book_id is {new_book_id}")
+            f"Unexpected case when linking books. New book_id is {new_book_id}")
 
 
 def unlink_book(book_id, models_books_objects, django_max):

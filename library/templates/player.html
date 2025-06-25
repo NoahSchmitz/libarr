@@ -17,7 +17,7 @@
   <meta name="author" content="{{ author }}" />
 
   <main>
-    {% if book_filepath != None %}
+    {% if book_filepath != None  or book_id == 1%}
       {% include 'epubplayer.html' %}
     {% else %}
       <div>

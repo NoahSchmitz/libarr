@@ -686,9 +686,12 @@ def upload_and_save_book(book_file):
 
     # print(f'Using Alignment? {settings.USE_ALIGN}')
     if saved_book.medium == "audiobook" and settings.USE_ALIGN:
-        forced_alignment_worker.add_job_to_queue(
+        if not os.path.isfile(f'{saved_book.audio_filefield.path.split('.')[1]}_emissions') and \
+            not os.path.isfile(f'{saved_book.audio_filefield.path.split('.')[1]}_waveformsize'):
+            forced_alignment_worker.add_job_to_queue(
             forced_alignment_worker.cache_audiobook, (default_storage.path(saved_book.audio_filefield.name),))
-
+        else:
+            print("Already Cached, skipping!")
     if settings.USE_ALIGN:
         forced_alignment_worker.add_job_to_queue(
             forced_alignment_worker.attempt_merge, (saved_book, models.Book.objects, default_storage, Max,))

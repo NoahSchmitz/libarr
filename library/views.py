@@ -475,7 +475,7 @@ def player(request, book_id):
         print(f"No audiobook found with bookId={book_id}")
     context = {}
 
-    if not curr_audiobook and not curr_ebook:
+    if not curr_audiobook and not curr_ebook and book_id != 1:
         raise Http404
 
     # Retrieve or default display settings
@@ -506,13 +506,13 @@ def player(request, book_id):
     # Base context
     context = {
         'book_id': book_id,
-        'title': curr_ebook.title if curr_ebook else curr_audiobook.title,
+        'title': curr_ebook.title if curr_ebook else curr_audiobook.title if curr_audiobook else "Offline",
         # I should add a description section to the model so we can put the actual description here
         'description':
             'The Libarr Player is a full featured online player for your eBook and Audiobook collection.\
             With syncing between your audio and text copies, you can switch between reading and listening with ease.',
-        'author': curr_ebook.author if curr_ebook else curr_audiobook.author,
-        'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium,
+        'author': curr_ebook.author if curr_ebook else curr_audiobook.author if curr_audiobook else "Offline",
+        'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium if curr_audiobook else "Offline",
         'vtt': None,
         'audiobook': curr_audiobook.audio_filefield if curr_audiobook else None,
         'book_filepath': curr_ebook.text_filefield.name if curr_ebook else None,
