@@ -533,31 +533,49 @@ def upload_and_save_book(book_file):
     """
     # file_root, file_ext = os.path.splitext(book_file.name)
 
-    try:
-        saved_book = models.Book.objects.get(bookId='1')
-        delete_book(1)
+    # try:
+    #     saved_book = models.Book.objects.get(bookId='1')
+    #     delete_book(1)
 
-    except:
-        print("No book with ID 1")
+    # except:
+    #     print("No book with ID 1")
 
-    new_book = models.Book(
-        bookId='1',
-        title="",
-        author="",
-        isbn='',
-        publication_date='1',
-        language='',
-    )
-    new_book.save()
+    file_medium = ""#identify_file_type(book_file)
+    file_root, file_ext = os.path.splitext(book_file.name)
+    if file_ext == ".m4b":
+      file_medium = "audiobook"
+    elif file_ext == ".epub":
+        file_medium = "ebook"
+      
+    print(file_medium)
+
+    # print(f'Using Alignment? {settings.USE_ALIGN}')
+    # if file_medium == "audiobook" and settings.USE_ALIGN:
+    #     if not os.path.isfile(f'{default_storage.path(os.path.abspath(book_file)).split('.')[1]}_emissions') and \
+    #         not os.path.isfile(f'{default_storage.path(os.path.abspath(book_file)).split('.')[1]}_waveformsize'):
+    #         forced_alignment_worker.add_job_to_queue(
+    #         forced_alignment_worker.cache_audiobook, (default_storage.path(os.path.abspath(book_file)),))
+    #     else:
+    #         print("Already Cached, skipping!")
+
+    # new_book = models.Book(
+    #     bookId='1',
+    #     title="",
+    #     author="",
+    #     isbn='',
+    #     publication_date='1',
+    #     language='',
+    # )
+    # new_book.save()
     # print("Initial Save")
-    saved_book = models.Book.objects.get(bookId='1')
-    file_medium = identify_file_type(book_file)
+    # saved_book = models.Book.objects.get(bookId='1')
+    
     if file_medium == "ebook":
-        saved_book.text_filefield=File(book_file, name=os.path.basename(book_file.name))
-        new_book.save()
+        # saved_book.text_filefield=File(book_file, name=os.path.basename(book_file.name))
+        # new_book.save()
         try:
             # print(f'Loading Book at: {saved_book.text_filefield.path}')
-            book_meta = epub.read_epub(saved_book.text_filefield.path)
+            book_meta = epub.read_epub(book_file)
             # Look in metadata for ISBN id
             isbn = "Unknown"
             identifiers = book_meta.get_metadata('DC', "identifier")
@@ -608,12 +626,12 @@ def upload_and_save_book(book_file):
                 'filepath': "Unknown",
             }
     elif file_medium == "audiobook":
-        saved_book.audio_filefield=File(book_file, name=os.path.basename(book_file.name))
-        new_book.save()
-        file_path = default_storage.path(saved_book.audio_filefield.name)
+        # saved_book.audio_filefield=File(book_file, name=os.path.basename(book_file.name))
+        # new_book.save()
+        # file_path = default_storage.path(saved_book.audio_filefield.name)
 
         try:
-            audio = MP4(file_path)
+            audio = MP4(book_file)
 
             metadata = {
                 'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
@@ -642,56 +660,44 @@ def upload_and_save_book(book_file):
             'language': "Unknown",
             'filepath': "Unknown",
         }
-    saved_book.title = metadata["title"]
-    saved_book.author = metadata['author']
-    saved_book.isbn = metadata["identifier"]
-    saved_book.publication_date = metadata["publication_date"]
-    saved_book.language = metadata['language']
-    saved_book.bookId = get_book_id(saved_book)
+    # saved_book.title = metadata["title"]
+    # saved_book.author = metadata['author']
+    # saved_book.isbn = metadata["identifier"]
+    # saved_book.publication_date = metadata["publication_date"]
+    # saved_book.language = metadata['language']
+    # saved_book.bookId = get_book_id(saved_book)
 
-    saved_book.save()
-
+    # saved_book.save()
+    metadata['medium'] = file_medium
+    metadata['new_book_id'] = get_book_id(None)
     # Update missing metadata
     try:
         #print("Checking for unkown metadata...")
-        if saved_book.medium == "ebook":
-            metadata['filepath'] = saved_book.text_filefield
-            #print("Filepath set")
+        if file_medium == "ebook":
             print("looking for missing metadata")
             all_validated = update_metadata(metadata, None, None)
-        else:
-            metadata['filepath'] = saved_book.audio_filefield
-            #print("Filepath set")
-        saved_book.title            = metadata.get("title",            saved_book.title)
-        #print("title set")
-        saved_book.author           = metadata.get("author",           saved_book.author)
-        #print("Author set")
-        saved_book.isbn             = metadata.get("identifier",       saved_book.isbn)
-        #print("ISBN set")
-        saved_book.publication_date = metadata.get("publication_date", saved_book.publication_date)
-        #print("Pub Date set")
-        saved_book.language         = metadata.get("language",         saved_book.language)
-        #print("Lang set")
-        new_book_id = get_book_id(saved_book)
-        saved_book.bookId = new_book_id
-        #print("updated metadata.. saving...")
-        # print("Corrected New Book ID: ", new_book_id)
-        saved_book.save()
+        metadata['filepath'] = book_file.name
+        print("Filepath set: ", metadata['filepath'])
+        # saved_book.title            = metadata.get("title",            saved_book.title)
+        # #print("title set")
+        # saved_book.author           = metadata.get("author",           saved_book.author)
+        # #print("Author set")
+        # saved_book.isbn             = metadata.get("identifier",       saved_book.isbn)
+        # #print("ISBN set")
+        # saved_book.publication_date = metadata.get("publication_date", saved_book.publication_date)
+        # #print("Pub Date set")
+        # saved_book.language         = metadata.get("language",         saved_book.language)
+        # #print("Lang set")
+        # new_book_id = get_book_id(saved_book)
+        # saved_book.bookId = new_book_id
+        # #print("updated metadata.. saving...")
+        # # print("Corrected New Book ID: ", new_book_id)
+        # saved_book.save()['filepath']
     except Exception as e:
         print("Exception while updating metadata: ", e)
-
-    # print(f'Using Alignment? {settings.USE_ALIGN}')
-    if saved_book.medium == "audiobook" and settings.USE_ALIGN:
-        if not os.path.isfile(f'{saved_book.audio_filefield.path.split('.')[1]}_emissions') and \
-            not os.path.isfile(f'{saved_book.audio_filefield.path.split('.')[1]}_waveformsize'):
-            forced_alignment_worker.add_job_to_queue(
-            forced_alignment_worker.cache_audiobook, (default_storage.path(saved_book.audio_filefield.name),))
-        else:
-            print("Already Cached, skipping!")
     if settings.USE_ALIGN:
-        forced_alignment_worker.add_job_to_queue(
-            forced_alignment_worker.attempt_merge, (saved_book, models.Book.objects, default_storage, Max,))
-
+        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge, (metadata, models.Book.objects, default_storage, Max,))
+    # TODO: ELSE ???
 
 """
 Returns a ID number unique to Libarr instance
@@ -709,40 +715,42 @@ def get_book_id(saved_book: Book) -> int:
     If found, unlink any previous pairing and link to this bookId.
     Otherwise, return a new bookId (max + 1).
     """
-    title_to_match  = saved_book.title.strip()
-    author_to_match = (saved_book.author or "").strip()
+    if saved_book is not None:
+    
+        title_to_match  = saved_book.title.strip()
+        author_to_match = (saved_book.author or "").strip()
 
-    # Search candidates (exclude the “null” placeholder bookId=1)
-    for candidate in Book.objects.exclude(bookId=1):
-        # 1) Skip same-medium books
-        if candidate.medium == saved_book.medium:
-            continue
+        # Search candidates (exclude the “null” placeholder bookId=1)
+        for candidate in Book.objects.exclude(bookId=1):
+            # 1) Skip same-medium books
+            if candidate.medium == saved_book.medium:
+                continue
 
-        # 2) Compute diff
-        diff = float(forced_alignment_worker.calculate_difference(
-            title_to_match, candidate.title,
-            author_to_match, candidate.author or ""
-        ))
-        if diff != 0:
-            continue
+            # 2) Compute diff
+            diff = float(forced_alignment_worker.calculate_difference(
+                title_to_match, candidate.title,
+                author_to_match, candidate.author or ""
+            ))
+            if diff != 0:
+                continue
 
-        # 3) Exact match: handle any existing link, then link new one
-        if candidate.medium == "both":
-            forced_alignment_worker.unlink_book(
+            # 3) Exact match: handle any existing link, then link new one
+            if candidate.medium == "both":
+                forced_alignment_worker.unlink_book(
+                    candidate.bookId,
+                    Book.objects,
+                    Max
+                )
+
+            forced_alignment_worker.link_books(
+                saved_book,
                 candidate.bookId,
-                Book.objects,
-                Max
+                Book.objects
             )
-
-        forced_alignment_worker.link_books(
-            saved_book,
-            candidate.bookId,
-            Book.objects
-        )
-        return candidate.bookId
+            return candidate.bookId
 
     # No exact match → generate next ID
-    max_id = Book.objects.aggregate(max_id=Max('bookId'))['max_id'] or 0
+    max_id = Book.objects.aggregate(max_id=Max('bookId'))['max_id'] or 1 # ??? 0?
     next_id = max_id + 1
 
     # Clean up any orphaned files before returning the new slot
