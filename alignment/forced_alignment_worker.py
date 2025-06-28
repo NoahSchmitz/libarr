@@ -6,9 +6,14 @@ import threading
 import time
 import random
 import os
+import io
 import subprocess
 import uuid
 import numpy as np
+
+import magic
+import zipfile
+
 
 from alignment.forced_alignment import ForcedAlignment
 
@@ -180,10 +185,65 @@ def get_ffmpeg_supported_inputs() -> set:
     return supported_input_extentions
 
 
+def identify_file_type(file):
+    file_root, file_ext = os.path.splitext(file.name)
+    valid_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
+                              ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
+    comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
+
+    valid_audiobook_extensions = get_ffmpeg_supported_inputs()
+    # Read the content of the file
+    file_content = file.read()
+
+    # Reset the file pointer to the beginning after reading
+    file.seek(0)
+
+    # Get both MIME type and file description
+    mime = magic.Magic(mime=True)
+    file_magic = magic.Magic()
+    mime_type = mime.from_buffer(file_content)
+    file_description = file_magic.from_buffer(file_content)
+
+    # Initialize the string variable
+    file_type = ''
+
+    if file_ext in comic_book_extensions:
+        file_type = 'comic'
+
+    # Use MIME type first
+    elif mime_type == 'application/epub+zip' or 'EPUB document' in file_description:
+        file_type = 'ebook'
+    elif mime_type == 'application/zip':
+        if is_epub(file_content):
+            file_type = 'ebook'
+        else:
+            file_type = 'Invalid ePub, or other zip file'
+
+
+    elif mime_type in ['audio/mp4', 'audio/x-m4b'] or 'ISO Media' in file_description:
+        file_type = 'audiobook'
+    elif mime_type == 'audio/mpeg':
+        file_type == 'audio_other'
+
+    elif file_ext in valid_ebook_extensions:
+        file_type = 'ebook'
+    elif file_ext in valid_audiobook_extensions:
+        file_type = 'audiobook'
+    return file_type
+
+
+def is_epub(file_content):
+    try:
+        # Use BytesIO to handle the in-memory bytes as a file
+        with zipfile.ZipFile(io.BytesIO(file_content), 'r') as zf:
+            return 'mimetype' in zf.namelist()
+    except zipfile.BadZipFile:
+        return False
+
+
 def file_conversion_worker():
     '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media, or not yet added media.
     If there is, it converts it to supported media and deletes the old copy'''
-    from library.controller import identify_file_type
     from library.controller import upload_and_save_book
     from library.views import lock
     print("file conversion worker started")
@@ -191,12 +251,8 @@ def file_conversion_worker():
                                             ".webp", ".heif", ".heifs", ".heic", ".heics", ".avci", ".avcs", ".hif", ".avif", ".jxl", ".tif", ".tiff", ".bmp", ".dip", ".pbm", ".pgm", ".ppm", ".pnm", "bpg", ".svg", ".svgz"}
     other_extentions = {"", ".cache", ".json",
                         ".vtt", ".old", ".npy"}
-    exclude_extention_from_search = other_extentions.union(
-        possible_image_extentions_for_covers)
-    valid_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
-                              ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
-    comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
-    valid_audiobook_extensions = get_ffmpeg_supported_inputs()
+    exclude_extention_from_search = other_extentions.union(possible_image_extentions_for_covers)
+
     been_checked = set()
     while True:
         time.sleep(5)
@@ -230,51 +286,44 @@ def file_conversion_worker():
                                 File(old_file_binary))
                             print("Found File: ", old_path,
                                   "With filetype: ", file_type)
-                        # In this context audiobook means m4b (or mp4 audio in general), audio other means mp3 or other mpeg audio.add()
-                        # Those should all be fine for ffmpeg, in fact this check seems overly restrictive, calibre and ffmpeg can just fail worst case
-                        # it is not a bad idea to build one more expansive function with filetypes beyond m4b and epub as the original function focused on
-                        # for now I think the extenstion lists here are more useful
-
-                        # if file_type == "audiobook" or file_type == "audio_other" or file_type == "ebook":
-                            if old_file_ext in valid_ebook_extensions:
+                            if file_type == 'comic':
                                 new_path = temp_epub
-                                if old_file_ext in comic_book_extensions:
-
-                                    subprocess.run([
-                                        "ebook-convert",
-                                        old_path,               # e.g. "/path/to/comic.cbr"
-                                        new_path,               # e.g. "/path/to/output.epub"
-                                        "--dont-grayscale",     # keep full colour :contentReference
-                                        "--colors", "128",      # limit to a 128-colour PNG palette
-                                        "--comic-image-size", "1200x1800",  # max dimensions before embedding
-                                        "--keep-aspect-ratio",  # don’t stretch or crop pages
-                                        "--dont-normalize",     # skip contrast normalization
-                                        "--dont-sharpen"        # skip sharpening
-                                    ], check=True)
-                                else:
-                                    subprocess.run([
-                                        "ebook-convert",
-                                        old_path,
-                                        new_path,
-                                        "--output-profile",         "generic_eink",
-                                        "--change-justification",   "original",
-                                        "--chapter",                r"//*[((name()='h1' or name()='h2') and re:test(., '\s*((chapter|book|section|part)\s+)|((prolog|prologue|epilogue)(\s+|$))', 'i')) or @class = 'chapter']",
-                                        "--chapter-mark",           "pagebreak",
-                                        # turns on dehyphenate, delete-blank-paragraphs, etc.
-                                        "--enable-heuristics",
-                                        "--flow-size",              "260",
-                                        "--html-unwrap-factor",     "0.4",
-                                        "--margin-top",             "5.0",
-                                        "--margin-bottom",          "5.0",
-                                        "--margin-left",            "5.0",
-                                        "--margin-right",           "5.0",
-                                        "--max-toc-links",          "50",
-                                        "--minimum-line-height",    "120.0",
-                                        "--page-breaks-before",     "/",
-                                        "--pretty-print",
-                                        "--epub-version",           "2",
-                                    ])
-                            elif old_file_ext in valid_audiobook_extensions:
+                                subprocess.run([
+                                    "ebook-convert",
+                                    old_path,               # e.g. "/path/to/comic.cbr"
+                                    new_path,               # e.g. "/path/to/output.epub"
+                                    "--dont-grayscale",     # keep full colour :contentReference
+                                    "--colors", "128",      # limit to a 128-colour PNG palette
+                                    "--comic-image-size", "1200x1800",  # max dimensions before embedding
+                                    "--keep-aspect-ratio",  # don’t stretch or crop pages
+                                    "--dont-normalize",     # skip contrast normalization
+                                    "--dont-sharpen"        # skip sharpening
+                                ], check=True)
+                            elif file_type == 'ebook':
+                                new_path = temp_epub
+                                subprocess.run([
+                                    "ebook-convert",
+                                    old_path,
+                                    new_path,
+                                    "--output-profile",         "generic_eink",
+                                    "--change-justification",   "original",
+                                    "--chapter",                r"//*[((name()='h1' or name()='h2') and re:test(., '\s*((chapter|book|section|part)\s+)|((prolog|prologue|epilogue)(\s+|$))', 'i')) or @class = 'chapter']",
+                                    "--chapter-mark",           "pagebreak",
+                                    # turns on dehyphenate, delete-blank-paragraphs, etc.
+                                    "--enable-heuristics",
+                                    "--flow-size",              "260",
+                                    "--html-unwrap-factor",     "0.4",
+                                    "--margin-top",             "5.0",
+                                    "--margin-bottom",          "5.0",
+                                    "--margin-left",            "5.0",
+                                    "--margin-right",           "5.0",
+                                    "--max-toc-links",          "50",
+                                    "--minimum-line-height",    "120.0",
+                                    "--page-breaks-before",     "/",
+                                    "--pretty-print",
+                                    "--epub-version",           "2",
+                                ])
+                            elif file_type == 'audiobook':
                                 # print("Trying ffmpeg...")
                                 new_path = temp_m4b
                                 subprocess.run([
@@ -294,10 +343,10 @@ def file_conversion_worker():
                                     "-f", "mp4",               # MP4/M4B container
                                     new_path                   # output path
                                 ])
-                            # else:
-                            #     print(
-                            #         "Unkown filetype, check file validity and extension!")
-                            #     continue  # skip entry if cannot be converted
+                            else:
+                                print(
+                                    "Unkown filetype, check file validity and extension!")
+                                continue  # skip entry if cannot be converted
 
                             if os.path.exists(new_path):
                                 with open(new_path, "rb") as new_file_binary:

@@ -16,8 +16,6 @@ import os
 import re
 import io
 from bs4 import BeautifulSoup
-import magic
-import zipfile
 from datetime import datetime
 from django.contrib.contenttypes.models import ContentType
 import sys
@@ -481,49 +479,6 @@ def sanitize_text(text):
     return text
 
 
-def identify_file_type(file):
-    # Read the content of the file
-    file_content = file.read()
-
-    # Reset the file pointer to the beginning after reading
-    file.seek(0)
-
-    # Get both MIME type and file description
-    mime = magic.Magic(mime=True)
-    file_magic = magic.Magic()
-    mime_type = mime.from_buffer(file_content)
-    file_description = file_magic.from_buffer(file_content)
-
-    # Initialize the string variable
-    file_type = ''
-
-    # Use MIME type first
-    if mime_type == 'application/epub+zip' or 'EPUB document' in file_description:
-        file_type = 'ebook'
-    elif mime_type == 'application/zip':
-        if is_epub(file_content):
-            file_type = 'ebook'
-        else:
-            file_type = 'Invalid ePub, or other zip file'
-    elif mime_type in ['audio/mp4', 'audio/x-m4b'] or 'ISO Media' in file_description:
-        file_type = 'audiobook'
-    elif mime_type == 'audio/mpeg':
-        file_type == 'audio_other'
-    else:
-        file_type = f'Unknown or other file type: {mime_type} ({file_description})'
-
-    return file_type
-
-
-def is_epub(file_content):
-    try:
-        # Use BytesIO to handle the in-memory bytes as a file
-        with zipfile.ZipFile(io.BytesIO(file_content), 'r') as zf:
-            return 'mimetype' in zf.namelist()
-    except zipfile.BadZipFile:
-        return False
-
-
 def upload_and_save_book(book_file):
     """
     Upload file and save new book object:
@@ -531,14 +486,6 @@ def upload_and_save_book(book_file):
         book_file (epub, m4b): new book to be added
     Returns:
     """
-    # file_root, file_ext = os.path.splitext(book_file.name)
-
-    # try:
-    #     saved_book = models.Book.objects.get(bookId='1')
-    #     delete_book(1)
-
-    # except:
-    #     print("No book with ID 1")
 
     file_medium = ""#identify_file_type(book_file)
     file_root, file_ext = os.path.splitext(book_file.name)
@@ -548,31 +495,7 @@ def upload_and_save_book(book_file):
         file_medium = "ebook"
       
     print(file_medium)
-
-    # print(f'Using Alignment? {settings.USE_ALIGN}')
-    # if file_medium == "audiobook" and settings.USE_ALIGN:
-    #     if not os.path.isfile(f'{default_storage.path(os.path.abspath(book_file)).split('.')[1]}_emissions') and \
-    #         not os.path.isfile(f'{default_storage.path(os.path.abspath(book_file)).split('.')[1]}_waveformsize'):
-    #         forced_alignment_worker.add_job_to_queue(
-    #         forced_alignment_worker.cache_audiobook, (default_storage.path(os.path.abspath(book_file)),))
-    #     else:
-    #         print("Already Cached, skipping!")
-
-    # new_book = models.Book(
-    #     bookId='1',
-    #     title="",
-    #     author="",
-    #     isbn='',
-    #     publication_date='1',
-    #     language='',
-    # )
-    # new_book.save()
-    # print("Initial Save")
-    # saved_book = models.Book.objects.get(bookId='1')
-    
     if file_medium == "ebook":
-        # saved_book.text_filefield=File(book_file, name=os.path.basename(book_file.name))
-        # new_book.save()
         try:
             # print(f'Loading Book at: {saved_book.text_filefield.path}')
             book_meta = epub.read_epub(book_file)
@@ -626,10 +549,6 @@ def upload_and_save_book(book_file):
                 'filepath': "Unknown",
             }
     elif file_medium == "audiobook":
-        # saved_book.audio_filefield=File(book_file, name=os.path.basename(book_file.name))
-        # new_book.save()
-        # file_path = default_storage.path(saved_book.audio_filefield.name)
-
         try:
             audio = MP4(book_file)
 
@@ -641,12 +560,14 @@ def upload_and_save_book(book_file):
                 # include info I feel irrelevant, and make styling much harder
                 'publication_date': audio.tags.get('\xa9day', [''])[0][:10],
                 'language': audio.tags.get('\xa9lan', ['Unknown'])[0],
-                # None of below are currently saved/used by model
-                'album': audio.tags.get('\xa9alb', ['Unknown'])[0],
-                'genre': audio.tags.get('\xa9gen', ['Unknown'])[0],
                 'description': audio.tags.get('desc', [''])[0],
                 'filepath': "Unknown",
+                # None of below are currently saved/used by model
+                'genre': audio.tags.get('\xa9gen', ['Unknown'])[0],
             }
+            # If failed to set title from "name" tag, use "album"
+            if metadata['title'] == 'Unknown':
+              metadata['title'] = audio.tags.get('\xa9alb', ['Unknown'])[0],
         except e:
             print('Exception opening audio: ', e)
     else:
@@ -660,14 +581,6 @@ def upload_and_save_book(book_file):
             'language': "Unknown",
             'filepath': "Unknown",
         }
-    # saved_book.title = metadata["title"]
-    # saved_book.author = metadata['author']
-    # saved_book.isbn = metadata["identifier"]
-    # saved_book.publication_date = metadata["publication_date"]
-    # saved_book.language = metadata['language']
-    # saved_book.bookId = get_book_id(saved_book)
-
-    # saved_book.save()
     metadata['medium'] = file_medium
     metadata['new_book_id'] = get_book_id(None)
     # Update missing metadata
@@ -678,21 +591,6 @@ def upload_and_save_book(book_file):
             all_validated = update_metadata(metadata, None, None)
         metadata['filepath'] = book_file.name
         print("Filepath set: ", metadata['filepath'])
-        # saved_book.title            = metadata.get("title",            saved_book.title)
-        # #print("title set")
-        # saved_book.author           = metadata.get("author",           saved_book.author)
-        # #print("Author set")
-        # saved_book.isbn             = metadata.get("identifier",       saved_book.isbn)
-        # #print("ISBN set")
-        # saved_book.publication_date = metadata.get("publication_date", saved_book.publication_date)
-        # #print("Pub Date set")
-        # saved_book.language         = metadata.get("language",         saved_book.language)
-        # #print("Lang set")
-        # new_book_id = get_book_id(saved_book)
-        # saved_book.bookId = new_book_id
-        # #print("updated metadata.. saving...")
-        # # print("Corrected New Book ID: ", new_book_id)
-        # saved_book.save()['filepath']
     except Exception as e:
         print("Exception while updating metadata: ", e)
     if settings.USE_ALIGN:
