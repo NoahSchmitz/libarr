@@ -276,8 +276,7 @@ def file_conversion_worker():
                         been_checked.add(dir_entry)
                         old_path = "/".join([directory, dir_entry])
                         with open(old_path, "rb") as old_file_binary:
-                            file_type = identify_file_type(
-                                File(old_file_binary))
+                            file_type = identify_file_type(File(old_file_binary))
                             print("Found File: ", old_path,
                                   "With filetype: ", file_type)
                             if file_type == 'comic':
@@ -584,6 +583,7 @@ def attempt_merge(metadata: dict, models_books_objects, default_storage, django_
     # perform linking
     link_books(metadata, candidate.bookId, models_books_objects)
 
+
 def get_vtt_path(audiobook_path):
     """
     get_vtt_path : takes in the audiobook path and returns the vtt path
@@ -649,27 +649,27 @@ def link_books(metadata: dict, new_book_id: int, models_books_objects):
     elif metadata.get("medium") == "ebook":
         print("Setting textfield on extant book")
         already_extant_book.text_filefield.name = metadata.get("filepath")
-    
+
     # Update Unkown metadata on extant title
     if already_extant_book.title == "Unknown" or (already_extant_book.title.__contains__('_') and not metadata['title'].__contains__('_')):
-      already_extant_book.title = metadata.get("title")
+        already_extant_book.title = metadata.get("title")
     if already_extant_book.author == "Unknown":
-      already_extant_book.author = metadata.get("author")
+        already_extant_book.author = metadata.get("author")
     if already_extant_book.isbn == "Unknown":
-      already_extant_book.isbn = metadata.get("identifier")
+        already_extant_book.isbn = metadata.get("identifier")
     if already_extant_book.publication_date == "Unknown":
-      already_extant_book.isbn = metadata.get("publication_date")
+        already_extant_book.isbn = metadata.get("publication_date")
     if already_extant_book.language == "Unknown":
-      already_extant_book.language = metadata.get("language")
+        already_extant_book.language = metadata.get("language")
     if already_extant_book.description == "Unknown":
-      already_extant_book.description = metadata.get("description")
+        already_extant_book.description = metadata.get("description")
     if already_extant_book.publisher == "Unknown":
-      already_extant_book.publisher = metadata.get("publisher")
+        already_extant_book.publisher = metadata.get("publisher")
 
     already_extant_book.save()
 
 
-def unlink_book(book_id, models_books_objects, django_max): # Remove?
+def unlink_book(book_id, models_books_objects, django_max):  # Remove?
     """
     unlink_book - Takes in a book_id and unlinks all mediums associated with given book_id
     Args:
