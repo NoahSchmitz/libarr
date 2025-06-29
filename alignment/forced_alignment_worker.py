@@ -187,6 +187,7 @@ def identify_file_type(file: File):
     comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
 
     valid_audiobook_extensions = get_ffmpeg_supported_inputs()
+    # print(valid_audiobook_extensions)
     # Read the content of the file
     file_content = file.read()
 
@@ -204,24 +205,25 @@ def identify_file_type(file: File):
 
     if file_ext in comic_book_extensions:
         file_type = 'comic'
-
+        print("File is a comic")
     # Use MIME type first
     elif mime_type == 'application/epub+zip' or 'EPUB document' in file_description:
         file_type = 'ebook'
+        print("File is a ebook")
     elif mime_type == 'application/zip':
         if is_epub(file_content):
             file_type = 'ebook'
+            print("File is a ebook")
         else:
             file_type = 'Invalid ePub, or other zip file'
 
     elif mime_type in ['audio/mp4', 'audio/x-m4b'] or 'ISO Media' in file_description:
         file_type = 'audiobook'
-    elif mime_type == 'audio/mpeg':
-        file_type == 'audio_other'
-
+        print("File is a audiobook")
     elif file_ext in valid_ebook_extensions:
         file_type = 'ebook'
     elif file_ext in valid_audiobook_extensions:
+        print(file_ext, " is a supported audio format!")
         file_type = 'audiobook'
     return file_type
 
@@ -354,7 +356,8 @@ def file_conversion_worker():
                                     os.remove(old_path)
                                     # deletes the temporary file made for the sake of the conversion
                                     os.remove(new_path)
-                                    been_checked.add(MEDIA_ROOT + "/" + new_file.name)
+                                    been_checked.add(new_file.name)
+                                    # print("Adding: ", new_file.name, " to the been checked list!")
                                     with open(MEDIA_ROOT + "/" + new_file.name, 'wb') as dest:
                                         dest.write(new_file.read())
                                     lock.acquire()
