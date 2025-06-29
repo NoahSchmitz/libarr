@@ -41,8 +41,7 @@ def index(request):
     convert_last_read_at_to_hours(books)
 
     # Get the most recent reads
-    recently_read = (books.filter(title_locations__user=request.user,
-                     title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:20])
+    recently_read = (books.filter(title_locations__user=request.user, title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:20])
     convert_last_read_at_to_hours(recently_read)
 
     # Reverse the order of recently added books (Show last added first)
@@ -927,98 +926,12 @@ def toggle_registrations(request):
         registration_toggle.save()
         return HttpResponse(status=200)
 
-
-# def handle_file_upload(request):
-#     file = request.FILES['file'].read()
-#     fileName = request.POST['filename']
-#     existingPath = request.POST['existingPath']
-#     end = request.POST['end']
-#     nextSlice = request.POST['nextSlice']
-#     print("Handling Upload")
-
-#     # Return invaild response if any part of the file is invalid
-#     if file == "" or fileName == "" or existingPath == "" or end == "" or nextSlice == "":
-#         res = JsonResponse({'data': 'Invalid Request'})
-#         return res
-#     else:
-#         # If the file upload has not begun, begin to write new file
-#         if existingPath == 'null':
-#             print("Path was null")
-#             path = MEDIA_ROOT + '/temp/' + fileName
-#             with open(path, 'wb+') as destination:
-#                 destination.write(file)
-#             # If old temp exists, delete it from temp folder/models.
-#             try:
-#                 old = models.TempFile.objects.get(existingPath=fileName)
-#                 old.delete()
-#             except Exception as e:
-#                 print("Temp File issue:", e)
-#                 # pass
-
-#             TempFile = models.TempFile()
-#             TempFile.existingPath = fileName
-#             TempFile.eof = end
-#             TempFile.name = fileName
-#             TempFile.save()
-
-#             # If the first chunk was the only chunk, open the file and upload it, before deleting the temporary location
-#             if int(end):
-#                 res = JsonResponse(
-#                     {'data': 'Uploaded Successfully', 'existingPath': fileName})
-#                 path = MEDIA_ROOT + '/temp/' + TempFile.existingPath
 #                 # EXPLANATION: Going to try to continue leverageing the auto-converter worker Jed wrote for *all* upload handling
 #                 # Benefits: Page becomes responsive immediatley after file is uploaded, does not have to wait for caching/merging jobs to queue
 #                 # or for any of the metadata api calls to finish. This also means we get a Calibre/ffmpeg pass on everything, which helps
 #                 # with epub compatibility w/ epub.js for example Standard Ebooks look great after a calibre pass, get weird navigation 
 #                 # (and previously sizing issues) without. For Audio similarly, even if the file is already an M4B or similar, a pass through 
 #                 # ffmpeg => mono 32k opus will make alignment more likely to complete, esp with "limited" memeory (32GB is limiting atm for long titles)   
-#                 try:
-#                     lock.acquire()
-#                     with open(path, 'rb') as uploaded_book_file:
-#                         upload_and_save_book(uploaded_book_file)
-#                 except Exception as e:
-#                     print(e)
-#                 finally:
-#                     lock.release()
-#                     TempFile.delete()
-#             else:
-#                 res = JsonResponse({'existingPath': fileName})
-#             return res
-#         else:
-#             # If the file is in progress being uploaded, continue upload
-#             path = MEDIA_ROOT + '/temp/' + existingPath
-#             model_id = models.TempFile.objects.get(existingPath=existingPath)
-#             if model_id.name == fileName:
-#                 if not model_id.eof:
-#                     with open(path, 'ab+') as destination:
-#                         destination.write(file)
-#                     if int(end):
-#                         model_id.eof = int(end)
-#                         model_id.save()
-#                         res = JsonResponse(
-#                             {'data': 'Uploaded Successfully', 'existingPath': model_id.existingPath})
-#                         try:
-#                             lock.acquire()
-#                             with open(path, 'rb') as uploaded_book_file:
-#                                 upload_and_save_book(uploaded_book_file)
-#                         except Exception as e:
-#                             print(e)
-#                         finally:
-#                             lock.release()
-#                             model_id.delete()
-
-#                     else:
-#                         # Continue upload
-#                         res = JsonResponse(
-#                             {'existingPath': model_id.existingPath})
-#                     return res
-#                 else:
-#                     res = JsonResponse({'data': 'EOF found. Invalid request'})
-#                     return res
-#             else:
-#                 res = JsonResponse(
-#                     {'data': 'No such file exists in the existingPath'})
-
 
 def handle_file_upload(request):
     """

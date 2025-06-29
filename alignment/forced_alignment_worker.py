@@ -1,3 +1,4 @@
+import libarr
 from libarr.models import Job
 from libarr.models import Book
 from django.conf import settings
@@ -23,6 +24,8 @@ from Levenshtein import distance as edit_distance
 from tqdm import tqdm
 from libarr import settings
 from django.core.files import File
+
+import libarr.settings
 use_align = settings.USE_ALIGN
 
 
@@ -185,7 +188,7 @@ def get_ffmpeg_supported_inputs() -> set:
     return supported_input_extentions
 
 
-def identify_file_type(file):
+def identify_file_type(file: File):
     file_root, file_ext = os.path.splitext(file.name)
     valid_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
                               ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
@@ -218,7 +221,6 @@ def identify_file_type(file):
             file_type = 'ebook'
         else:
             file_type = 'Invalid ePub, or other zip file'
-
 
     elif mime_type in ['audio/mp4', 'audio/x-m4b'] or 'ISO Media' in file_description:
         file_type = 'audiobook'
@@ -326,23 +328,26 @@ def file_conversion_worker():
                             elif file_type == 'audiobook':
                                 # print("Trying ffmpeg...")
                                 new_path = temp_m4b
-                                subprocess.run([
-                                    "ffmpeg",
-                                    "-y",                      # overwrite output
-                                    "-v", "quiet",   # minimize output to reduce
-                                    "-i", old_path,            # input file
-                                    "-map_chapters", "0",      # preserve chapters
-                                    "-c:a", "libopus",         # use Opus codec
-                                    # 32 kbps (should make this configurable)
-                                    "-b:a", "32k",
-                                    "-ac", "1",                # mono
-                                    # resample to 48 kHz (libopus’s required rate)
-                                    "-ar", "48000",
-                                    "-movflags", "+faststart",  # fast-start streaming
-                                    "-vn",                     # drop video
-                                    "-f", "mp4",               # MP4/M4B container
-                                    new_path                   # output path
-                                ])
+                                if old_file_ext != ".m4b" or libarr.settings.REENCODE_AUDIO_UPLOADS:
+                                    subprocess.run([
+                                        "ffmpeg",
+                                        "-y",                      # overwrite output
+                                        "-v", "quiet",   # minimize output to reduce
+                                        "-i", old_path,            # input file
+                                        "-map_chapters", "0",      # preserve chapters
+                                        "-c:a", "libopus",         # use Opus codec
+                                        # 32 kbps (should make this configurable)
+                                        "-b:a", "32k",
+                                        "-ac", "1",                # mono
+                                        # resample to 48 kHz (libopus’s required rate)
+                                        "-ar", "48000",
+                                        "-movflags", "+faststart",  # fast-start streaming
+                                        "-vn",                     # drop video
+                                        "-f", "mp4",               # MP4/M4B container
+                                        new_path                   # output path
+                                    ])
+                                else:
+                                    new_path = old_path
                             else:
                                 print(
                                     "Unkown filetype, check file validity and extension!")
@@ -370,12 +375,6 @@ def file_conversion_worker():
                                         lock.release()
                                 print(
                                     f"succesfully converted {old_file_root+old_file_ext} to {old_file_root+new_file_ext}")
-
-                            # no longer in directory so can be removed from check list
-                            # been_checked.remove(dir_entry)
-                        # else:
-                        #    print(
-                        #        f"Failed to convert {old_file_root+old_file_ext}!")
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)
 
@@ -667,6 +666,8 @@ def calculate_difference(title1: str, title2: str, author1: str, author2: str) -
     return total_diff
 
 # Recently Uploaded/saved book
+
+
 def link_books(metadata: dict, new_book_id: int, models_books_objects):
     """
     link_books - Takes in a save_book and links it to an existing book_id
@@ -687,6 +688,8 @@ def link_books(metadata: dict, new_book_id: int, models_books_objects):
     already_extant_book.save()
 
 # Remove?
+
+
 def unlink_book(book_id, models_books_objects, django_max):
     """
     unlink_book - Takes in a book_id and unlinks all mediums associated with given book_id

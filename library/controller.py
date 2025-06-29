@@ -42,8 +42,7 @@ def update_homescreen(recently_read_row, recently_added_row, recent_release_row,
 
 def determine_row_order(context, user, recently_read, recently_added, recent_release):
     try:
-        user_settings, _ = models.PersonalSettings.objects.get_or_create(
-            user=user)
+        user_settings, _ = models.PersonalSettings.objects.get_or_create(user=user)
         context['library_visible'] = user_settings.library_visible
 
         row_order_v = user_settings.row_order or "recently_read,recently_added,recent_release,library,"
