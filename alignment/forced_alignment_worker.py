@@ -180,14 +180,14 @@ def get_ffmpeg_supported_inputs() -> set:
     return supported_input_extentions
 
 
+valid_audiobook_extensions = get_ffmpeg_supported_inputs()
 def identify_file_type(file: File):
     file_root, file_ext = os.path.splitext(file.name)
     valid_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
                               ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
     comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
 
-    valid_audiobook_extensions = get_ffmpeg_supported_inputs()
-    # print(valid_audiobook_extensions)
+    print(valid_audiobook_extensions)
     # Read the content of the file
     file_content = file.read()
 

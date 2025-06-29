@@ -112,6 +112,13 @@ document.addEventListener("DOMContentLoaded", function () {
         const id = tile.id;
         if (cb.checked) selectedIds.add(id);
         else selectedIds.delete(id);
+        
+        let selectedTitles = "";
+        Array.from(selectedIds).forEach(id => {
+            selectedTitles = selectedTitles + document.getElementById(`title-${id}`).getAttribute("placeholder") + `, `;
+        });
+
+        document.getElementById("multi-modal-titles-selected").innerText = selectedTitles;
         if (Array.from(selectedIds).length === 0) {
             multiEditBtn.disabled = true;
         }
