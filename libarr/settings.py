@@ -17,6 +17,8 @@ from dotenv import load_dotenv
 import os
 import mimetypes
 
+from torch import Use
+
 mimetypes.add_type('application/javascript', '.js', True)
 
 load_dotenv()
@@ -146,8 +148,8 @@ DJANGO_SUPERUSER_USERNAME = os.getenv('DJANGO_SUPERUSER_USERNAME', 'admin')
 DJANGO_SUPERUSER_PASSWORD = os.getenv('DJANGO_SUPERUSER_PASSWORD', 'libarr123')
 DJANGO_SUPERUSER_EMAIL = os.getenv('DJANGO_SUPERUSER_EMAIL', '')
 
-USE_ALIGN = os.getenv('FORCED_ALIGN', False)
-REENCODE_AUDIO_UPLOADS = os.getenv('FORCED_ALIGN', True)
+USE_ALIGN = os.getenv('FORCED_ALIGN', "False")
+REENCODE_AUDIO_UPLOADS = os.getenv('REENCODE_AUDIO_UPLOADS', "True")
 EDIT_DISTANCE = 30#int(os.getenv('EDIT_DISTANCE', 8))
 
 # Static files (CSS, JavaScript, Images)

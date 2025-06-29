@@ -319,9 +319,9 @@ def file_conversion_worker():
                                     "--epub-version",           "2",
                                 ])
                             elif file_type == 'audiobook':
-                                # print("Trying ffmpeg...")
+                                print("Trying ffmpeg...")
                                 new_path = temp_m4b
-                                if old_file_ext != ".m4b" or libarr.settings.REENCODE_AUDIO_UPLOADS:
+                                if old_file_ext != ".m4b" or libarr.settings.REENCODE_AUDIO_UPLOADS == "True":
                                     subprocess.run([
                                         "ffmpeg",
                                         "-y",                      # overwrite output
@@ -353,9 +353,11 @@ def file_conversion_worker():
                                     # sets the name to be the old file root and the new file extention. E.g. "Alice_in_wonderland.epub"
                                     new_file = File(
                                         file=new_file_binary, name=old_file_root+new_file_ext)
+                                    # always remove the original, once
                                     os.remove(old_path)
-                                    # deletes the temporary file made for the sake of the conversion
-                                    os.remove(new_path)
+                                    # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
+                                    if new_path != old_path and os.path.exists(new_path):
+                                        os.remove(new_path)
                                     been_checked.add(new_file.name)
                                     # print("Adding: ", new_file.name, " to the been checked list!")
                                     with open(MEDIA_ROOT + "/" + new_file.name, 'wb') as dest:
@@ -494,7 +496,7 @@ def attempt_merge(metadata: dict, models_books_objects, default_storage, django_
     difference_tolerance = settings.EDIT_DISTANCE
     # Iterate over Book instances instead of raw tuples
     candidates = models_books_objects.exclude(bookId=1)
-
+    print("Attempting Merge...")
     lowest_diff = None
     closest_id = None
     to_align = []  # store (book, diff)
@@ -531,7 +533,7 @@ def attempt_merge(metadata: dict, models_books_objects, default_storage, django_
     #             lowest_diff = diff
     #             closest_id = candidate.bookId
     #     if closest_id:
-    #         link_books(saved_book, closest_id, models_books_objects)
+    #         link_books(saved_book, closest_id)
     #    return
 
     # If USE_ALIGN, perform alignment and collect confidences
@@ -635,7 +637,7 @@ def calculate_difference(title1: str, title2: str, author1: str, author2: str) -
     return total_diff
 
 
-def link_books(metadata: dict, new_book_id: int, models_books_objects):
+def link_books(metadata: dict, new_book_id: int):
     """
     link_books - Takes in a save_book and links it to an existing book_id
     Args:
@@ -659,7 +661,7 @@ def link_books(metadata: dict, new_book_id: int, models_books_objects):
     if already_extant_book.author == "Unknown":
         already_extant_book.author = metadata.get("author")
     if already_extant_book.isbn == "Unknown":
-        already_extant_book.isbn = metadata.get("identifier")
+        already_extant_book.isbn = metadata.get("isbn")
     if already_extant_book.publication_date == "Unknown":
         already_extant_book.isbn = metadata.get("publication_date")
     if already_extant_book.language == "Unknown":

@@ -691,22 +691,22 @@ class ForcedAlignment:
 
         return full_word_level_cfis
     
-
-def build_all_cfis(ebook_path: str) -> List[Tuple[int, str, str]]:
-    """Load spine and build a flat list of (spine_index, item_id, html_str) CFIs."""
-    spine_items = ForcedAlignment.load_spine_html(ebook_path)
-    all_pairs: List[Tuple[int, str, str]] = []
-    ignore_ids = [
-        "pg-footer", "pg-header", "pg-header-heading",
-        "pg-title-no-subtitle", "pg-machine-header"
-    ]
-    for idx, item_id, html_str in spine_items:
-        pairs = ForcedAlignment.build_word_cfis_for_spine_item(
-            spine_index=idx,
-            item_id=item_id,
-            html_str=html_str,
-            ignore_classes_or_ids=ignore_ids
-        )
-        all_pairs.extend(pairs)
-    return all_pairs
+    
+    def build_all_cfis(ebook_path: str) -> List[Tuple[int, str, str]]:
+        """Load spine and build a flat list of (spine_index, item_id, html_str) CFIs."""
+        spine_items = ForcedAlignment.load_spine_html(ebook_path)
+        all_pairs: List[Tuple[int, str, str]] = []
+        ignore_ids = [
+            "pg-footer", "pg-header", "pg-header-heading",
+            "pg-title-no-subtitle", "pg-machine-header"
+        ]
+        for idx, item_id, html_str in spine_items:
+            pairs = ForcedAlignment.build_word_cfis_for_spine_item(
+                spine_index=idx,
+                item_id=item_id,
+                html_str=html_str,
+                ignore_classes_or_ids=ignore_ids
+            )
+            all_pairs.extend(pairs)
+        return all_pairs
 

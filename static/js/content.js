@@ -97,6 +97,45 @@ document.addEventListener("DOMContentLoaded", function () {
             openModal(Array.from(selectedIds)[0]);
         } else
             if (Array.from(selectedIds).length > 0) {
+                if (Array.from(selectedIds).length === 2) {
+                    const mergeBtn = document.createElement('button');
+                    mergeBtn.type = 'button';
+                    mergeBtn.id = 'merge-btn';
+                    mergeBtn.textContent = 'Attempt to Merge';
+                    mergeBtn.classList.add('merge-btn');
+                    mergeBtn.addEventListener('click', () => {
+                        // Build the query string safely
+                        const qs = new URLSearchParams({
+                            bookA_ID: Array.from(selectedIds)[0],
+                            bookB_ID: Array.from(selectedIds)[1]
+                        }).toString();
+                        console.log('Merge Button was clicked!');
+                        fetch(`/merge/?${qs}`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': csrfToken,
+                            }
+                        }).then(res => {
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                            if(res.ok) {
+                                window.location.reload();
+                            }
+                        })
+                        .then(data => {
+                            console.log('Server response:', data);
+                        })
+                        .catch(err => {
+                            console.error('Fetch error:', err);
+                        });
+                        closeAnyModal();
+                    });
+                    document.querySelector("#modal-multi-form > div.buttons").insertBefore(mergeBtn, document.querySelector("#modal-multi-form > div.buttons").children[2]);
+                } else {
+                    if (document.getElementById("merge-btn")) {
+                        document.getElementById("merge-btn").remove();
+                    }
+                }
                 openModal("multi");
             }
     });
@@ -112,7 +151,7 @@ document.addEventListener("DOMContentLoaded", function () {
         const id = tile.id;
         if (cb.checked) selectedIds.add(id);
         else selectedIds.delete(id);
-        
+
         let selectedTitles = "";
         Array.from(selectedIds).forEach(id => {
             selectedTitles = selectedTitles + document.getElementById(`title-${id}`).getAttribute("placeholder") + `, `;
@@ -539,10 +578,10 @@ document.addEventListener("DOMContentLoaded", function () {
             .then(data => {
                 let curr_percent = 0;
                 if (Math.round(((nextOffset / file.size) * 100)) < 100) {
-                        curr_percent = Math.round(((nextOffset / file.size) * 100))
-                    } else {
-                        curr_percent = 100;
-                    }
+                    curr_percent = Math.round(((nextOffset / file.size) * 100))
+                } else {
+                    curr_percent = 100;
+                }
                 dropContainer.innerText =
                     `Please don't refresh until all books uploaded...
                     Progress: ${progressFiles}/${totalFiles} files

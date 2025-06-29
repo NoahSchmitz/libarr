@@ -52,6 +52,7 @@ urlpatterns = [
     path('define/<str:word>', views.define, name='define'),
     path('downloader/', views.download_books),
     path('books/delete-bookmark/<int:book_id>/', views.delete_bookmark),
+    path('merge/', views.merge_pair),
 
     # NOTE: The usage of "path" vs "str" here prepends the filename with a slash '/'.
     # This is different from above (e.g. epub, vtt, json) where the filename 

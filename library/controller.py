@@ -3,7 +3,7 @@ from django.core.files.storage import default_storage
 from django.core.files.base import File
 from django.shortcuts import get_object_or_404
 from django.http import HttpResponse, JsonResponse
-from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q
+from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q, FileField
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
@@ -111,7 +111,7 @@ def fix_missing_metadata(metadata):
         metadata['identifier'] = sanitize_isbn(metadata.get('identifier'))
         # Check if we have a "valid" ISBN, If so update missing data
         # This assumes there will be a single (or no) response from the api for the provided ISBN (Which should be the case AKAIK)
-        if validate_isbn(metadata["identifier"]):
+        if validate_isbn(metadata["isbn"]):
             all_validated = fix_with_isbn(metadata, all_validated)
             # If there are no Unknown values, return metadata
             # TODO: It may be nice to try validating local metadata rather than take it as fact
@@ -170,7 +170,7 @@ def fix_with_isbn(metadata, all_validated):
     # Fetch metadata from Google Books API
     if google:
         fetched_metadata_google = google_books_api_query(
-            f'isbn:{sanitize_isbn(metadata["identifier"])}')
+            f'isbn:{sanitize_isbn(metadata["isbn"])}')
         if not fetched_metadata_google.get('items'):
             # print("Google Books API did not return data for this ISBN.")
             fetched_metadata_google = {}
@@ -266,7 +266,7 @@ def update_metadata(metadata, fetched_metadata_ol, fetched_metadata_google):
             else:
                 # print(f'Missing {metadata_type} and could not update from any available data sources.')
                 # If we don't know the ISBN, we shouldn't pick one at 'random', the only metadata type we can ignore for completeness is id
-                if metadata_type != "identifier":
+                if metadata_type != "isbn":
                     all_validated = False
         else:
             print(f'Saving Local File Metadata: {metadata_type}: {value}')
@@ -296,7 +296,7 @@ def fetch_from_google_metadata(metadata_type, google_data):
 
 def openlibrary_api_query(metadata):
     ol = OpenLibrary()
-    lookup_isbn = metadata["identifier"]
+    lookup_isbn = metadata["isbn"]
     metadata_title = metadata["title"]
     metadata_author = metadata['author']
 
@@ -532,7 +532,7 @@ def upload_and_save_book(book_file):
             metadata = {
                 'title': get_metadata_field(title_meta)[:200],
                 'author': get_metadata_field(author_meta),
-                "identifier": isbn,
+                "isbn": isbn,
                 # Cutting off pub dates after this, all I have seen that are longer than this
                 # include info I feel irrelevant, and make styling much harder
                 'publication_date': get_metadata_field(date_meta)[:10],
@@ -544,7 +544,7 @@ def upload_and_save_book(book_file):
             metadata = {
                 'title': "Unknown",
                 'author': "Unknown",
-                "identifier": "Unknown",
+                "isbn": "Unknown",
                 'publication_date': "Unknown",
                 'language': "Unknown",
                 'filepath': "Unknown",
@@ -556,7 +556,7 @@ def upload_and_save_book(book_file):
             metadata = {
                 'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
                 'author': audio.tags.get('\xa9ART', ['Unknown'])[0],
-                "identifier": audio.tags.get('----:com.apple.iTunes:ASIN', ['Unknown'])[0],
+                "isbn": audio.tags.get('----:com.apple.iTunes:ASIN', ['Unknown'])[0],
                 # Cutting off pub dates after this, all I have seen that are longer than this
                 # include info I feel irrelevant, and make styling much harder
                 'publication_date': audio.tags.get('\xa9day', [''])[0][:10],
@@ -577,7 +577,7 @@ def upload_and_save_book(book_file):
         metadata = {
             'title':  "Unknown",
             'author': "Unknown",
-            "identifier": "Unknown",
+            "isbn": "Unknown",
             'publication_date': "Unknown",
             'language': "Unknown",
             'filepath': "Unknown",
@@ -594,16 +594,19 @@ def upload_and_save_book(book_file):
         print("Filepath set: ", metadata['filepath'])
     except Exception as e:
         print("Exception while updating metadata: ", e)
-    if settings.USE_ALIGN:
+    if settings.USE_ALIGN == "True":
         forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge, (metadata, models.Book.objects, default_storage, Max,))
     else:
         save_as_new_title(metadata)
 
 
-def attempt_merge_pair(book_a: Book, book_b: Book, storage, all_books, django_max: int ) -> None:
+def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
     """
     Specific matching: compare exactly two Book instances.
     """
+    # There should only ever be one, nevertheless, grab the "first"
+    book_a = models.Book.objects.filter(bookId=book_a_id).order_by('id').first()
+    book_b = models.Book.objects.filter(bookId=book_b_id).order_by('id').first()
     # Medium check
     if book_a.medium == book_b.medium:
         print("Skipping same-medium pair.")
@@ -627,14 +630,14 @@ def attempt_merge_pair(book_a: Book, book_b: Book, storage, all_books, django_ma
         if book_a.medium == 'ebook' else
         (book_b, book_a)
     )
-    ebook_path = storage.path(ebook.filefield.name)
-    audiobook_path = storage.path(audiobook.filefield.name)
+    ebook_path = default_storage.path(ebook.text_filefield.name)
+    audiobook_path = default_storage.path(audiobook.audio_filefield.name)
 
     if not (os.path.isfile(ebook_path) and os.path.isfile(audiobook_path)):
         return
 
     # if not settings.USE_ALIGN:
-    #     forced_alignment_worker.link_books(ebook, audiobook.bookId, all_books)
+    #     forced_alignment_worker.link_books(ebook, audiobook.bookId)
     #     print(f"Linked by edit-distance: {ebook.bookId} ↔ {audiobook.bookId}")
     #     return
 
@@ -643,11 +646,23 @@ def attempt_merge_pair(book_a: Book, book_b: Book, storage, all_books, django_ma
     print(f"Alignment confidence: {score}")
 
     if score >= ForcedAlignment.confidence_match_threshold:
-        base = storage.path(audiobook.filefield.name)
+        base = default_storage.path(audiobook.audio_filefield.name)
         ForcedAlignment.write_string_to_file(vtt_text, forced_alignment_worker.get_vtt_path(base))
         ForcedAlignment.write_string_to_file(json_text, forced_alignment_worker.get_json_path(base))
         # METADATA DICT???
-        forced_alignment_worker.link_books(ebook, audiobook.bookId, all_books)
+        metadata_dict = {}
+        ebook_meta = ebook._meta
+        for field in ebook_meta.concrete_fields:
+            val = getattr(ebook, field.name)
+            if isinstance(field, FileField):
+                # for FileFields, return the filename (or use .path if you prefer)
+                metadata_dict['filepath'] = val.name if val and hasattr(val, "name") else metadata_dict['filepath']
+            else:
+                metadata_dict[field.name] = val
+        metadata_dict['medium'] = ebook.medium
+        print(metadata_dict)
+        forced_alignment_worker.link_books(metadata_dict, audiobook.bookId)
+        delete_book(ebook.bookId)
         print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
 
 def save_as_new_title(metadata):
@@ -664,7 +679,7 @@ def save_as_new_title(metadata):
     # print("title set")
     new_book.author = metadata.get("author",   new_book.author)
     # print("Author set")
-    new_book.isbn = metadata.get("identifier", new_book.isbn)
+    new_book.isbn = metadata.get("isbn", new_book.isbn)
     # print("ISBN set")
     new_book.publication_date = metadata.get("publication_date", new_book.publication_date)
     # print("Pub Date set")
@@ -720,11 +735,7 @@ def get_book_id(saved_book: Book) -> int:
                     Max
                 )
 
-            forced_alignment_worker.link_books(
-                saved_book,
-                candidate.bookId,
-                Book.objects
-            )
+            forced_alignment_worker.link_books(saved_book, candidate.bookId, Book.objects)
             return candidate.bookId
 
     # No exact match → generate next ID
@@ -925,8 +936,7 @@ def get_cover(bookId):
     Returns:
         cover (Http Response): Cover image, or 404 if none found, or 500 server error on exception
     """
-    saved_book = models.Book.objects.filter(
-        bookId=bookId).order_by('id').first()
+    saved_book = models.Book.objects.filter(bookId=bookId).order_by('id').first()
     # Get cover saved in local file/metadata:
     # print(f'Looking  for local  cover for: {saved_book.title}')
     # First look for a jpg saved by Libarr

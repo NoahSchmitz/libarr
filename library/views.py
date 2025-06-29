@@ -11,7 +11,7 @@ from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS
 from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
-    can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book
+    can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
@@ -41,7 +41,8 @@ def index(request):
     convert_last_read_at_to_hours(books)
 
     # Get the most recent reads
-    recently_read = (books.filter(title_locations__user=request.user, title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:20])
+    recently_read = (books.filter(title_locations__user=request.user,
+                     title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:20])
     convert_last_read_at_to_hours(recently_read)
 
     # Reverse the order of recently added books (Show last added first)
@@ -720,15 +721,14 @@ def serve_wspr(request, filename):
         # 1) book file itself
         ebook_filepath = book.text_filefield.path if book.text_filefield.path else None
         ebook_filename = book.text_filefield.name if book.text_filefield.name else None
-        
+
         audiobook_filepath = book.audio_filefield.path if book.text_filefield.path else None
         audiobook_filename = book.audio_filefield.name if book.text_filefield.name else None
-        
+
         if ebook_filepath is not None:
             files_to_zip.append((ebook_filepath, ebook_filename))
         if audiobook_filepath is not None:
             files_to_zip.append((audiobook_filepath, audiobook_filename))
-        
 
         # 2) if audiobook, include .json and .vtt siblings
         if audiobook_filepath is not None:
@@ -929,9 +929,10 @@ def toggle_registrations(request):
 #                 # EXPLANATION: Going to try to continue leverageing the auto-converter worker Jed wrote for *all* upload handling
 #                 # Benefits: Page becomes responsive immediatley after file is uploaded, does not have to wait for caching/merging jobs to queue
 #                 # or for any of the metadata api calls to finish. This also means we get a Calibre/ffmpeg pass on everything, which helps
-#                 # with epub compatibility w/ epub.js for example Standard Ebooks look great after a calibre pass, get weird navigation 
-#                 # (and previously sizing issues) without. For Audio similarly, even if the file is already an M4B or similar, a pass through 
-#                 # ffmpeg => mono 32k opus will make alignment more likely to complete, esp with "limited" memeory (32GB is limiting atm for long titles)   
+#                 # with epub compatibility w/ epub.js for example Standard Ebooks look great after a calibre pass, get weird navigation
+#                 # (and previously sizing issues) without. For Audio similarly, even if the file is already an M4B or similar, a pass through
+#                 # ffmpeg => mono 32k opus will make alignment more likely to complete, esp with "limited" memeory (32GB is limiting atm for long titles)
+
 
 def handle_file_upload(request):
     """
@@ -939,11 +940,11 @@ def handle_file_upload(request):
     On last chunk, move to MEDIA_ROOT/ (books folder).
     """
     chunk_file = request.FILES['file']
-    filename   = request.POST['filename']
-    is_final   = bool(int(request.POST['end']))  # "1" for last chunk
+    filename = request.POST['filename']
+    is_final = bool(int(request.POST['end']))  # "1" for last chunk
 
     # relative paths under MEDIA_ROOT
-    temp_rel_path  = f"temp/{filename}"
+    temp_rel_path = f"temp/{filename}"
     final_rel_path = filename   # ends up at MEDIA_ROOT/filename
 
     # 1) write or append this chunk into temp/
@@ -973,6 +974,7 @@ def handle_file_upload(request):
 
     # 3) not final yet: tell client where to resume
     return JsonResponse({'existingPath': filename})
+
 
 @login_required
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
@@ -1088,3 +1090,19 @@ def delete_job(request, job_id):
             print(f"Error deleting job: {e}")
             return HttpResponse(status=500)
     return HttpResponse(status=405)
+
+@login_required
+def merge_pair(request):
+    # Parse the two query parameters
+    book_a_id = request.GET.get('bookA_ID', None)
+    book_b_id = request.GET.get('bookB_ID', None)
+
+    # If you need param2 as an integer, convert and handle errors:
+    try:
+        book_a_id_int = int(book_a_id) if book_a_id is not None else None
+        book_b_id_int = int(book_b_id) if book_b_id is not None else None
+    except ValueError:
+        return JsonResponse({'error': 'book IDs must be valid integers'}, status=400)
+    if book_a_id_int is not None and book_b_id_int is not None:
+        attempt_merge_pair(book_a_id_int, book_b_id_int)
+    return JsonResponse({}, status=200)
