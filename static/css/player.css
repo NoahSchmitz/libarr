@@ -324,10 +324,10 @@ audio {
 #more-menu-controls {
     display: none;
     flex-direction: column;
-    /* padding-top: .5rem;
+    padding-top: .5rem;
     padding-left: 2rem;
     padding-right: 2rem;
-    pointer-events: auto; */
+    pointer-events: auto;
     z-index: var(--z-layered-on-main);
     border-top-left-radius: var(--optional-radius);
     border-top-right-radius: var(--optional-radius);

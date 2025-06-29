@@ -594,7 +594,36 @@ def upload_and_save_book(book_file):
         print("Exception while updating metadata: ", e)
     if settings.USE_ALIGN:
         forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge, (metadata, models.Book.objects, default_storage, Max,))
-    # TODO: ELSE ???
+    else:
+        save_as_new_title(metadata)
+
+def save_as_new_title(metadata):
+    new_book = Book(
+        bookId=metadata.get("new_book_id"),
+        title="",
+        author="",
+        isbn='',
+        publication_date='1',
+        language='',
+    )
+    new_book.save()
+    new_book.title = metadata.get("title",     new_book.title)
+    # print("title set")
+    new_book.author = metadata.get("author",   new_book.author)
+    # print("Author set")
+    new_book.isbn = metadata.get("identifier", new_book.isbn)
+    # print("ISBN set")
+    new_book.publication_date = metadata.get("publication_date", new_book.publication_date)
+    # print("Pub Date set")
+    new_book.language = metadata.get("language", new_book.language)
+    # print("Lang set")
+    if metadata.get("medium") == "ebook":
+        new_book.text_filefield = metadata['filepath']
+    elif metadata.get("medium") == "audiobook":
+        new_book.audio_filefield = metadata['filepath']
+    # print("updated metadata.. saving...")
+    new_book.save()
+    return
 
 """
 Returns a ID number unique to Libarr instance

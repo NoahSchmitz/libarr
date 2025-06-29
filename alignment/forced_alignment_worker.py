@@ -11,21 +11,13 @@ import io
 import subprocess
 import uuid
 import numpy as np
-
 import magic
 import zipfile
-
-
 from alignment.forced_alignment import ForcedAlignment
-
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
-
 from tqdm import tqdm
-from libarr import settings
 from django.core.files import File
-
-import libarr.settings
 use_align = settings.USE_ALIGN
 
 
@@ -490,6 +482,7 @@ def cache_audiobook(book_path):
 
 
 def attempt_merge(metadata: dict, models_books_objects, default_storage, django_max):
+    from library.controller import save_as_new_title
     """
     attempt_merge - takes in a newly uploaded book and tries to match it with other books in library
     for forced alignment, using the Book.medium property to determine availability.
@@ -579,33 +572,7 @@ def attempt_merge(metadata: dict, models_books_objects, default_storage, django_
             if conf > ForcedAlignment.confidence_match_threshold]
     if not best:
         print("No high-confidence match found. Saving as new Title...")
-        new_book = Book(
-            bookId=metadata.get("new_book_id"),
-            title="",
-            author="",
-            isbn='',
-            publication_date='1',
-            language='',
-        )
-        new_book.save()
-        new_book.title = metadata.get("title",            new_book.title)
-        # print("title set")
-        new_book.author = metadata.get("author",           new_book.author)
-        # print("Author set")
-        new_book.isbn = metadata.get("identifier",       new_book.isbn)
-        # print("ISBN set")
-        new_book.publication_date = metadata.get(
-            "publication_date", new_book.publication_date)
-        # print("Pub Date set")
-        new_book.language = metadata.get("language",         new_book.language)
-        # print("Lang set")
-        if metadata.get("medium") == "ebook":
-            new_book.text_filefield = metadata['filepath']
-        elif metadata.get("medium") == "audiobook":
-            new_book.audio_filefield = metadata['filepath']
-        # print("updated metadata.. saving...")
-        new_book.save()
-        return
+        save_as_new_title(metadata)
     candidate, _, vtt, json_data = max(best, key=lambda x: x[1])
 
     # write out VTT & JSON
@@ -616,7 +583,6 @@ def attempt_merge(metadata: dict, models_books_objects, default_storage, django_
     print("linking....")
     # perform linking
     link_books(metadata, candidate.bookId, models_books_objects)
-
 
 def get_vtt_path(audiobook_path):
     """
@@ -665,8 +631,6 @@ def calculate_difference(title1: str, title2: str, author1: str, author2: str) -
 
     return total_diff
 
-# Recently Uploaded/saved book
-
 
 def link_books(metadata: dict, new_book_id: int, models_books_objects):
     """
@@ -685,12 +649,27 @@ def link_books(metadata: dict, new_book_id: int, models_books_objects):
     elif metadata.get("medium") == "ebook":
         print("Setting textfield on extant book")
         already_extant_book.text_filefield.name = metadata.get("filepath")
+    
+    # Update Unkown metadata on extant title
+    if already_extant_book.title == "Unknown" or (already_extant_book.title.__contains__('_') and not metadata['title'].__contains__('_')):
+      already_extant_book.title = metadata.get("title")
+    if already_extant_book.author == "Unknown":
+      already_extant_book.author = metadata.get("author")
+    if already_extant_book.isbn == "Unknown":
+      already_extant_book.isbn = metadata.get("identifier")
+    if already_extant_book.publication_date == "Unknown":
+      already_extant_book.isbn = metadata.get("publication_date")
+    if already_extant_book.language == "Unknown":
+      already_extant_book.language = metadata.get("language")
+    if already_extant_book.description == "Unknown":
+      already_extant_book.description = metadata.get("description")
+    if already_extant_book.publisher == "Unknown":
+      already_extant_book.publisher = metadata.get("publisher")
+
     already_extant_book.save()
 
-# Remove?
 
-
-def unlink_book(book_id, models_books_objects, django_max):
+def unlink_book(book_id, models_books_objects, django_max): # Remove?
     """
     unlink_book - Takes in a book_id and unlinks all mediums associated with given book_id
     Args:

@@ -25,7 +25,7 @@
       </div>
     {% endif %}
 
-    {% if audiobook != None %}
+    {% if audiobook != None  and audiobook != '' %}
       <link rel="preload" as="audio" href="{% url 'stream_audio' audiobook.path %}" type="audio/mpeg" />
       {% include 'audioplayer.html' %}
     {% endif %}
