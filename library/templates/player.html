@@ -5,7 +5,7 @@
     <div id="loading">Please Wait While The Syncing Loads...</div>
   </div>
   <div class="overlay" id="settings-overlay"></div>
-  <meta name="bookFilepath" content="{{ book_filepath }}" />
+  <meta name="bookFilepath" content="{{ ebook.name }}" />
   <meta name="audioFilepath" content="{{ audiobook.name }}" />
   <meta name="book_id" content="{{ book_id }}" />
   <meta name="audio_location" content="{{ audio_location }}" />
@@ -17,7 +17,7 @@
   <meta name="author" content="{{ author }}" />
 
   <main>
-    {% if book_filepath != None  or book_id == 1%}
+    {% if ebook != None  or book_id == 1%}
       {% include 'epubplayer.html' %}
     {% else %}
       <div>

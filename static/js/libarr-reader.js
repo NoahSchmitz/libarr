@@ -132,10 +132,10 @@ function showToast(message) {
     }, 3000);
 }
 
-const epubSrcUrl = document.getElementsByName('epub-src-url')[0].content;
-if (epubSrcUrl !== "None") {
-    console.log("Loading epub from:", epubSrcUrl, "with cache key:", epubSrcUrl);
-    const epubBlob = await fetchBlobCacheFirst(epubSrcUrl, epubSrcUrl);
+const bookFilepath = "/books/ebooks/" + document.getElementsByName('bookFilepath')[0].content;
+if (bookFilepath !== "None") {
+    console.log("Loading epub from:", bookFilepath, "with cache key:", bookFilepath);
+    const epubBlob = await fetchBlobCacheFirst(bookFilepath, bookFilepath);
 
     const book = ePub(epubBlob);
     document.querySelector("main").style.paddingTop = "0rem";
@@ -1498,7 +1498,7 @@ if (audio) {
     audio.appendChild(trackElement);
 
     audio.load();
-    if (epubSrcUrl !== "None") {
+    if (bookFilepath !== "None") {
         const loadingOverlay = document.getElementById("loading-overlay");
         loadingOverlay.style.display = 'block';
     }

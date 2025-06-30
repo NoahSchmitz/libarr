@@ -515,7 +515,6 @@ def player(request, book_id):
         'vtt': None,
         'audiobook': curr_audiobook.audio_filefield if curr_audiobook else None,
         'ebook': curr_ebook.text_filefield if curr_ebook else None,
-        'book_filepath': curr_ebook.text_filefield if curr_ebook else None,
         'audio_location': None,
         'ebook_location': None,
         'ui_font': determine_font(request.user),
