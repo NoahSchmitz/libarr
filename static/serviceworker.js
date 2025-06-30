@@ -2,6 +2,18 @@
 var staticCacheName = "django-pwa-v" + new Date().getTime();
 var filesToCache = [
   '/offline/',
+  'static/js/main.js',
+  'static/js/offline-reader.js',
+  'static/js/index.js',
+  'static/js/content.js',
+  'static/js/downloader.js',
+  'static/js/epub.min.js',
+  'static/js/jobs.js',
+  'static/js/libarr-reader.js',
+  'static/js/librarygrid.js',
+  'static/js/personal.js',
+  'static/js/register.js',
+  'static/js/users.js',
   '/static/css/django-pwa-app.css',
   'static/ios/512.png', 'static/ios/20.png', 'static/ios/100.png', 'static/ios/29.png', 'static/ios/180.png',
   'static/ios/256.png', 'static/ios/114.png', 'static/ios/50.png', 'static/ios/76.png', 'static/ios/1024.png',
@@ -123,6 +135,29 @@ self.addEventListener('fetch', event => {
       } catch (err) {
         console.error('Error fetching VTT/JSON/ePub/PNG:', err);
         return caches.match('/offline/'); // Fallback if fetch fails
+      }
+    })());
+    return;
+  }
+
+  // Runtime caching for JS files
+  if (req.destination === 'script' || req.url.endsWith('.js')) {
+    event.respondWith((async () => {
+      const cache = await caches.open('js-cache-v1');
+      const cachedResponse = await cache.match(req);
+      if (cachedResponse) return cachedResponse;
+
+      try {
+        const networkResponse = await fetch(req);
+        // only cache successful GET responses
+        if (networkResponse.status === 200 && req.method === 'GET') {
+          event.waitUntil(cache.put(req, networkResponse.clone()));
+        }
+        return networkResponse;
+      } catch (err) {
+        console.error('Fetch failed for JS:', err);
+        // option: serve a fallback stub if you have one
+        return cache.match('/offline/') || Response.error();
       }
     })());
     return;

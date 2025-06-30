@@ -941,7 +941,9 @@ if (epubFilepath !== "None") {
                     const trackElement = document.getElementById('textTrack');
                     //console.log("audio/text loaded, determining which is ahead...");
                     // Is audiostamp ahead of text?
-                    audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
+                    if (trackElement) {
+                        audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
+                    }
                     //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
                     audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []).slice(0, 2).join('') + ')';
                     if (EpubCFI.isCfiString(audioTimestampToCFI) === true) {
@@ -988,8 +990,12 @@ if (epubFilepath !== "None") {
             last_read_data.append('time_remaining', isFinite(document.getElementsByName("time_remaining")[0].content) ? document.getElementsByName("time_remaining")[0].content : -1)
             last_read_data.append('last_read_at', new Date().toISOString());
 
-            //send http request to update database
-            navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
+            try {
+                //send http request to update database
+                navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
+            } catch (error) {
+                console.log("Error sending progress update: ", error);
+            }
         }
 
         let lastReadAt = Date.now();   // record a numeric timestamp
@@ -1480,7 +1486,7 @@ if (audio) {
     const vttBlob = await fetchBlobCacheFirst(vttUrlPath, cacheKey);
     const vttUrl = URL.createObjectURL(vttBlob);
 
-    
+
     const trackElement = document.createElement('track');
     trackElement.id = 'textTrack';
     trackElement.kind = 'subtitles';
