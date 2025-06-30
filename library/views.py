@@ -460,15 +460,18 @@ def player(request, book_id):
     if not can_access_book(request.user, book_id) and not request.user.is_superuser:
         raise Http404
 
-    # Retrieve the ebook
-    curr_ebook = Book.objects.get(bookId=book_id, text_filefield__isnull=False, )
-    if not curr_ebook:
-        print(f"No ebook found with bookId={book_id}")
+    try:
+        # Retrieve the ebook
+        curr_ebook = Book.objects.get(bookId=book_id, text_filefield__isnull=False, )
+        if not curr_ebook:
+            print(f"No ebook found with bookId={book_id}")
 
-    # Retrieve the audiobook
-    curr_audiobook = Book.objects.get(bookId=book_id, audio_filefield__isnull=False, )
-    if not curr_audiobook:
-        print(f"No audiobook found with bookId={book_id}")
+        # Retrieve the audiobook
+        curr_audiobook = Book.objects.get(bookId=book_id, audio_filefield__isnull=False, )
+        if not curr_audiobook:
+            print(f"No audiobook found with bookId={book_id}")
+    except Exception as e:
+      print('An exception! : ', e)
     context = {}
 
     if not curr_audiobook and not curr_ebook and book_id != 1:

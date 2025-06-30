@@ -600,6 +600,16 @@ def upload_and_save_book(book_file):
         save_as_new_title(metadata)
 
 
+def should_skip_vtt(audiobook_path: str) -> bool:
+    """Return True if a VTT file already exists for the audiobook."""
+    vtt_path = forced_alignment_worker.get_vtt_path(audiobook_path)
+    if os.path.exists(vtt_path):
+        print(f"Skipping alignment; VTT already exists: {vtt_path}")
+        return True
+    return False
+
+
+
 def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
     """
     Specific matching: compare exactly two Book instances.
@@ -641,29 +651,33 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
     #     print(f"Linked by edit-distance: {ebook.bookId} ↔ {audiobook.bookId}")
     #     return
 
-    cfis = ForcedAlignment.build_all_cfis(ebook_path)
-    score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(audiobook_path, cfis)
-    print(f"Alignment confidence: {score}")
+    # Skip if VTT already generated
+    if not should_skip_vtt(audiobook_path):
+        cfis = ForcedAlignment.build_all_cfis(ebook_path)
+        score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(audiobook_path, cfis)
+        print(f"Alignment confidence: {score}")
 
-    if score >= ForcedAlignment.confidence_match_threshold:
-        base = default_storage.path(audiobook.audio_filefield.name)
-        ForcedAlignment.write_string_to_file(vtt_text, forced_alignment_worker.get_vtt_path(base))
-        ForcedAlignment.write_string_to_file(json_text, forced_alignment_worker.get_json_path(base))
-        # METADATA DICT???
-        metadata_dict = {}
-        ebook_meta = ebook._meta
-        for field in ebook_meta.concrete_fields:
-            val = getattr(ebook, field.name)
-            if isinstance(field, FileField):
-                # for FileFields, return the filename (or use .path if you prefer)
-                metadata_dict['filepath'] = val.name if val and hasattr(val, "name") else metadata_dict['filepath']
-            else:
-                metadata_dict[field.name] = val
-        metadata_dict['medium'] = ebook.medium
-        print(metadata_dict)
-        forced_alignment_worker.link_books(metadata_dict, audiobook.bookId)
-        delete_book(ebook.bookId)
-        print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
+        if score >= ForcedAlignment.confidence_match_threshold:
+            base = default_storage.path(audiobook.audio_filefield.name)
+            ForcedAlignment.write_string_to_file(vtt_text, forced_alignment_worker.get_vtt_path(base))
+            ForcedAlignment.write_string_to_file(json_text, forced_alignment_worker.get_json_path(base))
+            # METADATA DICT???
+    else:
+        pass
+    metadata_dict = {}
+    ebook_meta = ebook._meta
+    for field in ebook_meta.concrete_fields:
+        val = getattr(ebook, field.name)
+        if isinstance(field, FileField):
+            # for FileFields, return the filename
+            metadata_dict['filepath'] = val.name if val and hasattr(val, "name") else metadata_dict['filepath']
+        else:
+            metadata_dict[field.name] = val
+    metadata_dict['medium'] = ebook.medium
+    print(metadata_dict)
+    forced_alignment_worker.link_books(metadata_dict, audiobook.bookId)
+    delete_book(ebook.bookId)
+    print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
 
 def save_as_new_title(metadata):
     new_book = Book(
