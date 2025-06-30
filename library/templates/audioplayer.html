@@ -1,5 +1,6 @@
 {% load static %}
 <meta name="audio-src-url" content="{% url 'stream_audio' audiobook.path %}" />
+<meta name="vtt-src-url" content="{% url 'serve_vtt' vtt %}" />
 <div id="player-bar" class="unselectable">
   <img alt="Picture of Book Cover" id="player-bar-poster" src="/books/cover/{{ book_id }}-cover" />
   <div id="bar-drop-shadow">
@@ -78,7 +79,7 @@
         </div>
         <audio id="audio-player" preload="none">
           {% if vtt %}
-            <track id="textTrack" kind="subtitles" src="/books/vtt/{{ vtt }}" srclang="en" label="English" />
+            {% comment %} <track id="textTrack" kind="subtitles" src="/books/vtt/{{ vtt }}" srclang="en" label="English" /> {% endcomment %}
           {% endif %}Your browser does not support the audio element.
         </audio>
       </div>

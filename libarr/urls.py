@@ -40,7 +40,6 @@ urlpatterns = [
     path('books/cover/<int:bookId>/options', views.get_covers),
     path('books/cover/<int:bookId>/upload', views.cover_upload),
     path('books/ebooks/<str:filename>/', views.serve_epub),
-    path('books/vtt/<str:filename>/', views.serve_vtt),
     path('books/json/<str:filename>/', views.serve_cfi_json),
     path('books/synced/<str:filename>', views.serve_wspr),
     path('books/progress/<int:book_id>/', views.update_last_read_progress),
@@ -58,6 +57,7 @@ urlpatterns = [
     # This is different from above (e.g. epub, vtt, json) where the filename 
     # follows the hardcoded path ending with a slash '/'.
     path('books/audiobooks/<path:filename>/', views.stream_audio, name='stream_audio'),
+    path('books/vtt/<path:filename>/', views.serve_vtt, name='serve_vtt'),
     
     path("jobs/", views.jobs),
     path("jobs/clear/<int:job_id>/", views.delete_job),

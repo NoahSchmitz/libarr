@@ -1002,7 +1002,7 @@ def serve_cfi_json(request, filename):
         response['Content-Disposition'] = f'inline; filename="{filename}"'
         return response
 
-
+@login_required
 def stream_audio(request, filename):
     # Resolve full path
     path = os.path.join(settings.MEDIA_ROOT, filename)

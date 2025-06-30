@@ -25,6 +25,62 @@ var currentEOP = undefined;
 var currentBOP = undefined;
 var cuesProcessed = false;
 
+const DB_NAME = 'epubDB';
+const STORE_NAME = 'epubs';
+const DEFAULT_KEY = 'cacheFirstEpub';
+
+
+async function openDB() {
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME);
+            }
+        };
+        req.onsuccess = e => resolve(e.target.result);
+        req.onerror = e => reject(e.target.error);
+    });
+}
+
+async function getFromCache(db, key = DEFAULT_KEY) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readonly');
+        const req = tx.objectStore(STORE_NAME).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+    });
+}
+
+async function saveToCache(db, blob, key = DEFAULT_KEY) {
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        const store = tx.objectStore(STORE_NAME);
+        store.put(blob, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+    });
+}
+
+
+async function fetchBlobCacheFirst(url, key) {
+    const db = await openDB();
+    let blob = await getFromCache(db, key);
+    if (blob) {
+        console.log('🎉 Loaded EPUB from cache for', key);
+        return blob;
+    }
+
+    console.log('🔄 Cache miss for', key, '— fetching from network');
+    const resp = await fetch(url);
+    if (!resp.ok) throw new Error(`Network error: ${resp.status}`);
+    blob = await resp.blob();
+    await saveToCache(db, blob, key);
+    console.log('💾 Fetched and saved file to cache under', key);
+    return blob;
+}
+
 const ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
 const raw = (ebookLocationCFI && ebookLocationCFI !== "None") ? ebookLocationCFI : 0;
 // Normalize it:
@@ -76,9 +132,11 @@ function showToast(message) {
 // We should phase out this pubFilepath !== "None" check
 const epubFilepath = document.getElementsByName('bookFilepath')[0].content;
 if (epubFilepath !== "None") {
-    const epubURL = '/books/ebooks/' + epubFilepath;
-    //console.log("Loading ebook from: ", epubURL);
-    const book = ePub(epubURL);
+    const epubUrl = '/books/ebooks/' + epubFilepath;
+    const cacheKey = epubFilepath;
+    console.log("Loading ebook from:", epubUrl, "with cache key:", cacheKey);
+    const epubBlob = await fetchBlobCacheFirst(epubUrl, cacheKey);
+    const book = ePub(epubBlob);
     document.querySelector("main").style.paddingTop = "0rem";
     document.querySelector("body").style.overflow = "clip";
 
@@ -205,7 +263,7 @@ if (epubFilepath !== "None") {
             rendition.themes.register(theme, "/static/css/injected.css");
         });
 
-        
+
 
         var inputElement = document.getElementById("input");
 
@@ -1409,9 +1467,31 @@ if (audio) {
 
     // ---Audio Playback---
 
-    const trackElement = document.getElementById('textTrack');
+    // const trackElement = document.getElementById('textTrack');
     const audioSrcUrl = document.getElementsByName('audio-src-url')[0].content;
-    audio.src = audioSrcUrl;
+    console.log("Loading audio from:", audioSrcUrl, "with cache key:", audioSrcUrl);
+    const audioBlob = await fetchBlobCacheFirst(audioSrcUrl, audioSrcUrl);
+    const audioUrl = URL.createObjectURL(audioBlob);
+    audio.src = audioUrl;
+
+    const vttUrlPath = document.getElementsByName('vtt-src-url')[0].content;
+    const cacheKey = vttUrlPath;
+    console.log("Loading vtt from:", vttUrlPath, "with cache key:", cacheKey);
+    const vttBlob = await fetchBlobCacheFirst(vttUrlPath, cacheKey);
+    const vttUrl = URL.createObjectURL(vttBlob);
+
+    
+    const trackElement = document.createElement('track');
+    trackElement.id = 'textTrack';
+    trackElement.kind = 'subtitles';
+    trackElement.label = 'English';
+    trackElement.srclang = 'en';
+    trackElement.default = true;
+    trackElement.src = vttUrl;
+
+    // 3) Append it to the audio element
+    audio.appendChild(trackElement);
+
     audio.load();
     if (epubFilepath !== "None") {
         const loadingOverlay = document.getElementById("loading-overlay");
@@ -1944,4 +2024,3 @@ function saveAudioProgress() {
 
 // Save progress every 5 seconds
 setInterval(saveAudioProgress, 5000);
-
