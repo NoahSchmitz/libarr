@@ -68,13 +68,16 @@ async function fetchBlobCacheFirst(url, key) {
     const db = await openDB();
     let blob = await getFromCache(db, key);
     if (blob) {
-        console.log('🎉 Loaded EPUB from cache for', key);
+        console.log('🎉 Loaded file from cache for', key);
         return blob;
     }
 
-    console.log('🔄 Cache miss for', key, '— fetching from network');
+    console.log('🔄 Cache miss for', key, '— fetching from network: ', url);
     const resp = await fetch(url);
-    if (!resp.ok) throw new Error(`Network error: ${resp.status}`);
+    if (!resp.ok) {
+        console.log(`Network error: ${resp.status}`);
+        // throw new Error(`Network error: ${resp.status}`);
+    }
     blob = await resp.blob();
     await saveToCache(db, blob, key);
     console.log('💾 Fetched and saved file to cache under', key);
@@ -129,13 +132,11 @@ function showToast(message) {
     }, 3000);
 }
 
-// We should phase out this pubFilepath !== "None" check
-const epubFilepath = document.getElementsByName('bookFilepath')[0].content;
-if (epubFilepath !== "None") {
-    const epubUrl = '/books/ebooks/' + epubFilepath;
-    const cacheKey = epubFilepath;
-    console.log("Loading ebook from:", epubUrl, "with cache key:", cacheKey);
-    const epubBlob = await fetchBlobCacheFirst(epubUrl, cacheKey);
+const epubSrcUrl = document.getElementsByName('epub-src-url')[0].content;
+if (epubSrcUrl !== "None") {
+    console.log("Loading epub from:", epubSrcUrl, "with cache key:", epubSrcUrl);
+    const epubBlob = await fetchBlobCacheFirst(epubSrcUrl, epubSrcUrl);
+
     const book = ePub(epubBlob);
     document.querySelector("main").style.paddingTop = "0rem";
     document.querySelector("body").style.overflow = "clip";
@@ -1437,7 +1438,7 @@ if (audio) {
             artist: author,
             // album: 'Greatest Hits',
             artwork: [
-                { src: `/books/cover/${document.getElementsByName('book_id')[0].content}-cover`, sizes: '107x160', type: 'image/png' },
+                { src: `/books/cover/${document.getElementsByName('book_id')[0].content}-cover.webp`, sizes: '107x160', type: 'image/png' },
                 // We should get higher resolution options for this, also something wide, and/or square in addition to poster shaped
             ]
         });
@@ -1481,9 +1482,7 @@ if (audio) {
     audio.src = audioUrl;
 
     const vttUrlPath = document.getElementsByName('vtt-src-url')[0].content;
-    const cacheKey = vttUrlPath;
-    console.log("Loading vtt from:", vttUrlPath, "with cache key:", cacheKey);
-    const vttBlob = await fetchBlobCacheFirst(vttUrlPath, cacheKey);
+    const vttBlob = await fetchBlobCacheFirst(vttUrlPath, vttUrlPath);
     const vttUrl = URL.createObjectURL(vttBlob);
 
 
@@ -1499,7 +1498,7 @@ if (audio) {
     audio.appendChild(trackElement);
 
     audio.load();
-    if (epubFilepath !== "None") {
+    if (epubSrcUrl !== "None") {
         const loadingOverlay = document.getElementById("loading-overlay");
         loadingOverlay.style.display = 'block';
     }
