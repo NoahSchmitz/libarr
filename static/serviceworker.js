@@ -119,7 +119,7 @@ self.addEventListener('fetch', event => {
   }
 
   // Cache VTT and JSON files
-  if (req.url.endsWith('.png') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
+  if (req.url.endsWith('.png') || req.url.endsWith('.webp') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
     event.respondWith((async () => {
       const cache = await caches.open('media-cache-v1');
       const match = await cache.match(req);
