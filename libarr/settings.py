@@ -34,8 +34,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = bool(os.getenv('DEBUG', default=False))
-
+val = os.getenv('DEBUG', 'False').strip().lower()
+DEBUG = val in ('1', 'true', 'yes', 'on')
+print("Running in DEBUG MODE: ", DEBUG)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 SESSION_COOKIE_SECURE = True

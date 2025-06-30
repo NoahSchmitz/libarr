@@ -90,7 +90,7 @@ if not os.path.exists(env_file_path): #If an .env file already exists, it will j
 
     env_file_path.touch(mode=0o600, exist_ok=True)
 
-    set_key(dotenv_path=env_file_path, key_to_set="DEBUG", value_to_set="0", quote_mode="never")
+    set_key(dotenv_path=env_file_path, key_to_set="DEBUG", value_to_set="False", quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DJANGO_ALLOWED_HOSTS", value_to_set="*", quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DB_HOST", value_to_set="db", quote_mode="never")
     set_key(dotenv_path=env_file_path, key_to_set="DB_ENGINE", value_to_set="django.db.backends.mysql", quote_mode="never")

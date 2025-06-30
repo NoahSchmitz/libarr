@@ -20,12 +20,11 @@ from tqdm import tqdm
 from django.core.files import File
 use_align = settings.USE_ALIGN
 
-
 job_queue = Queue(path=MEDIA_ROOT+"/job queue",
                   tempdir=MEDIA_ROOT+"/job queue")
 
 server_crashes_until_skip_task = 5
-
+valid_audiobook_extensions = {}
 
 def start_worker():
     '''start_worker - starts a worker and watchdog threads'''
@@ -48,6 +47,7 @@ def start_worker():
 
 
 def job_queue_worker():
+    valid_audiobook_extensions = get_ffmpeg_supported_inputs()
     '''job_queue_worker - executes all functions added to the job queue'''
     print("job queue worker started")
     job = None
@@ -180,7 +180,6 @@ def get_ffmpeg_supported_inputs() -> set:
     return supported_input_extentions
 
 
-valid_audiobook_extensions = get_ffmpeg_supported_inputs()
 def identify_file_type(file: File):
     file_root, file_ext = os.path.splitext(file.name)
     valid_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
