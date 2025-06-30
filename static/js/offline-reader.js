@@ -117,47 +117,47 @@ function doSomethingWith(file) {
     async function fetchOrGenerateLocations(bookId) {
       var locations = undefined
       // Make the GET request
-      fetch(`/books/locations/${bookId}/`, {
-        method: 'GET',  // Specify the request method as GET
-        headers: {
-          'Content-Type': 'application/json',
-          'X-CSRFToken': getCSRFToken()
-        },
-      })
-        .then(response => {
-          if (!response.ok) {
-            throw new Error('Network response was not ok');
-          } else if (response.status == 204) {
-            return
-          } else if (response.status == 200) {
-            return response.json();  // Parse the JSON response
-          }
+      // fetch(`/books/locations/${bookId}/`, {
+      //   method: 'GET',  // Specify the request method as GET
+      //   headers: {
+      //     'Content-Type': 'application/json',
+      //     'X-CSRFToken': getCSRFToken()
+      //   },
+      // })
+      //   .then(response => {
+      //     if (!response.ok) {
+      //       throw new Error('Network response was not ok');
+      //     } else if (response.status == 204) {
+      //       return
+      //     } else if (response.status == 200) {
+      //       return response.json();  // Parse the JSON response
+      //     }
 
-        })
-        .then(data => {
-          locations = data
-          if (locations) {
-            book.locations.load(locations)
-          } else {
-            book.locations.generate(1600).then(locations => {
-              fetch(`/books/locations/${bookId}/`, {
-                method: 'POST',
-                headers: {
-                  'Content-Type': 'application/json',
-                  'X-CSRFToken': getCSRFToken(),
-                },
-                body: book.locations.save() // Convert the data to JSON
-              }).then(response => {
-                if (!response.ok) {
-                  throw new Error('Network response was not oaky')
-                }
-              })
-            })
-          }
-        })
-        .catch(error => {
-          console.error('Error fetching or sending locations:', error);
-        });
+      //   })
+      //   .then(data => {
+      //     locations = data
+      //     if (locations) {
+      //       book.locations.load(locations)
+      //     } else {
+      //       book.locations.generate(1600).then(locations => {
+      //         fetch(`/books/locations/${bookId}/`, {
+      //           method: 'POST',
+      //           headers: {
+      //             'Content-Type': 'application/json',
+      //             'X-CSRFToken': getCSRFToken(),
+      //           },
+      //           body: book.locations.save() // Convert the data to JSON
+      //         }).then(response => {
+      //           if (!response.ok) {
+      //             throw new Error('Network response was not oaky')
+      //           }
+      //         })
+      //       })
+      //     }
+      //   })
+      //   .catch(error => {
+      //     console.error('Error fetching or sending locations:', error);
+      //   });
 
     }
     fetchOrGenerateLocations(bookId);
