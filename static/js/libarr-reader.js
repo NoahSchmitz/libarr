@@ -149,8 +149,12 @@ function showToast(message) {
     }, 3000);
 }
 
-const bookFilepath = document.getElementsByName('epub-src-url')[0].content;
-if (bookFilepath !== "None") {
+const metaFilepath = document.querySelector("meta[name='epub-src-url']");
+let bookFilepath = "None"
+if (metaFilepath) {
+    bookFilepath = metaFilepath.content;
+}
+if (bookFilepath && bookFilepath !== "None") {
     console.log("Loading epub from:", bookFilepath, "with cache key:", bookFilepath);
     const epubBlob = await fetchBlobCacheFirst(bookFilepath, bookFilepath);
 
@@ -1498,32 +1502,33 @@ if (audio) {
     const audioUrl = URL.createObjectURL(audioBlob);
     audio.src = audioUrl;
 
-    const vttUrlPath = document.getElementsByName('vtt-src-url')[0].content;
-    const vttBlob = await fetchBlobCacheFirst(vttUrlPath, vttUrlPath);
-    const vttUrl = URL.createObjectURL(vttBlob);
+    if (bookFilepath && bookFilepath !== "None") {
+        const vttUrlPath = document.getElementsByName('vtt-src-url')[0].content;
+        const vttBlob = await fetchBlobCacheFirst(vttUrlPath, vttUrlPath);
+        const vttUrl = URL.createObjectURL(vttBlob);
 
+        const trackElement = document.createElement('track');
+        trackElement.id = 'textTrack';
+        trackElement.kind = 'subtitles';
+        trackElement.label = 'English';
+        trackElement.srclang = 'en';
+        trackElement.default = true;
+        trackElement.src = vttUrl;
 
-    const trackElement = document.createElement('track');
-    trackElement.id = 'textTrack';
-    trackElement.kind = 'subtitles';
-    trackElement.label = 'English';
-    trackElement.srclang = 'en';
-    trackElement.default = true;
-    trackElement.src = vttUrl;
-
-    // 3) Append it to the audio element
-    audio.appendChild(trackElement);
+        // 3) Append it to the audio element
+        audio.appendChild(trackElement);
+        // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element.
+        if (trackElement) {
+            console.log("found text track element");
+            trackElement.track.mode = "hidden";
+            // trackElement.load();
+        }
+    }
 
     audio.load();
     if (bookFilepath !== "None") {
         const loadingOverlay = document.getElementById("loading-overlay");
         loadingOverlay.style.display = 'block';
-    }
-    // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element.
-    if (trackElement) {
-        console.log("found text track element");
-        trackElement.track.mode = "hidden";
-        // trackElement.load();
     }
     audio.addEventListener('loadedmetadata', () => {
         console.log('Duration:', audio.duration);

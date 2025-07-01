@@ -479,7 +479,7 @@ def player(request, book_id):
 
     # Retrieve or default display settings
     display_settings = None
-    if curr_ebook:
+    if curr_ebook is not None:
         display_settings = BookDisplaySettings.objects.filter(
             user=request.user,
             book=curr_ebook
@@ -502,6 +502,11 @@ def player(request, book_id):
         settings_values[key] = getattr(
             display_settings, key, default) if display_settings else default
 
+    ebook_url = None
+    if curr_ebook and curr_ebook.text_filefield.name:
+        ebook_url = curr_ebook.text_filefield.url
+
+
     # Base context
     context = {
         'book_id': book_id,
@@ -514,7 +519,7 @@ def player(request, book_id):
         'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium if curr_audiobook else "Offline",
         'vtt': None,
         'audiobook': curr_audiobook.audio_filefield if curr_audiobook else None,
-        'ebook': curr_ebook.text_filefield.url if curr_ebook else None, 
+        'ebook': ebook_url,
         'audio_location': None,
         'ebook_location': None,
         'ui_font': determine_font(request.user),
