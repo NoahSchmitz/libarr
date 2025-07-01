@@ -54,7 +54,7 @@ urlpatterns = [
 
     path('books/audiobooks/<path:filename>', views.stream_audio, name='stream_audio'),
     path('books/vtt/<path:filename>', views.serve_vtt, name='serve_vtt'),
-    path('books/<path:filename>', views.serve_epub, name='serve_epub'), 
+    # path('books/<path:filename>', views.serve_epub, name='serve_epub'), 
     
     path("jobs/", views.jobs),
     path("jobs/clear/<int:job_id>/", views.delete_job),

@@ -45,7 +45,7 @@ CSRF_COOKIE_SECURE = True
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', "").split(',')
 
 MEDIA_ROOT = os.path.join(BASE_DIR / "volume/books/")
-MEDIA_URL = "books/"
+MEDIA_URL = "/books/"
 
 DATA_UPLOAD_MAX_NUMBER_FILES = 2000
 
