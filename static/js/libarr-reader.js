@@ -72,13 +72,30 @@ async function fetchBlobCacheFirst(url, key) {
         return blob;
     }
 
-    console.log('🔄 Cache miss for', key, '— fetching from network: ', url);
+    console.log('🔄 Cache miss for', key, '— fetching from network:', url);
     const resp = await fetch(url);
     if (!resp.ok) {
         console.log(`Network error: ${resp.status}`);
-        // throw new Error(`Network error: ${resp.status}`);
+        // you might want to throw here, or return null
+        return null;
     }
+
+    // check the Content-Length header first
+    const len = resp.headers.get('Content-Length');
+    if (len !== null && Number(len) === 0) {
+        console.warn('⚠️  Empty response (Content-Length = 0), not caching.');
+        return await resp.blob();  // or return null
+    }
+
     blob = await resp.blob();
+
+    // check the actual blob size
+    if (blob.size < 1000) {
+        console.warn('⚠️  Fetched empty blob, skipping cache save for', key);
+        return blob;
+    }
+
+    // only non-empty blobs get cached
     await saveToCache(db, blob, key);
     console.log('💾 Fetched and saved file to cache under', key);
     return blob;
@@ -132,7 +149,7 @@ function showToast(message) {
     }, 3000);
 }
 
-const bookFilepath = document.getElementsByName('bookFilepath')[0].content;
+const bookFilepath = document.getElementsByName('epub-src-url')[0].content;
 if (bookFilepath !== "None") {
     console.log("Loading epub from:", bookFilepath, "with cache key:", bookFilepath);
     const epubBlob = await fetchBlobCacheFirst(bookFilepath, bookFilepath);
