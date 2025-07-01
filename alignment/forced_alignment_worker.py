@@ -24,7 +24,6 @@ job_queue = Queue(path=MEDIA_ROOT+"/job queue",
                   tempdir=MEDIA_ROOT+"/job queue")
 
 server_crashes_until_skip_task = 5
-valid_audiobook_extensions = {}
 
 def start_worker():
     '''start_worker - starts a worker and watchdog threads'''
@@ -47,7 +46,6 @@ def start_worker():
 
 
 def job_queue_worker():
-    valid_audiobook_extensions = get_ffmpeg_supported_inputs()
     '''job_queue_worker - executes all functions added to the job queue'''
     print("job queue worker started")
     job = None
@@ -180,7 +178,7 @@ def get_ffmpeg_supported_inputs() -> set:
     return supported_input_extentions
 
 
-def identify_file_type(file: File):
+def identify_file_type(file: File, valid_audiobook_extensions):
     file_root, file_ext = os.path.splitext(file.name)
     valid_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
                               ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
@@ -237,6 +235,7 @@ def is_epub(file_content):
 
 
 def file_conversion_worker():
+    valid_audiobook_extensions = get_ffmpeg_supported_inputs()
     '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media, or not yet added media.
     If there is, it converts it to supported media and deletes the old copy'''
     from library.controller import upload_and_save_book
@@ -277,7 +276,7 @@ def file_conversion_worker():
                         been_checked.add(dir_entry)
                         old_path = "/".join([directory, dir_entry])
                         with open(old_path, "rb") as old_file_binary:
-                            file_type = identify_file_type(File(old_file_binary))
+                            file_type = identify_file_type(File(old_file_binary), valid_audiobook_extensions)
                             print("Found File: ", old_path,
                                   "With filetype: ", file_type)
                             if file_type == 'comic':

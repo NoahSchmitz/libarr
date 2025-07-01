@@ -488,7 +488,6 @@ def upload_and_save_book(book_file):
     Returns:
     """
 
-    file_medium = ""  # identify_file_type(book_file)
     file_root, file_ext = os.path.splitext(book_file.name)
     if file_ext == ".m4b":
         file_medium = "audiobook"
