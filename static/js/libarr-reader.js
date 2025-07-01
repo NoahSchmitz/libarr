@@ -132,7 +132,7 @@ function showToast(message) {
     }, 3000);
 }
 
-const bookFilepath = "/books/ebooks/" + document.getElementsByName('bookFilepath')[0].content;
+const bookFilepath = document.getElementsByName('bookFilepath')[0].content;
 if (bookFilepath !== "None") {
     console.log("Loading epub from:", bookFilepath, "with cache key:", bookFilepath);
     const epubBlob = await fetchBlobCacheFirst(bookFilepath, bookFilepath);

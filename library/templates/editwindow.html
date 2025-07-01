@@ -133,7 +133,7 @@
       <div>
         <button class="cancel" id="cancel-download-{{ book.bookId }}">Cancel</button>
         {% if book.medium == 'ebook' %}
-          <a href="/books/ebooks/{{ book.text_filefield }}"
+          <a href="/books/{{ book.text_filefield }}"
               id="text-download-{{ book.bookId }}"
               class="text-download"
               download="{{ book.text_filefield }}">

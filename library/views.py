@@ -514,7 +514,7 @@ def player(request, book_id):
         'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium if curr_audiobook else "Offline",
         'vtt': None,
         'audiobook': curr_audiobook.audio_filefield if curr_audiobook else None,
-        'ebook': curr_ebook.text_filefield if curr_ebook else None,
+        'ebook': curr_ebook.text_filefield.url if curr_ebook else None, 
         'audio_location': None,
         'ebook_location': None,
         'ui_font': determine_font(request.user),

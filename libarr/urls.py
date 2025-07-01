@@ -52,12 +52,9 @@ urlpatterns = [
     path('books/delete-bookmark/<int:book_id>/', views.delete_bookmark),
     path('merge/', views.merge_pair),
 
-    # NOTE: The usage of "path" vs "str" here prepends the filename with a slash '/'.
-    # This is different from above (e.g. epub, vtt, json) where the filename 
-    # follows the hardcoded path ending with a slash '/'.
     path('books/audiobooks/<path:filename>', views.stream_audio, name='stream_audio'),
     path('books/vtt/<path:filename>', views.serve_vtt, name='serve_vtt'),
-    path('books/ebooks/<path:filename>', views.serve_epub, name='serve_epub'),
+    path('books/<str:filename>', views.serve_epub, name='serve_epub'),
     
     path("jobs/", views.jobs),
     path("jobs/clear/<int:job_id>/", views.delete_job),
