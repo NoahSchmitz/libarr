@@ -440,44 +440,22 @@ def content(request):
 
     return render(request, 'content.html', context)
 
-
 @login_required
 def player(request, book_id):
-    # Initialize variables
-    curr_ebook = None
-    curr_audiobook = None
-    last_place_read = None
-    past_bookmarks = None
-
+    # security check
     if not can_access_book(request.user, book_id) and not request.user.is_superuser:
         raise Http404
 
-    try:
-        # Retrieve the ebook
-        curr_ebook = Book.objects.get(bookId=book_id, text_filefield__isnull=False, )
-        if not curr_ebook:
-            print(f"No ebook found with bookId={book_id}")
+    book = get_object_or_404(Book, bookId=book_id)
 
-        # Retrieve the audiobook
-        curr_audiobook = Book.objects.get(bookId=book_id, audio_filefield__isnull=False, )
-        if not curr_audiobook:
-            print(f"No audiobook found with bookId={book_id}")
-    except Exception as e:
-      print('An exception! : ', e)
-    context = {}
+    has_text  = bool(book.text_filefield)
+    has_audio = bool(book.audio_filefield)
 
-    if not curr_audiobook and not curr_ebook and book_id != 1:
+    # if someone somehow got here with neither…
+    if not (has_text or has_audio):
         raise Http404
 
-    # Retrieve or default display settings
-    display_settings = None
-    if curr_ebook is not None:
-        display_settings = BookDisplaySettings.objects.filter(
-            user=request.user,
-            book=curr_ebook
-        ).first()
-
-    # Unpack settings or use defaults
+    # display settings (one lookup, with defaults baked in)
     defaults = {
         'font_size': 100,
         'font_family': '',
@@ -489,80 +467,59 @@ def player(request, book_id):
         'direction': 'ltr',
         'synced_word_style': 'no-synced'
     }
-    settings_values = {}
-    for key, default in defaults.items():
-        settings_values[key] = getattr(
-            display_settings, key, default) if display_settings else default
-
-    ebook_url = None
-    if curr_ebook and curr_ebook.text_filefield.name:
-        ebook_url = curr_ebook.text_filefield.url
-
-
-    # Base context
-    context = {
-        'book_id': book_id,
-        'title': curr_ebook.title if curr_ebook else curr_audiobook.title if curr_audiobook else "Offline",
-        # I should add a description section to the model so we can put the actual description here
-        'description':
-            'The Libarr Player is a full featured online player for your eBook and Audiobook collection.\
-            With syncing between your audio and text copies, you can switch between reading and listening with ease.',
-        'author': curr_ebook.author if curr_ebook else curr_audiobook.author if curr_audiobook else "Offline",
-        'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium if curr_audiobook else "Offline",
-        'vtt': None,
-        'audiobook': curr_audiobook.audio_filefield if curr_audiobook else None,
-        'ebook': ebook_url,
-        'audio_location': None,
-        'ebook_location': None,
-        'ui_font': determine_font(request.user),
-        'rounded_corners': determine_corners(request.user),
-        'user_perms': check_user_permissions(request.user),
-        'custom_epub_default': determine_epub_default(request.user),
-        'bookmarks': models.TitleLocation.objects.filter(book__bookId=book_id, user=request.user),
-        # Inject individual display settings for template use
-        **settings_values
+    disp, _ = BookDisplaySettings.objects.get_or_create(user=request.user, book=book)
+    display_settings = {
+        k: getattr(disp, k, default)
+        for k, default in defaults.items()
     }
 
-    # ADD AUDIOBOOK POSITION?
+    # common context entries
+    ctx = {
+        'book_id': book_id,
+        'title':       book.title,
+        'author':      book.author,
+        'medium':      book.medium,        # you might want to update this logic if you want “composite” medium
+        'description': book.description or (
+            "The Libarr Player is a full featured online player for your eBook and Audiobook collection.\
+            With syncing between your audio and text copies, you can switch between reading and listening with ease.",
+        
+        ),
+        'ui_font':         determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
+        'user_perms':      check_user_permissions(request.user),
+        'custom_epub_default': determine_epub_default(request.user),
+        **display_settings,
+    }
 
-    # Retrieve the last place read
-    last_place_read = models.TitleLocation.objects.filter(
-        book=curr_ebook, user=request.user, bookmark_type='last_read_position').first()
-    if not last_place_read:
-        print("No previous last place read found.")
-    if last_place_read:
-        context.update({
-            'audio_location': str(last_place_read.audio_location),
-            'ebook_location': last_place_read.text_location,
-            'progress_percentage': last_place_read.progress_percentage,
-            'last_read_at': str(last_place_read.last_read_at),
-            'time_remaining': last_place_read.time_remaining,
+    # URLs for the template
+    if has_text:
+        ctx['ebook'] = book.text_filefield.url
+    if has_audio:
+        ctx['audiobook']     = book.audio_filefield
+        # build .vtt URL by swapping extension
+        base = book.audio_filefield.url.rsplit('.', 1)[0]
+        ctx['vtt'] = f"{base}.vtt"
+
+    # bookmarks & last-read
+    loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
+    ctx['bookmarks'] = loc_qs
+    last = loc_qs.filter(bookmark_type='last_read_position').first()
+    if last:
+        ctx.update({
+            'audio_location': str(last.audio_location),
+            'ebook_location': last.text_location,
+            'progress_percentage': last.progress_percentage,
+            'last_read_at': str(last.last_read_at),
+            'time_remaining': last.time_remaining,
         })
 
-    # Retrieve the bookmarks
-    past_bookmarks = models.TitleLocation.objects.filter(
-        book=curr_ebook, user=request.user)
-    # print(len(past_bookmarks))
-    if not past_bookmarks:
-        print("No previous bookmarks.")
-
-    # ADD AUDIOBOOK Bookmarks?
-
-    # Check if both curr_ebook and curr_audiobook are retrieved
-    if curr_ebook and curr_audiobook:
-        vtt_url = None
-        if curr_audiobook and curr_audiobook.audio_filefield.name:
-            vtt_url = curr_audiobook.audio_filefield.url.rsplit('.', 1)[0]
-        base = vtt_url
-        if base:
-            context['vtt'] = f"{base}.vtt"
-    # Library view for audio-only
-    elif curr_audiobook and not curr_ebook:
+    # for audio-only users, send them to the library instead
+    if has_audio and not has_text:
         books = get_books_with_progress_percentage(request.user)
         convert_last_read_at_to_hours(books)
-        context['library'] = books
+        ctx['library'] = books
 
-    return render(request, 'player.html', context)
+    return render(request, 'player.html', ctx)
 
 
 @login_required
