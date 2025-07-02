@@ -113,9 +113,9 @@ function doSomethingWith(file) {
 
   // When the book is ready, setup, display, and define navigation gui and buttons
   book.ready.then(() => {
-    const bookId = document.getElementsByName('book_id')[0].content;
-    async function fetchOrGenerateLocations(bookId) {
-      var locations = undefined
+    // const bookId = document.getElementsByName('book_id')[0].content;
+    // async function fetchOrGenerateLocations(bookId) {
+      // var locations = undefined
       // Make the GET request
       // fetch(`/books/locations/${bookId}/`, {
       //   method: 'GET',  // Specify the request method as GET
@@ -159,8 +159,8 @@ function doSomethingWith(file) {
       //     console.error('Error fetching or sending locations:', error);
       //   });
 
-    }
-    fetchOrGenerateLocations(bookId);
+    // }
+    // fetchOrGenerateLocations(bookId);
 
     const header = document.querySelector("header");
     header.style.backgroundColor = "transparent"

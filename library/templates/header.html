@@ -71,7 +71,7 @@
         </div>
         <div id="time_remaining"></div>
         <nav>
-          {% if ebook or offline == 'offline' %}
+          {% if ebook or offline %}
             <div id="navigation" class="custom-select">
               <div id="bookmark-page" class="clickable pointer-important">
                 <div class="two-rem-icon">
@@ -112,8 +112,7 @@
                 </svg>
               </div>
               
-              {{ offline }}
-              {% if offline == 'offline' %}
+              {% if offline %}
                 <input type="file" id="input" class="select-important clickable">
               {% endif %}
                 
@@ -126,7 +125,7 @@
             </svg>
           </div>
         {% endif %}
-        {% if user.is_authenticated and not book_id %}
+        {% if user.is_authenticated and not book_id  and not offline%}
           <form class="pointer-important"
                 id="library_search_form"
                 action="/library/search/"

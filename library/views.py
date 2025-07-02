@@ -529,7 +529,6 @@ def offline_player(request):
         'min_spread_width': 1000,
         'direction': 'ltr',
         'synced_word_style': 'no-synced',
-        'offline': 'offline'
     }
 
     # common context entries
@@ -543,6 +542,7 @@ def offline_player(request):
         'rounded_corners': determine_corners(request.user),
         'user_perms':      check_user_permissions(request.user),
         'custom_epub_default': determine_epub_default(request.user),
+        'offline': 'offline'
     }
     
     return render(request, 'offline-player.html', ctx)
