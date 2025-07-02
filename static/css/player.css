@@ -409,9 +409,17 @@ audio {
 
 #progress-background-wrapper {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
+    justify-content: center;
+    align-items: center;
     pointer-events: auto;
     z-index: var(--z-layered-on-main);
+}
+
+#undo-nav {
+    position: absolute;
+    left: 1rem;
+    opacity: .5;
 }
 
 #textPopup {

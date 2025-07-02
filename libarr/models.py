@@ -72,7 +72,7 @@ class Book(models.Model):
 
     @property
     def medium(self) -> str:
-        """
+        """ 
         Determine availability based on which file fields are populated:
             - 'ebook' if only text exists
             - 'audiobook' if only audio exists
@@ -146,8 +146,6 @@ class Book(models.Model):
 @receiver(post_save, sender=Book)
 def ensure_cover(sender, instance, created, **kwargs):
     from library.controller import fetch_cover_data
-
-    print("getting cover...")
     # Try to get the raw image bytes (and its mime, if you care)
     data, mime = fetch_cover_data(instance.bookId)
     if not data:

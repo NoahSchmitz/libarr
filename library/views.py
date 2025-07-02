@@ -468,10 +468,11 @@ def player(request, book_id):
 
     # common context entries
     ctx = {
-        'book_id': book_id,
+        'book_id':     book_id,
         'title':       book.title,
         'author':      book.author,
         'medium':      book.medium,
+        'cover_url':   book.cover_url,
         'description': book.description or (
             "The Libarr Player is a full featured online player for your eBook and Audiobook collection.\
             With syncing between your audio and text copies, you can switch between reading and listening with ease.",

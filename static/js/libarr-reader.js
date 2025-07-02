@@ -1862,11 +1862,21 @@ if (audio) {
             return false;
         };
 
+        let previousLocations = [];
+        function navUndo() {
+            if (previousLocations && previousLocations.length !== 0) {
+                audio.currentTime = previousLocations.pop();
+                updateProgress();
+            }
+        }
+        document.getElementById("undo-nav").addEventListener('click', navUndo);
         function updateAudioProgressAndBar(e) {
             const rect = progressContainer.getBoundingClientRect();
             const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
             const progressBarWidth = rect.width; // Total width of the progress bar
             //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+            const currentTime = audio.currentTime;
+            previousLocations.push(currentTime);  
             const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
 
             //console.log(formatTime(audio.currentTime))
