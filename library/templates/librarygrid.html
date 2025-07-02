@@ -1,4 +1,5 @@
 {% load mathfilters %}
+{% load media_version %}
 <span id="sort-container">
   {% comment %} Library - # books(s) {% endcomment %}
   <span id="library-title">
@@ -82,7 +83,7 @@
       <img width="107"
             height="160"
             src="/static/placeholder.png"
-            data-src="/books/cover/{{ book.bookId }}-cover.webp"
+            data-src="{{ book.cover_url|version_file }}"
             alt="{{ book.title }}" />
       <div class="book-details">
         <div class="truncated-info">

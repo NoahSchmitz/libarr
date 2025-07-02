@@ -41,7 +41,6 @@ urlpatterns = [
     path("personal/uifont", views.ui_font),
     path("users/", views.users),
     path("content/", views.content),
-    path('books/cover/<int:bookId>-cover.webp', views.show_cover),
     path('books/cover/<int:bookId>/options', views.get_covers),
     path('books/cover/<int:bookId>/upload', views.cover_upload),
     path('books/synced/<str:filename>', views.serve_wspr),

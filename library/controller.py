@@ -25,6 +25,7 @@ import subprocess
 from alignment import forced_alignment_worker
 from django.db.models import Max
 from libarr.models import Book
+from django.core.files.base import ContentFile
 
 
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
@@ -747,12 +748,12 @@ def book_id_prep_cleaup(bookId):
     Args:
         bookId (int): The bookId for which to clean up cached files.
     """
-    cached_cover_file_path = default_storage.path(f'{bookId}-cover.jpeg')
+    cached_cover_file_path = default_storage.path(f'cover/{bookId}-cover.jpeg')
     if os.path.isfile(cached_cover_file_path):
         print(f"Removing cached cover file at: {cached_cover_file_path}")
         os.remove(cached_cover_file_path)
     else:
-        cached_cover_file_path = default_storage.path(f'{bookId}-cover.webp')
+        cached_cover_file_path = default_storage.path(f'cover/{bookId}-cover.webp')
         if os.path.isfile(cached_cover_file_path):
             print(f"Removing cached cover file at: {cached_cover_file_path}")
             os.remove(cached_cover_file_path)
@@ -922,80 +923,46 @@ def prioritize(book):
     return (ratings_count * 2, average_rating)
 
 
-def get_cover(bookId):
+def fetch_cover_data(bookId):
     """
-    Attempts Extraction of cover image from local file, and on failure procures one online
-    Args:
-        bookId (int): ID of the book we want a cover for
-    Returns:
-        cover (Http Response): Cover image, or 404 if none found, or 500 server error on exception
+    Try reading local cover files or extracting from EPUB/MP4.
+    If none found, return None (caller can decide to hit Google API).
+    Returns: (bytes, mime_type) or (None, None)
     """
-    saved_book = models.Book.objects.filter(bookId=bookId).order_by('id').first()
-    # Get cover saved in local file/metadata:
-    # print(f'Looking  for local  cover for: {saved_book.title}')
-    # First look for a jpg saved by Libarr
-    try:
-        file_name = f'{bookId}-cover.jpeg'
-        # Get the file path using default_storage
-        file_path = default_storage.path(file_name)
 
-        # Open the file in binary mode
-        with open(file_path, 'rb') as file:
-            # Create an HTTP response with the image content
-            response = HttpResponse(file.read(), content_type='image/jpeg')
-            response['Content-Disposition'] = f'inline; filename="{"cover.jpeg"}"'
-            return response
-    except Exception as e:
-        pass
-        # print(f"No locally cached jpeg image: {str(e)}")
-    # Next look for a webp saved by Libarr
-    try:
-        file_name = f'{bookId}-cover.webp'
-        # Get the file path using default_storage
-        file_path = default_storage.path(file_name)
+    book = Book.objects.filter(bookId=bookId).first()
+    if not book:
+        return None, None
 
-        # Open the file in binary mode
-        with open(file_path, 'rb') as file:
-            # Create an HTTP response with the image content
-            response = HttpResponse(file.read(), content_type='image/webp')
-            response['Content-Disposition'] = f'inline; filename="{"cover.webp"}"'
-            return response
-    except Exception as e:
-        print(f"No locally cached webp image: {str(e)}")
+    # try jpeg
+    for ext, mime in [("jpeg", "image/jpeg"), ("webp", "image/webp")]:
+        rel = f"books/cover/{bookId}-cover.{ext}"
+        if default_storage.exists(rel):
+            data = default_storage.open(rel, "rb").read()
+            return data, mime
 
-    if saved_book.medium == "ebook":
+    # try EPUB
+    if book.medium == "ebook":
         try:
-            # Read the EPUB file
-            book_meta = epub.read_epub(saved_book.text_filefield.path)
+            meta = epub.read_epub(book.text_filefield.path)
+            img = extract_cover(meta, bookId)  # your existing fn
+            if img:
+                return img, "image/png"
+        except:
+            pass
 
-            # Return the cover image as an HTTP response
-            cover = extract_cover(book_meta, bookId)
-            if cover:
-                response = HttpResponse(cover, content_type='image/png')
-                response['Content-Disposition'] = 'inline; filename="cover.png"'
-                # print(f'Returning cover for {saved_book.title} succesfully!')
-                return response
-        except Exception as e:
-            print("Cover Not Found:", e)
-
-    elif saved_book.medium == "audiobook":
+    # try audio
+    if book.medium == "audiobook":
         try:
-            audio = MP4(saved_book.audio_filefield)
-            cover = audio.tags.get('covr')
-            if cover:
-                # print("cover exists!")
-                cover_img = cover[0]
-                # Return the cover image as an HTTP response
-                response = HttpResponse(cover_img, content_type='image/png')
-                response['Content-Disposition'] = f'inline; filename="cover.png"'
-                return response
-        except Exception as e:
-            print("Error reading file audiobook cover:", e)
-    # Finally:
-    # print("No local cover :(")
-    # Fetch cover image from Google Books API based on the isbn or title
-    return get_online_cover(saved_book)
+            tags = MP4(book.audio_filefield.path).tags
+            covr = tags.get("covr")
+            if covr:
+                return covr[0], "image/png"
+        except:
+            pass
 
+    # fallback
+    return None, None
 
 def extract_cover(book, bookId):
     """
@@ -1261,36 +1228,28 @@ def cache_image_from_binary(binary_content: bytes, bookId: str):
     """
     print(f"Caching image for bookId {bookId}...")
     try:
-        ext = detect_image_type_pillow(binary_content)
-        if ext is None:
-            print("Unknown image format; defaulting to .jpeg")
-            ext = "jpeg"
-        else:
-            # Should figure out a good quality default for WebP
-            print(f"Detected image format: {ext}")
-            webp_bytes = convert_to_webp_with_imagemagick(
-                binary_content, 107, 160)
-            if webp_bytes is None:
-                # Conversion failed; fall back to saving the original raw bytes
-                print("WebP conversion failed. Saving original bytes as JPEG fallback.")
-                file_name = f"{bookId}-cover"
-                try:
-                    file_path = default_storage.path(
-                        (file_name + '.' + ext) if ext else file_name)
-                    with open(file_path, "wb") as f:
-                        f.write(binary_content)
-                except Exception as e:
-                    print(f"Could not save fallback image: {e}")
-                return
+        ext = detect_image_type_pillow(binary_content) or "jpeg"
+        print(f"Detected image format: {ext}")
+        webp_bytes = convert_to_webp_with_imagemagick(binary_content, 107, 160)
+        # choose filename + content
+        if webp_bytes:
+            file_name = f"cover/{bookId}-cover.webp"
+            data = webp_bytes
             print("WebP conversion successful, saving as .webp")
+        else:
+            print("Falling back to original bytes")
+            file_name = f"cover/{bookId}-cover.{ext}"
+            data = binary_content
+        try:
             file_name = f"{bookId}-cover.webp"
-            try:
-                file_path = default_storage.path(file_name)
-                with open(file_path, "wb") as f:
-                    f.write(webp_bytes)
-                print(f"Cached image as {file_name}")
-            except Exception as e:
-                print(f"Could not save WebP image: {e}")
+            file_path = default_storage.path(f"cover/{file_name}")
+            # ensure the directory exists
+            os.makedirs(os.path.dirname(file_path), exist_ok=True)
+            with open(file_path, "wb") as f:
+                f.write(data)
+            print(f"Cached image as {file_name}")
+        except Exception as e:
+            print(f"Could not save WebP image: {e}")
     except Exception as e:
         print("Could not cache image:", e)
 

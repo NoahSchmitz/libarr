@@ -1,4 +1,5 @@
 {% extends "header.html" %}
+{% load media_version %}
 {% block content %}
   {% load mathfilters %}
   <div class="centermain">
@@ -25,7 +26,7 @@
               <img width="107"
                     height="160"
                     src="/static/placeholder.png"
-                    data-src="../books/cover/{{ book.bookId }}-cover.webp"
+                    data-src="{{ book.cover_url|version_file }}"
                     alt="{{ book.title }}" />
               <div class="book-details">
                 <div class="truncated-info">
@@ -126,11 +127,11 @@
             <a href="./player/{{ book.bookId }}"
                 class="rounded-rectangle"
                 id="{{ book.bookId }}-row-two">
-              <img width="107"
-                    height="160"
-                    src="/static/placeholder.png"
-                    data-src="../books/cover/{{ book.bookId }}-cover.webp"
-                    alt="{{ book.title }}" />
+                <img width="107"
+                      height="160"
+                      src="/static/placeholder.png"
+                      data-src="{{ book.cover_url|version_file }}"
+                      alt="{{ book.title }}" />
               <div class="book-details">
                 <div class="truncated-info">
                   <h3>
@@ -230,11 +231,11 @@
             <a href="./player/{{ book.bookId }}"
                 class="rounded-rectangle"
                 id="{{ book.bookId }}-row-three">
-              <img width="107"
-                    height="160"
-                    src="/static/placeholder.png"
-                    data-src="../books/cover/{{ book.bookId }}-cover.webp"
-                    alt="{{ book.title }}" />
+                <img width="107"
+                      height="160"
+                      src="/static/placeholder.png"
+                      data-src="{{ book.cover_url|version_file }}"
+                      alt="{{ book.title }}" />
               <div class="book-details">
                 <div class="truncated-info">
                   <h3>

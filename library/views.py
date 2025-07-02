@@ -8,7 +8,7 @@ from libarr import models
 from libarr.models import Book
 from libarr.models import BookDisplaySettings
 from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS
-from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
+from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
     can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
@@ -194,11 +194,6 @@ def cover_upload(request, bookId):
             return HttpResponse("Cover cached successfully", status=200)
         else:
             return HttpResponse("No cover provided", status=400)
-
-
-@login_required
-def show_cover(request, bookId):
-    return get_cover(bookId)
 
 
 @login_required
@@ -410,12 +405,6 @@ def content(request):
             bookIdList.append(bookId)
 
         for bookId in bookIdList:
-            cover_url = data.get(f'selectedImage-{bookId}')
-            if cover_url and cover_url != 'null':
-                print("Caching cover from URL...")
-                cache_online_cover_locally(cover_url, bookId)
-            # If/Else? Check
-
             books_to_update = models.Book.objects.filter(bookId=bookId)
             # print(f'Books to update: {books_to_update.count()}, BookId: {bookId}')
 
@@ -437,7 +426,11 @@ def content(request):
                                 book=title, group=group)
                             if len(existing_restrictions) > 0:
                                 existing_restrictions[0].delete()
-
+            cover_url = data.get(f'selectedImage-{bookId}')
+            if cover_url and cover_url != 'null':
+                print("Caching cover from URL...")
+                cache_online_cover_locally(cover_url, bookId)
+            # If/Else? Check
     return render(request, 'content.html', context)
 
 @login_required

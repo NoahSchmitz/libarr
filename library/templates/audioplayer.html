@@ -2,7 +2,7 @@
 <meta name="audio-src-url" content="{{ audiobook.url }}" />
 <meta name="vtt-src-url" content="{{ vtt }}" />
 <div id="player-bar" class="unselectable">
-  <img alt="Picture of Book Cover" id="player-bar-poster" src="/books/cover/{{ book_id }}-cover.webp" />
+  <img alt="{{ book.title }} Book Cover" id="player-bar-poster" src="{{ book.cover_url|version_file }}" />
   <div id="bar-drop-shadow">
     <div id="more-menu-controls">
       <div class="audio-ui">

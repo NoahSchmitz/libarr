@@ -2,10 +2,14 @@ from django.db import models
 from django.db.models import Q, CheckConstraint
 from django.contrib.auth.models import User, Group
 from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 import os
+import requests
 from libarr.settings import MEDIA_ROOT
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
+from django.db.models.signals import post_save
+from django.dispatch import receiver
 
 class libarrUser(models.Model):
     # fields
@@ -51,16 +55,20 @@ class Book(models.Model):
 
     class Meta:
         db_table = 'books'
-        # constraints = [
-        #     # Ensure at least one of text or audio is present
-        #     CheckConstraint(
-        #         check=(Q(text_filefield__isnull=False) | Q(audio_filefield__isnull=False)),
-        #         name='at_least_one_filefield'
-        #     ),
-        # ]
+        constraints = [
+            # Ensure at least one of text or audio is present
+            CheckConstraint(
+                check=(Q(text_filefield__isnull=False) | Q(audio_filefield__isnull=False)),
+                name='at_least_one_filefield'
+            ),
+        ]
 
     def __str__(self):
         return f"{self.title} by {self.author or 'Unknown Author'} ({self.medium})"
+    
+    @property
+    def cover_url(self):
+        return f"{settings.MEDIA_URL}cover/{self.bookId}-cover.webp"
 
     @property
     def medium(self) -> str:
@@ -99,7 +107,7 @@ class Book(models.Model):
 
         # Remove cached cover
         for ext in ('jpeg', 'webp'):
-            cover_path = default_storage.path(f'{self.bookId}-cover.{ext}')
+            cover_path = default_storage.path(f'cover/{self.bookId}-cover.{ext}')
             if os.path.isfile(cover_path):
                 os.remove(cover_path)
                 break
@@ -133,6 +141,29 @@ class Book(models.Model):
         TitleLocation.objects.filter(book_id=self.bookId).delete()
 
         super().delete(*args, **kwargs)
+
+
+@receiver(post_save, sender=Book)
+def ensure_cover(sender, instance, created, **kwargs):
+    from library.controller import fetch_cover_data
+
+    print("getting cover...")
+    # Try to get the raw image bytes (and its mime, if you care)
+    data, mime = fetch_cover_data(instance.bookId)
+    if not data:
+        return
+
+    # Use a fixed WebP filename for every book
+    rel_path = os.path.join("cover", f"{instance.bookId}-cover.webp")
+
+    # If there's already a file there, delete it so we overwrite cleanly
+    if default_storage.exists(rel_path):
+        default_storage.delete(rel_path)
+
+    # Save the new bytes under that exact name
+    default_storage.save(rel_path, ContentFile(data))
+    # (optional) log for debugging
+    print(f"✔️ Cached cover for Book {instance.bookId} at {rel_path}")
 
 class TitleLocation(models.Model):
     # Timestamp
