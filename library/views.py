@@ -898,7 +898,7 @@ def handle_file_upload(request):
         upload_path  = f"{basename}/{filename}"
         default_storage.save(upload_path, ContentFile(book_file.read()))
 
-    return redirect("/content/")
+    return HttpResponse(status=200)
 
 
 @login_required

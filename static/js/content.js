@@ -33,7 +33,6 @@ document.addEventListener("DOMContentLoaded", function () {
         })
         .then(res => {
             if (!res.ok) throw new Error(res.statusText);
-            return res.json();
         })
         .then(data => {
             console.log("Upload successful!", data);
