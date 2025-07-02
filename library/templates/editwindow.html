@@ -7,8 +7,8 @@
           id="modal-single-title-form-{{ book.bookId }}"
           method="put">
       {% csrf_token %}
-      <div id="edit-top-row">
-        <div id="top-row-left">
+      <div class="edit-top-row">
+        <div class="top-row-left">
           <div class="modal-column">
             <label for="title">Title: {{ book.title }}</label>
             <input type="text" id="title-{{ book.bookId }}" name="title" placeholder="{{ book.title }}" />
@@ -20,17 +20,14 @@
           <div class="modal-column">
             <label for="publisher">Publisher:</label>
             <input type="text"
-                    id="publisher"
                     name="publisher"
                     placeholder="NOTE: NOT IMPLEMENTED" />
             <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
             <input type="date"
-                    id="pub-date"
                     name="pub-date"
                     placeholder="{{ book.publication_date }}" />
             <label for="language">Language:</label>
             <input type="text"
-                    id="language"
                     name="language"
                     placeholder="{{ book.language }}" />
           </div>
@@ -49,7 +46,7 @@
                 id="cover-upload-{{ book.bookId }}"
                 name="cover-upload-{{ book.bookId }}"
                 accept="image/*" />
-        <div id="no-covers-found">No Alternate Covers Found Online</div>
+        <div class="no-covers-found">No Alternate Covers Found Online</div>
       </div>
       {% if user_perms.is_superuser %}
         <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
@@ -158,103 +155,105 @@
       </div>
     </div>
   {% endfor %}
-  <!-- Multi Title Logic -->
-  <div class="modal" id="modal-multi">
-    <h2>Edit: <span id="multi-modal-titles-selected">(Multiple Titles Selected)</span></h2>
-    <form action="" class="metadata-form" id="modal-multi-form" method="put">
-      {% csrf_token %}
-      <div id="edit-top-row">
-        <div id="top-row-left">
-          <div class="modal-column">
-            <label for="title">Title:</label>
-            <input type="text" id="title" name="title" placeholder="" />
-            <label for="author">Author:</label>
-            <input type="text" id="author" name="author" placeholder="" />
-            <label for="isbn">ISBN:</label>
-            <input type="text" id="isbn" name="isbn" placeholder="" />
-          </div>
-          <div class="modal-column">
-            <label for="publisher">Publisher:</label>
-            <input type="text"
-                   id="publisher"
-                   name="publisher"
-                   placeholder="NOTE: NOT IMPLEMENTED" />
-            <label for="pub-date">Publication Date:</label>
-            <input type="date" id="pub-date" name="pub-date" placeholder="" />
-            <label for="language">Language:</label>
-            <input type="text" id="language" name="language" placeholder="" />
-          </div>
+
+<!-- Multi Title Logic -->
+<div class="modal" id="modal-multi">
+  <h2>Edit: <span id="multi-modal-titles-selected">(Multiple Titles Selected)</span></h2>
+  <form action="" class="metadata-form" id="modal-multi-form" method="put">
+    {% csrf_token %}
+    <div class="edit-top-row">
+      <div id="top-row-left">
+        <div class="modal-column">
+          <label for="title">Title:</label>
+          <input type="text" id="title" name="title" placeholder="" />
+          <label for="author">Author:</label>
+          <input type="text" id="author" name="author" placeholder="" />
+          <label for="isbn">ISBN:</label>
+          <input type="text" id="isbn" name="isbn" placeholder="" />
+        </div>
+        <div class="modal-column">
+          <label for="publisher">Publisher:</label>
+          <input type="text"
+                  id="publisher"
+                  name="publisher"
+                  placeholder="NOTE: NOT IMPLEMENTED" />
+          <label for="pub-date">Publication Date:</label>
+          <input type="date" id="pub-date" name="pub-date" placeholder="" />
+          <label for="language">Language:</label>
+          <input type="text" id="language" name="language" placeholder="" />
         </div>
       </div>
-      {% if user_perms.is_superuser %}
-        <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
-        <div class="permissions-boxes">
-          {% for group in groups %}
-            <label class="container permissions">
-              {{ group.name }}
-              <input type="checkbox"
-                     id="{{ group.name }}-toggle"
-                     name="{{ group.name }}-toggle"
-                     value="{{ group.name }}-toggle"
-                     {% if book.id not in group.banned_books %}checked{% endif %} />
-              <span class="checkmark"></span>
-            </label>
-          {% endfor %}
-        </div>
-      {% endif %}
-      <details class="advanced-toggle">
-        <summary>Show Advanced</summary>
-        <div class="advanced-content">
-          <div>
-            <label for="linked-medium">Linked Medium:</label>
+    </div>
+    {% if user_perms.is_superuser %}
+      <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
+      <div class="permissions-boxes">
+        {% for group in groups %}
+          <label class="container permissions">
+            {{ group.name }}
             <input type="checkbox"
-                   id="linked-medium"
-                   name="linked-medium"
-                   value="linked-medium" />
-          </div>
-          <div>
-            <label for="bookId">Book Id:</label>
-          </div>
-          <div>
-            <label for="newBookId">New Book ID:</label>
-            <input type="number"
-                   id="newBookId"
-                   name="newBookId"
-                   placeholder="New Book ID" />
-          </div>
-        </div>
-      </details>
-      <!-- Buttons -->
-      <div class="buttons">
-        {% if user_perms.is_superuser or user_perms.can_delete_books %}
-          <button type="button" class="delete-multi" id="delete-multi">Delete</button>
-        {% endif %}
-        <button type="button" class="download-multi" id="download-multi">Download</button>
-        <button type="button" class="cancel" id="cancel-multi">Cancel</button>
-        <button type="submit">Save</button>
+                    id="{{ group.name }}-toggle"
+                    name="{{ group.name }}-toggle"
+                    value="{{ group.name }}-toggle"
+                    {% if book.id not in group.banned_books %}checked{% endif %} />
+            <span class="checkmark"></span>
+          </label>
+        {% endfor %}
       </div>
-    </form>
-  </div>
-  <div id="modal-download" class="download-modal modal">
-    <h2>Download: (Multiple Titles Selected)</h2>
-    <div>
-      <button class="cancel" id="cancel-download-multi">Cancel</button>
-      <a href="#" id="text-download-multi">
-        <button class="button">Text (.epub)</button>
-      </a>
-      <a href="#" class="" id="audio-download-multi">
-        <button>Audio (.m4b)</button>
-      </a>
-      <a href="#" id="synced-download-multi">
-        <button class="button">Synced (.wspr)</button>
-      </a>
+    {% endif %}
+    <details class="advanced-toggle">
+      <summary>Show Advanced</summary>
+      <div class="advanced-content">
+        <div>
+          <label for="linked-medium">Linked Medium:</label>
+          <input type="checkbox"
+                  id="linked-medium"
+                  name="linked-medium"
+                  value="linked-medium" />
+        </div>
+        <div>
+          <label for="bookId">Book Id:</label>
+        </div>
+        <div>
+          <label for="newBookId">New Book ID:</label>
+          <input type="number"
+                  id="newBookId"
+                  name="newBookId"
+                  placeholder="New Book ID" />
+        </div>
+      </div>
+    </details>
+    <!-- Buttons -->
+    <div class="buttons">
+      {% if user_perms.is_superuser or user_perms.can_delete_books %}
+        <button type="button" class="delete-multi" id="delete-multi">Delete</button>
+      {% endif %}
+      <button type="button" class="download-multi" id="download-multi">Download</button>
+      <button type="button" class="cancel" id="cancel-multi">Cancel</button>
+      <button type="submit">Save</button>
     </div>
+  </form>
+  <span class="loading-notice" id="loading-multi">Updating Metadata...</span>
+</div>
+<div id="modal-download" class="download-modal modal">
+  <h2>Download: (Multiple Titles Selected)</h2>
+  <div>
+    <button class="cancel" id="cancel-download-multi">Cancel</button>
+    <a href="#" id="text-download-multi">
+      <button class="button">Text (.epub)</button>
+    </a>
+    <a href="#" class="" id="audio-download-multi">
+      <button>Audio (.m4b)</button>
+    </a>
+    <a href="#" id="synced-download-multi">
+      <button class="button">Synced (.wspr)</button>
+    </a>
   </div>
-  <div id="confirm-modal" class="modal">
-    <h2>Are You Sure?</h2>
-    <div id="confirm-deny">
-      <button id="cancel-delete">Cancel</button>
-      <button class="delete" id="delete-confirm">DELETE</button>
-    </div>
-    <span class="loading-notice" id="loading-delete">Deleting...</span>
+</div>
+<div id="confirm-modal" class="modal">
+  <h2>Are You Sure?</h2>
+  <div id="confirm-deny">
+    <button id="cancel-delete">Cancel</button>
+    <button class="delete" id="delete-confirm">DELETE</button>
   </div>
+  <span class="loading-notice" id="loading-delete">Deleting...</span>
+</div>

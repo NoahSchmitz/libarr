@@ -20,44 +20,37 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Check if the form exists
     if (form) {
-        const inputsAndButtons = form.querySelectorAll("input, button");
-        inputsAndButtons.forEach(function (element) {
-            if (element.type === 'file') {
-                // console.log("Found file input:", element.id);
-                // Replace the file input to clear it
-                const newInput = element.cloneNode();
-                newInput.value = '';
-                element.parentNode.replaceChild(newInput, element);
-            }
-        });
         // Attach a submit event listener to the form
-        form.addEventListener("submit", function (event) {
-
-            if (form.books.files.length == 0)
-                return
-
-            totalFiles = form.books.files.length;
-
+        form.addEventListener("submit", function(e) {
+        e.preventDefault();                      // stop the normal POST
+        const fd = new FormData(form);           // grabs files + csrf token
+        fetch(form.action, {
+            method: 'POST',
+            headers: {
+            'X-CSRFToken': csrfToken
+            },
+            body: fd
+        })
+        .then(res => {
+            if (!res.ok) throw new Error(res.statusText);
+            return res.json();
+        })
+        .then(data => {
+            console.log("Upload successful!", data);
+            const inputsAndButtons = form.querySelectorAll("input, button");
             inputsAndButtons.forEach(function (element) {
-                element.disabled = true;
-            });
-
-        //     for (const file of form.books.files) {
-        //         upload_file(0, null, file);
-        //     }
-
-            inputsAndButtons.forEach(function (element) {
-                element.disabled = false;
-            });
-
-            dropContainer.innerText =
-                `Please don't refresh until all books uploaded...
-                Progress: ${progressFiles}/${totalFiles} files
-                Current File: 0%`;
-
-            if (fileUploadError !== "") {
-                dropContainer.innerText = fileUploadError;
-            }
+                if (element.type === 'file') {
+                    // console.log("Found file input:", element.id);
+                    // Replace the file input to clear it
+                    const newInput = element.cloneNode();
+                    newInput.value = '';
+                    element.parentNode.replaceChild(newInput, element);
+                }
+        });
+        })
+        .catch(err => {
+            console.error("Upload failed:", err);
+        });
         });
     }
     // --- END BOOK UPLOADING-- ///
@@ -477,8 +470,9 @@ document.addEventListener("DOMContentLoaded", function () {
             // Attach a submit event listener to the form
             form.addEventListener("submit", function (event) {
                 event.preventDefault(); // Prevent the default form submission
-                let bookId = this.id.split('-')[4];
+                let bookId = this.id.split('-')[4] ?? "multi";
                 form.style.display = "none";
+                console.log(bookId);
                 document.getElementById(`loading-${bookId}`).style.display = "block";
                 let payload = Object.fromEntries(new FormData(form));
                 payload["selectedIds"] = Array.from(selectedIds);

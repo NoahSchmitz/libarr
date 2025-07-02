@@ -889,7 +889,7 @@ from django.utils.text import get_valid_filename
 def handle_file_upload(request):
     """
     """
-    print("Uploading???")
+    print("Uploading??? ", len(request.FILES.getlist('books')))
     # getlist() will return a list even if only one file was sent
     for book_file in request.FILES.getlist('books'):
         filename     = book_file.name
