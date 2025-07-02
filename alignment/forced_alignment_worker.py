@@ -268,107 +268,123 @@ def file_conversion_worker():
                 'text_filefield', flat=True))
             files_already_in_db = audio_files + text_files
 
-            for dir_entry in os.listdir(directory):
-                old_file_root, old_file_ext = os.path.splitext(dir_entry)
-                # print("is this: " , dir_entry, "already in db? ", dir_entry in files_already_in_db)
-                if old_file_ext.lower() not in exclude_extention_from_search and dir_entry not in files_already_in_db:
-                    if dir_entry not in been_checked:
-                        been_checked.add(dir_entry)
-                        old_path = "/".join([directory, dir_entry])
-                        with open(old_path, "rb") as old_file_binary:
-                            file_type = identify_file_type(File(old_file_binary), valid_audiobook_extensions)
-                            print("Found File: ", old_path,
-                                  "With filetype: ", file_type)
-                            if file_type == 'comic':
-                                new_path = temp_epub
-                                subprocess.run([
-                                    "ebook-convert",
-                                    old_path,               # e.g. "/path/to/comic.cbr"
-                                    new_path,               # e.g. "/path/to/output.epub"
-                                    "--dont-grayscale",     # keep full colour :contentReference
-                                    "--colors", "128",      # limit to a 128-colour PNG palette
-                                    "--comic-image-size", "1200x1800",  # max dimensions before embedding
-                                    "--keep-aspect-ratio",  # don’t stretch or crop pages
-                                    "--dont-normalize",     # skip contrast normalization
-                                    "--dont-sharpen"        # skip sharpening
-                                ], check=True)
-                            elif file_type == 'ebook':
-                                new_path = temp_epub
-                                subprocess.run([
-                                    "ebook-convert",
-                                    old_path,
-                                    new_path,
-                                    "--output-profile",         "generic_eink",
-                                    "--change-justification",   "original",
-                                    "--chapter",                r"//*[((name()='h1' or name()='h2') and re:test(., '\s*((chapter|book|section|part)\s+)|((prolog|prologue|epilogue)(\s+|$))', 'i')) or @class = 'chapter']",
-                                    "--chapter-mark",           "pagebreak",
-                                    # turns on dehyphenate, delete-blank-paragraphs, etc.
-                                    "--enable-heuristics",
-                                    "--flow-size",              "260",
-                                    "--html-unwrap-factor",     "0.4",
-                                    "--margin-top",             "5.0",
-                                    "--margin-bottom",          "5.0",
-                                    "--margin-left",            "5.0",
-                                    "--margin-right",           "5.0",
-                                    "--max-toc-links",          "50",
-                                    "--minimum-line-height",    "120.0",
-                                    "--page-breaks-before",     "/",
-                                    "--pretty-print",
-                                    "--epub-version",           "2",
-                                ])
-                            elif file_type == 'audiobook':
-                                print("Trying ffmpeg...")
-                                new_path = temp_m4b
-                                if old_file_ext != ".m4b" or libarr.settings.REENCODE_AUDIO_UPLOADS == "True":
-                                    subprocess.run([
-                                        "ffmpeg",
-                                        "-y",                      # overwrite output
-                                        "-v", "quiet",   # minimize output to reduce
-                                        "-i", old_path,            # input file
-                                        "-map_chapters", "0",      # preserve chapters
-                                        "-c:a", "libopus",         # use Opus codec
-                                        # 32 kbps (should make this configurable)
-                                        "-b:a", "32k",
-                                        "-ac", "1",                # mono
-                                        # resample to 48 kHz (libopus’s required rate)
-                                        "-ar", "48000",
-                                        "-movflags", "+faststart",  # fast-start streaming
-                                        "-vn",                     # drop video
-                                        "-f", "mp4",               # MP4/M4B container
-                                        new_path                   # output path
-                                    ])
-                                else:
-                                    new_path = old_path
-                            else:
-                                print(
-                                    "Unkown filetype, check file validity and extension!")
-                                continue  # skip entry if cannot be converted
+            # helper to yield (relpath, fullpath) for every file, one-level deep
+            def iter_media_files(root):
+                for name in os.listdir(root):
+                    full = os.path.join(root, name)
+                    if os.path.isdir(full):
+                        # inside a subfolder – e.g. "MyBook/MyBook.epub"
+                        for inner in os.listdir(full):
+                            rel = f"{name}/{inner}"
+                            yield rel, os.path.join(full, inner)
+                    else:
+                        # top-level file – e.g. "standalone.epub"
+                        yield name, full
 
-                            if os.path.exists(new_path):
-                                with open(new_path, "rb") as new_file_binary:
-                                    _, new_file_ext = os.path.splitext(
-                                        new_path)
-                                    # sets the name to be the old file root and the new file extention. E.g. "Alice_in_wonderland.epub"
-                                    new_file = File(
-                                        file=new_file_binary, name=old_file_root+new_file_ext)
-                                    # always remove the original, once
-                                    os.remove(old_path)
-                                    # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
-                                    if new_path != old_path and os.path.exists(new_path):
-                                        os.remove(new_path)
-                                    been_checked.add(new_file.name)
-                                    # print("Adding: ", new_file.name, " to the been checked list!")
-                                    with open(MEDIA_ROOT + "/" + new_file.name, 'wb') as dest:
-                                        dest.write(new_file.read())
-                                    lock.acquire()
-                                    try:
-                                        upload_and_save_book(new_file)
-                                    except Exception as e:
-                                        print("file conversion upload error", e)
-                                    finally:
-                                        lock.release()
-                                print(
-                                    f"succesfully converted {old_file_root+old_file_ext} to {old_file_root+new_file_ext}")
+            for relpath, old_path in iter_media_files(directory):
+                old_file_root, old_file_ext = os.path.splitext(relpath)
+                if old_file_ext.lower() in exclude_extention_from_search:
+                    continue
+                if relpath in files_already_in_db or relpath in been_checked:
+                    continue
+                been_checked.add(relpath)
+
+                print("Found file:", old_path, "relative:", relpath)
+
+                # ← Here’s your `with`:
+                with open(old_path, "rb") as old_file_binary:
+
+                    file_type = identify_file_type(File(old_file_binary), valid_audiobook_extensions)
+                    print("Found File: ", old_path,
+                            "With filetype: ", file_type)
+                    if file_type == 'comic':
+                        new_path = temp_epub
+                        subprocess.run([
+                            "ebook-convert",
+                            old_path,               # e.g. "/path/to/comic.cbr"
+                            new_path,               # e.g. "/path/to/output.epub"
+                            "--dont-grayscale",     # keep full colour :contentReference
+                            "--colors", "128",      # limit to a 128-colour PNG palette
+                            "--comic-image-size", "1200x1800",  # max dimensions before embedding
+                            "--keep-aspect-ratio",  # don’t stretch or crop pages
+                            "--dont-normalize",     # skip contrast normalization
+                            "--dont-sharpen"        # skip sharpening
+                        ], check=True)
+                    elif file_type == 'ebook':
+                        new_path = temp_epub
+                        subprocess.run([
+                            "ebook-convert",
+                            old_path,
+                            new_path,
+                            "--output-profile",         "generic_eink",
+                            "--change-justification",   "original",
+                            "--chapter",                r"//*[((name()='h1' or name()='h2') and re:test(., '\s*((chapter|book|section|part)\s+)|((prolog|prologue|epilogue)(\s+|$))', 'i')) or @class = 'chapter']",
+                            "--chapter-mark",           "pagebreak",
+                            # turns on dehyphenate, delete-blank-paragraphs, etc.
+                            "--enable-heuristics",
+                            "--flow-size",              "260",
+                            "--html-unwrap-factor",     "0.4",
+                            "--margin-top",             "5.0",
+                            "--margin-bottom",          "5.0",
+                            "--margin-left",            "5.0",
+                            "--margin-right",           "5.0",
+                            "--max-toc-links",          "50",
+                            "--minimum-line-height",    "120.0",
+                            "--page-breaks-before",     "/",
+                            "--pretty-print",
+                            "--epub-version",           "2",
+                        ])
+                    elif file_type == 'audiobook':
+                        print("Trying ffmpeg...")
+                        new_path = temp_m4b
+                        if old_file_ext != ".m4b" or libarr.settings.REENCODE_AUDIO_UPLOADS == "True":
+                            subprocess.run([
+                                "ffmpeg",
+                                "-y",                      # overwrite output
+                                "-v", "quiet",   # minimize output to reduce
+                                "-i", old_path,            # input file
+                                "-map_chapters", "0",      # preserve chapters
+                                "-c:a", "libopus",         # use Opus codec
+                                # 32 kbps (should make this configurable)
+                                "-b:a", "32k",
+                                "-ac", "1",                # mono
+                                # resample to 48 kHz (libopus’s required rate)
+                                "-ar", "48000",
+                                "-movflags", "+faststart",  # fast-start streaming
+                                "-vn",                     # drop video
+                                "-f", "mp4",               # MP4/M4B container
+                                new_path                   # output path
+                            ])
+                        else:
+                            new_path = old_path
+                    else:
+                        print(
+                            "Unkown filetype, check file validity and extension!")
+                        continue  # skip entry if cannot be converted
+
+                    if os.path.exists(new_path):
+                        with open(new_path, "rb") as new_file_binary:
+                            _, new_file_ext = os.path.splitext(new_path)
+                            # sets the name to be the old file root and the new file extention. E.g. "Alice_in_wonderland.epub"
+                            new_file = File(file=new_file_binary, name=old_file_root+new_file_ext)
+                            # always remove the original, once
+                            os.remove(old_path)
+                            # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
+                            if new_path != old_path and os.path.exists(new_path):
+                                os.remove(new_path)
+                            been_checked.add(new_file.name)
+                            # print("Adding: ", new_file.name, " to the been checked list!")
+                            with open(MEDIA_ROOT + "/" + new_file.name, 'wb') as dest:
+                                dest.write(new_file.read())
+                            lock.acquire()
+                            try:
+                                upload_and_save_book(new_file)
+                            except Exception as e:
+                                print("file conversion upload error", e)
+                            finally:
+                                lock.release()
+                        print(
+                            f"succesfully converted {old_file_root+old_file_ext} to {old_file_root+new_file_ext}")
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)
 

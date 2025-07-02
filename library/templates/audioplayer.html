@@ -1,6 +1,6 @@
 {% load static %}
-<meta name="audio-src-url" content="{% url 'stream_audio' audiobook.name %}" />
-<meta name="vtt-src-url" content="{% url 'serve_vtt' vtt %}" />
+<meta name="audio-src-url" content="{{ audiobook.url }}" />
+<meta name="vtt-src-url" content="{{ vtt }}" />
 <div id="player-bar" class="unselectable">
   <img alt="Picture of Book Cover" id="player-bar-poster" src="/books/cover/{{ book_id }}-cover.webp" />
   <div id="bar-drop-shadow">

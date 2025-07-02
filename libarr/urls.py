@@ -1,4 +1,9 @@
 from library import views
+
+from django.conf import settings
+from django.conf.urls.static import static
+from django.urls import path, include
+
 """
 URL configuration for libarr project.
 
@@ -39,7 +44,6 @@ urlpatterns = [
     path('books/cover/<int:bookId>-cover.webp', views.show_cover),
     path('books/cover/<int:bookId>/options', views.get_covers),
     path('books/cover/<int:bookId>/upload', views.cover_upload),
-    path('books/json/<str:filename>/', views.serve_cfi_json),
     path('books/synced/<str:filename>', views.serve_wspr),
     path('books/progress/<int:book_id>/', views.update_last_read_progress),
     path('books/bookmarks/<int:book_id>/', views.new_bookmark),
@@ -52,13 +56,17 @@ urlpatterns = [
     path('books/delete-bookmark/<int:book_id>/', views.delete_bookmark),
     path('merge/', views.merge_pair),
 
-    path('books/audiobooks/<path:filename>', views.stream_audio, name='stream_audio'),
-    path('books/vtt/<path:filename>', views.serve_vtt, name='serve_vtt'),
-    # path('books/<path:filename>', views.serve_epub, name='serve_epub'), 
-    
+    path('upload/', views.handle_file_upload, name='handle_file_upload'), 
     path("jobs/", views.jobs),
     path("jobs/clear/<int:job_id>/", views.delete_job),
 
     path('player/display-settings/<int:book_id>/', views.display_settings, name='display_settings'),
 ]
 
+
+if settings.DEBUG:
+    # only in dev: have runserver serve /books/ from MEDIA_ROOT
+    urlpatterns += static(
+        settings.MEDIA_URL,
+        document_root=settings.MEDIA_ROOT
+    )

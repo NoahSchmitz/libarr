@@ -660,7 +660,6 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
             base = default_storage.path(audiobook.audio_filefield.name)
             ForcedAlignment.write_string_to_file(vtt_text, forced_alignment_worker.get_vtt_path(base))
             ForcedAlignment.write_string_to_file(json_text, forced_alignment_worker.get_json_path(base))
-            # METADATA DICT???
     else:
         pass
     metadata_dict = {}
@@ -675,6 +674,30 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
     metadata_dict['medium'] = ebook.medium
     print(metadata_dict)
     forced_alignment_worker.link_books(metadata_dict, audiobook.bookId)
+
+    ebook.text_filefield.name = ""
+    ebook.save()
+
+    # Remove cached cover
+    for ext in ('jpeg', 'webp'):
+        cover_path = default_storage.path(f'{audiobook.bookId}-cover.{ext}')
+        if os.path.isfile(cover_path):
+            os.remove(cover_path)
+            break
+
+    # defer to keeping the ebook cover, usually more appropriate
+    try:
+        old_path = f'{ebook.bookId}-cover.webp'
+        new_path = f'{audiobook.bookId}-cover.webp'
+        os.rename(old_path, new_path)
+        print(f"Renamed '{old_path}' → '{new_path}'.")
+    except FileNotFoundError:
+        print(f"Error: '{old_path}' does not exist.")
+    except PermissionError:
+        print(f"Error: insufficient permissions to rename '{old_path}'.")
+    except Exception as e:
+        print(f"Unexpected error: {e}")
+
     delete_book(ebook.bookId)
     print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
 

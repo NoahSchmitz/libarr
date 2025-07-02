@@ -32,7 +32,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
         // Attach a submit event listener to the form
         form.addEventListener("submit", function (event) {
-            event.preventDefault(); // Prevent the default form submission
 
             if (form.books.files.length == 0)
                 return
@@ -43,9 +42,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 element.disabled = true;
             });
 
-            for (const file of form.books.files) {
-                upload_file(0, null, file);
-            }
+        //     for (const file of form.books.files) {
+        //         upload_file(0, null, file);
+        //     }
 
             inputsAndButtons.forEach(function (element) {
                 element.disabled = false;

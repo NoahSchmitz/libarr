@@ -140,7 +140,7 @@
             <button class="button">Text (.epub)</button>
           </a>
         {% elif book.medium == 'audiobook' %}
-          <a href="{% url 'stream_audio' book.audio_filefield %}"
+          <a href="{{ book.audio_filefield.url }}"
               id="audio-download-{{ book.bookId }}"
               class="audio-download"
               download="{{ book.audio_filefield }}">

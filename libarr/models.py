@@ -44,8 +44,8 @@ class Book(models.Model):
     isbn             = models.CharField(max_length=50)
     publication_date = models.CharField(max_length=50, null=True, blank=True)
     language         = models.CharField(max_length=255, null=True, blank=True)
-    text_filefield   = models.FileField(null=True, blank=True) #upload_to='ebooks/',
-    audio_filefield  = models.FileField(null=True, blank=True) #upload_to='audiobooks/', 
+    text_filefield   = models.FileField(null=True, blank=True)
+    audio_filefield  = models.FileField(null=True, blank=True)
     description      = models.TextField(null=True, blank=True)
     publisher        = models.CharField(max_length=255, null=True, blank=True)
 
@@ -83,12 +83,16 @@ class Book(models.Model):
 
     def delete(self, *args, **kwargs):
         # Remove associated files before deleting model
-        if self.text_filefield and self.text_filefield.name:
+        has_audio = self.audio_filefield and self.audio_filefield.name
+        has_text = self.text_filefield and self.text_filefield.name
+        text_path = ""
+        audio_path = ""
+        if has_text:
             text_path = self.text_filefield.path
             if os.path.isfile(text_path):
                 os.remove(text_path)
 
-        if self.audio_filefield and self.audio_filefield.name:
+        if has_audio:
             audio_path = self.audio_filefield.path
             if os.path.isfile(audio_path):
                 os.remove(audio_path)
@@ -113,6 +117,16 @@ class Book(models.Model):
                 path = base + suffix
                 if os.path.isfile(path):
                     os.remove(path)
+
+        if has_text:
+            folder = os.path.dirname(text_path)
+            if os.path.isdir(folder) and not os.listdir(folder):
+                os.rmdir(folder)
+        if has_audio:
+            folder = os.path.dirname(audio_path)
+            if os.path.isdir(folder) and not os.listdir(folder):
+                os.rmdir(folder)
+
 
         # Remove any related TitleLocation records
         from .models import TitleLocation

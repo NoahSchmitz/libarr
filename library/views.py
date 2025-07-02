@@ -368,16 +368,8 @@ def content(request):
 
         context['groups'] = groups
 
-    if request.method == "POST":
-        try:
-            res = handle_file_upload(request)
-            return res
-        except Exception as e:
-            print(e)
-            context["error_message"] = str(e)
-            return render(request, 'content.html', context)
-    elif request.method == "DELETE":
-        # print('Trying to delete...')
+    if request.method == "DELETE":
+        print('Trying to delete...')
         try:
             data = json.loads(request.body)
             bookId = data.get('bookId')
@@ -558,8 +550,12 @@ def player(request, book_id):
 
     # Check if both curr_ebook and curr_audiobook are retrieved
     if curr_ebook and curr_audiobook:
-        base = curr_audiobook.audio_filefield.name.rsplit('.', 1)[0]
-        context['vtt'] = f"{base}.vtt"
+        vtt_url = None
+        if curr_audiobook and curr_audiobook.audio_filefield.name:
+            vtt_url = curr_audiobook.audio_filefield.url.rsplit('.', 1)[0]
+        base = vtt_url
+        if base:
+            context['vtt'] = f"{base}.vtt"
     # Library view for audio-only
     elif curr_audiobook and not curr_ebook:
         books = get_books_with_progress_percentage(request.user)
@@ -941,47 +937,23 @@ def toggle_registrations(request):
 #                 # (and previously sizing issues) without. For Audio similarly, even if the file is already an M4B or similar, a pass through
 #                 # ffmpeg => mono 32k opus will make alignment more likely to complete, esp with "limited" memeory (32GB is limiting atm for long titles)
 
-
+from django.utils.text import get_valid_filename
 def handle_file_upload(request):
     """
     Chunked upload → temp in MEDIA_ROOT/temp/
     On last chunk, move to MEDIA_ROOT/ (books folder).
+    Now handles any number of files in the 'books' input.
     """
-    chunk_file = request.FILES['file']
-    filename = request.POST['filename']
-    is_final = bool(int(request.POST['end']))  # "1" for last chunk
+    print("Uploading???")
+    # getlist() will return a list even if only one file was sent
+    for book_file in request.FILES.getlist('books'):
+        filename     = book_file.name
+        print(filename, " Uploaded!")
+        basename     = get_valid_filename(filename.rsplit('.', 1)[0])
+        upload_path  = f"{basename}/{filename}"
+        default_storage.save(upload_path, ContentFile(book_file.read()))
 
-    # relative paths under MEDIA_ROOT
-    temp_rel_path = f"temp/{filename}"
-    final_rel_path = filename   # ends up at MEDIA_ROOT/filename
-
-    # 1) write or append this chunk into temp/
-    if default_storage.exists(temp_rel_path):
-        with default_storage.open(temp_rel_path, 'ab') as dest:
-            dest.write(chunk_file.read())
-    else:
-        default_storage.save(temp_rel_path, ContentFile(chunk_file.read()))
-
-    # 2) if final chunk, copy into root and delete temp
-    if is_final:
-        # if a file with this name already exists, overwrite it
-        if default_storage.exists(final_rel_path):
-            default_storage.delete(final_rel_path)
-
-        # copy bytes from temp → final
-        with default_storage.open(temp_rel_path, 'rb') as src:
-            default_storage.save(final_rel_path, ContentFile(src.read()))
-
-        # remove the temp assembly
-        default_storage.delete(temp_rel_path)
-
-        return JsonResponse({
-            'data': 'Uploaded Successfully',
-            'file_path': final_rel_path,  # e.g. "mybook.epub"
-        })
-
-    # 3) not final yet: tell client where to resume
-    return JsonResponse({'existingPath': filename})
+    return redirect("/content/")
 
 
 @login_required
