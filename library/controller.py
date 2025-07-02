@@ -488,115 +488,93 @@ def upload_and_save_book(book_file):
     Returns:
     """
 
-    file_root, file_ext = os.path.splitext(book_file.name)
-    if file_ext == ".m4b":
-        file_medium = "audiobook"
-    elif file_ext == ".epub":
-        file_medium = "ebook"
-
-    print(file_medium)
-    if file_medium == "ebook":
-        try:
-            # print(f'Loading Book at: {saved_book.text_filefield.path}')
-            book_meta = epub.read_epub(book_file)
-            # Look in metadata for ISBN id
-            isbn = "Unknown"
-            identifiers = book_meta.get_metadata('DC', "identifier")
-            if identifiers:
-                for identifier in identifiers:
-                    # Ensure identifier is not None and has at least one element
-                    if identifier and identifier[0]:
-                        possible_isbn = identifier[0][:14]
-                        # print(f'Possible ISBN: {possible_isbn}')
-                        if validate_isbn(possible_isbn):
-                            isbn = possible_isbn
-                            break
-                    else:
-                        print(f'Invalid identifier format: {identifier}')
-
-            # Extract metadata fields safely
-            def get_metadata_field(metadata_list):
-                if metadata_list and metadata_list[0] and metadata_list[0][0]:
-                    return metadata_list[0][0]
-                else:
-                    return "Unknown"
-
-            # Retrieve metadata fields
-            title_meta = book_meta.get_metadata('DC', 'title')
-            author_meta = book_meta.get_metadata('DC', 'creator')
-            date_meta = book_meta.get_metadata('DC', 'date')
-            language_meta = book_meta.get_metadata('DC', 'language')
-
-            # Build metadata dictionary
-            metadata = {
-                'title': get_metadata_field(title_meta)[:200],
-                'author': get_metadata_field(author_meta),
-                "isbn": isbn,
-                # Cutting off pub dates after this, all I have seen that are longer than this
-                # include info I feel irrelevant, and make styling much harder
-                'publication_date': get_metadata_field(date_meta)[:10],
-                'language': get_metadata_field(language_meta),
-                'filepath': "Unknown",
-            }
-        except Exception as e:
-            print("Failed to open ePub: ", e)
-            metadata = {
-                'title': "Unknown",
-                'author': "Unknown",
-                "isbn": "Unknown",
-                'publication_date': "Unknown",
-                'language': "Unknown",
-                'filepath': "Unknown",
-            }
-    elif file_medium == "audiobook":
-        try:
-            audio = MP4(book_file)
-
-            metadata = {
-                'title': audio.tags.get('\xa9nam', ['Unknown'])[0],
-                'author': audio.tags.get('\xa9ART', ['Unknown'])[0],
-                "isbn": audio.tags.get('----:com.apple.iTunes:ASIN', ['Unknown'])[0],
-                # Cutting off pub dates after this, all I have seen that are longer than this
-                # include info I feel irrelevant, and make styling much harder
-                'publication_date': audio.tags.get('\xa9day', [''])[0][:10],
-                'language': audio.tags.get('\xa9lan', ['Unknown'])[0],
-                'description': audio.tags.get('desc', [''])[0],
-                'filepath': "Unknown",
-                # None of below are currently saved/used by model
-                'genre': audio.tags.get('\xa9gen', ['Unknown'])[0],
-            }
-            # If failed to set title from "name" tag, use "album"
-            if metadata['title'] == 'Unknown':
-                metadata['title'] = audio.tags.get('\xa9alb', ['Unknown'])[0],
-        except e:
-            print('Exception opening audio: ', e)
+    _, ext = os.path.splitext(book_file.name.lower())
+    medium_map = {'.epub': 'ebook', '.m4b': 'audiobook'}
+    file_medium = medium_map.get(ext)
+    if not file_medium:
+        print("Unknown medium; defaulting metadata")
+        extracted = {}
     else:
-        print("Unkown Medium")
-        # Handle unknown mediums or other file types
-        metadata = {
-            'title':  "Unknown",
-            'author': "Unknown",
-            "isbn": "Unknown",
-            'publication_date': "Unknown",
-            'language': "Unknown",
-            'filepath': "Unknown",
-        }
-    metadata['medium'] = file_medium
+        try:
+            if file_medium == 'ebook':
+                extracted = _extract_epub_metadata(book_file)
+            else:
+                extracted = _extract_audio_metadata(book_file)
+        except Exception as e:
+            print(f"Metadata extraction failed for {file_medium}: {e}")
+            extracted = {}
+
+    metadata = {**_default_metadata(), **extracted}
+    metadata['medium']     = file_medium or 'unknown'
     metadata['new_book_id'] = get_book_id(None)
-    # Update missing metadata
-    try:
-        # print("Checking for unkown metadata...")
-        if file_medium == "ebook":
-            print("looking for missing metadata")
-            all_validated = update_metadata(metadata, None, None)
-        metadata['filepath'] = book_file.name
-        print("Filepath set: ", metadata['filepath'])
-    except Exception as e:
-        print("Exception while updating metadata: ", e)
+    metadata['filepath']   = book_file.name
+
+    if file_medium == 'ebook':
+        try:
+            update_metadata(metadata, None, None)
+        except Exception as e:
+            print("Exception while updating metadata:", e)
+
+    # 5) Enqueue alignment or save
     if settings.USE_ALIGN == "True":
-        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge, (metadata, models.Book.objects, default_storage, Max,))
+        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(metadata, models.Book.objects, default_storage, Max,))
     else:
         save_as_new_title(metadata)
+
+
+def _default_metadata():
+    """All the relevant keys, defaulting to 'Unknown' (or empty)."""
+    return {
+        'title':            'Unknown',
+        'author':           'Unknown',
+        'isbn':             'Unknown',
+        'publication_date': 'Unknown',
+        'language':         'Unknown',
+        'description':      '',
+        'genre':            'Unknown',
+    }
+
+
+def _extract_epub_metadata(book_file):
+    """Read an EPUB, pull the same keys out of its DC metadata."""
+    def get_meta(list_of_tuples):
+        return list_of_tuples[0][0] if list_of_tuples and list_of_tuples[0] else "Unknown"
+
+    book_meta = epub.read_epub(book_file)
+    # try to find a valid ISBN
+    isbn = "Unknown"
+    for ident in book_meta.get_metadata('DC', 'identifier') or []:
+        val = ident[0] if ident and ident[0] else None
+        if val and validate_isbn(val[:14]):
+            isbn = val[:14]
+            break
+
+    return {
+        'title':            get_meta(book_meta.get_metadata('DC', 'title'))[:200],
+        'author':           get_meta(book_meta.get_metadata('DC', 'creator')),
+        'isbn':             isbn,
+        'publication_date': get_meta(book_meta.get_metadata('DC', 'date'))[:10],
+        'language':         get_meta(book_meta.get_metadata('DC', 'language')),
+        # description & genre aren’t standard in EPUB
+    }
+
+
+def _extract_audio_metadata(book_file):
+    """Read an MP4-based audiobook, pull tags."""
+    audio = MP4(book_file)
+    tags = audio.tags or {}
+    # helper to pick first element or Unknown
+    gettag = lambda key: tags.get(key, ['Unknown'])[0]
+    meta = {
+        'title':            gettag('\xa9nam') or gettag('\xa9alb'),
+        'author':           gettag('\xa9ART'),
+        'isbn':             gettag('----:com.apple.iTunes:ASIN'),
+        'publication_date': gettag('\xa9day')[:10],
+        'language':         gettag('\xa9lan'),
+        'description':      tags.get('desc', [''])[0],
+        'genre':            gettag('\xa9gen'),
+    }
+    return meta
 
 
 def should_skip_vtt(audiobook_path: str) -> bool:
