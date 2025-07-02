@@ -478,7 +478,7 @@ def player(request, book_id):
         'book_id': book_id,
         'title':       book.title,
         'author':      book.author,
-        'medium':      book.medium,        # you might want to update this logic if you want “composite” medium
+        'medium':      book.medium,
         'description': book.description or (
             "The Libarr Player is a full featured online player for your eBook and Audiobook collection.\
             With syncing between your audio and text copies, you can switch between reading and listening with ease.",
@@ -639,35 +639,6 @@ def register(request):
 def logout_form(request):
     logout(request)
     return redirect("/profile/login/")
-
-
-@login_required
-def serve_epub(request, filename):
-    # Construct the file path
-    file_path = os.path.join(MEDIA_ROOT, filename)
-    if not os.path.exists(file_path):
-        return HttpResponse("File not found", status=404)
-
-    # Open the file in binary mode and return it as a response
-    with open(file_path, 'rb') as epub_file:
-        response = HttpResponse(
-            epub_file.read(), content_type='application/epub+zip')
-        response['Content-Disposition'] = f'inline; filename="{filename}"'
-        return response
-
-
-@login_required
-def serve_vtt(request, filename):
-    # Construct the file path
-    file_path = os.path.join(MEDIA_ROOT, filename)
-    if not os.path.exists(file_path):
-        return HttpResponse("File not found", status=404)
-
-    # Open the file in binary mode and return it as a response
-    with open(file_path, 'rb') as vtt_file:
-        response = HttpResponse(vtt_file.read(), content_type='text/vtt')
-        response['Content-Disposition'] = f'inline; filename="{filename}"'
-        return response
 
 
 def serve_wspr(request, filename):
@@ -887,19 +858,10 @@ def toggle_registrations(request):
         registration_toggle.save()
         return HttpResponse(status=200)
 
-#                 # EXPLANATION: Going to try to continue leverageing the auto-converter worker Jed wrote for *all* upload handling
-#                 # Benefits: Page becomes responsive immediatley after file is uploaded, does not have to wait for caching/merging jobs to queue
-#                 # or for any of the metadata api calls to finish. This also means we get a Calibre/ffmpeg pass on everything, which helps
-#                 # with epub compatibility w/ epub.js for example Standard Ebooks look great after a calibre pass, get weird navigation
-#                 # (and previously sizing issues) without. For Audio similarly, even if the file is already an M4B or similar, a pass through
-#                 # ffmpeg => mono 32k opus will make alignment more likely to complete, esp with "limited" memeory (32GB is limiting atm for long titles)
 
 from django.utils.text import get_valid_filename
 def handle_file_upload(request):
     """
-    Chunked upload → temp in MEDIA_ROOT/temp/
-    On last chunk, move to MEDIA_ROOT/ (books folder).
-    Now handles any number of files in the 'books' input.
     """
     print("Uploading???")
     # getlist() will return a list even if only one file was sent
@@ -923,78 +885,6 @@ def download_books(request):
         'rounded_corners': determine_corners(request.user),
     }
     return render(request, "downloader.html", context)
-
-
-@login_required
-def serve_cfi_json(request, filename):
-    # Construct the file path
-    file_path = os.path.join(MEDIA_ROOT, filename)
-    if not os.path.exists(file_path):
-        return HttpResponse("File not found", status=404)
-
-    # Open the file in binary mode and return it as a response
-    with open(file_path, 'rb') as json_file:
-        response = HttpResponse(
-            json_file.read(), content_type='application/json')
-        response['Content-Disposition'] = f'inline; filename="{filename}"'
-        return response
-
-@login_required
-def stream_audio(request, filename):
-    # Resolve full path
-    path = os.path.join(settings.MEDIA_ROOT, filename)
-    if not os.path.exists(path):
-        return HttpResponse(status=404)
-
-    # Compute validators
-    file_stat = os.stat(path)
-    total_size = file_stat.st_size
-    last_mod = file_stat.st_mtime
-    # ETag as MD5 of last-modified timestamp + path
-    etag_raw = f"{last_mod}-{filename}".encode()
-    etag = hashlib.md5(etag_raw).hexdigest()
-
-    # Check conditional headers (only when not requesting a Range)
-    if 'Range' not in request.headers:
-        if_match = request.headers.get('If-None-Match')
-        if if_match == f'"{etag}"':
-            return HttpResponseNotModified()
-        if request.headers.get('If-Modified-Since') == http_date(last_mod):
-            return HttpResponseNotModified()
-
-    # Handle byte ranges for streaming
-    range_header = request.headers.get('Range', '')
-    if range_header:
-        # Parse e.g. "bytes=0-1023"
-        _, bytes_range = range_header.split('=', 1)
-        start_str, end_str = bytes_range.split('-')
-        start = int(start_str)
-        end = int(end_str) if end_str else total_size - 1
-        length = end - start + 1
-
-        with open(path, 'rb') as f:
-            f.seek(start)
-            chunk = f.read(length)
-
-        response = HttpResponse(
-            chunk,
-            status=206,
-            content_type='audio/mp4'
-        )
-        response['Content-Range'] = f'bytes {start}-{end}/{total_size}'
-        response['Content-Length'] = str(length)
-    else:
-        # Full-file response stream
-        response = FileResponse(open(path, 'rb'), content_type='audio/mp4')
-        response['Content-Length'] = str(total_size)
-
-    # Common caching headers
-    response['Accept-Ranges'] = 'bytes'
-    response['Cache-Control'] = 'public, max-age=31536000, immutable'
-    response['ETag'] = f'"{etag}"'
-    response['Last-Modified'] = http_date(last_mod)
-
-    return response
 
 
 @login_required
@@ -1034,7 +924,6 @@ def merge_pair(request):
     book_a_id = request.GET.get('bookA_ID', None)
     book_b_id = request.GET.get('bookB_ID', None)
 
-    # If you need param2 as an integer, convert and handle errors:
     try:
         book_a_id_int = int(book_a_id) if book_a_id is not None else None
         book_b_id_int = int(book_b_id) if book_b_id is not None else None
