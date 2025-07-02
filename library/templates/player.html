@@ -17,7 +17,7 @@
   <meta name="author" content="{{ author }}" />
 
   <main>
-    {% if ebook != None  or book_id == 1%}
+    {% if ebook != None %}
       {% include 'epubplayer.html' %}
     {% else %}
       <div>
@@ -34,11 +34,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
   <script type="module" src="/static/js/epub.min.js"></script>
-  {% if book_id != 1%}
-    <script type="module" src="/static/js/libarr-reader.js"></script>
-  {% else %}
-    <script type="module" src="/static/js/offline-reader.js"></script>
-  {% endif %}
-    
+  <script type="module" src="/static/js/libarr-reader.js"></script>
   <link rel="stylesheet" type="text/css" href="/static/css/player.css" />
 {% endblock content %}

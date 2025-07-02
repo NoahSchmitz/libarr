@@ -517,6 +517,38 @@ def player(request, book_id):
 
 
 @login_required
+def offline_player(request):
+    # display settings (one lookup, with defaults baked in)
+    defaults = {
+        'font_size': 100,
+        'font_family': '',
+        'leading': 1.0,
+        'layout': 'reflowable',
+        'flow': 'paginated',
+        'spread': 'auto',
+        'min_spread_width': 1000,
+        'direction': 'ltr',
+        'synced_word_style': 'no-synced',
+        'offline': 'offline'
+    }
+
+    # common context entries
+    ctx = {
+        'description': (
+            "The Libarr Player is a full featured online player for your eBook and Audiobook collection.\
+            With syncing between your audio and text copies, you can switch between reading and listening with ease.",
+        
+        ),
+        'ui_font':         determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
+        'user_perms':      check_user_permissions(request.user),
+        'custom_epub_default': determine_epub_default(request.user),
+    }
+    
+    return render(request, 'offline-player.html', ctx)
+
+
+@login_required
 def theme(request):
     context = {
         'title': 'Personal Settings'

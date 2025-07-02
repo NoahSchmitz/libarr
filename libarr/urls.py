@@ -33,6 +33,7 @@ urlpatterns = [
     path("profile/register/", views.register, name="register"),
     path("profile/register/toggle/", views.toggle_registrations),
     path("player/<int:book_id>/", views.player),
+    path("offline-player/", views.offline_player),
     path("library/", views.library),
     path("personal/", views.personal),
     path("personal/theme", views.theme),
