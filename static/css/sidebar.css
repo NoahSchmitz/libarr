@@ -194,3 +194,34 @@ menu li ul li a {
 #sidebar-content a h1 svg {
     min-width: unset;
 }
+
+/* whenever a descendant of #sidebar gets focus (e.g. an <a> or <li>:focus-visible)… */
+#sidebar-wrapper:focus-within #sidebar {
+  /* undo "hidden" transform */
+  transform: translateX(0) !important;
+  /* expand to normal width */
+  width: 128px !important;
+  /* re-enable clicks (wrapper was pointer-events:none) */
+  pointer-events: auto !important;
+}
+
+/* now show text again */
+#sidebar-wrapper:focus-within .sidebar-text {
+  opacity: 1 !important;
+  max-width: 1000px !important;
+  transition: max-width 0.1s var(--ease-style), opacity 0.1s var(--ease-style);
+  align-self: center;
+}
+
+/* restore menu alignment */
+#sidebar-wrapper:focus-within #sidebar-menu {
+  align-items: flex-start !important;
+}
+#sidebar-wrapper:focus-within #submenu {
+  padding-left: 0.5rem !important;
+}
+
+/* restore content container */
+#sidebar-wrapper:focus-within #sidebar-content {
+  opacity: 1 !important;
+}
