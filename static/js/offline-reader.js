@@ -115,49 +115,49 @@ function doSomethingWith(file) {
   book.ready.then(() => {
     // const bookId = document.getElementsByName('book_id')[0].content;
     // async function fetchOrGenerateLocations(bookId) {
-      // var locations = undefined
-      // Make the GET request
-      // fetch(`/locations/${bookId}/`, {
-      //   method: 'GET',  // Specify the request method as GET
-      //   headers: {
-      //     'Content-Type': 'application/json',
-      //     'X-CSRFToken': getCSRFToken()
-      //   },
-      // })
-      //   .then(response => {
-      //     if (!response.ok) {
-      //       throw new Error('Network response was not ok');
-      //     } else if (response.status == 204) {
-      //       return
-      //     } else if (response.status == 200) {
-      //       return response.json();  // Parse the JSON response
-      //     }
+    // var locations = undefined
+    // Make the GET request
+    // fetch(`/locations/${bookId}/`, {
+    //   method: 'GET',  // Specify the request method as GET
+    //   headers: {
+    //     'Content-Type': 'application/json',
+    //     'X-CSRFToken': getCSRFToken()
+    //   },
+    // })
+    //   .then(response => {
+    //     if (!response.ok) {
+    //       throw new Error('Network response was not ok');
+    //     } else if (response.status == 204) {
+    //       return
+    //     } else if (response.status == 200) {
+    //       return response.json();  // Parse the JSON response
+    //     }
 
-      //   })
-      //   .then(data => {
-      //     locations = data
-      //     if (locations) {
-      //       book.locations.load(locations)
-      //     } else {
-      //       book.locations.generate(1600).then(locations => {
-      //         fetch(`/locations/${bookId}/`, {
-      //           method: 'POST',
-      //           headers: {
-      //             'Content-Type': 'application/json',
-      //             'X-CSRFToken': getCSRFToken(),
-      //           },
-      //           body: book.locations.save() // Convert the data to JSON
-      //         }).then(response => {
-      //           if (!response.ok) {
-      //             throw new Error('Network response was not oaky')
-      //           }
-      //         })
-      //       })
-      //     }
-      //   })
-      //   .catch(error => {
-      //     console.error('Error fetching or sending locations:', error);
-      //   });
+    //   })
+    //   .then(data => {
+    //     locations = data
+    //     if (locations) {
+    //       book.locations.load(locations)
+    //     } else {
+    //       book.locations.generate(1600).then(locations => {
+    //         fetch(`/locations/${bookId}/`, {
+    //           method: 'POST',
+    //           headers: {
+    //             'Content-Type': 'application/json',
+    //             'X-CSRFToken': getCSRFToken(),
+    //           },
+    //           body: book.locations.save() // Convert the data to JSON
+    //         }).then(response => {
+    //           if (!response.ok) {
+    //             throw new Error('Network response was not oaky')
+    //           }
+    //         })
+    //       })
+    //     }
+    //   })
+    //   .catch(error => {
+    //     console.error('Error fetching or sending locations:', error);
+    //   });
 
     // }
     // fetchOrGenerateLocations(bookId);
@@ -237,33 +237,33 @@ function doSomethingWith(file) {
     // Attach to Done/Save button
     document.getElementById("donewsettings").addEventListener('click', async () => {
       closeModal();
-      const payload = collectDisplaySettings();
-      const bookId = document.getElementsByName('book_id')[0].content;
-      const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-      console.log(bookId)
-      try {
-        const response = await fetch(`/player/display-settings/${bookId}/`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfToken,
-          },
-          body: JSON.stringify(payload)
-        });
+      // const payload = collectDisplaySettings();
+      // const bookId = document.getElementsByName('book_id')[0].content;
+      // const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+      // console.log(bookId)
+      // try {
+      //   const response = await fetch(`/player/display-settings/${bookId}/`, {
+      //     method: 'POST',
+      //     headers: {
+      //       'Content-Type': 'application/json',
+      //       'X-CSRFToken': csrfToken,
+      //     },
+      //     body: JSON.stringify(payload)
+      //   });
 
-        if (!response.ok) {
-          const err = await response.json();
-          console.error('Save failed:', err);
-          // alert('Failed to save settings.');
-          return;
-        }
+      //   if (!response.ok) {
+      //     const err = await response.json();
+      //     console.error('Save failed:', err);
+      //     // alert('Failed to save settings.');
+      //     return;
+      //   }
 
-        // alert('Settings saved successfully!');
-        console.log('Settings saved successfully!');
-      } catch (error) {
-        console.error('Network error:', error);
-        // alert('Could not communicate with server.');
-      }
+      //   // alert('Settings saved successfully!');
+      //   console.log('Settings saved successfully!');
+      // } catch (error) {
+      //   console.error('Network error:', error);
+      //   // alert('Could not communicate with server.');
+      // }
     });
 
 
@@ -399,16 +399,6 @@ function doSomethingWith(file) {
       hidePopup();
     }
 
-
-    function removeTitleLocation(bookmark_type, cfiRange) {
-      const bookId = document.getElementsByName('book_id')[0].content;
-      var data = new FormData();
-      data.append('csrfmiddlewaretoken', getCSRFToken());
-      data.append('text_location', cfiRange);
-      data.append('bookmark_type', bookmark_type);
-      navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
-    }
-
     function removeBookmarksOnPage() {
       let bkmrkToDelete = []
       Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
@@ -433,7 +423,6 @@ function doSomethingWith(file) {
           if (bookmarkList.options[i].value == bookmark.value) {
             if (bookmarkList.options[i].textContent.trim().indexOf("B-") === 0) {
               rendition.annotations.remove(bookmarkList.options[i].value, "bookmark");
-              removeTitleLocation("bookmark", bookmarkList.options[i].value)
             }
             bookmarkList.remove(i);
           }
@@ -465,19 +454,19 @@ function doSomethingWith(file) {
       }
     });
 
-    // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
-    function saveTitleLocation(bookmark_type, cfiRange, displayText) {
-      var data = new FormData();
-      data.append('csrfmiddlewaretoken', getCSRFToken());
-      data.append('text_location', cfiRange);
-      data.append('location_text_snippet', displayText)
-      data.append('bookmark_type', bookmark_type);
-      // Include dummy values for these fields if needed
-      data.append('audio_location', 0);
-      data.append('progress_percentage', 0);
-      const bookId = document.getElementsByName('book_id')[0].content;
-      navigator.sendBeacon(`/bookmarks${bookId}/`, data);
-    }
+    // // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
+    // function saveTitleLocation(bookmark_type, cfiRange, displayText) {
+    //   var data = new FormData();
+    //   data.append('csrfmiddlewaretoken', getCSRFToken());
+    //   data.append('text_location', cfiRange);
+    //   data.append('location_text_snippet', displayText)
+    //   data.append('bookmark_type', bookmark_type);
+    //   // Include dummy values for these fields if needed
+    //   data.append('audio_location', 0);
+    //   data.append('progress_percentage', 0);
+    //   // const bookId = document.getElementsByName('book_id')[0].content;
+    //   // navigator.sendBeacon(`/bookmarks${bookId}/`, data);
+    // }
 
     // Hide Next/Prev if at beggining or end
     rendition.on("relocated", function (location) {
@@ -861,50 +850,439 @@ function doSomethingWith(file) {
     //     console.log("Error retrieving cfi: ", error);
     //   }
 
-    //   if (audio) {
-    //     if (book && book !== null) {
-    //       const trackElement = document.getElementById('textTrack');
-    //       //console.log("audio/text loaded, determining which is ahead...");
-    //       // Is audiostamp ahead of text?
-    //       audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
-    //       //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
-    //       audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []).slice(0, 2).join('') + ')';
-    //       if (EpubCFI.isCfiString(audioTimestampToCFI) === true) {
-    //         try {
-    //           if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
-    //             //console.log("audio is ahead of text!");
-    //             // If so, update text location to match
-    //             epubLoc = audioTimestampToCFI;
-    //           } else
-    //             // If not, then if the text location is ahead
-    //             if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
-    //               //console.log("Text is ahead of audio!");
-    //               // Update audio location to match
-    //               try {
-    //                 timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
-    //               } catch (error) {
-    //                 //console.error("Error updating audio timestamp from text location:", error);
-    //                 timestamp = 0; // Fallback to 0 if there's an error
-    //               }
-    //             }
-    //         } catch (error) {
+    const audio = document.getElementById("audio-player");
+    var track = undefined;
+    if (audio) {
+      // -- MEDIA SESSION API CONFIG ---
+      if ('mediaSession' in navigator) {
+        // let title = document.querySelector('title').textContent;
+        // const author = document.getElementsByName('author')[0].content;
+        // // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
+        // navigator.mediaSession.metadata = new MediaMetadata({
+        //   title: title ? title : "",
+        //   artist: author,
+        //   // album: 'Greatest Hits',
+        //   artwork: [
+        //     { src: `/books/cover/${document.getElementsByName('book_id')[0].content}-cover.webp`, sizes: '107x160', type: 'image/png' },
+        //     // We should get higher resolution options for this, also something wide, and/or square in addition to poster shaped
+        //   ]
+        // });
 
-    //         }
+        // 2. Wire up action handlers for play/pause/seek/etc.
+        navigator.mediaSession.setActionHandler('play', () => { audio.play(); });
+        navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); });
+        navigator.mediaSession.setActionHandler('stop', () => {
+          audio.pause();
+          audio.currentTime = 0;
+        });
+        navigator.mediaSession.setActionHandler('seekbackward', details => {
+          rewind();
+        });
+        navigator.mediaSession.setActionHandler('seekforward', details => {
+          fastforward();
+        });
+        navigator.mediaSession.setActionHandler('seekto', details => {
+          if (details.fastSeek && 'fastSeek' in audio) {
+            audio.fastSeek(details.seekTime);
+          } else {
+            audio.currentTime = details.seekTime;
+          }
+        });
 
-    //       } else {
-    //         console.log("Invalid CFI string from audio timestamp:", audioTimestampToCFI);
-    //       }
-    //       console.log("Setting last read location from audio");
-    //       last_read_data.append('audio_location', timestamp);
-    //     } else {
-    //       // Book not loaded, using audio
-    //       console.log("Setting last read location from audio");
-    //       last_read_data.append('audio_location', timestamp);
-    //     }
+        function updateState() {
+          navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+        }
+        audio.addEventListener('play', updateState);
+        audio.addEventListener('pause', updateState);
+      }
+      // -- END MEDIA SESSION API CONFIG ---
 
-    //   } else {
-    //     last_read_data.append('audio_location', '0');
-    //   }
+      if (book && book !== null) {
+        const trackElement = document.getElementById('textTrack');
+        //console.log("audio/text loaded, determining which is ahead...");
+        // Is audiostamp ahead of text?
+        audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
+        //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
+        audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []).slice(0, 2).join('') + ')';
+        if (EpubCFI.isCfiString(audioTimestampToCFI) === true) {
+          try {
+            if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
+              //console.log("audio is ahead of text!");
+              // If so, update text location to match
+              epubLoc = audioTimestampToCFI;
+            } else
+              // If not, then if the text location is ahead
+              if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
+                //console.log("Text is ahead of audio!");
+                // Update audio location to match
+                try {
+                  timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
+                } catch (error) {
+                  //console.error("Error updating audio timestamp from text location:", error);
+                  timestamp = 0; // Fallback to 0 if there's an error
+                }
+              }
+          } catch (error) {
+
+          }
+
+        } else {
+          console.log("Invalid CFI string from audio timestamp:", audioTimestampToCFI);
+        }
+        console.log("Setting last read location from audio");
+        last_read_data.append('audio_location', timestamp);
+      } else {
+        // Book not loaded, using audio
+        console.log("Setting last read location from audio");
+        last_read_data.append('audio_location', timestamp);
+      }
+
+      audio.onloadedmetadata = function () {
+        var play = document.getElementById("play");
+        var pause = document.getElementById("pause");
+        const audioLocationSeconds = document.getElementsByName('audio_location')[0].content;
+        let resumeTimeStamp = 0;
+        const bookId = document.getElementsByName('book_id')[0].content;
+        const savedTimeStr = localStorage.getItem(bookId);
+
+        if (savedTimeStr !== null) {
+          const localTime = parseFloat(savedTimeStr);
+          const serverTime = parseFloat(audioLocationSeconds !== "None" ? audioLocationSeconds : 0);
+
+          if (!isNaN(serverTime)) {
+            if (localTime > serverTime) {
+              console.log('Local progress is ahead of server progress.');
+              resumeTimeStamp = localTime;
+            } else if (localTime < serverTime) {
+              console.log('Server progress is ahead the local progress.');
+              localStorage.setItem(bookId, serverTime);
+              resumeTimeStamp = serverTime;
+            } else {
+              console.log('Local and server progress are in sync.');
+              resumeTimeStamp = serverTime;
+            }
+          } else {
+            console.log('Server progress not available.');
+          }
+        } else {
+          console.log('No saved progress found in localStorage.');
+          resumeTimeStamp = parseFloat(audioLocationSeconds !== "None" ? audioLocationSeconds : 0);
+        }
+
+        audio.currentTime = resumeTimeStamp;
+        console.log(resumeTimeStamp);
+
+        play.addEventListener("click", function (e) {
+          e.preventDefault();
+          play.style.display = "none";
+          pause.style.display = "block";
+          playing = true;
+          audio.play();
+          const next = document.getElementById("next");
+          const prev = document.getElementById("prev");
+          if (prev) {
+            prev.style.opacity = 0.0;
+            prev.style.pointerEvents = "none";
+          }
+          if (next) {
+            next.style.opacity = 0.0;
+            next.style.pointerEvents = "none";
+          }
+        }, false);
+
+        pause.addEventListener("click", function (e) {
+          e.preventDefault();
+          audio.pause();
+          pause.style.display = "none";
+          play.style.display = "block";
+          playing = false;
+          if (sleepTimerRunning) {
+            showToast("Ending Sleep Timer");
+            //console.log("Ending Sleep Timer");
+            clearPreviousTimer();
+            sleepTimerRunning = false;
+          }
+          const next = document.getElementById("next");
+          const prev = document.getElementById("prev");
+          if (prev) {
+            prev.style.opacity = .2;
+            prev.style.pointerEvents = "visible";
+          }
+          if (next) {
+            next.style.opacity = .2;
+            next.style.pointerEvents = "visible";
+          }
+        }, false);
+
+        // Fast Forward and Rewind functionality
+        const rewindButton = document.getElementById("rewind");
+        const fastForwardButton = document.getElementById("fastforward");
+
+        function rewind() {
+          // Move back 10 seconds, but not below 0.
+          if (audio.readyState >= 1) {
+            audio.currentTime = Math.max(0, audio.currentTime - 10);
+          }
+          else {
+            audio.addEventListener('loadedmetadata', () => {
+              let newTime = audio.currentTime - 10;
+              newTime = Math.max(0, newTime);
+              audio.currentTime = newTime;
+            }, { once: true });
+          }
+        }
+        rewindButton.addEventListener("click", function (e) {
+          e.preventDefault();
+          rewind();
+        });
+
+        function fastforward() {
+          // Move forward 30 seconds, but not past the audio duration.
+          if (audio.readyState >= 1) {
+            audio.currentTime = Math.min(audio.duration, audio.currentTime + 30);
+          }
+          else {
+            audio.addEventListener('loadedmetadata', () => {
+              let newTime = audio.currentTime + 30;
+              newTime = Math.min(audio.duration, newTime);
+              audio.currentTime = newTime;
+            }, { once: true });
+          }
+        }
+        fastForwardButton.addEventListener("click", function (e) {
+          e.preventDefault();
+          fastforward();
+        });
+
+        const volumeControl = document.getElementById("volumeControl");
+        const volumeValue = document.getElementById("volumeValue");
+        volumeControl.addEventListener("input", function () {
+          audio.volume = parseFloat(volumeControl.value / 100);
+          volumeValue.textContent = volumeControl.value + '%';
+        });
+
+        const speedControl = document.getElementById("speedControl");
+        const speedValue = document.getElementById("speedValue");
+        speedControl.addEventListener("input", function () {
+          audio.playbackRate = parseFloat(speedControl.value);
+          speedValue.textContent = speedControl.value + 'x';
+        });
+
+        const moreMenuControls = document.getElementById('more-menu-controls');
+        const moreMenuBtn = document.getElementById("more-menu");
+        const collapseAudio = document.getElementById("collapse");
+        const expandAudio = document.getElementById("expand");
+        const progressContainer = document.getElementById('progress-container');
+        const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
+        const barDropShadow = document.getElementById('bar-drop-shadow');
+        const poster = document.getElementById("player-bar-poster");
+        const playerCenter = document.getElementById("player-center");
+
+        function collapse() {
+          barDropShadow.style.backdropFilter = "blur(0px)";
+          barDropShadow.style.backgroundColor = "transparent";
+          moreMenuControls.style.display = "none";
+          progressBackgroundWrapper.style.display = "none";
+          collapseAudio.style.display = "none";
+          playerCenter.style.display = "none";
+          moreMenuBtn.style.display = "none";
+          expandAudio.style.display = "block";
+          barDropShadow.style.boxShadow = "unset";
+          poster.style.display = "none";
+        }
+
+        function expand() {
+          expandAudio.style.display = "none";
+          collapseAudio.style.display = "block";
+          progressBackgroundWrapper.style.display = "flex";
+          playerCenter.style.display = "flex";
+          moreMenuBtn.style.display = "block";
+          poster.style.display = "block";
+          barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.1)";
+          barDropShadow.style.backdropFilter = "blur(5px)";
+          barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
+        }
+
+        collapseAudio.addEventListener("click", collapse);
+
+        expandAudio.addEventListener("click", expand);
+
+
+        // Sleep Timer
+
+        const sleepTimerInput = document.getElementById('sleep-timer-duration');
+        const timerValue = document.getElementById('timer-value');
+
+        let timer;
+        let fadeInterval;
+
+        sleepTimerInput.addEventListener('input', () => {
+          timerValue.textContent = sleepTimerInput.value + " min";
+        });
+
+        var sleepTimerRunning = false;
+
+        // ????
+        sleepTimerInput.addEventListener('click', () => {
+          sleepTimerRunning = true;
+          if (playing) {
+            const minutes = parseInt(sleepTimerInput.value, 10);
+            const milliseconds = minutes * 60 * 1000;
+
+            clearPreviousTimer();
+
+            showToast(`Sleep timer started for ${minutes} minutes.`);
+            console.log("starting timer");
+
+            timer = setTimeout(() => {
+              console.log("Timer is up, fading...");
+              sleepTimerRunning = false;
+              fadeOutAudio();
+            }, milliseconds);
+          }
+          else {
+            showToast("Resume Playback to Start Timer");
+            //console.log("Resume Playback to Start Timer");
+          }
+        });
+
+        function clearPreviousTimer() {
+          clearInterval(timer);
+          clearInterval(fadeInterval);
+        }
+
+        function fadeOutAudio() {
+          const fadeDuration = 5000; // Fade out over 5 seconds
+          const fadeSteps = 50; // Number of steps in the fade-out
+          const fadeStepTime = fadeDuration / fadeSteps;
+          const initialVolume = audio.volume;
+          const volumeStep = initialVolume / fadeSteps;
+
+          fadeInterval = setInterval(() => {
+            if (audio.volume > 0) {
+              audio.volume = Math.max(0, audio.volume - volumeStep);
+            } else {
+              // Stop playback and clear fade interval when volume reaches 0
+              audio.pause();
+              clearInterval(fadeInterval);
+              audio.volume = initialVolume; // Reset volume for future
+            }
+          }, fadeStepTime);
+        }
+
+        let moreMenu = document.getElementById('more-menu');
+
+        moreMenu.addEventListener('click', function () {
+          if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
+            moreMenuControls.style.display = "flex";
+          } else {
+            moreMenuControls.style.display = "none";
+          }
+        });
+
+        // Progress bar elements
+        const progressBar = document.getElementById('progress-bar');
+        const currentTimeDisplay = document.getElementById('current-time');
+        const durationDisplay = document.getElementById('duration');
+
+        // Initialize time display when metadata is loaded
+        if (audio.readyState > 0) {
+          durationDisplay.textContent = formatTime(audio.duration);
+          currentTimeDisplay.textContent = formatTime(audio.currentTime);
+        } else {
+          // Listen for the 'load' event on the track element
+          //console.log("Audio Load Event")
+          audio.addEventListener('load', () => {
+            durationDisplay.textContent = formatTime(audio.duration);
+            currentTimeDisplay.textContent = formatTime(audio.currentTime);
+          });
+        }
+
+        // Update time display and progress bar
+        audio.addEventListener('timeupdate', updateProgress);
+        audio.addEventListener('loadedmetadata', () => {
+          durationDisplay.textContent = formatTime(audio.duration);
+        });
+
+        // Handle progress bar clicks
+        progressContainer.addEventListener('mousedown', (e) => {
+          console.log("progress CONTAINER click");
+          updateAudioProgressAndBar(e);
+        });
+
+
+        progressBar.onmousedown = function (event) {
+          console.log("progress bar end tab clicked");
+          event.preventDefault(); // prevent selection start (browser action)
+
+          let currentEdge = progressBar.getBoundingClientRect().right;
+          console.log("Right Edge at click: ", currentEdge);
+          console.log("CLicked event x: ", event.clientX);
+
+          document.addEventListener('mousemove', onMouseMove);
+          document.addEventListener('mouseup', onMouseUp);
+
+          function onMouseMove(e) {
+            console.log("progressbar drag, x:", e.clientX);
+            // Why does caliling te updateAudioProgressAndBar not give us smooth scrubbing but pasting it here does??
+            let delta = e.clientX - currentEdge;
+            const rect = progressContainer.getBoundingClientRect();
+            const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
+            const progressBarWidth = rect.width; // Total width of the progress bar
+            //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+            const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
+
+            //console.log(formatTime(audio.currentTime))
+            // Ensure the seek time is within valid bounds
+            audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
+            //console.log(formatTime(audio.currentTime))
+          }
+
+          function onMouseUp() {
+            document.removeEventListener('mouseup', onMouseUp);
+            document.removeEventListener('mousemove', onMouseMove);
+          }
+
+        };
+
+        progressBar.ondragstart = function () {
+          return false;
+        };
+
+        let previousLocations = [];
+        function navUndo() {
+          if (previousLocations && previousLocations.length !== 0) {
+            audio.currentTime = previousLocations.pop();
+            updateProgress();
+          }
+        }
+        document.getElementById("undo-nav").addEventListener('click', navUndo);
+        function updateAudioProgressAndBar(e) {
+          const rect = progressContainer.getBoundingClientRect();
+          const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
+          const progressBarWidth = rect.width; // Total width of the progress bar
+          //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+          const currentTime = audio.currentTime;
+          previousLocations.push(currentTime);
+          const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
+
+          //console.log(formatTime(audio.currentTime))
+          // Ensure the seek time is within valid bounds
+          audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
+          //console.log(formatTime(audio.currentTime))
+        }
+
+        // Update progress bar and time displays
+        function updateProgress() {
+          const progress = (audio.currentTime / audio.duration) * 100;
+          progressBar.style.width = `${progress}%`;
+          currentTimeDisplay.textContent = formatTime(audio.currentTime);
+        }
+
+      }
+    } else {
+      last_read_data.append('audio_location', '0');
+    }
     //   last_read_data.append('text_location', epubLoc);
 
     //   let curr_progress_percentage = get_percentage_progress(audio, rendition);
@@ -970,9 +1348,9 @@ function doSomethingWith(file) {
       update_last_read_position();
     });
     const hasValidCFI = typeof raw === "string"
-        && raw.length > 0
-        && raw !== "null"
-        && raw !== "None";
+      && raw.length > 0
+      && raw !== "null"
+      && raw !== "None";
     const saved = hasValidCFI ? raw : 0;
 
     // END RENDITION HANDLERS
@@ -1340,6 +1718,116 @@ function doSomethingWith(file) {
     }
   });
 
+}
+function processCues(track, rendition) {
+  if (track && rendition) {
+    //console.log('vtt track Ready');
+    var cues = track.cues;
+    //console.log("Number of Cues: ", cues.length);
+
+    var old_word_highlights = [];
+    track.addEventListener('cuechange', () => {
+      //console.log('New Cue: ');
+      old_word_highlights.forEach(h_range => {
+        // Remove prev highlighted CFIs
+        //console.log("Removing: ", cfiRange);
+        try {
+          rendition.annotations.remove(h_range, "highlight");
+          rendition.annotations.remove(h_range, "underline");
+        } catch (error) {
+          pass;
+        }
+      });
+      // To account for rapid DOM updating keep a log of the last several and ensure they have been removed
+      if (old_word_highlights.length > 10) {
+        old_word_highlights = [];
+      }
+      const activeCue = track.activeCues[0];
+      if (activeCue) {
+        //let cur_cfi_prefix = (rendition.currentLocation().start.cfi).split('!')[0];
+        //console.log("Prefix: ", cur_cfi_prefix);
+        //const h_range = cur_cfi_prefix + "!" + activeCue.text + ")";
+        const h_range = activeCue.text;
+        var EpubCFI = new ePub.CFI();
+
+        // If current EOP is before the currently highlighted/playing range, then display the new range
+        if (EpubCFI.compare(currentEOP, h_range) !== 1) {
+          rendition.display(h_range);
+        }
+        // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
+        if (EpubCFI.compare(h_range, currentBOP) !== 1) {
+          rendition.display(h_range);
+        }
+
+        if (h_range) {
+          //console.log(document.getElementById("highlight-synced").checked);
+          if (rendition && document.getElementById("highlight-synced").checked) {
+            try {
+              rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
+            } catch (error) {
+              console.error("Error highlighting range:", error);
+            }
+          }
+          if (rendition && document.getElementById("underline-synced").checked) {
+            try {
+              rendition.annotations.underline(h_range, {}, (e) => { /*  */ });
+            } catch (error) {
+              console.error("Error underlining range:", error);
+            }
+          }
+          old_word_highlights.push(h_range);
+        }
+      }
+    });
+  }
+  console.log('Done Proccessing Cues...');
+  cuesProcessed = true;
+}
+
+function CfiFromTimestamp(textTrack, currentTime) {
+  const cues = textTrack.cues;
+  if (!cues || cues.length === 0) return null;
+
+  let left = 0;
+  let right = cues.length - 1;
+
+  // Binary search to find the first cue with startTime > currentTime
+  while (left <= right) {
+    const mid = Math.floor((left + right) / 2);
+    if (cues[mid].startTime <= currentTime) {
+      left = mid + 1;
+    } else {
+      right = mid - 1;
+    }
+  }
+  //console.log(left < cues.length ? cues[left].text : null);
+  // left now points to the next cue or cues.length if none exists
+  return left < cues.length ? cues[left].text : null;
+}
+
+function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
+  let EpubCFI = new ePub.CFI();
+  const keys = Object.keys(mapping);
+
+  // Binary search for the first CFI that comes after the current text location.
+  let left = 0;
+  let right = keys.length - 1;
+  while (left <= right) {
+    const mid = Math.floor((left + right) / 2);
+    if (EpubCFI.compare(keys[mid], epubLoc) <= 0) {
+      left = mid + 1;
+    } else {
+      right = mid - 1;
+    }
+  }
+
+  // 'left' points to the next CFI or is at the end.
+  const selectedKey = left < keys.length ? keys[left] : keys[keys.length - 1];
+  const newTimestamp = mapping[selectedKey];
+
+  // Update the audio element's currentTime.
+  //console.log(`Updated audio time to ${newTimestamp} seconds, based on text location ${selectedKey}`);
+  return newTimestamp;
 }
 
 function getCSRFToken() {
