@@ -669,7 +669,7 @@ def save_as_new_title(metadata):
         publication_date='1',
         language='',
     )
-    new_book.save()
+    # new_book.save()
     new_book.title = metadata.get("title",     new_book.title)
     # print("title set")
     new_book.author = metadata.get("author",   new_book.author)

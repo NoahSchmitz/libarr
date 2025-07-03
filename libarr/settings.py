@@ -48,6 +48,7 @@ MEDIA_ROOT = os.path.join(BASE_DIR / "volume/books/")
 MEDIA_URL = "/books/"
 
 DATA_UPLOAD_MAX_NUMBER_FILES = 2000
+DEFAULT_ALLOWED_GROUPS = os.getenv('DEFAULT_ALLOWED_GROUPS', "Basic Reader,").split(',')
 
 # Application definition
 

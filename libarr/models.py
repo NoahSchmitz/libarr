@@ -53,6 +53,12 @@ class Book(models.Model):
     description      = models.TextField(null=True, blank=True)
     publisher        = models.CharField(max_length=255, null=True, blank=True)
 
+    allowed_groups = models.ManyToManyField(
+        Group,
+        through='ContentRestrictions',
+        related_name='accessible_books',
+    )
+
     class Meta:
         db_table = 'books'
         constraints = [
@@ -162,6 +168,18 @@ def ensure_cover(sender, instance, created, **kwargs):
     default_storage.save(rel_path, ContentFile(data))
     # (optional) log for debugging
     print(f"✔️ Cached cover for Book {instance.bookId} at {rel_path}")
+
+@receiver(post_save, sender=Book)
+def apply_default_group_access(sender, instance, created, **kwargs):
+    if not created:
+        return
+    # the groups you actually want to ALLOW
+    allowed = Group.objects.filter(name__in=settings.DEFAULT_ALLOWED_GROUPS)
+    # everyone else should be BANNED
+    to_ban = Group.objects.exclude(pk__in=allowed.values_list('pk', flat=True))
+    # this writes ContentRestrictions rows for each group in `to_ban`
+    instance.allowed_groups.set(to_ban)
+
 
 class TitleLocation(models.Model):
     # Timestamp
