@@ -2007,7 +2007,7 @@ function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
 }
 
 async function fetchAudioMapping(filename) {
-    const url = `${filename}`;
+    const url = `/books${filename}`;
     try {
         const response = await fetch(url);
         if (!response.ok) {
