@@ -214,7 +214,7 @@ if (bookFilepath && bookFilepath !== "None") {
         async function fetchOrGenerateLocations(bookId) {
             var locations = undefined
             // Make the GET request
-            fetch(`/books/locations/${bookId}/`, {
+            fetch(`/locations/${bookId}/`, {
                 method: 'GET',  // Specify the request method as GET
                 headers: {
                     'Content-Type': 'application/json',
@@ -237,7 +237,7 @@ if (bookFilepath && bookFilepath !== "None") {
                         book.locations.load(locations)
                     } else {
                         book.locations.generate(1600).then(locations => {
-                            fetch(`/books/locations/${bookId}/`, {
+                            fetch(`/locations/${bookId}/`, {
                                 method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
@@ -573,7 +573,7 @@ if (bookFilepath && bookFilepath !== "None") {
             data.append('audio_location', 0);
             data.append('progress_percentage', 0);
             const bookId = document.getElementsByName('book_id')[0].content;
-            navigator.sendBeacon(`/books/bookmarks/${bookId}/`, data);
+            navigator.sendBeacon(`/bookmarks${bookId}/`, data);
         }
 
         // Hide Next/Prev if at beggining or end
@@ -1014,7 +1014,7 @@ if (bookFilepath && bookFilepath !== "None") {
 
             try {
                 //send http request to update database
-                navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
+                navigator.sendBeacon(`/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
             } catch (error) {
                 console.log("Error sending progress update: ", error);
             }

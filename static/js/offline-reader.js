@@ -117,7 +117,7 @@ function doSomethingWith(file) {
     // async function fetchOrGenerateLocations(bookId) {
       // var locations = undefined
       // Make the GET request
-      // fetch(`/books/locations/${bookId}/`, {
+      // fetch(`/locations/${bookId}/`, {
       //   method: 'GET',  // Specify the request method as GET
       //   headers: {
       //     'Content-Type': 'application/json',
@@ -140,7 +140,7 @@ function doSomethingWith(file) {
       //       book.locations.load(locations)
       //     } else {
       //       book.locations.generate(1600).then(locations => {
-      //         fetch(`/books/locations/${bookId}/`, {
+      //         fetch(`/locations/${bookId}/`, {
       //           method: 'POST',
       //           headers: {
       //             'Content-Type': 'application/json',
@@ -476,7 +476,7 @@ function doSomethingWith(file) {
       data.append('audio_location', 0);
       data.append('progress_percentage', 0);
       const bookId = document.getElementsByName('book_id')[0].content;
-      navigator.sendBeacon(`/books/bookmarks/${bookId}/`, data);
+      navigator.sendBeacon(`/bookmarks${bookId}/`, data);
     }
 
     // Hide Next/Prev if at beggining or end
@@ -914,7 +914,7 @@ function doSomethingWith(file) {
     //   last_read_data.append('last_read_at', new Date().toISOString());
 
     //   //send http request to update database
-    //   navigator.sendBeacon(`/books/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
+    //   navigator.sendBeacon(`/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
     // }
 
     // let lastReadAt = Date.now();   // record a numeric timestamp

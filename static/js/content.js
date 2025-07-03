@@ -331,7 +331,7 @@ document.addEventListener("DOMContentLoaded", function () {
             fd.append(`cover-upload-${bookId}`, this.files[0]);
             document.getElementById(`modal-single-title-form-${bookId}`).style.display = "none";
             document.getElementById(`loading-${bookId}`).style.display = "block";
-            fetch(`/books/cover/${bookId}/upload`, {
+            fetch(`/covers/${bookId}/upload`, {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': csrfToken,
@@ -371,7 +371,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let coverImgContainer = document.getElementById(`cover-images-${bookId}`)
         coverImgContainer.style.display = 'flex';
 
-        fetch(`/books/cover/${bookId}/options`, {
+        fetch(`/covers/${bookId}/options`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
