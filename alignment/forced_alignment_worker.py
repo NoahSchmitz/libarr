@@ -366,7 +366,7 @@ def file_conversion_worker():
                         with open(new_path, "rb") as new_file_binary:
                             _, new_file_ext = os.path.splitext(new_path)
                             # sets the name to be the old file root and the new file extention. E.g. "Alice_in_wonderland.epub"
-                            new_file = File(file=new_file_binary, name=old_file_root+new_file_ext)
+                            new_file = File(file=new_file_binary, name=old_file_root[:70]+new_file_ext)
                             # always remove the original, once
                             os.remove(old_path)
                             # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
