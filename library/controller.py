@@ -1326,113 +1326,60 @@ def update_or_create_last_read_bookmark(data):
         return False
 
 
-def get_books_with_progress_percentage(user, search_string=None):
-    # Subqueries on the new ForeignKey relation
+def fetch_user_permitted_books_with_progress(user, search_string=None):
+    # permissions
+    if user.is_superuser:
+        qs = models.Book.objects.all()
+    else:
+        group = user.groups.first()
+        restricted = (
+            models.ContentRestrictions.objects
+            .filter(group=group)
+            .values_list('book', flat=True)
+        )
+        qs = models.Book.objects.exclude(id__in=restricted)
+
+    # apply search first, guarding against blank/None
+    if search_string:
+        s = search_string.strip()
+        if s:
+            qs = qs.filter(
+                Q(title__icontains=s) |
+                Q(author__icontains=s)
+            )
+
+    # subqueries for progress & timestamp
     percentage_sq = (
         models.TitleLocation.objects
-        .filter(book=OuterRef('pk'),
-                user=user,
-                bookmark_type='last_read_position')
+        .filter(
+            book=OuterRef('pk'),
+            user=user,
+            bookmark_type='last_read_position',
+        )
         .values('progress_percentage')[:1]
     )
     last_read_sq = (
         models.TitleLocation.objects
-        .filter(book=OuterRef('pk'),
-                user=user,
-                bookmark_type='last_read_position')
+        .filter(
+            book=OuterRef('pk'),
+            user=user,
+            bookmark_type='last_read_position',
+        )
         .values('last_read_at')[:1]
     )
 
-    # Group-based content restriction logic
-    # if not user.is_superuser:
-    #     group = user.groups.first()
-    #     restricted_ids = models.ContentRestrictions.objects\
-    #         .filter(group=group)\
-    #         .values_list('book', flat=True)
-    #     if restricted_ids:
-    #         book_ids = (
-    #             models.Book.objects
-    #             .exclude(id__in=restricted_ids)
-    #             .values('bookId')
-    #             .annotate(min_id=Min('id'))
-    #             .values_list('min_id', flat=True)
-    #         )
-    #     else:
-    #         book_ids = (
-    #             models.Book.objects
-    #             .values('bookId')
-    #             .annotate(min_id=Min('id'))
-    #             .values_list('min_id', flat=True)
-    #         )
-    # else:
-    #     book_ids = (
-    #         models.Book.objects
-    #         .values('bookId')
-    #         .annotate(min_id=Min('id'))
-    #         .values_list('min_id', flat=True)
-    #     )
-
-    # 1) figure out which bookIds survive your restriction logic
-    if not user.is_superuser:
-        group = user.groups.first()
-        restricted_ids = models.ContentRestrictions.objects.filter(group=group) \
-            .values_list('book', flat=True)
-        base_qs = models.Book.objects.exclude(id__in=restricted_ids)
-    else:
-        base_qs = models.Book.objects.all()
-
-    distinct_book_ids = (
-        base_qs
-        .values_list('bookId', flat=True)
-        .distinct()
-    )
-
-    # Annotate with progress, last-read timestamp, and hours-ago
-    # now = timezone.now()
-    # books = (
-    #     models.Book.objects
-    #     .annotate(
-    #         progress_percentage=Coalesce(Subquery(percentage_sq), 0),
-    #         last_read_at=Subquery(last_read_sq),
-    #         last_read_hours_ago=ExpressionWrapper(
-    #             F('last_read_at') - now,
-    #             output_field=DurationField()
-    #         )
-    #     )
-    #     .filter(id__in=book_ids)
-    # )
-
-    # # Apply search if provided
-    # if search_string:
-    #     books = books.filter(
-    #         Q(title__icontains=search_string) |
-    #         Q(author__icontains=search_string)
-    #     )
+    # annotate “progress” and a positive “hours ago”
     now = timezone.now()
-
-    books = (
-        models.Book.objects
-        .filter(bookId__in=distinct_book_ids)
-        .annotate(
-            progress_percentage=Coalesce(Subquery(percentage_sq), 0),
-            last_read_at=Subquery(last_read_sq),
-            last_read_hours_ago=ExpressionWrapper(
-                F('last_read_at') - now,
-                output_field=DurationField()
-            )
-        )
-        # so duplicates sort together, primary one first
-        .order_by('bookId', 'id')
+    qs = qs.annotate(
+        progress_percentage=Coalesce(Subquery(percentage_sq), 0),
+        last_read_at=Subquery(last_read_sq),
+        last_read_hours_ago=ExpressionWrapper(
+            now - F('last_read_at'),
+            output_field=DurationField()
+        ),
     )
 
-    if search_string:
-        books = books.filter(
-            Q(title__icontains=search_string) |
-            Q(author__icontains=search_string)
-        )
-
-    return books
-
+    return qs
 
 def convert_last_read_at_to_hours(books):
     for book in books:

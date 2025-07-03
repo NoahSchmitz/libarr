@@ -9,7 +9,7 @@ from libarr.models import Book
 from libarr.models import BookDisplaySettings
 from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS
 from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover_options, \
-    update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
+    update_or_create_last_read_bookmark, update_homescreen, fetch_user_permitted_books_with_progress, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
     can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
 from django.contrib.auth.decorators import login_required
@@ -37,7 +37,7 @@ def index(request):
 
     user = request.user
 
-    books = get_books_with_progress_percentage(user)
+    books = fetch_user_permitted_books_with_progress(user)
     convert_last_read_at_to_hours(books)
 
     # Get the most recent reads
@@ -199,7 +199,7 @@ def cover_upload(request, bookId):
 @login_required
 def library(request):
 
-    books = get_books_with_progress_percentage(request.user)
+    books = fetch_user_permitted_books_with_progress(request.user)
     convert_last_read_at_to_hours(books)
     context = {
         'library': books,
@@ -341,7 +341,7 @@ def users(request):
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def content(request):
 
-    books = get_books_with_progress_percentage(request.user)
+    books = fetch_user_permitted_books_with_progress(request.user)
     convert_last_read_at_to_hours(books)
 
     context = {
@@ -509,7 +509,7 @@ def player(request, book_id):
 
     # for audio-only users, send them to the library instead
     if has_audio and not has_text:
-        books = get_books_with_progress_percentage(request.user)
+        books = fetch_user_permitted_books_with_progress(request.user)
         convert_last_read_at_to_hours(books)
         ctx['library'] = books
 
@@ -805,8 +805,8 @@ def save_locations_json(request, book_id):
 
 @login_required
 def search_library(request):
-    search_string = request.POST.get('search_input')
-    found_books = get_books_with_progress_percentage(
+    search_string = request.POST.get('search-text-input')
+    found_books = fetch_user_permitted_books_with_progress(
         request.user, search_string)
     convert_last_read_at_to_hours(found_books)
     context = {
