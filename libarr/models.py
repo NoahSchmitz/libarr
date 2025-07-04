@@ -48,8 +48,8 @@ class Book(models.Model):
     isbn             = models.CharField(max_length=50)
     publication_date = models.CharField(max_length=50, null=True, blank=True)
     language         = models.CharField(max_length=255, null=True, blank=True)
-    text_filefield   = models.FileField(null=True, blank=True)
-    audio_filefield  = models.FileField(null=True, blank=True)
+    text_filefield   = models.FileField(max_length=255, null=True, blank=True)
+    audio_filefield  = models.FileField(max_length=255, null=True, blank=True)
     description      = models.TextField(null=True, blank=True)
     publisher        = models.CharField(max_length=255, null=True, blank=True)
 

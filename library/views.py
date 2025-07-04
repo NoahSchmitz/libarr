@@ -885,7 +885,6 @@ def toggle_registrations(request):
         return HttpResponse(status=200)
 
 
-from django.utils.text import get_valid_filename
 def handle_file_upload(request):
     """
     """
@@ -894,9 +893,7 @@ def handle_file_upload(request):
     for book_file in request.FILES.getlist('books'):
         filename     = book_file.name
         print(filename, " Uploaded!")
-        basename     = get_valid_filename(filename.rsplit('.', 1)[0])
-        upload_path  = f"{basename}/{filename}"
-        default_storage.save(upload_path, ContentFile(book_file.read()))
+        default_storage.save(filename, ContentFile(book_file.read()))
 
     return HttpResponse(status=200)
 

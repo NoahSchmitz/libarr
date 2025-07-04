@@ -506,9 +506,8 @@ def upload_and_save_book(book_file):
             extracted = {}
 
     metadata = {**_default_metadata(), **extracted}
-    metadata['medium']     = file_medium or 'unknown'
+    metadata['medium'] = file_medium or 'unknown'
     metadata['new_book_id'] = get_book_id(None)
-    metadata['filepath']   = book_file.name
 
     if file_medium == 'ebook':
         try:
@@ -516,9 +515,20 @@ def upload_and_save_book(book_file):
         except Exception as e:
             print("Exception while updating metadata:", e)
 
+    author = metadata["author"]
+    title  = metadata["title"]
+    filename = f"{title}{ext}"
+    
+    rel_dir  = os.path.join(author, title)
+    rel_path = os.path.join(rel_dir, filename)
+    os.makedirs(default_storage.path(rel_dir), exist_ok=True)
+
+    default_storage.save(rel_path, book_file)
+
+    metadata['filepath'] = rel_path
     # 5) Enqueue alignment or save
     if settings.USE_ALIGN == "True":
-        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge,(metadata, models.Book.objects, default_storage, Max,))
+        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge, (metadata, models.Book.objects, default_storage, Max,))
     else:
         save_as_new_title(metadata)
 
@@ -540,6 +550,11 @@ def _extract_epub_metadata(book_file):
     """Read an EPUB, pull the same keys out of its DC metadata."""
     def get_meta(list_of_tuples):
         return list_of_tuples[0][0] if list_of_tuples and list_of_tuples[0] else "Unknown"
+
+    try:
+        book_file.seek(0)
+    except (AttributeError, io.UnsupportedOperation):
+        pass
 
     book_meta = epub.read_epub(book_file)
     # try to find a valid ISBN
@@ -565,7 +580,7 @@ def _extract_audio_metadata(book_file):
     audio = MP4(book_file)
     tags = audio.tags or {}
     # helper to pick first element or Unknown
-    gettag = lambda key: tags.get(key, ['Unknown'])[0]
+    def gettag(key): return tags.get(key, ['Unknown'])[0]
     meta = {
         'title':            gettag('\xa9nam') or gettag('\xa9alb'),
         'author':           gettag('\xa9ART'),
@@ -585,7 +600,6 @@ def should_skip_vtt(audiobook_path: str) -> bool:
         print(f"Skipping alignment; VTT already exists: {vtt_path}")
         return True
     return False
-
 
 
 def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
@@ -659,6 +673,7 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
 
     delete_book(ebook.bookId)
     print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
+
 
 def save_as_new_title(metadata):
     new_book = Book(
@@ -963,6 +978,7 @@ def fetch_cover_data(bookId):
 
     # fallback
     return None, None
+
 
 def extract_cover(book, bookId):
     """
@@ -1380,6 +1396,7 @@ def fetch_user_permitted_books_with_progress(user, search_string=None):
     )
 
     return qs
+
 
 def convert_last_read_at_to_hours(books):
     for book in books:
