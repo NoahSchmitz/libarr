@@ -155,7 +155,8 @@ DJANGO_SUPERUSER_EMAIL = os.getenv('DJANGO_SUPERUSER_EMAIL', '')
 
 USE_ALIGN = os.getenv('FORCED_ALIGN', "False")
 REENCODE_AUDIO_UPLOADS = os.getenv('REENCODE_AUDIO_UPLOADS', "True")
-EDIT_DISTANCE = 30#int(os.getenv('EDIT_DISTANCE', 8))
+RECONVERT_EPUB_UPLOADS = os.getenv('RECONVERT_EPUB_UPLOADS', "True")
+EDIT_DISTANCE = int(os.getenv('EDIT_DISTANCE', 8))
 
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/5.1/howto/static-files/

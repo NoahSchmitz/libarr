@@ -1551,39 +1551,53 @@ if (audio) {
     });
 
     audio.onloadedmetadata = function () {
-        var play = document.getElementById("play");
-        var pause = document.getElementById("pause");
-        const audioLocationSeconds = document.getElementsByName('audio_location')[0].content;
-        let resumeTimeStamp = 0;
-        const bookId = document.getElementsByName('book_id')[0].content;
-        const savedTimeStr = localStorage.getItem(bookId);
+        const play = document.getElementById("play");
+        const pause = document.getElementById("pause");
 
-        if (savedTimeStr !== null) {
-            const localTime = parseFloat(savedTimeStr);
-            const serverTime = parseFloat(audioLocationSeconds !== "None" ? audioLocationSeconds : 0);
+        // ——— 1) Grab raw strings ———
+        const audioLocationElem = document.getElementsByName('audio_location')[0];
+        const audioLocationStr = audioLocationElem ? audioLocationElem.content : null;
+        const bookIdElem = document.getElementsByName('book_id')[0];
+        const bookId = bookIdElem ? bookIdElem.content : null;
 
-            if (!isNaN(serverTime)) {
-                if (localTime > serverTime) {
-                    console.log('Local progress is ahead of server progress.');
-                    resumeTimeStamp = localTime;
-                } else if (localTime < serverTime) {
-                    console.log('Server progress is ahead the local progress.');
-                    localStorage.setItem(bookId, serverTime);
-                    resumeTimeStamp = serverTime;
-                } else {
-                    console.log('Local and server progress are in sync.');
-                    resumeTimeStamp = serverTime;
-                }
+        // ——— 2) Parse saved vs. server times ———
+        const savedTimeStr = bookId ? localStorage.getItem(bookId) : null;
+        const localTime = savedTimeStr !== null ? parseFloat(savedTimeStr) : NaN;
+        const serverTime = audioLocationStr !== null ? parseFloat(audioLocationStr) : NaN;
+
+        const hasLocal = Number.isFinite(localTime);
+        const hasServer = Number.isFinite(serverTime);
+
+        // ——— 3) Pick the “best” timestamp ———
+        let resumeTimeStamp;
+        if (hasLocal && hasServer) {
+            if (localTime > serverTime) {
+                console.log('✔️ Local ahead of server');
+                resumeTimeStamp = localTime;
+            } else if (serverTime > localTime) {
+                console.log('✔️ Server ahead of local');
+                resumeTimeStamp = serverTime;
+                localStorage.setItem(bookId, serverTime);
             } else {
-                console.log('Server progress not available.');
+                console.log('✔️ Local & server in sync');
+                resumeTimeStamp = serverTime;
             }
+        } else if (hasLocal) {
+            console.log('✔️ Only local available');
+            resumeTimeStamp = localTime;
+        } else if (hasServer) {
+            console.log('✔️ Only server available');
+            resumeTimeStamp = serverTime;
+            localStorage.setItem(bookId, serverTime);
         } else {
-            console.log('No saved progress found in localStorage.');
-            resumeTimeStamp = parseFloat(audioLocationSeconds !== "None" ? audioLocationSeconds : 0);
+            console.log('⚠️ No valid progress found, defaulting to 0');
+            resumeTimeStamp = 0;
         }
 
+        // ——— 4) Clamp into [0, duration] & apply ———
+        resumeTimeStamp = Math.min(Math.max(resumeTimeStamp, 0), audio.duration);
         audio.currentTime = resumeTimeStamp;
-        console.log(resumeTimeStamp);
+        console.log('▶️ Resuming at', resumeTimeStamp, 'seconds');
 
         play.addEventListener("click", function (e) {
             e.preventDefault();
@@ -1876,7 +1890,7 @@ if (audio) {
             const progressBarWidth = rect.width; // Total width of the progress bar
             //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
             const currentTime = audio.currentTime;
-            previousLocations.push(currentTime);  
+            previousLocations.push(currentTime);
             const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
 
             //console.log(formatTime(audio.currentTime))
