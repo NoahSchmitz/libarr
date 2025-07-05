@@ -622,9 +622,12 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
         book_a.title, book_b.title,
         book_a.author, book_b.author
     )
-    if diff > settings.EDIT_DISTANCE:
-        print(f"Edit distance {diff} exceeds tolerance.")
-        return
+    # This is User initiated, lets take thier word for it, 
+    # At some point, I would like to add a "Are you sure" dialog
+    # if it exceeds the edit distance max 
+    # if diff > settings.EDIT_DISTANCE:
+    #     print(f"Edit distance {diff} exceeds tolerance.")
+    #     return
 
     # Assign paths
     ebook, audiobook = (
@@ -637,11 +640,6 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
 
     if not (os.path.isfile(ebook_path) and os.path.isfile(audiobook_path)):
         return
-
-    # if not settings.USE_ALIGN:
-    #     forced_alignment_worker.link_books(ebook, audiobook.bookId)
-    #     print(f"Linked by edit-distance: {ebook.bookId} ↔ {audiobook.bookId}")
-    #     return
 
     # Skip if VTT already generated
     if not should_skip_vtt(audiobook_path):

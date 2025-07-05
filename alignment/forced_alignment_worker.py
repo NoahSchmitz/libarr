@@ -392,7 +392,6 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
         return file_object
 
 
-
 def watchdog(threads, thread_set_lock):
     '''watchdog - restarts threads that die unexpectedly
         Args:
@@ -665,31 +664,52 @@ def link_books(metadata: dict, new_book_id: int):
     already_extant_book = Book.objects.get(bookId=new_book_id)
     print("Linking old book: ", new_book_id, " : ",
           already_extant_book.title, " : ", already_extant_book.medium)
+    
+    update_fields = []
+    
     if metadata.get("medium") == "audiobook":
         print("Setting Audiofield on extant book")
         already_extant_book.audio_filefield.name = metadata.get("filepath")
+        update_fields.append('audio_filefield')
 
     elif metadata.get("medium") == "ebook":
         print("Setting textfield on extant book")
         already_extant_book.text_filefield.name = metadata.get("filepath")
+        update_fields.append('text_filefield')
 
-    # Update Unkown metadata on extant title
-    if already_extant_book.title == "Unknown" or (already_extant_book.title.__contains__('_') and not metadata['title'].__contains__('_')):
-        already_extant_book.title = metadata.get("title")
-    if already_extant_book.author == "Unknown":
-        already_extant_book.author = metadata.get("author")
-    if already_extant_book.isbn == "Unknown":
-        already_extant_book.isbn = metadata.get("isbn")
-    if already_extant_book.publication_date == "Unknown":
-        already_extant_book.isbn = metadata.get("publication_date")
-    if already_extant_book.language == "Unknown":
-        already_extant_book.language = metadata.get("language")
-    if already_extant_book.description == "Unknown":
-        already_extant_book.description = metadata.get("description")
-    if already_extant_book.publisher == "Unknown":
-        already_extant_book.publisher = metadata.get("publisher")
+    # fields on the Book model → keys in your metadata dict
+    FIELDS = [
+        'title',
+        'author',
+        'isbn',
+        'publication_date',
+        'language',
+        'description',
+        'publisher',
+    ]
 
-    already_extant_book.save()
+    for field in FIELDS:
+        value = metadata.get(field)
+        # only write non-Unknown values
+        if value and value != "Unknown":
+            # special-case title if you still need that underscore logic:
+            if field == 'title':
+                current = getattr(already_extant_book, 'title', '')
+                # only override Unknown *or* the old underscore case
+                if (current == "Unknown"
+                        or ('_' in current and '_' not in value)):
+                    setattr(already_extant_book, 'title', value)
+                    update_fields.append('title')
+            else:
+                setattr(already_extant_book, field, value)
+                update_fields.append(field)
+    
+
+    # if anything actually changed, do a save 
+    # (passing update_fields makes Django emit a smaller UPDATE SQL)
+    if update_fields:
+        already_extant_book.save(update_fields=update_fields)
+
 
 
 def unlink_book(book_id, models_books_objects, django_max):  # Remove?
