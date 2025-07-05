@@ -44,7 +44,7 @@ urlpatterns = [
     path("content/", views.content),
     path('covers/<int:bookId>/options', views.get_covers),
     path('covers/<int:bookId>/upload', views.cover_upload),
-    path('synced/<str:filename>', views.serve_wspr),
+    path('synced/<str:filename>', views.serve_lbrr),
     path('progress/<int:book_id>/', views.update_last_read_progress),
     path('bookmarks/<int:book_id>/', views.new_bookmark),
     path('locations/<int:book_id>/', views.save_locations_json),

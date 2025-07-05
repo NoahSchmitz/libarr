@@ -667,7 +667,7 @@ def logout_form(request):
     return redirect("/profile/login/")
 
 
-def serve_wspr(request, filename):
+def serve_lbrr(request, filename):
     zs = zipstream.ZipFile(mode='w', compression=zipstream.ZIP_DEFLATED)
 
     # extract the bookId

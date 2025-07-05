@@ -7,7 +7,7 @@ from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, Durat
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
-from mutagen.mp4 import MP4, MP4Info
+from mutagen.mp4 import MP4, MP4Info, MutagenError, MP4Cover
 from ebooklib import epub
 from alignment.forced_alignment import ForcedAlignment
 from libarr import models, settings
@@ -26,7 +26,7 @@ from alignment import forced_alignment_worker
 from django.db.models import Max
 from libarr.models import Book
 from django.core.files.base import ContentFile
-
+from dateutil import parser as date_parser
 
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
@@ -577,15 +577,27 @@ def _extract_epub_metadata(book_file):
 
 def _extract_audio_metadata(book_file):
     """Read an MP4-based audiobook, pull tags."""
-    audio = MP4(book_file)
+    try:
+      audio = MP4(book_file)
+    except MutagenError as e:
+      print('A Mutagen exception occurred: ', e)
+    
     tags = audio.tags or {}
     # helper to pick first element or Unknown
     def gettag(key): return tags.get(key, ['Unknown'])[0]
+
+    raw_date = gettag('\xa9day')[:10]
+    if raw_date:
+        try:
+            raw_date = date_parser.parse(raw_date).date().isoformat()
+        except (ValueError, TypeError):
+            raw_date = raw_date[:10]  # best guess
+
     meta = {
         'title':            gettag('\xa9nam') or gettag('\xa9alb'),
         'author':           gettag('\xa9ART'),
         'isbn':             gettag('----:com.apple.iTunes:ASIN'),
-        'publication_date': gettag('\xa9day')[:10],
+        'publication_date': raw_date or 'Unknown',
         'language':         gettag('\xa9lan'),
         'description':      tags.get('desc', [''])[0],
         'genre':            gettag('\xa9gen'),
@@ -966,13 +978,23 @@ def fetch_cover_data(bookId):
 
     # try audio
     if book.medium == "audiobook":
+        print("Is Audiobook, looking for cover...")
         try:
-            tags = MP4(book.audio_filefield.path).tags
-            covr = tags.get("covr")
-            if covr:
-                return covr[0], "image/png"
-        except:
-            pass
+            audio = MP4(book.audio_filefield.path)
+            tags  = audio.tags or {}
+        except (MutagenError, FileNotFoundError):
+            return None, None
+
+        covr = tags.get("covr")
+        if not covr:
+            return None, None
+
+        # pick the largest image (usually the front cover)
+        cover = max(covr, key=lambda c: len(c))
+
+        # determine its native format
+        mime = "image/jpeg" if cover.imageformat == MP4Cover.FORMAT_JPEG else "image/png"
+        return bytes(cover), mime
 
     # fallback
     return None, None

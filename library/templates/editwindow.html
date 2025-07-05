@@ -145,11 +145,11 @@
           </a>
         {% endif %}
         {% if book.medium == "both" %}
-          <a href="/synced/{{ book.title }}-{{ book.bookId }}.wspr"
+          <a href="/synced/{{ book.title }}-{{ book.bookId }}.lbrr"
               id="synced-download-{{ book.bookId }}"
               class="synced-download"
-              download="{{ book.title }}-{{ book.bookId }}.wspr">
-            <button class="button">Synced (.wspr)</button>
+              download="{{ book.title }}-{{ book.bookId }}.lbrr">
+            <button class="button">Synced (.lbrr)</button>
           </a>
         {% endif %}
       </div>
@@ -245,7 +245,7 @@
       <button>Audio (.m4b)</button>
     </a>
     <a href="#" id="synced-download-multi">
-      <button class="button">Synced (.wspr)</button>
+      <button class="button">Synced (.lbrr)</button>
     </a>
   </div>
 </div>

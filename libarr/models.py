@@ -73,8 +73,32 @@ class Book(models.Model):
         return f"{self.title} by {self.author or 'Unknown Author'} ({self.medium})"
     
     @property
+    def _cover_rel_path(self):
+        """
+        Build the relative storage path where we saved the cover.
+        (Re‐derives the same logic you used in your signal.)
+        """
+        # pick the right FileField
+        filefield = (
+            self.text_filefield
+            if self.medium == "ebook"
+            else self.audio_filefield
+        )
+        # e.g. "Tolstoy/War and Peace/War and Peace.epub"
+        rel_book_path = filefield.name or ""
+        folder = os.path.dirname(rel_book_path)
+        filename = f"{self.bookId}-cover.webp"
+        return os.path.join(folder, filename)
+
+    @property
     def cover_url(self):
-        return f"{settings.MEDIA_URL}cover/{self.bookId}-cover.webp"
+        """
+        Returns a public URL for the cover image, or None if it doesn't exist.
+        """
+        rel_path = self._cover_rel_path
+        if default_storage.exists(rel_path):
+            return default_storage.url(rel_path)
+        return "None"
 
     @property
     def medium(self) -> str:
@@ -111,13 +135,10 @@ class Book(models.Model):
             if os.path.isfile(audio_path):
                 os.remove(audio_path)
 
-        # Remove cached cover
-        for ext in ('jpeg', 'webp'):
-            cover_path = default_storage.path(f'cover/{self.bookId}-cover.{ext}')
-            if os.path.isfile(cover_path):
-                os.remove(cover_path)
-                break
-
+        cover_rel_path = self._cover_rel_path
+        if default_storage.exists(cover_rel_path):
+            default_storage.delete(cover_rel_path)
+            
         # Remove location JSON if ebook or linked
         if self.medium in ('ebook', 'both'):
             loc_path = default_storage.path(f'locations/{self.bookId}_locations.json')
@@ -157,8 +178,20 @@ def ensure_cover(sender, instance, created, **kwargs):
     if not data:
         return
 
-    # Use a fixed WebP filename for every book
-    rel_path = os.path.join("cover", f"{instance.bookId}-cover.webp")
+    filefield = (
+        instance.text_filefield
+        if instance.medium == "ebook"
+        else instance.audio_filefield
+    )
+
+    # e.g. "Tolstoy/War and Peace/War and Peace.epub"
+    rel_book_path = filefield.name
+    # strip off the filename, leaving "Tolstoy/War and Peace"
+    folder = os.path.dirname(rel_book_path)
+    # build your cover filename
+    cover_name = f"{instance.bookId}-cover.webp"
+    # final path: "Tolstoy/War and Peace/123–cover.webp"
+    rel_path = os.path.join(folder, cover_name)
 
     # If there's already a file there, delete it so we overwrite cleanly
     if default_storage.exists(rel_path):
