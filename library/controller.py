@@ -1000,6 +1000,10 @@ def fetch_cover_data(bookId):
     return None, None
 
 
+def restore_libarr_archive(book_path):
+    return None
+
+
 def extract_cover(book, bookId):
     """
     Returns the raw binary content of the cover image if found,

@@ -26,6 +26,10 @@ from math import floor
 from django.core.exceptions import PermissionDenied
 from threading import Lock
 from django.conf import settings
+import datetime
+import zipfile
+from pathlib import Path
+from django.db.models import Max
 
 lock = Lock()
 
@@ -669,45 +673,116 @@ def logout_form(request):
 
 def serve_lbrr(request, filename):
     zs = zipstream.ZipFile(mode='w', compression=zipstream.ZIP_DEFLATED)
-
-    # extract the bookId
     book_id = filename.rsplit('-', 1)[-1].rsplit('.', 1)[0]
     books = models.Book.objects.filter(bookId=book_id)
 
     files_to_zip = []
+    metadata_entries = []
+
     for book in books:
-        # 1) book file itself
-        ebook_filepath = book.text_filefield.path if book.text_filefield.path else None
-        ebook_filename = book.text_filefield.name if book.text_filefield.name else None
+        # --- normalize publication_date ---
+        pub = book.publication_date
+        if isinstance(pub, (datetime.date, datetime.datetime)):
+            pub = pub.isoformat()
+        else:
+            pub = str(pub) if pub else None
 
-        audiobook_filepath = book.audio_filefield.path if book.text_filefield.path else None
-        audiobook_filename = book.audio_filefield.name if book.text_filefield.name else None
+        metadata_entries.append({
+            "bookId":           book.bookId,
+            "title":            book.title,
+            "author":           book.author,
+            "isbn":             book.isbn,
+            "publication_date": pub,
+            "language":         book.language,
+            "description":      book.description,
+            "publisher":        book.publisher,
+            "medium":           book.medium,
+            "text_filefield":   book.text_filefield.name,
+            "audio_filefield":  book.audio_filefield.name,
+        })
 
-        if ebook_filepath is not None:
-            files_to_zip.append((ebook_filepath, ebook_filename))
-        if audiobook_filepath is not None:
-            files_to_zip.append((audiobook_filepath, audiobook_filename))
+        # --- collect the actual files ---
+        if book.text_filefield and book.text_filefield.path:
+            files_to_zip.append((book.text_filefield.path, book.text_filefield.name))
 
-        # 2) if audiobook, include .json and .vtt siblings
-        if audiobook_filepath is not None:
-            base_path, _ext = os.path.splitext(audiobook_filepath)
-            base_name, _ext = os.path.splitext(audiobook_filename)
+        if book.audio_filefield and book.audio_filefield.path:
+            files_to_zip.append((book.audio_filefield.path, book.audio_filefield.name))
+            base_path, _ = os.path.splitext(book.audio_filefield.path)
+            base_name, _ = os.path.splitext(book.audio_filefield.name)
+            for ext in ('.json', '.vtt'):
+                sib = base_path + ext
+                if os.path.exists(sib):
+                    files_to_zip.append((sib, base_name + ext))
 
-            json_path = base_path + '.json'
-            vtt_path = base_path + '.vtt'
+    # Dump JSON and encode it to bytes
+    metadata_bytes = json.dumps(metadata_entries, indent=2).encode('utf-8')
+    zs.writestr('metadata.json', metadata_bytes)
 
-            # check if they exist on disk
-            if os.path.exists(json_path):
-                files_to_zip.append((json_path, base_name + '.json'))
-            if os.path.exists(vtt_path):
-                files_to_zip.append((vtt_path,  base_name + '.vtt'))
-    # stream everything into the zip
+    # write real files
     for disk_path, arcname in files_to_zip:
         zs.write(disk_path, arcname=arcname)
-    response = StreamingHttpResponse(zs, content_type='application/zip')
-    response['Content-Disposition'] = f"attachment; filename={filename}"
-    return response
 
+    resp = StreamingHttpResponse(zs, content_type='application/zip')
+    resp['Content-Disposition'] = f'attachment; filename={filename}'
+    return resp
+
+def restore_lbrr(lbrr):
+    try:
+        zf = zipfile.ZipFile(lbrr)
+    except zipfile.BadZipFile:
+        print("That file isn’t a valid ZIP archive.")
+        return redirect("upload_lbrr")
+
+    try:
+        meta_bytes = zf.read("metadata.json")
+        entries = json.loads(meta_bytes.decode("utf-8"))
+    except KeyError:
+        print("metadata.json not found in archive.")
+        return redirect("upload_lbrr")
+    
+    # generate new ID
+    max_id = Book.objects.aggregate(max_id=Max('bookId'))['max_id'] or 1  # ??? 0?
+    next_id = max_id + 1
+
+    for entry in entries:
+        # create the book record
+        book = Book.objects.create(
+            bookId=next_id,
+            title=entry["title"],
+            author=entry["author"],
+            isbn=entry["isbn"],
+            publication_date=entry["publication_date"],
+            language=entry["language"],
+            description=entry["description"],
+            publisher=entry["publisher"],
+        )
+
+        # helper to save a file from the zip into storage
+        def save_from_zip(arcname):
+            data = zf.read(arcname)
+            default_storage.save(arcname, ContentFile(data))
+            return arcname
+
+        # text file
+        tf_name = entry.get("text_filefield")
+        if tf_name and tf_name in zf.namelist():
+            book.text_filefield.name = save_from_zip(tf_name)
+
+        # audio file + its siblings
+        af_name = entry.get("audio_filefield")
+        if af_name and af_name in zf.namelist():
+            book.audio_filefield.name = save_from_zip(af_name)
+
+            # look for .json and .vtt next to it
+            base = Path(af_name).with_suffix("")
+            for ext in (".json", ".vtt"):
+                sib = base.with_suffix(ext).as_posix()
+                if sib in zf.namelist():
+                    save_from_zip(sib)
+
+        book.save()
+
+    print("Books imported successfully!")
 
 @login_required
 def update_last_read_progress(request, book_id):
@@ -893,7 +968,11 @@ def handle_file_upload(request):
     for book_file in request.FILES.getlist('books'):
         filename     = book_file.name
         print(filename, " Uploaded!")
-        default_storage.save(filename, ContentFile(book_file.read()))
+        file_root, file_ext = os.path.splitext(filename)
+        if file_ext.lower() == ".lbrr":
+            restore_lbrr(book_file)
+        else:
+            default_storage.save(filename, ContentFile(book_file.read()))
 
     return HttpResponse(status=200)
 
