@@ -184,7 +184,6 @@ def identify_file_type(file: File, valid_audiobook_extensions):
                               ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
     comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
 
-    print(valid_audiobook_extensions)
     # Read the content of the file
     file_content = file.read()
 
@@ -252,10 +251,8 @@ def file_conversion_worker():
         time.sleep(5)
         try:
             directory = MEDIA_ROOT
-            audio_files = list(Book.objects.values_list(
-                'audio_filefield', flat=True))
-            text_files = list(Book.objects.values_list(
-                'text_filefield', flat=True))
+            audio_files = list(Book.objects.values_list('audio_filefield', flat=True))
+            text_files = list(Book.objects.values_list('text_filefield', flat=True))
             files_already_in_db = audio_files + text_files
 
             # helper to yield (relpath, fullpath) for every file, one-level deep
@@ -373,7 +370,6 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
             print("Unkown filetype, check file validity and extension!")
             return None  # skip entry if cannot be converted
     if os.path.exists(new_path):
-        print("New Path exists! ", new_path)
         with open(new_path, 'rb') as f:
             data = f.read()
 
@@ -709,7 +705,6 @@ def link_books(metadata: dict, new_book_id: int):
     # (passing update_fields makes Django emit a smaller UPDATE SQL)
     if update_fields:
         already_extant_book.save(update_fields=update_fields)
-
 
 
 def unlink_book(book_id, models_books_objects, django_max):  # Remove?

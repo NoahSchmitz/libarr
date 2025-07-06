@@ -773,17 +773,7 @@ def book_id_prep_cleaup(bookId):
     Args:
         bookId (int): The bookId for which to clean up cached files.
     """
-    cached_cover_file_path = default_storage.path(f'cover/{bookId}-cover.jpeg')
-    if os.path.isfile(cached_cover_file_path):
-        print(f"Removing cached cover file at: {cached_cover_file_path}")
-        os.remove(cached_cover_file_path)
-    else:
-        cached_cover_file_path = default_storage.path(f'cover/{bookId}-cover.webp')
-        if os.path.isfile(cached_cover_file_path):
-            print(f"Removing cached cover file at: {cached_cover_file_path}")
-            os.remove(cached_cover_file_path)
-        else:
-            print(f"No leftover cached cover file: {cached_cover_file_path}")
+    # Cleanup prior cover images?
     locations_filepath = default_storage.path(
         f'locations/{bookId}_locations.json')
     if os.path.isfile(locations_filepath):
@@ -959,18 +949,11 @@ def fetch_cover_data(bookId):
     if not book:
         return None, None
 
-    # try jpeg
-    for ext, mime in [("jpeg", "image/jpeg"), ("webp", "image/webp")]:
-        rel = f"books/cover/{bookId}-cover.{ext}"
-        if default_storage.exists(rel):
-            data = default_storage.open(rel, "rb").read()
-            return data, mime
-
     # try EPUB
     if book.medium == "ebook":
         try:
             meta = epub.read_epub(book.text_filefield.path)
-            img = extract_cover(meta, bookId)  # your existing fn
+            img = extract_cover(meta, bookId)
             if img:
                 return img, "image/png"
         except:
@@ -994,6 +977,12 @@ def fetch_cover_data(bookId):
 
         # determine its native format
         mime = "image/jpeg" if cover.imageformat == MP4Cover.FORMAT_JPEG else "image/png"
+        try:
+            converted_cover = convert_to_webp_with_imagemagick(cover, 107, 160)
+        except Exception as e:
+            print('An exception occurred while caching cover...', e)
+        if converted_cover is not None:
+            return converted_cover, mime
         return bytes(cover), mime
 
     # fallback
@@ -1020,22 +1009,23 @@ def extract_cover(book, bookId):
             cover_id = meta_attrs['content']
             maybe_cover_item = book.get_item_with_id(cover_id)
             if maybe_cover_item and maybe_cover_item.media_type.startswith('image'):
-                # print("Cover found via <meta name='cover'> in the OPF (Method 1).")
+                print("Cover found via <meta name='cover'> in the OPF (Method 1).")
                 try:
-                    cache_image_from_binary(maybe_cover_item.content, bookId)
-                except:
-                    print('An exception occurred while caching cover...')
-                return maybe_cover_item.content
+                    converted_cover = convert_to_webp_with_imagemagick(maybe_cover_item.content, 107, 160)
+                except Exception as e:
+                    print('An exception occurred while caching cover...', e)
+                if converted_cover is not None:
+                    return converted_cover
 
     # Method 2: Look for an item with ID="cover" in the manifest (some EPUBs do this).
     cover_item = book.get_item_with_id('cover')
     if cover_item and cover_item.media_type.startswith('image'):
-        # print("Cover found via ID='cover' in the manifest (Method 2).")
         try:
-            cache_image_from_binary(maybe_cover_item.content, bookId)
+            converted_cover = convert_to_webp_with_imagemagick(cover_item.content, 107, 160)
         except:
             print('An exception occurred while caching cover...')
-        return cover_item.content
+        if converted_cover is not None:
+            return converted_cover
 
     # Method 3: Look for any image file that has 'cover' in its filename
     #    (covers named 'cover.jpg', 'cover.png', etc.).
@@ -1044,12 +1034,12 @@ def extract_cover(book, bookId):
             filename_lower = item.file_name.lower()
             # Check if the filename has 'cover' and a valid image extension
             if 'cover' in filename_lower:
-                # print(f"Cover found via a matching filename: {item.file_name} (Method 3).")
                 try:
-                    cache_image_from_binary(maybe_cover_item.content, bookId)
+                    converted_cover = convert_to_webp_with_imagemagick(item.content, 107, 160)
                 except:
                     print('An exception occurred while caching cover...')
-                return item.content
+                if converted_cover is not None:
+                    return converted_cover
 
     # Method 4: Parse cover.xhtml to see if it references an image
     #    Some EPUBs define a dedicated XHTML page named 'cover.xhtml'.
@@ -1069,13 +1059,12 @@ def extract_cover(book, bookId):
                 for item in book.get_items():
                     # Compare with or without path
                     if item.file_name.endswith(img_src_basename) and item.media_type.startswith('image'):
-                        # print("Cover found by parsing cover.xhtml (Method 4).")
                         try:
-                            cache_image_from_binary(
-                                maybe_cover_item.content, bookId)
+                            converted_cover = convert_to_webp_with_imagemagick(item.content, 107, 160)
                         except:
                             print('An exception occurred while caching cover...')
-                        return item.content
+                        if converted_cover is not None:
+                            return converted_cover
 
     # If all methods fail, return None
     print("No cover image found.")
