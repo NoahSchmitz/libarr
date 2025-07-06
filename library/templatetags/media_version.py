@@ -1,29 +1,38 @@
 import os
+from urllib.parse import urlparse, unquote
 from django import template
-from libarr import settings
+from django.conf import settings
 
 register = template.Library()
 
+
 @register.filter
-def version_file(url): 
+def version_file(url):
     """
-    Takes a MEDIA_URL (e.g. '/media/foo.jpg') and returns
-    '/media/foo.jpg?v=<mtime>' so that whenever the file is
-    updated on disk, the URL changes.
+    Given something like '/books/author/8-title/8-cover.webp',
+    strip any '?v=...', URL-decode the path, and look up the file mtime so that
+    clients see '/books/.../8-cover.webp?v=<timestamp>'.
     """
-    # Only handle media URLs
-    if not url.startswith(settings.MEDIA_URL):
-        print("nope")
+    # Parse out and drop any existing query string (?v=...)
+    parsed = urlparse(url)
+    path = parsed.path
+
+    # It should start with MEDIA_URL
+    if not path.startswith(settings.MEDIA_URL):
         return url
 
-    # Compute the filesystem path
-    rel_path = url[len(settings.MEDIA_URL):]
-    full_path = os.path.join(settings.MEDIA_ROOT, rel_path)
+    # Remove the MEDIA_URL prefix and any leading slash
+    rel = path[len(settings.MEDIA_URL):].lstrip('/')
+
+    # URL-decode it so '%20' → ' '
+    rel = unquote(rel)
+
+    # Build the filesystem path
+    full_path = os.path.join(settings.MEDIA_ROOT, rel)
 
     try:
-        # Get last-modified time as integer seconds since epoch
         mtime = int(os.path.getmtime(full_path))
-        return f"{url}?v={mtime}"
+        return f"{path}?v={mtime}"
     except (OSError, ValueError):
-        # File doesn’t exist (yet) or some other error
+        # Couldn’t find/read the file—just return the original URL
         return url

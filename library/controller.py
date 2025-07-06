@@ -1072,8 +1072,7 @@ def extract_cover(book, bookId):
 
 
 def get_cover_options(bookId):
-    saved_book = models.Book.objects.filter(
-        bookId=bookId).order_by('id').first()
+    saved_book = models.Book.objects.filter(bookId=bookId).order_by('id').first()
 
     isbn = saved_book.isbn
     title = saved_book.title
@@ -1249,6 +1248,8 @@ def cache_image_from_binary(binary_content: bytes, bookId: str):
     """
     Save raw image bytes to your default storage under "{bookId}-cover.{ext}".
     """
+    saved_book = models.Book.objects.filter(bookId=bookId).order_by('id').first()
+
     print(f"Caching image for bookId {bookId}...")
     try:
         ext = detect_image_type_pillow(binary_content) or "jpeg"
@@ -1256,20 +1257,18 @@ def cache_image_from_binary(binary_content: bytes, bookId: str):
         webp_bytes = convert_to_webp_with_imagemagick(binary_content, 107, 160)
         # choose filename + content
         if webp_bytes:
-            file_name = f"cover/{bookId}-cover.webp"
+            file_name = f"{saved_book._cover_rel_path}"
             data = webp_bytes
             print("WebP conversion successful, saving as .webp")
         else:
             print("Falling back to original bytes")
-            file_name = f"cover/{bookId}-cover.{ext}"
+            file_name = f"{saved_book._cover_rel_path}"
             data = binary_content
         try:
-            file_name = f"{bookId}-cover.webp"
-            file_path = default_storage.path(f"cover/{file_name}")
-            # ensure the directory exists
-            os.makedirs(os.path.dirname(file_path), exist_ok=True)
-            with open(file_path, "wb") as f:
-                f.write(data)
+            # If there's already a file there, delete it so we overwrite cleanly
+            if default_storage.exists(saved_book._cover_rel_path):
+                default_storage.delete(saved_book._cover_rel_path)
+            default_storage.save(saved_book._cover_rel_path, ContentFile(data))
             print(f"Cached image as {file_name}")
         except Exception as e:
             print(f"Could not save WebP image: {e}")
