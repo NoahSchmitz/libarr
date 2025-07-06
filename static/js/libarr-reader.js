@@ -1086,26 +1086,33 @@ if (bookFilepath && bookFilepath !== "None") {
 
             // Layout selection
             function setLayout(layoutStyle) {
-                if (layoutStyle === "pre-paginated") {
-                    // Pre-paginated (fixed) layout
-                    rendition.layout({ layoutStyle: "pre-paginated" });
-                    rendition.spread("none", parseInt(minSpreadWidthInput.value));
+                try {
+                    console.log(layoutStyle)
+                    if (layoutStyle === "pre-paginated") {
+                        // Pre-paginated (fixed) layout
+                        rendition.layout({ layoutStyle: "pre-paginated" });
+                        rendition.spread("none", parseInt(minSpreadWidthInput.value));
 
-                    flowSelect.disabled = true;
-                    spreadSelect.disabled = true;
-                } else {
-                    // Reflowable
-                    rendition.layout({ layoutStyle });
-                    flowSelect.disabled = false;
+                        flowSelect.disabled = true;
+                        spreadSelect.disabled = true;
+                    } else {
+                        // Reflowable
+                        rendition.layout({ layoutStyle });
+                        flowSelect.disabled = false;
+                    }
+                } catch (error) {
+                    console.log(error);
                 }
             }
 
-            if (layoutSelect) {
-                layoutSelect.onchange = (e) => {
-                    const name = e.target.value;
-                    setLayout(name);
-                };
-            }
+            // if (layoutSelect) {
+            //     layoutSelect.onchange = (e) => {
+            //         const name = e.target.value;
+            //         if (name){
+            //             setLayout(name);
+            //         } 
+            //     };
+            // }
 
             if (spreadSelect) {
                 rendition.spread(spreadSelect.value, parseInt(minSpreadWidthInput.value));
@@ -1137,8 +1144,7 @@ if (bookFilepath && bookFilepath !== "None") {
                         document.getElementsByClassName("epub-container")[0].style.width = "101%";
                     } else {
                         console.log("Unexpected Input!");
-                        rendition.spread("none", parseInt(minSpreadWidthInput.value));
-                        spreadSelect.disabled = true;
+                        determineSpread();
                     }
                 };
             }
@@ -1335,8 +1341,6 @@ if (bookFilepath && bookFilepath !== "None") {
         }
         rendition.themes.fontSize("100%");
 
-        determineSpread();
-
         try {
             update_last_read_position();
         } catch (error) {
@@ -1436,6 +1440,12 @@ if (bookFilepath && bookFilepath !== "None") {
         } else {
             console.warn("Annotations module not available yet.");
         }
+    }).then(() => {
+        setTimeout(() => {
+            const viewer = document.getElementById("viewer");
+            determineSpread();
+            rendition.resize(viewer.clientWidth, (viewer.clientHeight));
+        }, 100);
     });
 
 } else {
