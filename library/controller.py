@@ -970,7 +970,7 @@ def fetch_cover_data(bookId):
 
         covr = tags.get("covr")
         if not covr:
-            return None, None
+            return get_online_cover(book), "image/webp"
 
         # pick the largest image (usually the front cover)
         cover = max(covr, key=lambda c: len(c))
@@ -986,7 +986,7 @@ def fetch_cover_data(bookId):
         return bytes(cover), mime
 
     # fallback
-    return None, None
+    return get_online_cover(book), "image/webp"
 
 
 def restore_libarr_archive(book_path):
@@ -1145,7 +1145,7 @@ def get_online_cover(saved_book):
                 # print(f'ISBN: {isbn} validated, looking for cover...')
                 query = f'isbn:{sanitize_isbn(isbn)}'
                 data = google_books_api_query(query)
-                isbn_cover_response = select_best_cover(data, saved_book)
+                isbn_cover_response = select_best_cover(data)
 
                 if isbn_cover_response:
                     # print(f'Found cover based on ISBN: {isbn}, returning...')
@@ -1166,19 +1166,13 @@ def get_online_cover(saved_book):
             # print("Looking with title for cover...")
             query = f'intitle:{title}+inauthor:{author}'
             data = google_books_api_query(query)
-            title_cover_response = select_best_cover(data, saved_book)
+            title_cover_response = select_best_cover(data)
             if title_cover_response:
                 # print("Found cover based on title, returning cover...")
                 return title_cover_response
-            response = HttpResponse(
-                file.read(), content_type='image/png', status=404)
         except Exception as e:
             print("Error fetching cover from Google Books API:", e)
-            response = HttpResponse(
-                file.read(), content_type='image/png', status=500)
-
-    response['Content-Disposition'] = f'inline; filename="{"cover.png"}"'
-    return response
+    return None
 
 
 def detect_image_type_pillow(binary_content: bytes) -> str | None:
@@ -1283,7 +1277,7 @@ def cache_image_from_binary(binary_content: bytes, bookId: str):
         print("Could not cache image:", e)
 
 
-def select_best_cover(data, saved_book):
+def select_best_cover(data):
     """
     Sorts list of potential covers based on prioritize function, returns "top" result
     Args:
@@ -1307,12 +1301,12 @@ def select_best_cover(data, saved_book):
             if image_url:
                 image_response = requests.get(image_url)
                 if image_response.status_code == 200:
-
-                    cache_online_cover_locally(image_url, saved_book.bookId)
-                    response = HttpResponse(
-                        image_response.content, content_type='image/jpeg')
-                    response['Content-Disposition'] = 'inline; filename="cover.jpeg"'
-                    return response
+                    try:
+                        converted_cover = convert_to_webp_with_imagemagick(image_response.content, 107, 160)
+                    except Exception as e:
+                        print('An exception occurred while caching cover...', e)
+                    if converted_cover is not None:
+                        return converted_cover
     return None
 
 
