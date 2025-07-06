@@ -19,6 +19,8 @@ from Levenshtein import distance as edit_distance
 from tqdm import tqdm
 from django.core.files import File
 use_align = settings.USE_ALIGN
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 
 job_queue = Queue(path=MEDIA_ROOT+"/job queue",
                   tempdir=MEDIA_ROOT+"/job queue")
@@ -233,6 +235,24 @@ def is_epub(file_content):
         return False
 
 
+def move_file(old_path, new_path):
+    print("Old Path: ", old_path)
+    print("New Path", new_path)
+    if not default_storage.exists(old_path):
+        raise FileNotFoundError(f"{old_path} does not exist")
+    print("opening file")
+    # 1) open the old file
+    with default_storage.open(old_path, 'rb') as f:
+        data = f.read()
+    print("saving w/ new name")
+    # 2) save it to the new location
+    default_storage.save(new_path, ContentFile(data))
+    print("Delete old one")
+    # 3) delete the old one
+    default_storage.delete(old_path)
+
+
+
 def file_conversion_worker():
     valid_audiobook_extensions = get_ffmpeg_supported_inputs()
     '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media, or not yet added media.
@@ -281,13 +301,22 @@ def file_conversion_worker():
                 # print("Adding: ", new_file.name, " to the been checked list!")
                 lock.acquire()
                 try:
-                    upload_and_save_book(new_file)
+                    new_path = upload_and_save_book(new_file)
                 except Exception as e:
                     print("file conversion upload error", e)
                 finally:
+                    if old_file_ext == ".m4b":
+                        try:
+                            print("Copying Alignment Data...")
+                            move_file(get_json_path(old_path).split('/')[-1], get_json_path(new_path))
+                            move_file(get_vtt_path(old_path).split('/')[-1], get_vtt_path(new_path))
+                        except Exception as e:
+                            print('An exception occurred:', e)
                     lock.release()
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)
+
+
 
 def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_extensions):
     directory = MEDIA_ROOT
@@ -498,7 +527,7 @@ def cache_audiobook(book_path):
     print("Finished caching emissions for forced alignment")
 
 
-def attempt_merge(metadata: dict, models_books_objects, default_storage, django_max):
+def attempt_merge(metadata: dict, models_books_objects, django_max):
     from library.controller import save_as_new_title
     """
     attempt_merge - takes in a newly uploaded book and tries to match it with other books in library
