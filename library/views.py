@@ -955,6 +955,65 @@ def toggle_registrations(request):
         return HttpResponse(status=200)
 
 
+def restore_lbrr(lbrr):
+    try:
+        zf = zipfile.ZipFile(lbrr)
+    except zipfile.BadZipFile:
+        print("That file isn’t a valid ZIP archive.")
+        return redirect("upload_lbrr")
+
+    try:
+        meta_bytes = zf.read("metadata.json")
+        entries = json.loads(meta_bytes.decode("utf-8"))
+    except KeyError:
+        print("metadata.json not found in archive.")
+        return redirect("upload_lbrr")
+    print("Generating New Book ID...")
+    # generate new ID
+    max_id = Book.objects.aggregate(max_id=Max('bookId'))['max_id'] or 1  # ??? 0?
+    next_id = max_id + 1
+
+    for entry in entries:
+        # create the book record
+        book = Book.objects.create(
+            bookId=next_id,
+            title=entry["title"],
+            author=entry["author"],
+            isbn=entry["isbn"],
+            publication_date=entry["publication_date"],
+            language=entry["language"],
+            description=entry["description"],
+            publisher=entry["publisher"],
+        )
+        print("Restoring metadata...")
+        # helper to save a file from the zip into storage
+        def save_from_zip(arcname):
+            data = zf.read(arcname)
+            default_storage.save(arcname, ContentFile(data))
+            return arcname
+
+        # text file
+        tf_name = entry.get("text_filefield")
+        if tf_name and tf_name in zf.namelist():
+            book.text_filefield.name = save_from_zip(tf_name)
+
+        # audio file + its siblings
+        af_name = entry.get("audio_filefield")
+        if af_name and af_name in zf.namelist():
+            book.audio_filefield.name = save_from_zip(af_name)
+
+            # look for .json and .vtt next to it
+            base = Path(af_name).with_suffix("")
+            for ext in (".json", ".vtt"):
+                sib = base.with_suffix(ext).as_posix()
+                if sib in zf.namelist():
+                    save_from_zip(sib)
+
+        book.save()
+
+    print("Books imported successfully!")
+
+
 def handle_file_upload(request):
     """
     """
@@ -965,6 +1024,7 @@ def handle_file_upload(request):
         print(filename, " Uploaded!")
         file_root, file_ext = os.path.splitext(filename)
         if file_ext.lower() == ".lbrr":
+            print("Attempting lbrr restoration...")
             restore_lbrr(book_file)
         else:
             default_storage.save(filename, ContentFile(book_file.read()))
