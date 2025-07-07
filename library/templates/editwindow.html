@@ -129,14 +129,15 @@
       <h2>Download {{ book.Title }}:</h2>
       <div>
         <button class="cancel" id="cancel-download-{{ book.bookId }}">Cancel</button>
-        {% if book.medium == 'ebook' %}
+        {% if book.medium == 'ebook' or book.medium == "both" %}
           <a href="/books/{{ book.text_filefield }}"
               id="text-download-{{ book.bookId }}"
               class="text-download"
               download="{{ book.text_filefield }}">
             <button class="button">Text (.epub)</button>
           </a>
-        {% elif book.medium == 'audiobook' %}
+        {% endif %}
+        {% if book.medium == 'audiobook' or book.medium == "both" %}
           <a href="{{ book.audio_filefield.url }}"
               id="audio-download-{{ book.bookId }}"
               class="audio-download"
@@ -145,10 +146,10 @@
           </a>
         {% endif %}
         {% if book.medium == "both" %}
-          <a href="/synced/{{ book.title }}-{{ book.bookId }}.lbrr"
+          <a href="/synced/{{ book.title|slugify }}.lbrr"
               id="synced-download-{{ book.bookId }}"
               class="synced-download"
-              download="{{ book.title }}-{{ book.bookId }}.lbrr">
+              download="{{ book.title|slugify }}.lbrr">
             <button class="button">Synced (.lbrr)</button>
           </a>
         {% endif %}

@@ -27,6 +27,7 @@ from django.db.models import Max
 from libarr.models import Book
 from django.core.files.base import ContentFile
 from dateutil import parser as date_parser
+from django.utils.text import slugify
 
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
@@ -516,15 +517,12 @@ def upload_and_save_book(book_file):
         except Exception as e:
             print("Exception while updating metadata:", e)
 
-    author = metadata["author"]
-    title  = metadata["title"]
+    author = slugify(metadata["author"])
+    title  = slugify(metadata["title"])
     filename = f"{title}{ext}"
     print(author, " - ", title, " - ", filename)
     
-    rel_dir  = os.path.join(author, title)
-    rel_path = os.path.join(rel_dir, filename)
-    os.makedirs(default_storage.path(rel_dir), exist_ok=True)
-
+    rel_path = os.path.join(author, title, filename)
     default_storage.save(rel_path, book_file)
 
     metadata['filepath'] = rel_path
