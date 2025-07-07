@@ -236,21 +236,20 @@ def is_epub(file_content):
 
 
 def move_file(old_path, new_path):
-    print("Old Path: ", old_path)
+    # print("Old Path: ", old_path)
     print("New Path", new_path)
     if not default_storage.exists(old_path):
         raise FileNotFoundError(f"{old_path} does not exist")
-    print("opening file")
+    # print("opening file")
     # 1) open the old file
     with default_storage.open(old_path, 'rb') as f:
         data = f.read()
-    print("saving w/ new name")
+    # print("saving w/ new name")
     # 2) save it to the new location
     default_storage.save(new_path, ContentFile(data))
-    print("Delete old one")
+    # print("Delete old one")
     # 3) delete the old one
     default_storage.delete(old_path)
-
 
 
 def file_conversion_worker():
@@ -315,7 +314,6 @@ def file_conversion_worker():
                     lock.release()
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)
-
 
 
 def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_extensions):
@@ -728,7 +726,6 @@ def link_books(metadata: dict, new_book_id: int):
             else:
                 setattr(already_extant_book, field, value)
                 update_fields.append(field)
-    
 
     # if anything actually changed, do a save 
     # (passing update_fields makes Django emit a smaller UPDATE SQL)

@@ -533,6 +533,7 @@ def upload_and_save_book(book_file):
         save_as_new_title(metadata)
     return rel_path
 
+
 def _default_metadata():
     """All the relevant keys, defaulting to 'Unknown' (or empty)."""
     return {

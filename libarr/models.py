@@ -180,7 +180,7 @@ def ensure_cover(sender, instance, created, **kwargs):
 
     filefield = (
         instance.text_filefield
-        if instance.medium == "ebook"
+        if instance.medium == "ebook" or "both"
         else instance.audio_filefield
     )
 
