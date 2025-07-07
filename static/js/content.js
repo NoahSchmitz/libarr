@@ -7,10 +7,10 @@
 
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
-
+    var currentlySelectedToDeleteCount = 0;
     // --- BOOK UPLOADING-- ///
     // Find the form by its ID
-    const form = document.getElementById("asyncForm");
+    const form = document.getElementById("async-form");
     const dropContainer = document.getElementById("dropcontainer");
     const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
 
@@ -20,42 +20,36 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Check if the form exists
     if (form) {
-        const inputsAndButtons = form.querySelectorAll("input, button");
-        inputsAndButtons.forEach(function (element) {
-            if (element.type === 'file') {
-                // console.log("Found file input:", element.id);
-                // Replace the file input to clear it
-                const newInput = element.cloneNode();
-                newInput.value = '';
-                element.parentNode.replaceChild(newInput, element);
-            }
-        });
         // Attach a submit event listener to the form
-        form.addEventListener("submit", function (event) {
-            event.preventDefault(); // Prevent the default form submission
-
-            if (form.books.files.length == 0)
-                return
-
-            totalFiles = form.books.files.length;
-
+        form.addEventListener("submit", function(e) {
+        e.preventDefault();                      // stop the normal POST
+        const fd = new FormData(form);           // grabs files + csrf token
+        fetch(form.action, {
+            method: 'POST',
+            headers: {
+            'X-CSRFToken': csrfToken
+            },
+            body: fd
+        })
+        .then(res => {
+            if (!res.ok) throw new Error(res.statusText);
+        })
+        .then(data => {
+            console.log("Upload successful!", data);
+            const inputsAndButtons = form.querySelectorAll("input, button");
             inputsAndButtons.forEach(function (element) {
-                element.disabled = true;
-            });
-
-            for (const file of form.books.files) {
-                upload_file(0, null, file);
-            }
-
-            inputsAndButtons.forEach(function (element) {
-                element.disabled = false;
-            });
-
-            dropContainer.innerHTML = "Please don't refresh until all books have finished uploading. Progress: 0/" + totalFiles.toString();
-
-            if (fileUploadError !== "") {
-                dropContainer.innerHTML = fileUploadError;
-            }
+                if (element.type === 'file') {
+                    // console.log("Found file input:", element.id);
+                    // Replace the file input to clear it
+                    const newInput = element.cloneNode();
+                    newInput.value = '';
+                    element.parentNode.replaceChild(newInput, element);
+                }
+        });
+        })
+        .catch(err => {
+            console.error("Upload failed:", err);
+        });
         });
     }
     // --- END BOOK UPLOADING-- ///
@@ -66,7 +60,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const toggleBtn = document.getElementById('select-mode-btn');
     const tiles = grid.querySelectorAll('.rounded-rectangle');
     const multiEditBtn = document.getElementById("multi-edit-modal-btn");
-
+    const selectAll = document.getElementById("select-all-btn");
     let selectionMode = false;
     var selectedIds = new Set();
 
@@ -76,6 +70,8 @@ document.addEventListener("DOMContentLoaded", function () {
         grid.classList.toggle('selection-mode', selectionMode);
         toggleBtn.classList.toggle('active', selectionMode);
         toggleBtn.classList.toggle('cancel');
+        selectAll.classList.toggle('active', selectionMode);
+        selectAll.innerText = "Select All";
         multiEditBtn.classList.toggle('active');
         // clear previous selections when turning mode off
         if (!selectionMode) {
@@ -92,8 +88,86 @@ document.addEventListener("DOMContentLoaded", function () {
             openModal(Array.from(selectedIds)[0]);
         } else
             if (Array.from(selectedIds).length > 0) {
+                if (Array.from(selectedIds).length === 2) {
+                    const mergeBtn = document.createElement('button');
+                    mergeBtn.type = 'button';
+                    mergeBtn.id = 'merge-btn';
+                    mergeBtn.textContent = 'Attempt to Merge';
+                    mergeBtn.classList.add('merge-btn');
+                    mergeBtn.addEventListener('click', () => {
+                        // Build the query string safely
+                        const qs = new URLSearchParams({
+                            bookA_ID: Array.from(selectedIds)[0],
+                            bookB_ID: Array.from(selectedIds)[1]
+                        }).toString();
+                        console.log('Merge Button was clicked!');
+                        fetch(`/merge/?${qs}`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRFToken': csrfToken,
+                            }
+                        }).then(res => {
+                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                            if(res.ok) {
+                                window.location.reload();
+                            }
+                        })
+                        .then(data => {
+                            console.log('Server response:', data);
+                        })
+                        .catch(err => {
+                            console.error('Fetch error:', err);
+                        });
+                        closeAnyModal();
+                    });
+                    document.querySelector("#modal-multi-form > div.buttons").insertBefore(mergeBtn, document.querySelector("#modal-multi-form > div.buttons").children[2]);
+                } else {
+                    if (document.getElementById("merge-btn")) {
+                        document.getElementById("merge-btn").remove();
+                    }
+                }
                 openModal("multi");
             }
+    });
+
+    function selectTile(tile) {
+        if (multiEditBtn.disabled) {
+            multiEditBtn.disabled = false;
+        }
+        const cb = tile.querySelector('.select-checkbox');
+        cb.checked = !cb.checked;
+        tile.classList.toggle('selected', cb.checked);
+
+        const id = tile.id;
+        if (cb.checked) selectedIds.add(id);
+        else selectedIds.delete(id);
+
+        let selectedTitles = "";
+        Array.from(selectedIds).forEach(id => {
+            selectedTitles = selectedTitles + document.getElementById(`title-${id}`).getAttribute("placeholder") + `, `;
+        });
+
+        document.getElementById("multi-modal-titles-selected").innerText = selectedTitles;
+        if (Array.from(selectedIds).length === 0) {
+            multiEditBtn.disabled = true;
+        }
+    }
+
+    selectAll.addEventListener('click', () => {
+        selectAll.classList.toggle('cancel');
+        console.log("Selected: ", Array.from(selectedIds).length, " - Tile Count: ", tiles.length);
+        if (Array.from(selectedIds).length === 0) {
+            selectAll.innerText = "Select None";
+        } else if (Array.from(selectedIds).length === tiles.length) {
+            selectAll.innerText = "Select All";
+        } else {
+            selectAll.innerText = "Select Inverse";
+        }
+
+        tiles.forEach(tile => {
+            selectTile(tile);
+        });
     });
 
     // 2) tile click handler
@@ -101,22 +175,20 @@ document.addEventListener("DOMContentLoaded", function () {
         tile.addEventListener('click', event => {
             if (!selectionMode) return;         // in normal mode, let the <a> do its thing
             event.preventDefault();             // stop navigation
-            const cb = tile.querySelector('.select-checkbox');
-            cb.checked = !cb.checked;
-            tile.classList.toggle('selected', cb.checked);
 
-            const id = tile.id;
-            if (cb.checked) selectedIds.add(id);
-            else selectedIds.delete(id);
+            selectTile(tile);
 
             //console.log('currently selected:', Array.from(selectedIds));
-            // you could fire a custom event or update a count display
+            selectAll.innerText = "Select Inverse";
+            if (Array.from(selectedIds).length === tiles.length) {
+                selectAll.innerText = "Select None";
+            }
         });
     });
 
     // --- END BOOK MULTI-SELECTION--- ///
 
-    // --- MODALS AND BOOK MANAGEMENT ---
+    // --- METADATA MODALS AND BOOK MANAGEMENT ---
 
     const overlay = document.getElementById('overlay');
     const cancelButtons = document.querySelectorAll('.cancel');
@@ -129,11 +201,15 @@ document.addEventListener("DOMContentLoaded", function () {
             let bookId = this.id.split('-')[1];
             console.log("Delete button clicked for book ID:", bookId);
             let modal = document.getElementById('modal-' + this.id.split('-')[1]);
-            modal.style.display = 'none';
+            if (modal) {
+                modal.style.display = 'none';
+            } // Hide Modal if modal with such id exists, otherwise is a bulk edit.
             let confirmModal = document.getElementById("confirm-modal")
             confirmModal.style.display = 'block';
             let confirmed = document.getElementById("delete-confirm");
             confirmed.addEventListener("click", function (e) {
+                document.getElementById("confirm-deny").style.display = "none";
+                document.getElementById("loading-delete").style.display = "block";
                 deleteBook(bookId);
             });
             let cancel = document.getElementById('cancel-delete');
@@ -145,15 +221,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const deleteMultiple = document.getElementById('delete-multi');
     deleteMultiple.addEventListener('click', function (e) {
+        currentlySelectedToDeleteCount = 0;
         selectedIds.forEach(bookId => {
             console.log("Multi Delete for book ID:", bookId);
+            currentlySelectedToDeleteCount = currentlySelectedToDeleteCount + 1;
+            //console.log(currentlySelectedToDeleteCount, "!!!!");
             let modal = document.getElementById('modal-multi');
             modal.style.display = 'none';
             let confirmModal = document.getElementById("confirm-modal")
             confirmModal.style.display = 'block';
             let confirmed = document.getElementById("delete-confirm");
             confirmed.addEventListener("click", function (e) {
-                deleteBook(bookId);
+                deleteBook(bookId, "multi");
             });
             let cancel = document.getElementById('cancel-delete');
             cancel.addEventListener("click", function (e) {
@@ -199,7 +278,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     function multiDownload(selectedIds, type) {
-        console.log("MULTI ", type, " DOWNLOAD: ", selectedIds);
+        //console.log("MULTI ", type, " DOWNLOAD: ", selectedIds);
         if (selectedIds.length < 1) {
             alert("No Selected Titles!");
             return;
@@ -207,7 +286,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let filesDownloadedCount = 0;
         selectedIds.forEach(bookId => {
             const downloadLink = document.getElementById(type + "-download-" + bookId);
-            console.log("Downloading: ", downloadLink);
+            //console.log("Downloading: ", downloadLink);
             if (downloadLink) {
                 filesDownloadedCount = filesDownloadedCount + 1;
                 downloadLink.click();
@@ -250,16 +329,18 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Check This
             fd.append(`cover-upload-${bookId}`, this.files[0]);
-
-            fetch(`/books/cover/${bookId}/upload`, {
+            document.getElementById(`modal-single-title-form-${bookId}`).style.display = "none";
+            document.getElementById(`loading-${bookId}`).style.display = "block";
+            fetch(`/covers/${bookId}/upload`, {
                 method: 'POST',
                 headers: {
                     'X-CSRFToken': csrfToken,
                 },
                 body: fd,
-            })
-                .then(res => res)
-                .catch(err => console.error(err));
+            }).then(function (data) {
+                console.log("Form data sent");
+                window.location.reload();
+            }).catch(err => console.error(err));
         });
     });
 
@@ -269,7 +350,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (selectionMode) return;
             // Get the book ID from the link ID
             const bookId = this.id;
-            console.log("Book clicked:", bookId);
+            //console.log("Book clicked:", bookId);
 
             openModal(bookId);
         });
@@ -290,7 +371,7 @@ document.addEventListener("DOMContentLoaded", function () {
         let coverImgContainer = document.getElementById(`cover-images-${bookId}`)
         coverImgContainer.style.display = 'flex';
 
-        fetch(`/books/cover/${bookId}/options`, {
+        fetch(`/covers/${bookId}/options`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json',
@@ -306,7 +387,7 @@ document.addEventListener("DOMContentLoaded", function () {
             })
             .then(data => {
                 // data.images should be an array of image URLs
-                console.log(data);
+                //console.log(data);
                 const images = data.images;
                 if (images.length > 0) {
                     images.forEach(url => {
@@ -320,7 +401,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             preview_img.src = url;
                         });
                         // Append each image to the container
-                        console.log('Appending img...')
+                        //console.log('Appending img...')
                         coverImgContainer.appendChild(img);
                     });
                 } else {
@@ -347,7 +428,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
 
-    function deleteBook(bookId) {
+    function deleteBook(bookId, quantity = "single") {
         // Send the book ID in the body of the DELETE request
         fetch('/content/', {
             method: 'DELETE',
@@ -360,8 +441,15 @@ document.addEventListener("DOMContentLoaded", function () {
             .then(response => {
                 if (response.ok) {
                     console.log("Book deleted successfully");
-
-                    window.location.reload();
+                    // This breaks bulk deletion as it is triggered on the first response, thus cancelling remaining unsent fetches...
+                    if (quantity === "single") {
+                        window.location.reload();
+                    } else {
+                        currentlySelectedToDeleteCount = currentlySelectedToDeleteCount - 1;
+                        if (currentlySelectedToDeleteCount === 0) {
+                            window.location.reload();
+                        }
+                    }
                 } else {
                     console.error("Error deleting the book:", response.statusText);
                 }
@@ -381,10 +469,13 @@ document.addEventListener("DOMContentLoaded", function () {
             // Attach a submit event listener to the form
             form.addEventListener("submit", function (event) {
                 event.preventDefault(); // Prevent the default form submission
-
+                let bookId = this.id.split('-')[4] ?? "multi";
+                form.style.display = "none";
+                console.log(bookId);
+                document.getElementById(`loading-${bookId}`).style.display = "block";
                 let payload = Object.fromEntries(new FormData(form));
                 payload["selectedIds"] = Array.from(selectedIds);
-                //console.log("Form data to be sent:", payload);
+                // console.log("Form data to be sent:", payload);
                 // Send the form data using the Fetch API
                 fetch(form.action, {
                     method: "PUT",
@@ -477,15 +568,23 @@ document.addEventListener("DOMContentLoaded", function () {
                 return response.json();
             })
             .then(data => {
+                let curr_percent = 0;
+                if (Math.round(((nextOffset / file.size) * 100)) < 100) {
+                    curr_percent = Math.round(((nextOffset / file.size) * 100))
+                } else {
+                    curr_percent = 100;
+                }
+                dropContainer.innerText =
+                    `Please don't refresh until all books uploaded...
+                    Progress: ${progressFiles}/${totalFiles} files
+                    Current File: ${curr_percent}%`;
+
                 if (!isLast) {
                     // more to upload
                     upload_file(nextOffset, data.existingPath, file);
                 } else {
                     // final chunk
                     progressFiles++;
-                    dropContainer.textContent =
-                        `Please don't refresh until all books uploaded. Progress: ` +
-                        `${progressFiles}/${totalFiles}`;
                     if (progressFiles === totalFiles) {
                         window.location.reload();
                     }

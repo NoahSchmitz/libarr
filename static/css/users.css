@@ -1,4 +1,7 @@
 
+.settings-block h2 {
+    margin-bottom: .5rem;
+}
 #select-role {
     width: 100%;
 }

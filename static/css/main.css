@@ -11,8 +11,8 @@
 }
 
 html {
-    margin: 0rem;
-    padding: 0rem;
+    margin: 0;
+    padding: 0;
     width: 100%;
     height: 100%;
 }
@@ -21,12 +21,8 @@ body {
     display: flex;
     flex-direction: row;
 
-    /* Setting in js on DOM load */
-    /* overflow-x: hidden;
-    overflow-y: auto; */
-
-    margin: 0rem;
-    padding: 0rem;
+    margin: 0;
+    padding: 0;
     min-height: 100vh;
     width: 100%;
     background-color: rgba(var(--background-color), 1.0);
@@ -37,37 +33,44 @@ body {
     justify-content: space-between;
 }
 
+a {
+    color: var(--text-or-stroke-color);
+}
+
+a:hover {
+    text-decoration-style: dotted;
+}
+
+a:-webkit-any-link {
+    cursor: pointer;
+    color: var(--text-or-stroke-color);
+}
+
 header {
     position: fixed;
-    top: 0rem;
-    z-index: 1000;
+    top: 0;
+    z-index: var(--z-floating);
 
     display: flex;
     flex-direction: row;
     justify-content: center;
 
     width: 100%;
-    margin: 0rem;
-    padding-top: .25rem;
+    min-height: 3rem;
+    margin: 0;
     padding-bottom: .25rem;
-    padding-left: 0rem;
+    padding-left: 0;
 
     color: var(--text-or-stroke-color);
     background-color: rgba(var(--background-color), .95);
     transition: top 0.3s var(--ease-style);
     pointer-events: none;
-    /* box-shadow: var(--custom-drop-shadow); */
 }
 
 header nav {
     display: flex;
     flex-direction: row;
     align-items: center;
-    justify-content: space-between;
-    /* gap: 1rem; */
-
-    width: 100%;
-
 }
 
 nav a {
@@ -78,59 +81,50 @@ nav a {
     text-decoration: none;
 }
 
-#library_search_form {
-    padding-top: .5rem;
-    padding-bottom: .5rem;
-    pointer-events: all;
+input {
+    color: unset;
+    border: unset;
+    background: unset;
 }
 
-.search {
+#title-searchbar {
+    position: absolute;
+    right: 0;
+    top: 0;
+    margin-right: .5rem;
+    margin-top: .5rem;
+}
+
+.searchbar {
     display: flex;
-    margin-left: auto;
-    min-height: 2rem;
-}
-
-@media screen and (max-width: 600px) {
-    .search {
-        min-height: 3rem;
-    }
-}
-
-.search input {
     border: 1px solid var(--optional-rnd-rect-border-color);
     border-radius: calc(var(--optional-radius) * 0.75);
-    padding-left: 10px;
     background-color: var(--secondary-color);
     color: var(--text-or-stroke-color);
     box-shadow: none;
     transition: box-shadow 0.3s var(--ease-style);
 }
 
-.search input::placeholder {
+.searchbar input {
+    border: none;
+    background: none;
+    color: var(--text-or-stroke-color);
+    border-radius: calc(var(--optional-radius) * 0.75);
+    padding-left: .5rem;
+}
+
+.searchbar input::placeholder {
     color: var(--text-or-stroke-color);
 }
 
-.search input:focus {
-    border-color: var(--border-color);
-    border-width: 1px;
-    border-style: solid;
-    outline: none;
-    box-shadow: 0 0 4px var(--drop-shadow-color);
-    transition: box-shadow 0.3s var(--ease-style);
-}
-
-.search input:focus::placeholder {
+.searchbar input:focus::placeholder {
     color: transparent;
 }
 
-.search #search-button {
-    position: relative;
-    /* Adjusts button icon into Search bar visual element*/
-    left: -23%;
-
+#search-button {
     background: none;
     border: none;
-
+    /* !!! */
     cursor: pointer;
     box-shadow: none;
     border-radius: 0;
@@ -153,54 +147,42 @@ nav a:hover {
     padding-top: .5rem;
 }
 
+h1,
+h2,
+h3,
+h4,
+p,
+output {
+    color: var(--text-or-stroke-color);
+    margin: 0;
+}
+
+.book-details p {
+    display: flex;
+    font-size: .9rem;
+}
 
 /*Site Title*/
 h1 {
-    margin: 0;
     padding-top: .5rem;
-
     font-size: 1.25rem;
     font-weight: bold;
-    color: var(--text-or-stroke-color);
 }
 
 /*Page Title*/
 h2 {
-    margin: 0rem;
     border-bottom: 1px solid var(--border-color);
-
     font-size: 1.5rem;
-    color: var(--text-or-stroke-color);
 }
 
 /*Book Title*/
 h3 {
     font-size: 1rem;
-    color: var(--text-or-stroke-color);
-    margin: 0;
 }
 
 h4 {
     display: flex;
     font-size: .75rem;
-    color: var(--text-or-stroke-color);
-    margin: 0;
-}
-
-.centermain {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-self: center;
-    position: relative;
-
-    padding: 0rem;
-    height: 100%;
-    width: 100%;
-    border-color: var(--border-color);
-    border-style: solid;
-    border-width: 0px 0px 0px 0px;
-    background-color: rgba(var(--background-color), 1.0);
 }
 
 .page-content {
@@ -214,7 +196,7 @@ main {
     flex-direction: column;
     width: 100%;
     height: 100%;
-    padding-top: 5rem;
+    padding-top: 4rem;
 }
 
 .rounded-rectangle {
@@ -248,11 +230,15 @@ main {
 
 .rounded-rectangle img {
     filter: blur(0em);
-    min-height: 10rem;
     box-shadow: var(--custom-drop-shadow);
 
+    min-height: 10rem;
     max-width: 8rem;
     max-height: 12rem;
+
+    width: 107px;
+    height: 140px;
+    object-fit: cover;
 
     position: relative;
     transition: box-shadow 0.3s var(--ease-style);
@@ -302,23 +288,12 @@ main {
     display: block;
 }
 
-.book-details p {
-    display: flex;
-    font-size: .9rem;
-    color: var(--text-or-stroke-color);
-    margin: 0;
-}
-
 .formats-and-percentage {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
-
     border: 0;
-    border-top: var(--border-color);
-    border-top-width: 1px;
-    border-style: solid;
-
+    border-top: 1px solid var(--border-color);
     width: 100%;
 }
 
@@ -326,48 +301,43 @@ main {
     display: inline-flex;
 }
 
-#toggleSidebar {
+#toggle-sidebar {
     display: flex;
-    position: relative;
+    position: fixed;
+    left: 0rem;
     align-items: center;
-
     min-height: 2rem;
     min-width: 2rem;
-
-    cursor: pointer;
-
     background: none;
     border: none;
     padding: 0;
-
     margin: 0;
-    z-index: 100;
+    z-index: var(--z-layered-on-main);
     transition: top 0.3s var(--ease-style);
-
     opacity: .6;
+    padding-right: 4rem;
+    padding-left: .5rem;
+    padding-top: .5rem;
+    padding-bottom: 1rem;
 }
 
-#toggleSidebar svg {
-    padding: .5rem;
-}
-
-#toggleSidebar:hover,
-#toggleSidebar.pinned:hover {
+#toggle-sidebar:hover,
+#toggle-sidebar.pinned:hover {
     opacity: .75;
 }
 
-#toggleSidebar:active,
-#toggleSidebar.pinned:active {
+#toggle-sidebar:active,
+#toggle-sidebar.pinned:active {
     opacity: .85;
 }
 
-#toggleSidebar.pinned {
+#toggle-sidebar.pinned {
     opacity: 1;
 }
 
 
 @media screen and (max-width: 600px) {
-    #toggleSidebar {
+    #toggle-sidebar {
         min-height: 3rem;
         min-width: 2.8rem;
         padding-left: 0;
@@ -404,13 +374,11 @@ svg {
 
 .arrow {
     display: flex;
-
     font-size: 10rem;
     text-decoration: none;
     color: var(--text-or-stroke-color);
     opacity: .2;
-    pointer-events: all;
-    z-index: 1000;
+    z-index: var(--z-floating);
     height: 100%;
     align-items: center;
 }
@@ -429,13 +397,10 @@ svg {
 
 button {
     padding: 8px 16px;
-    border: none;
     cursor: pointer;
     border-radius: 4px;
     background-color: var(--secondary-color);
     color: var(--text-or-stroke-color);
-    border-style: solid;
-    border-width: 1px;
     border: 1px solid var(--optional-rnd-rect-border-color);
     box-shadow: none;
     transition: box-shadow 0.3s var(--ease-style);
@@ -445,6 +410,7 @@ button {
 button[type="submit"] {
     background-color: #469448;
     color: white;
+    text-shadow: 1px 1px var(--text-or-stroke-color);
 }
 
 /* Hover and active states for enabled buttons only */
@@ -480,7 +446,7 @@ button:disabled {
 }
 
 
-/* Style for the Delete button */
+#logout-button,
 .delete {
     margin-right: auto;
     /* Pushes it to the left */
@@ -509,12 +475,8 @@ button:disabled {
     background-color: rgba(0, 0, 0, 0.5);
     /* Hidden by default - shown when modal is triggered */
     display: none;
-    z-index: 1001;
+    z-index: var(--z-overlay);
     /* so it’s on top of the main page */
-}
-
-p {
-    color: var(--text-or-stroke-color);
 }
 
 /* The modal container */
@@ -527,14 +489,13 @@ p {
 
     min-width: 50vw;
     max-width: 90vw;
-    
     max-height: 90vh;
     background-color: rgba(var(--background-color), 0.9);
     border-radius: 4px;
     padding: 20px;
     display: none;
     /* Hidden by default */
-    z-index: 1002;
+    z-index: var(--z-modal);
     /* Above the overlay */
     box-shadow: var(--custom-drop-shadow);
     transition: opacity 0.3s var(--ease-style), transform 0.3s var(--ease-style);
@@ -556,11 +517,13 @@ p {
 .modal label {
     margin-bottom: 4px;
     font-weight: bold;
+    width: 15rem;
+    max-width: 15rem;
 }
 
 .modal input[type="text"],
 .modal input[type="date"] {
-    margin-bottom: 12px;
+    margin-bottom: .25rem;
     padding: 8px;
     border: 1px solid var(--text-or-stroke-color);
     border-radius: 4px;
@@ -615,7 +578,7 @@ select:focus {
     background: var(--secondary-color) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='rgba(255, 255, 255, 0.5)' viewBox='0 0 10 6'%3E%3Cpath d='M0 6L5 0L10 6H0Z'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1rem auto;
 }
 
-.column {
+.modal-column {
     display: flex;
     flex-direction: column;
     padding-right: .5rem;
@@ -632,12 +595,22 @@ select:focus {
     user-select: none;
 }
 
-/** Z-INDEX:
- ** Base Layer: 1
- ** Main Content: 10
- ** Layered on Main Content: 100
- ** Floating Above Content: 1000
- ** Overlay: 1001
- ** Menu/Modal: 1002
+.clickable {
+    cursor: pointer;
+    pointer-events: auto;
+}
 
-**/
+.pointer-important {
+    pointer-events: all;
+}
+
+.minimal-scrollbar {
+    scrollbar-width: none;
+    /* Hides scrollbar in Firefox */
+}
+
+
+.minimal-scrollbar::-webkit-scrollbar {
+    display: none;
+    /* Hides scrollbar in WebKit browsers (Chrome, Safari)  */
+}

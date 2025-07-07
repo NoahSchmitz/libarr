@@ -1,9 +1,9 @@
 // For format details, see https://aka.ms/devcontainer.json. For config options, see the
 // README at: https://github.com/devcontainers/templates/tree/main/src/python
 {
-	"name": "WisparrDev Container",
+	"name": "libarrDev Container",
 	"dockerComposeFile": "docker-compose-dev.yaml",
-	"service": "wispar",
+	"service": "libarr",
 	"workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
 	"postCreateCommand": "pip install -r requirements.txt",
 

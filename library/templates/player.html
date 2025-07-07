@@ -1,11 +1,11 @@
-{% extends 'header.html' %}
+{% extends "header.html" %}
 
 {% block content %}
   <div class="overlay" id="loading-overlay">
     <div id="loading">Please Wait While The Syncing Loads...</div>
   </div>
   <div class="overlay" id="settings-overlay"></div>
-  <meta name="bookFilepath" content="{{ book_filepath }}" />
+  <meta name="bookFilepath" content="{{ ebook }}" />
   <meta name="audioFilepath" content="{{ audiobook.name }}" />
   <meta name="book_id" content="{{ book_id }}" />
   <meta name="audio_location" content="{{ audio_location }}" />
@@ -17,16 +17,16 @@
   <meta name="author" content="{{ author }}" />
 
   <main>
-    {% if book_filepath != None %}
+    {% if ebook != None %}
       {% include 'epubplayer.html' %}
     {% else %}
-      <div class="library-page">
+      <div>
         {% include 'librarygrid.html' %}
       </div>
     {% endif %}
 
-    {% if audiobook != None %}
-      <link rel="preload" as="audio" href="{% url 'stream_audio' audiobook.path %}" type="audio/mpeg" />
+    {% if audiobook != None  and audiobook != '' %}
+      <link rel="preload" as="audio" href="{{ audiobook.url }}" type="audio/mpeg" />
       {% include 'audioplayer.html' %}
     {% endif %}
     <div id="toast" class="toast hidden">Sleep timer started!</div>
@@ -34,6 +34,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
   <script type="module" src="/static/js/epub.min.js"></script>
-  <script type="module" src="/static/js/wispar-reader.js"></script>
+  <script type="module" src="/static/js/libarr-reader.js"></script>
   <link rel="stylesheet" type="text/css" href="/static/css/player.css" />
-{% endblock %}
+{% endblock content %}

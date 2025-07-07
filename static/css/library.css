@@ -1,22 +1,16 @@
-.library-page {
-    width: 100%;
+main {
     max-width: 75vw;
     align-self: center;
-}
-
-@media screen and (max-width: 650px) {
-    .library-page {
-        max-width: 90vw;
-    }
 }
 
 #library-title {
     display: flex;
     align-items: baseline;
+    align-self: center;
 }
 
 #library-grid {
-    margin-top: 5rem;
+    margin-top: 2rem;
     display: inline-flex;
     flex-wrap: wrap;
     gap: 1rem;
@@ -30,10 +24,12 @@
 }
 
 #sort-container {
-    display: flex;
+    display: inline-flex;
     padding-top: .5rem;
     justify-content: space-between;
-    align-items: center;
+    align-items: end;
+    flex-wrap: wrap;
+    width: 100%;
 }
 
 #filter-sort-selects {
@@ -50,15 +46,12 @@
 }
 
 .direction-toggle {
-    cursor: pointer;
-    opacity: .6;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity .3s;
 }
-.direction-toggle:hover {
-    opacity: .8;
-}
-.direction-toggle:active {
-    opacity: 1;
-}
+.direction-toggle:hover { opacity: 0.8; }
+.direction-toggle:active { opacity: 1; }
 
 #filtered-book-count {
     display: inline-flex;
@@ -66,21 +59,11 @@
 }
 
 /* Hide any .rounded-rectangle that doesn’t match the container’s filter */
-.filter-audio .rounded-rectangle:not([data-audio="true"]) {
-    display: none;
-}
-
-.filter-text .rounded-rectangle:not([data-text="true"]) {
-    display: none;
-}
-
+/* hide anything whose data-flag doesn’t match the active filter */
+.filter-audio  .rounded-rectangle:not([data-audio="true"]),
+.filter-text   .rounded-rectangle:not([data-text="true"]),
 .filter-synced .rounded-rectangle:not([data-synced="true"]) {
-    display: none;
-}
-
-.filter-both .rounded-rectangle {
-    display: flex;
-    /* default */
+  display: none;
 }
 
 /* No filter class or .filter-both shows all items */

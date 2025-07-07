@@ -3,22 +3,22 @@
     display: flex;
     flex-direction: column;
     height: 95vh;
-    z-index: 1002;
+    z-index: var(--z-modal);
     width: 10rem;
     overflow: hidden;
     pointer-events: none;
 }
 
 #sidebar {
-    margin-top: 2.75rem;
+    top: 2.75rem;
     display: flex;
+    position: fixed;
     flex-direction: column;
     background-color: var(--secondary-color);
     box-shadow: var(--custom-drop-shadow);
     border-radius: var(--optional-radius);
     color: var(--text-or-stroke-color);
     max-width: fit-content;
-    pointer-events: all;
     min-height: 86.5vh;
 }
 
@@ -27,13 +27,9 @@
         min-width: 30px;
         max-width: 20vw;
         position: fixed;
-        top: 1rem;
+        top: 3.25rem;
         height: 85vh;
     }
-}
-
-#toggleSidebar svg {
-    pointer-events: all;
 }
 
 /* ---COLLAPSED--- */
@@ -45,7 +41,7 @@
     align-items: center;
 }
 .sidebar-collapsed #submenu {
-    padding-left: 0rem;
+    padding-left: 0;
 }
 .sidebar-collapsed .sidebar-text {
     opacity: 0;
@@ -95,14 +91,14 @@
 }
 
 .sidebar-hidden .submenu {
-    padding-left: 0rem;
+    padding-left: 0;
 }
 .sidebar-hidden #sidebar-content {
     opacity: 0;
 }
 .sidebar-hidden .sidebar-text {
     opacity: 0;
-    padding: 0rem;
+    padding: 0;
 }
 
 /* ---END HIDDEN--- */
@@ -127,7 +123,7 @@ menu {
 
     padding-top: .5rem;
     padding-bottom: .5rem;
-    padding-left: 0rem;
+    padding-left: 0;
     margin: 0;
 
     list-style: none;
@@ -174,7 +170,7 @@ menu li ul li a {
 
     position: relative;
     list-style: none;
-    padding: 0rem;
+    padding: 0;
 }
 
 @media screen and (max-width: 600px) {
@@ -197,4 +193,35 @@ menu li ul li a {
 /* W logo w/ "ispar" text to the right */
 #sidebar-content a h1 svg {
     min-width: unset;
+}
+
+/* whenever a descendant of #sidebar gets focus (e.g. an <a> or <li>:focus-visible)… */
+#sidebar-wrapper:focus-within #sidebar {
+  /* undo "hidden" transform */
+  transform: translateX(0) !important;
+  /* expand to normal width */
+  width: 128px !important;
+  /* re-enable clicks (wrapper was pointer-events:none) */
+  pointer-events: auto !important;
+}
+
+/* now show text again */
+#sidebar-wrapper:focus-within .sidebar-text {
+  opacity: 1 !important;
+  max-width: 1000px !important;
+  transition: max-width 0.1s var(--ease-style), opacity 0.1s var(--ease-style);
+  align-self: center;
+}
+
+/* restore menu alignment */
+#sidebar-wrapper:focus-within #sidebar-menu {
+  align-items: flex-start !important;
+}
+#sidebar-wrapper:focus-within #submenu {
+  padding-left: 0.5rem !important;
+}
+
+/* restore content container */
+#sidebar-wrapper:focus-within #sidebar-content {
+  opacity: 1 !important;
 }

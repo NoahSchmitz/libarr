@@ -1,30 +1,31 @@
-from wispar.models import Job
+import libarr
+from libarr.models import Job
+from libarr.models import Book
 from django.conf import settings
-from wispar.settings import MEDIA_ROOT
+from libarr.settings import MEDIA_ROOT
 import threading
 import time
 import random
 import os
+import io
 import subprocess
 import uuid
 import numpy as np
-
+import magic
+import zipfile
 from alignment.forced_alignment import ForcedAlignment
-
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
-
 from tqdm import tqdm
-from wispar import settings
 from django.core.files import File
 use_align = settings.USE_ALIGN
-
+from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 
 job_queue = Queue(path=MEDIA_ROOT+"/job queue",
                   tempdir=MEDIA_ROOT+"/job queue")
 
 server_crashes_until_skip_task = 5
-
 
 def start_worker():
     '''start_worker - starts a worker and watchdog threads'''
@@ -179,115 +180,239 @@ def get_ffmpeg_supported_inputs() -> set:
     return supported_input_extentions
 
 
+def identify_file_type(file: File, valid_audiobook_extensions):
+    file_root, file_ext = os.path.splitext(file.name)
+    valid_ebook_extensions = {".epub", ".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
+                              ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
+    comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
+
+    # Read the content of the file
+    file_content = file.read()
+
+    # Reset the file pointer to the beginning after reading
+    file.seek(0)
+
+    # Get both MIME type and file description
+    mime = magic.Magic(mime=True)
+    file_magic = magic.Magic()
+    mime_type = mime.from_buffer(file_content)
+    file_description = file_magic.from_buffer(file_content)
+
+    # Initialize the string variable
+    file_type = ''
+
+    if file_ext in comic_book_extensions:
+        file_type = 'comic'
+        print("File is a comic")
+    # Use MIME type first
+    elif mime_type == 'application/epub+zip' or 'EPUB document' in file_description:
+        file_type = 'ebook'
+        print("File is a ebook")
+    elif mime_type == 'application/zip':
+        if is_epub(file_content):
+            file_type = 'ebook'
+            print("File is a ebook")
+        else:
+            file_type = 'Invalid ePub, or other zip file'
+
+    elif mime_type in ['audio/mp4', 'audio/x-m4b'] or 'ISO Media' in file_description:
+        file_type = 'audiobook'
+        print("File is a audiobook")
+    elif file_ext in valid_ebook_extensions:
+        file_type = 'ebook'
+    elif file_ext in valid_audiobook_extensions:
+        print(file_ext, " is a supported audio format!")
+        file_type = 'audiobook'
+    return file_type
+
+
+def is_epub(file_content):
+    try:
+        # Use BytesIO to handle the in-memory bytes as a file
+        with zipfile.ZipFile(io.BytesIO(file_content), 'r') as zf:
+            return 'mimetype' in zf.namelist()
+    except zipfile.BadZipFile:
+        return False
+
+
+def move_file(old_path, new_path):
+    # print("Old Path: ", old_path)
+    print("New Path", new_path)
+    if not default_storage.exists(old_path):
+        raise FileNotFoundError(f"{old_path} does not exist")
+    # print("opening file")
+    # 1) open the old file
+    with default_storage.open(old_path, 'rb') as f:
+        data = f.read()
+    # print("saving w/ new name")
+    # 2) save it to the new location
+    default_storage.save(new_path, ContentFile(data))
+    # print("Delete old one")
+    # 3) delete the old one
+    default_storage.delete(old_path)
+
+
 def file_conversion_worker():
-    '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media. If there is, it converts it to supported media and deletes the old copy'''
-    from library.controller import identify_file_type
+    valid_audiobook_extensions = get_ffmpeg_supported_inputs()
+    '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media, or not yet added media.
+    If there is, it converts it to supported media and deletes the old copy'''
     from library.controller import upload_and_save_book
     from library.views import lock
     print("file conversion worker started")
     possible_image_extentions_for_covers = {".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".jfi", ".gif", ".png", ".jp2", ".j2k", ".jpf", ".jpm", ".jpg2", ".j2c", ".jpc", ".jpx", ".mj2",
                                             ".webp", ".heif", ".heifs", ".heic", ".heics", ".avci", ".avcs", ".hif", ".avif", ".jxl", ".tif", ".tiff", ".bmp", ".dip", ".pbm", ".pgm", ".ppm", ".pnm", "bpg", ".svg", ".svgz"}
     other_extentions = {"", ".cache", ".json",
-                        ".vtt", ".old", ".m4b", ".epub", ".npy"}
-    exclude_extention_from_search = other_extentions.union(
-        possible_image_extentions_for_covers)
-    valid_nonepub_ebook_extensions = {".azw", ".azw3", ".azw4", ".cbz", ".cbr", ".cb7", ".cbc", ".chm", ".djvu", ".docx", ".fb2", ".fbz", ".html",
-                                      ".htmlz", ".kepub", ".lit", ".lrf", ".mobi", ".odt", ".pdf", ".prc", ".pdb", ".pml", ".rb", ".rtf", ".snb", ".tcr", ".txt", ".txtz"}
-    comic_book_extensions = {".cbz", ".cbr", ".cb7", ".cbc"}
-    valid_nonm4b_audiobook_extensions = get_ffmpeg_supported_inputs()
+                        ".vtt", ".old", ".npy"}
+    exclude_extention_from_search = other_extentions.union(possible_image_extentions_for_covers)
+
     been_checked = set()
     while True:
         time.sleep(5)
         try:
             directory = MEDIA_ROOT
-            # chose random strings because it's highly unlikely a user would name their media this.
-            temp_epub = directory + \
-                "/MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.epub"
-            temp_m4b = directory + \
-                "/MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.m4b"
-            if os.path.exists(temp_epub):
-                os.remove(temp_epub)
-            if os.path.exists(temp_m4b):
-                os.remove(temp_m4b)
+            audio_files = list(Book.objects.values_list('audio_filefield', flat=True))
+            text_files = list(Book.objects.values_list('text_filefield', flat=True))
+            files_already_in_db = audio_files + text_files
 
-            for dir_entry in os.listdir(directory):
-                old_file_root, old_file_ext = os.path.splitext(dir_entry)
-                if old_file_ext.lower() not in exclude_extention_from_search:
-                    if dir_entry not in been_checked:
-                        been_checked.add(dir_entry)
-                        old_path = "/".join([directory, dir_entry])
-                        with open(old_path, "rb") as old_file_binary:
-                            file_type = identify_file_type(
-                                File(old_file_binary))
-                        if file_type != "audiobook" and file_type != "ebook":
-                            if old_file_ext in valid_nonepub_ebook_extensions:
-                                new_path = temp_epub
-                                if old_file_ext in comic_book_extensions:
+            # helper to yield (relpath, fullpath) for every file, one-level deep
+            def iter_media_files(root):
+                for name in os.listdir(root):
+                    full = os.path.join(root, name)
+                    if os.path.isdir(full):
+                        # inside a subfolder – e.g. "MyBook/MyBook.epub"
+                        for inner in os.listdir(full):
+                            rel = f"{name}/{inner}"
+                            yield rel, os.path.join(full, inner)
+                    else:
+                        # top-level file – e.g. "standalone.epub"
+                        yield name, full
 
-                                    subprocess.run([
-                                        "ebook-convert",
-                                        old_path,               # e.g. "/path/to/comic.cbr"
-                                        new_path,               # e.g. "/path/to/output.epub"
-                                        "--dont-grayscale",     # keep full colour :contentReference
-                                        "--colors", "128",      # limit to a 128-colour PNG palette
-                                        "--comic-image-size", "1200x1800",  # max dimensions before embedding
-                                        "--keep-aspect-ratio",  # don’t stretch or crop pages
-                                        "--dont-normalize",     # skip contrast normalization
-                                        "--dont-sharpen"        # skip sharpening
-                                    ], check=True)
-                                else:
-                                    subprocess.run([
-                                        "ebook-convert",
-                                        old_path,
-                                        new_path,
-                                    ])
-                            elif old_file_ext in valid_nonm4b_audiobook_extensions:
-                                new_path = temp_m4b
-                                subprocess.run([
-                                    "ffmpeg",
-                                    "-y",                      # overwrite output
-                                    "-v", "quiet",   # minimize output to reduce
-                                    "-i", old_path,            # input file
-                                    "-map_chapters", "0",      # preserve chapters
-                                    "-c:a", "libopus",         # use Opus codec
-                                    "-b:a", "64k",             # 64 kbps
-                                    "-ac", "1",                # mono
-                                    # resample to 48 kHz (libopus’s required rate)
-                                    "-ar", "48000",
-                                    "-movflags", "+faststart",  # fast-start streaming
-                                    "-vn",                     # drop video
-                                    "-f", "mp4",               # MP4/M4B container
-                                    new_path                   # output path
-                                ])
-                            else:
-                                continue  # skip entry if cannot be converted
+            for relpath, old_path in iter_media_files(directory):
+                old_file_root, old_file_ext = os.path.splitext(relpath)
+                if old_file_ext.lower() in exclude_extention_from_search:
+                    continue
+                if relpath in files_already_in_db or relpath in been_checked:
+                    continue
+                been_checked.add(relpath)
 
-                            if os.path.exists(new_path):
-                                with open(new_path, "rb") as new_file_binary:
-                                    _, new_file_ext = os.path.splitext(
-                                        new_path)
-                                    # sets the name to be the old file root and the new file extention. E.g. "Alice_in_wonderland.epub"
-                                    new_file = File(
-                                        file=new_file_binary, name=old_file_root + (new_file_ext if new_file_ext else ''))
-                                    lock.acquire()
-                                    try:
-                                        upload_and_save_book(new_file)
-                                    except Exception as e:
-                                        print("file conversion upload error", e)
-                                    finally:
-                                        lock.release()
-                                print(
-                                    f"succesfully converted {old_file_root+old_file_ext} to {old_file_root+new_file_ext}")
-                                os.remove(old_path)
-                                # deletes the temporary file made for the sake of the conversion
-                                os.remove(new_path)
-                            # no longer in directory so can be removed from check list
-                            been_checked.remove(dir_entry)
-                        else:
-                            print(
-                                f"Failed to convert {old_file_root+old_file_ext} to {old_file_root+new_file_ext}")
+                new_file = convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions)
+                been_checked.add(new_file.name)
+                # print("Adding: ", new_file.name, " to the been checked list!")
+                lock.acquire()
+                try:
+                    new_path = upload_and_save_book(new_file)
+                except Exception as e:
+                    print("file conversion upload error", e)
+                finally:
+                    if old_file_ext == ".m4b":
+                        try:
+                            print("Copying Alignment Data...")
+                            move_file(get_json_path(old_path).split('/')[-1], get_json_path(new_path))
+                            move_file(get_vtt_path(old_path).split('/')[-1], get_vtt_path(new_path))
+                        except Exception as e:
+                            print('An exception occurred:', e)
+                    lock.release()
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)
+
+
+def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_extensions):
+    directory = MEDIA_ROOT
+    # chose random strings because it's highly unlikely a user would name their media this.
+    temp_epub = directory + \
+        "/MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.epub"
+    temp_m4b = directory + \
+        "/MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.m4b"
+    if os.path.exists(temp_epub):
+        os.remove(temp_epub)
+    if os.path.exists(temp_m4b):
+        os.remove(temp_m4b)
+
+    with open(old_path, "rb") as old_file_binary:
+
+        file_type = identify_file_type(File(old_file_binary), valid_audiobook_extensions)
+        print("Found File: ", old_path, "With filetype: ", file_type)
+        
+        if file_type == 'comic':
+            new_path = temp_epub
+            subprocess.run([
+                "ebook-convert",
+                old_path,               # e.g. "/path/to/comic.cbr"
+                new_path,               # e.g. "/path/to/output.epub"
+                "--dont-grayscale",     # keep full colour :contentReference
+                "--colors", "128",      # limit to a 128-colour PNG palette
+                "--comic-image-size", "1200x1800",  # max dimensions before embedding
+                "--keep-aspect-ratio",  # don’t stretch or crop pages
+                "--dont-normalize",     # skip contrast normalization
+                "--dont-sharpen"        # skip sharpening
+            ], check=True)
+        elif file_type == 'ebook':
+            new_path = temp_epub
+            subprocess.run([
+                "ebook-convert",
+                old_path,
+                new_path,
+                "--output-profile",         "generic_eink",
+                "--change-justification",   "original",
+                "--chapter",                r"//*[((name()='h1' or name()='h2') and re:test(., '\s*((chapter|book|section|part)\s+)|((prolog|prologue|epilogue)(\s+|$))', 'i')) or @class = 'chapter']",
+                "--chapter-mark",           "pagebreak",
+                # turns on dehyphenate, delete-blank-paragraphs, etc.
+                "--enable-heuristics",
+                "--flow-size",              "260",
+                "--html-unwrap-factor",     "0.4",
+                "--margin-top",             "5.0",
+                "--margin-bottom",          "5.0",
+                "--margin-left",            "5.0",
+                "--margin-right",           "5.0",
+                "--max-toc-links",          "50",
+                "--minimum-line-height",    "120.0",
+                "--page-breaks-before",     "/",
+                "--pretty-print",
+                "--epub-version",           "2",
+            ])
+        elif file_type == 'audiobook':
+            print("Trying ffmpeg...")
+            new_path = temp_m4b
+            if old_file_ext != ".m4b" or libarr.settings.REENCODE_AUDIO_UPLOADS == "True":
+                subprocess.run([
+                    "ffmpeg",
+                    "-y",                      # overwrite output
+                    "-v", "quiet",   # minimize output to reduce
+                    "-i", old_path,            # input file
+                    "-map_chapters", "0",      # preserve chapters
+                    "-c:a", "libopus",         # use Opus codec
+                    # 32 kbps (should make this configurable)
+                    "-b:a", "32k",
+                    "-ac", "1",                # mono
+                    # resample to 48 kHz (libopus’s required rate)
+                    "-ar", "48000",
+                    "-movflags", "+faststart",  # fast-start streaming
+                    "-vn",                     # drop video
+                    "-f", "mp4",               # MP4/M4B container
+                    new_path                   # output path
+                ])
+            else:
+                new_path = old_path
+        else:
+            print("Unkown filetype, check file validity and extension!")
+            return None  # skip entry if cannot be converted
+    if os.path.exists(new_path):
+        with open(new_path, 'rb') as f:
+            data = f.read()
+
+        # 2) Wrap it in a BytesIO so it's still “open” and seekable
+        buffer = io.BytesIO(data)
+        buffer.seek(0)
+
+        # 3) Return a Django File object pointing at that buffer
+        new_name = os.path.basename(new_path)
+        file_object = File(buffer, name=new_name)
+        # always remove the original, once
+        os.remove(old_path)
+        # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
+        if new_path != old_path and os.path.exists(new_path):
+            os.remove(new_path)
+        return file_object
 
 
 def watchdog(threads, thread_set_lock):
@@ -342,6 +467,8 @@ def add_job_to_queue(function, args):
         print("Adding cache_audiobook to the job queue")
         # Create a job record in the database
         job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(
+            args[0]).split('/')[5] if str(
+            args[0]).split('/')[5] is not None else str(
             args[0]), status='queued', progress=0, result=None, error=None)
         job.save()
         pass
@@ -393,156 +520,113 @@ def cache_audiobook(book_path):
     '''
     print("Caching emissions for forced alignment")
     job = Job.objects.filter(arguments=book_path).first()
-    print("Job ID: ", job.job_id)
+
     ForcedAlignment.get_emissions_from_audio(book_path)
     print("Finished caching emissions for forced alignment")
 
 
-def attempt_merge(saved_book, models_books_objects, default_storage, django_max):
+def attempt_merge(metadata: dict, models_books_objects, django_max):
+    from library.controller import save_as_new_title
     """
-    attempt_merge - takes in a newly uploaded book and tries to match it with other books in library for forced alignment
+    attempt_merge - takes in a newly uploaded book and tries to match it with other books in library
+    for forced alignment, using the Book.medium property to determine availability.
     Args:
         saved_book : book object that was just uploaded
     """
     difference_tolerance = settings.EDIT_DISTANCE
-    book_values_from_db = models_books_objects.exclude(bookId=1).values_list(
-        'bookId', 'title', 'author', 'medium', 'filefield')
-    mediums_calculated = []
+    # Iterate over Book instances instead of raw tuples
+    candidates = models_books_objects.exclude(bookId=1)
+    print("Attempting Merge...")
     lowest_diff = None
-    closest_id = 0
+    closest_id = None
+    to_align = []  # store (book, diff)
 
-    for bookId, title, author, medium, filefield in book_values_from_db:
-        diff = calculate_difference(
-            saved_book.title, title, saved_book.author, author)
-        # switch choice if a better match is found and is within tolerance
-        if diff <= difference_tolerance:
-            ebook_audiobook_pairing = saved_book.medium == "ebook" and medium == "audiobook"
-            audiobook_ebook_pairing = saved_book.medium == "audiobook" and medium == "ebook"
-            # skip cases where the media are the same type or one of the media is an invalid type
-            if not (ebook_audiobook_pairing or audiobook_ebook_pairing):
-                print(
-                    f"skipping {saved_book.title}({saved_book.medium}) and {title}({medium}). ")
-                continue
-            else:  # (saved_book.medium == "ebook" and medium == "audiobook") or (saved_book.medium == "audiobook" and medium == "ebook")
-                print(
-                    f"attempting matches for {saved_book.title}({saved_book.medium}) and {title}({medium})")
-                if ebook_audiobook_pairing:
-                    ebook_path = default_storage.path(
-                        saved_book.filefield.name)
-                    audiobook_path = default_storage.path(filefield)
-                elif audiobook_ebook_pairing:
-                    ebook_path = default_storage.path(filefield)
-                    audiobook_path = default_storage.path(
-                        saved_book.filefield.name)
-                # TODO: Figure out how to skip alignment when a vtt exists (prevents double alignment attempts when media is uploaded seperately e.g. (audiobook1 audiobook2), (ebook2). Such a grouping will make book2 have 2 alignment attempts). Keeping this code causes books to have the same bookID but have 0 in the linked_medium section
-                # print("audiobook_path",audiobook_path)
-                # vtt_path = get_vtt_path(audiobook_path)
-                # print("vtt_path",vtt_path)
-                # try:
-                #    if os.path.exists(vtt_path):
-                #        print(f"VTT already Made. Skipping {saved_book.title}({saved_book.medium}) and {title}({medium}). ")
-                #        continue
-                # except:
-                #    ...
+    for candidate in candidates:
+        diff = float(calculate_difference(
+            metadata.get("title"), candidate.title,
+            metadata.get("author"), candidate.author
+        ))
+        print("DEBUG types:", diff, type(diff),
+              difference_tolerance, type(difference_tolerance))
 
-                spine_items = ForcedAlignment.load_spine_html(ebook_path)
-                all_cfi_word_pairs = []
-                print("generating cfis")
-                for idx, item_id, html_str in spine_items:
-                    pairs = ForcedAlignment.build_word_cfis_for_spine_item(
-                        spine_index=idx,
-                        item_id=item_id,
-                        html_str=html_str,
-                        ignore_classes_or_ids=[
-                            "pg-footer", "pg-header", "pg-header-heading", "pg-title-no-subtitle", "pg-machine-header"]
-                    )
-                    all_cfi_word_pairs.extend(pairs)
-
-                if not settings.USE_ALIGN:
-                    if lowest_diff is None:
-                        lowest_diff = diff
-                        closest_id = bookId
-                    elif diff < lowest_diff:
-                        lowest_diff = diff
-                        closest_id = bookId
-
-                elif settings.USE_ALIGN:
-                    spine_items = ForcedAlignment.load_spine_html(ebook_path)
-                    all_cfi_word_pairs = []
-                    print("generating cfis")
-                    for idx, item_id, html_str in spine_items:
-                        pairs = ForcedAlignment.build_word_cfis_for_spine_item(
-                            spine_index=idx,
-                            item_id=item_id,
-                            html_str=html_str,
-                            ignore_classes_or_ids=[
-                                "pg-footer", "pg-header", "pg-header-heading", "pg-title-no-subtitle", "pg-machine-header"]
-                        )
-                        all_cfi_word_pairs.extend(pairs)
-
-                    confidence_score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(
-                        audiobook_path, all_cfi_word_pairs)
-                    mediums_calculated.append(
-                        (bookId, title, author, medium, filefield, confidence_score, vtt_text, json_text))
-
-    if not settings.USE_ALIGN:
-        if lowest_diff is not None:
-            link_books(saved_book, closest_id, models_books_objects)
-        return
-
-    confidence_match_threshold = ForcedAlignment.confidence_match_threshold
-    medium_calculated_index = 0
-    match_found = False
-    best_guess = (None, float("-inf"))
-    for medium in mediums_calculated:
-        confidence_score = medium[5]
-
-        # if book found was deleted during alignment, don't merge with it
-        candidate_path = default_storage.path(medium[4])
-        if not os.path.exists(candidate_path):
+        if diff > difference_tolerance:
             continue
 
-        if confidence_match_threshold < confidence_score:
-            match_found = True
-            if best_guess[1] < confidence_score:
-                best_guess = (medium_calculated_index, confidence_score)
+        # Use medium property on both objects
+        saved_med = metadata.get("medium")  # 'ebook', 'audiobook', or 'both'
+        cand_med = candidate.medium
+
+        # Only pair ebook->audiobook or audiobook->ebook (or allow 'both' accordingly)
+        if (saved_med == 'ebook' and 'audiobook' in cand_med) or \
+           (saved_med == 'audiobook' and 'ebook' in cand_med):
+            print(
+                f"attempting match: {metadata.get("title")}({saved_med}) <-> {candidate.title}({cand_med})")
+            to_align.append((candidate, diff))
         else:
-            medium_calculated_index += 1
-    if saved_book.linked_medium:
-        unlink_book(saved_book.bookId, models_books_objects, django_max)
+            print(
+                f"skipping {metadata.get("title")}({saved_med}) <-> {candidate.title}({cand_med})")
 
-    if match_found:
-        new_book_id = mediums_calculated[best_guess[0]][0]
-        vtt = mediums_calculated[best_guess[0]][6]
-        json = mediums_calculated[best_guess[0]][7]
+    # If not using full alignment, pick best fuzzy title match
+    # if not settings.USE_ALIGN:
+    #     for candidate, diff in to_align:
+    #         if lowest_diff is None or diff < lowest_diff:
+    #             lowest_diff = diff
+    #             closest_id = candidate.bookId
+    #     if closest_id:
+    #         link_books(saved_book, closest_id)
+    #    return
 
-        # If book being aligned gets deleted during alignment, don't merge.
-        if not os.path.exists(default_storage.path(saved_book.filefield.name)):
-            return
-
-        # This assumes there is NOT duplicate text or audio versions, we will need more robust parsing if/when we allow that
-        if saved_book.medium == "audiobook":
-            current_medium_file_path = default_storage.path(
-                saved_book.filefield.name)
-            vtt_save_file_path = get_vtt_path(current_medium_file_path)
-            json_save_file_path = get_json_path(current_medium_file_path)
-        elif mediums_calculated[best_guess[0]][3] == "audiobook":
-            new_medium_file_path = default_storage.path(
-                mediums_calculated[best_guess[0]][4])
-            vtt_save_file_path = get_vtt_path(new_medium_file_path)
-            json_save_file_path = get_json_path(new_medium_file_path)
+    # If USE_ALIGN, perform alignment and collect confidences
+    alignments = []
+    for candidate, _ in to_align:
+        # determine file paths based on which side has which medium
+        if metadata.get("medium") == 'ebook':
+            ebook_path = metadata['filepath']
+            audiobook_path = default_storage.path(
+                candidate.audio_filefield.name)
         else:
-            print("This edge case should never be encountered since at least one of the media would need to be an audiobook")
-            return
+            ebook_path = default_storage.path(candidate.text_filefield.name)
+            audiobook_path = metadata['filepath']
 
-        ForcedAlignment.write_string_to_file(vtt, vtt_save_file_path)
-        ForcedAlignment.write_string_to_file(json, json_save_file_path)
+        # skip if VTT already exists
+        vtt_path = get_vtt_path(audiobook_path)
+        if os.path.exists(vtt_path):
+            print(f"VTT exists for {candidate.title}, skipping alignment")
+            continue
+        print("Building CFI...")
+        # build CFIs
+        spine = ForcedAlignment.load_spine_html(default_storage.path(ebook_path))
+        pairs = []
+        for idx, item_id, html in spine:
+            pairs.extend(ForcedAlignment.build_word_cfis_for_spine_item(
+                spine_index=idx,
+                item_id=item_id,
+                html_str=html,
+                ignore_classes_or_ids=[
+                    "pg-footer", "pg-header", "pg-header-heading",
+                    "pg-title-no-subtitle", "pg-machine-header"]
+            ))
+        print("Generating VTT and JSON...")
+        # generate VTT & JSON, capture confidence
+        conf, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(default_storage.path(audiobook_path), pairs)
+        alignments.append((candidate, conf, vtt_text, json_text))
 
-        link_books(saved_book, new_book_id, models_books_objects)
-    else:
-        if saved_book.linked_medium:
+    # pick best alignment above threshold
+    best = [(c, conf, v, j) for c, conf, v, j in alignments
+            if conf > ForcedAlignment.confidence_match_threshold]
+    if not best:
+        print("No high-confidence match found. Saving as new Title...")
+        save_as_new_title(metadata)
+    candidate, _, vtt, json_data = max(best, key=lambda x: x[1])
 
-            unlink_book(saved_book.bookId, models_books_objects, django_max)
+    # write out VTT & JSON
+    vtt_out = default_storage.path(get_vtt_path(audiobook_path))
+    json_out = default_storage.path(get_json_path(vtt_out.replace('.vtt', '.json')))
+    ForcedAlignment.write_string_to_file(vtt, vtt_out)
+    ForcedAlignment.write_string_to_file(json_data, json_out)
+    print("linking....")
+    # perform linking
+    link_books(metadata, candidate.bookId, models_books_objects)
 
 
 def get_vtt_path(audiobook_path):
@@ -593,43 +677,76 @@ def calculate_difference(title1: str, title2: str, author1: str, author2: str) -
     return total_diff
 
 
-def link_books(saved_book, new_book_id, models_books_objects):
+def link_books(metadata: dict, new_book_id: int):
     """
     link_books - Takes in a save_book and links it to an existing book_id
     Args:
         saved_book: book to be linked to new_book_id
-        new_book_id: book_id of existing medium to link the saved_book to
+        new_book_id: book_id of existing medium to link the newly saved_book to
     """
-    saved_book.bookId = new_book_id
-    saved_book.linked_medium = True
-    saved_book.save()
-    mediums_updated = models_books_objects.filter(
-        bookId=new_book_id).update(linked_medium=True)
-    if mediums_updated != 2:
-        print(
-            f"Unexpected case when linking books. Encountered {mediums_updated} instead of 2. New book_id is {new_book_id}")
+    already_extant_book = Book.objects.get(bookId=new_book_id)
+    print("Linking old book: ", new_book_id, " : ",
+          already_extant_book.title, " : ", already_extant_book.medium)
+    
+    update_fields = []
+    
+    if metadata.get("medium") == "audiobook":
+        print("Setting Audiofield on extant book")
+        already_extant_book.audio_filefield.name = metadata.get("filepath")
+        update_fields.append('audio_filefield')
+
+    elif metadata.get("medium") == "ebook":
+        print("Setting textfield on extant book")
+        already_extant_book.text_filefield.name = metadata.get("filepath")
+        update_fields.append('text_filefield')
+
+    # fields on the Book model → keys in your metadata dict
+    FIELDS = [
+        'title',
+        'author',
+        'isbn',
+        'publication_date',
+        'language',
+        'description',
+        'publisher',
+    ]
+
+    for field in FIELDS:
+        value = metadata.get(field)
+        # only write non-Unknown values
+        if value and value != "Unknown":
+            # special-case title if you still need that underscore logic:
+            if field == 'title':
+                current = getattr(already_extant_book, 'title', '')
+                # only override Unknown *or* the old underscore case
+                if (current == "Unknown"
+                        or ('_' in current and '_' not in value)):
+                    setattr(already_extant_book, 'title', value)
+                    update_fields.append('title')
+            else:
+                setattr(already_extant_book, field, value)
+                update_fields.append(field)
+
+    # if anything actually changed, do a save 
+    # (passing update_fields makes Django emit a smaller UPDATE SQL)
+    if update_fields:
+        already_extant_book.save(update_fields=update_fields)
 
 
-def unlink_book(book_id, models_books_objects, django_max):
+def unlink_book(book_id, models_books_objects, django_max):  # Remove?
     """
     unlink_book - Takes in a book_id and unlinks all mediums associated with given book_id
     Args:
         book_id: book_id of mediums to be unlinked
     """
-    # Mark all books with book_id unlinked
-    num_of_fields_updated = models_books_objects.filter(
-        bookId=book_id).update(linked_medium=False)
-    if num_of_fields_updated != 2:
-        print(
-            f"Unexpected case when unlinking books. Encountered {num_of_fields_updated} instead of 2. Old book_id is {book_id}")
 
     # Renumber the newly unlinked mediums, leaving only one element with the original book_id
     keep_id = True
     book_values_from_db = models_books_objects.filter(
-        bookId=book_id).values_list('id', 'medium', 'filefield')
-    for element_id, medium, filefield in book_values_from_db:
+        bookId=book_id).values_list('id', 'audio_filefield', 'text_filefield')
+    for element_id, medium, audio_filefield, text_filefield in book_values_from_db:
         if medium == "audiobook":
-            file_root, file_ext = os.path.splitext(filefield)
+            file_root, file_ext = os.path.splitext(audio_filefield)
             vtt_save_file = str(file_root) + ".vtt"
             json_save_file = str(file_root) + ".json"
             try:

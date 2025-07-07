@@ -7,12 +7,27 @@
 
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
+    // Helper: determine device type by window width
+    function getDeviceType() {
+        const PHONE_MAX = 720;
+        const TABLET_MAX = 850;
+        const LARGE_TABLET = 1200;
+        // const LARGE_TABLET
+        const width = window.innerWidth;
+        if (width < PHONE_MAX) {
+            return "phone";
+        } else if (width < TABLET_MAX) {
+            return "tablet";
+        } else if (width < LARGE_TABLET) {
+            return "largeTablet";
+        } else {
+            return "desktop";
+        }
+    }
+
     var sidebarPinnedOpen = false;
     document.querySelector("body").style.overflowX = "hidden";
     document.querySelector("body").style.overflowY = "auto";
-    // Define breakpoints
-    const PHONE_MAX = 600;
-    const TABLET_MAX = 850;
 
     // Set theme from local storage on page load
     const CURRENT_THEME = localStorage.getItem('theme') ? localStorage.getItem('theme') : null;
@@ -45,7 +60,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Load images after pageload async, using data-src attribute
     const io = new IntersectionObserver((entries, obs) => {
         entries.forEach(e => {
-            if (e.isIntersecting) {
+            if (e.isIntersecting && !e.target.classList.contains("preloaded-img")) {
                 const img = e.target;
                 img.src = img.dataset.src;
                 img.onload = () => img.removeAttribute('data-src');
@@ -85,19 +100,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // ---SIDEBAR LOGIC---
     const sidebar = document.getElementById("sidebar");
-    const toggleButton = document.getElementById("toggleSidebar");
-
-    // Helper, determine device type by window width
-    function getDeviceType() {
-        const width = window.innerWidth;
-        if (width < PHONE_MAX) {
-            return "phone";
-        } else if (width < TABLET_MAX) {
-            return "tablet";
-        } else {
-            return "desktop";
-        }
-    }
+    const toggleButton = document.getElementById("toggle-sidebar");
 
     // Set the sidebar state by applying a CSS class
     // and saving the state in localStorage.
@@ -123,7 +126,7 @@ document.addEventListener("DOMContentLoaded", function () {
             toggleButton.classList.remove("pinned");
             setSidebarState("hidden");
         } else {
-            sidebarPinnedOpen = true;            
+            sidebarPinnedOpen = true;
             toggleButton.classList.add("pinned");
             setSidebarState("collapsed");
         }
@@ -141,8 +144,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function collapseSidebar() {
-        //console.log("Minimizing sidebar");
-        const deviceType = getDeviceType();
         setSidebarState("collapsed");
     }
 
@@ -214,9 +215,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (toggleButton) {
                         toggleButton.style.top = '-4.25rem';
                     }
-                    if (sidebar) {
-                        sidebar.style.top = '1rem';
-                    }
                     if (toc) {
                         toc.style.top = '0rem';
                     }
@@ -229,13 +227,6 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                     if (toggleButton) {
                         toggleButton.style.top = '0rem';
-                    }
-                    if (sidebar) {
-                        if (getDeviceType() === 'phone') {
-                            sidebar.style.top = '4rem';
-                        } else {
-                            sidebar.style.top = '1rem';
-                        }
                     }
                     if (toc) {
                         toc.style.top = '3rem';
@@ -255,7 +246,7 @@ document.addEventListener("DOMContentLoaded", function () {
         // Force phone to hidden state on resize
         if (deviceType === "phone") {
             setSidebarState(this.localStorage.getItem("sidebarState") || "hidden");
-        } else if (deviceType === "tablet") {
+        } else if (deviceType != "desktop") {
             setSidebarState(this.localStorage.getItem("sidebarState") || "collapsed");
         }
         else {
@@ -263,10 +254,18 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }, false);
 
-    document.querySelectorAll("select").forEach(select => {
-        select.addEventListener('mouseleave', () => {
+    // I gather sniffing the user agent isn't best practice, bc everyone lies in thier UA.
+    // Nevertheless - If there is an erroneous positive, the select box focus won't end until you click off, 
+    // and then click something else w/ left mouse (default behavior). Which is not even a problem per-se, but it bugs me. 
+    // This works in the blink based browsers I have tried.
+    let areWeUsingFF = /mozilla/i.test(navigator.userAgent) && /mozilla/i.test(navigator.userAgent) && (!/like gecko/i.test(navigator.userAgent))
+    //console.log("Are we in FF? ", areWeUsingFF);
+    if (!areWeUsingFF) {
+        document.querySelectorAll("select").forEach(select => {
+            select.addEventListener('mouseleave', () => {
                 //console.log("mouse left select");
                 select.blur();
             });
-    });
+        });
+    }
 });

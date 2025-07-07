@@ -7,23 +7,23 @@ services:
       #data pulled from the env file
       MARIADB_DATABASE: ${DB_NAME}
       MARIADB_USER: ${DB_USER}
-      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD} 
-    ports: 
+      MARIADB_ROOT_PASSWORD: ${DB_PASSWORD}
+    ports:
       - 3306:3306
+    networks:
+      - net
     volumes:
       - mariadb_volume:/var/lib/mysql
     env_file:
-    - .env
+      - .env
     restart: always
 
-
-  wispar:
+  libarr:
+    container_name: libarr
     build:
-      dockerfile: wispar.Dockerfile
+      dockerfile: libarr.Dockerfile
     command: >
-        bash -c "python manage.py migrate
-        && python manage.py collectstatic --no-input
-        && gunicorn wispar.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
+      bash -c "python manage.py migrate && python manage.py collectstatic --no-input && gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
 
     # deploy:
     #   resources:
@@ -33,13 +33,14 @@ services:
     #           count: all
     #           capabilities: [gpu]
 
-    volumes: 
-      - shared_volume:/app/volume
-    container_name: django-prod-container
+    volumes:
+      - /opt/appdata/libarr:/app/volume:rw
     expose:
-     - 8000
-    depends_on: 
-    - db
+      - 8000
+    depends_on:
+      - db
+    networks:
+      - net
     environment:
       DEBUG: ${DEBUG}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
@@ -56,7 +57,7 @@ services:
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
       EDIT_DISTANCE: ${EDIT_DISTANCE}
     env_file:
-     - .env
+      - .env
     restart: unless-stopped
 
   nginx:
@@ -64,18 +65,28 @@ services:
       context: nginx
       dockerfile: nginx.Dockerfile
     volumes:
-      - shared_volume:/app/volume
+      - /opt/appdata/libarr:/app/volume
     ports:
       - 1337:80
-    depends_on: 
-      - wispar
+    depends_on:
+      - libarr
     restart: always
+    networks:
+      - net
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.libarr.rule=Host(`app.libarr.org`)"
+      - "traefik.http.routers.libarr.entrypoints=https"
+      - "traefik.http.routers.libarr.tls.certresolver=myresolver"
+# cloudflared:
+#   image: cloudflare/cloudflared:latest
+#   command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TOKEN}
+#   restart: always
 
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TOKEN}
-    restart: always
-
-volumes: 
+volumes:
   mariadb_volume:
-  shared_volume:
+
+networks:
+  net:
+    external: true
+    name: my_network

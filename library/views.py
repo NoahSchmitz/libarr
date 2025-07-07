@@ -4,17 +4,18 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
 from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse, HttpResponseBadRequest
-from wispar import models
-from wispar.models import Book
-from wispar.models import BookDisplaySettings
-from wispar.settings import MEDIA_ROOT, STATICFILES_DIRS
-from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover, get_cover_options, \
-    update_or_create_last_read_bookmark, update_homescreen, get_books_with_progress_percentage, convert_last_read_at_to_hours, check_user_permissions, \
+from libarr import models
+from libarr.models import Book
+from libarr.models import BookDisplaySettings
+from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS
+from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover_options, \
+    update_or_create_last_read_bookmark, update_homescreen, fetch_user_permitted_books_with_progress, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
-    can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book
+    can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
 from mutagen.mp4 import MP4
 import os
 import hashlib
@@ -25,6 +26,10 @@ from math import floor
 from django.core.exceptions import PermissionDenied
 from threading import Lock
 from django.conf import settings
+import datetime
+import zipfile
+from pathlib import Path
+from django.db.models import Max
 
 lock = Lock()
 
@@ -36,7 +41,7 @@ def index(request):
 
     user = request.user
 
-    books = get_books_with_progress_percentage(user)
+    books = fetch_user_permitted_books_with_progress(user)
     convert_last_read_at_to_hours(books)
 
     # Get the most recent reads
@@ -54,7 +59,11 @@ def index(request):
     context = {
         'library': books,
         'library_visible': False,
-        'title': 'Wisparr',
+        'title': 'Libarr',
+        'description':
+            'Libarr is a free, open-source, self-hostable ebook/audiobook management solution. \
+            Libarr handles the syncing of progress, annotations, and metadata between devices, \
+            as well as syncing progress between audio and text versions of the same title.',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(user),
         'rounded_corners': determine_corners(user),
@@ -124,6 +133,7 @@ def determine_epub_default(user):
         # Set default values if there's an error
         return False
 
+
 @login_required
 @require_POST
 def display_settings(request, book_id):
@@ -141,7 +151,7 @@ def display_settings(request, book_id):
 
     # Lookup the ebook version of the specified bookId
     try:
-        book = Book.objects.get(bookId=book_id, medium='Ebook')
+        book = Book.objects.get(bookId=book_id, text_filefield__isnull=False, )
     except Book.DoesNotExist:
         return HttpResponseBadRequest("No Ebook found for the given book_id")
 
@@ -170,6 +180,7 @@ def display_settings(request, book_id):
         'created': created
     })
 
+
 @login_required
 def get_covers(request, bookId):
     return get_cover_options(bookId)
@@ -190,18 +201,16 @@ def cover_upload(request, bookId):
 
 
 @login_required
-def show_cover(request, bookId):
-    return get_cover(bookId)
-
-
-@login_required
 def library(request):
 
-    books = get_books_with_progress_percentage(request.user)
+    books = fetch_user_permitted_books_with_progress(request.user)
     convert_last_read_at_to_hours(books)
     context = {
         'library': books,
-        'title': 'Library - Wisparr',
+        'title': 'Library - Libarr',
+        'description':
+            'The Libarr Library Page gives you easy access to all your digital books, with \
+                sorting and filtering availible to helpfind your next read!',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
@@ -218,7 +227,10 @@ def personal(request):
         "themes": themes,
         'library': None,
         'library_visible': False,
-        'title': 'Profile - Wisparr',
+        'title': 'Profile - Libarr',
+        'description':
+            'Your Libarr Profile Page offers settings to customize your Libarr experience, \
+            from the appearance of the UI, to your eBooks defaults styling, here you can customize to your preferences.',
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
@@ -333,11 +345,14 @@ def users(request):
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def content(request):
 
-    books = get_books_with_progress_percentage(request.user)
+    books = fetch_user_permitted_books_with_progress(request.user)
     convert_last_read_at_to_hours(books)
 
     context = {
         'title': 'Content Settings',
+        'description':
+            'The Libarr Content Page is a one stop shop for uploading and editing your Titles. \
+            Here you can add new content, and manage the metadata and syncing of your current media.',
         'library': books,
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
@@ -352,16 +367,8 @@ def content(request):
 
         context['groups'] = groups
 
-    if request.method == "POST":
-        try:
-            res = handle_file_upload(request)
-            return res
-        except Exception as e:
-            print(e)
-            context["error_message"] = str(e)
-            return render(request, 'content.html', context)
-    elif request.method == "DELETE":
-        # print('Trying to delete...')
+    if request.method == "DELETE":
+        print('Trying to delete...')
         try:
             data = json.loads(request.body)
             bookId = data.get('bookId')
@@ -380,7 +387,7 @@ def content(request):
     elif request.method == 'PUT':
         print('Updating metadata...')
         data = json.loads(request.body)
-
+        print(data)
         # map your JSON keys → model attributes
         field_map = {
             'title':       'title',
@@ -388,8 +395,7 @@ def content(request):
             'isbn':        'isbn',
             'pub-date':    'publication_date',
             'language':    'language',
-            'bookId':      'bookId',
-            'newBookId':   'newBookId',
+            'newBookId':   'bookId',
         }
         bookIdList = data.get('selectedIds')
         bookId = data.get('bookId')
@@ -403,12 +409,6 @@ def content(request):
             bookIdList.append(bookId)
 
         for bookId in bookIdList:
-            cover_url = data.get(f'selectedImage-{bookId}')
-            if cover_url and cover_url != 'null':
-                print("Caching cover from URL...")
-                cache_online_cover_locally(cover_url, bookId)
-            # If/Else? Check
-
             books_to_update = models.Book.objects.filter(bookId=bookId)
             # print(f'Books to update: {books_to_update.count()}, BookId: {bookId}')
 
@@ -419,8 +419,6 @@ def content(request):
                     if json_key in data and data[json_key]:
                         setattr(title, attr, data[json_key])
 
-                # linked-medium is a boolean flag
-                title.linked_medium = bool(data.get('linked-medium'))
                 title.save()
                 if request.user.is_superuser:
                     for group in Group.objects.all():
@@ -432,46 +430,29 @@ def content(request):
                                 book=title, group=group)
                             if len(existing_restrictions) > 0:
                                 existing_restrictions[0].delete()
-
+            cover_url = data.get(f'selectedImage-{bookId}')
+            if cover_url and cover_url != 'null':
+                print("Caching cover from URL...")
+                cache_online_cover_locally(cover_url, bookId)
+            # If/Else? Check
     return render(request, 'content.html', context)
-
 
 @login_required
 def player(request, book_id):
-    # Initialize variables
-    curr_ebook = None
-    curr_audiobook = None
-    last_place_read = None
-    past_bookmarks = None
-
+    # security check
     if not can_access_book(request.user, book_id) and not request.user.is_superuser:
         raise Http404
 
-    # Retrieve the ebook
-    curr_ebook = models.Book.objects.filter(
-        bookId=book_id, medium='ebook').first()
-    if not curr_ebook:
-        print(f"No ebook found with bookId={book_id}")
+    book = get_object_or_404(Book, bookId=book_id)
 
-    # Retrieve the audiobook
-    curr_audiobook = models.Book.objects.filter(
-        bookId=book_id, medium='audiobook').first()
-    if not curr_audiobook:
-        print(f"No audiobook found with bookId={book_id}")
-    context = {}
+    has_text  = bool(book.text_filefield)
+    has_audio = bool(book.audio_filefield)
 
-    if not curr_audiobook and not curr_ebook:
+    # if someone somehow got here with neither…
+    if not (has_text or has_audio):
         raise Http404
-    
-    # Retrieve or default display settings
-    display_settings = None
-    if curr_ebook:
-        display_settings = BookDisplaySettings.objects.filter(
-            user=request.user,
-            book=curr_ebook
-        ).first()
 
-    # Unpack settings or use defaults
+    # display settings (one lookup, with defaults baked in)
     defaults = {
         'font_size': 100,
         'font_family': '',
@@ -483,66 +464,92 @@ def player(request, book_id):
         'direction': 'ltr',
         'synced_word_style': 'no-synced'
     }
-    settings_values = {}
-    for key, default in defaults.items():
-        settings_values[key] = getattr(display_settings, key, default) if display_settings else default
-
-    # Base context
-    context = {
-        'book_id': book_id,
-        'title': curr_ebook.title if curr_ebook else curr_audiobook.title,
-        'author': curr_ebook.author if curr_ebook else curr_audiobook.author,
-        'medium': curr_ebook.medium if curr_ebook else curr_audiobook.medium,
-        'vtt': None,
-        'audiobook': curr_audiobook.filefield if curr_audiobook else None,
-        'book_filepath': curr_ebook.filefield.name if curr_ebook else None,
-        'audio_location': None,
-        'ebook_location': None,
-        'ui_font': determine_font(request.user),
-        'rounded_corners': determine_corners(request.user),
-        'user_perms': check_user_permissions(request.user),
-        'custom_epub_default': determine_epub_default(request.user),
-        'bookmarks': models.TitleLocation.objects.filter(book__bookId=book_id, user=request.user),
-        # Inject individual display settings for template use
-        **settings_values
+    disp, _ = BookDisplaySettings.objects.get_or_create(user=request.user, book=book)
+    display_settings = {
+        k: getattr(disp, k, default)
+        for k, default in defaults.items()
     }
 
-    # ADD AUDIOBOOK POSITION?
+    # common context entries
+    ctx = {
+        'book_id':     book_id,
+        'title':       book.title,
+        'author':      book.author,
+        'medium':      book.medium,
+        'cover_url':   book.cover_url,
+        'description': book.description or (
+            "The Libarr Player is a full featured online player for your eBook and Audiobook collection.\
+            With syncing between your audio and text copies, you can switch between reading and listening with ease.",
+        
+        ),
+        'ui_font':         determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
+        'user_perms':      check_user_permissions(request.user),
+        'custom_epub_default': determine_epub_default(request.user),
+        **display_settings,
+    }
 
-    # Retrieve the last place read
-    last_place_read = models.TitleLocation.objects.filter(
-        book=curr_ebook, user=request.user, bookmark_type='last_read_position').first()
-    if not last_place_read:
-        print("No previous last place read found.")
-    if last_place_read:
-        context.update({
-            'audio_location': str(last_place_read.audio_location),
-            'ebook_location': last_place_read.text_location,
-            'progress_percentage': last_place_read.progress_percentage,
-            'last_read_at': str(last_place_read.last_read_at),
-            'time_remaining': last_place_read.time_remaining,
+    # URLs for the template
+    if has_text:
+        ctx['ebook'] = book.text_filefield.url
+    if has_audio:
+        ctx['audiobook']     = book.audio_filefield
+        # build .vtt URL by swapping extension
+        base = book.audio_filefield.url.rsplit('.', 1)[0]
+        ctx['vtt'] = f"{base}.vtt"
+
+    # bookmarks & last-read
+    loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
+    ctx['bookmarks'] = loc_qs
+    last = loc_qs.filter(bookmark_type='last_read_position').first()
+    if last:
+        ctx.update({
+            'audio_location': str(last.audio_location),
+            'ebook_location': last.text_location,
+            'progress_percentage': last.progress_percentage,
+            'last_read_at': str(last.last_read_at),
+            'time_remaining': last.time_remaining,
         })
 
-    # Retrieve the bookmarks
-    past_bookmarks = models.TitleLocation.objects.filter(
-        book=curr_ebook, user=request.user)
-    # print(len(past_bookmarks))
-    if not past_bookmarks:
-        print("No previous bookmarks.")
-
-    # ADD AUDIOBOOK Bookmarks?
-
-    # Check if both curr_ebook and curr_audiobook are retrieved
-    if curr_ebook and curr_audiobook:
-        base = curr_audiobook.filefield.name.rsplit('.', 1)[0]
-        context['vtt'] = f"{base}.vtt"
-    # Library view for audio-only
-    elif curr_audiobook and not curr_ebook:
-        books = get_books_with_progress_percentage(request.user)
+    # for audio-only users, send them to the library instead
+    if has_audio and not has_text:
+        books = fetch_user_permitted_books_with_progress(request.user)
         convert_last_read_at_to_hours(books)
-        context['library'] = books
+        ctx['library'] = books
 
-    return render(request, 'player.html', context)
+    return render(request, 'player.html', ctx)
+
+
+@login_required
+def offline_player(request):
+    # display settings (one lookup, with defaults baked in)
+    defaults = {
+        'font_size': 100,
+        'font_family': '',
+        'leading': 1.0,
+        'layout': 'reflowable',
+        'flow': 'paginated',
+        'spread': 'auto',
+        'min_spread_width': 1000,
+        'direction': 'ltr',
+        'synced_word_style': 'no-synced',
+    }
+
+    # common context entries
+    ctx = {
+        'description': (
+            "The Libarr Player is a full featured online player for your eBook and Audiobook collection.\
+            With syncing between your audio and text copies, you can switch between reading and listening with ease.",
+        
+        ),
+        'ui_font':         determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
+        'user_perms':      check_user_permissions(request.user),
+        'custom_epub_default': determine_epub_default(request.user),
+        'offline': 'offline'
+    }
+    
+    return render(request, 'offline-player.html', ctx)
 
 
 @login_required
@@ -554,7 +561,7 @@ def theme(request):
     if request.method == "POST":
         try:
             # Reads from post request to change user's preferred theme
-            theme = request.POST.get("wispar_theme", "")
+            theme = request.POST.get("libarr_theme", "")
             update_theme(theme, request.user)
             return render(request, 'personal.html', context)
 
@@ -615,7 +622,9 @@ def login_form(request):
             print("Cant verify User!")
             login_error = "Username and password do not match"
     context = {
-        "title": 'Login - Wisparr',
+        "title": 'Login - Libarr',
+        'description':
+            'Please login with your username and password to continue to the Libarr app!',
         "next": next_url,
         "login_error": login_error,
         "registrations_are_active": models.RegistrationToggle.objects.get_or_create(id=1)[0].users_can_register
@@ -648,7 +657,10 @@ def register(request):
             else:
                 register_error = e
     context = {
-        "title": 'Register - Wisparr',
+        "title": 'Register - Libarr',
+        'description':
+            'Choose a username and password for your Libarr account, and prepare to experience \
+            your book library in a whole new way, with synced playback between your ebooks and audiobooks, as well as across all your devices',
         "register_error": register_error
     }
     return render(request, "register.html", context)
@@ -659,69 +671,126 @@ def logout_form(request):
     return redirect("/profile/login/")
 
 
-@login_required
-def serve_epub(request, filename):
-    # Construct the file path
-    file_path = os.path.join(MEDIA_ROOT, filename)
-    if not os.path.exists(file_path):
-        return HttpResponse("File not found", status=404)
-
-    # Open the file in binary mode and return it as a response
-    with open(file_path, 'rb') as epub_file:
-        response = HttpResponse(
-            epub_file.read(), content_type='application/epub+zip')
-        response['Content-Disposition'] = f'inline; filename="{filename}"'
-        return response
-
-
-@login_required
-def serve_vtt(request, filename):
-    # Construct the file path
-    file_path = os.path.join(MEDIA_ROOT, filename)
-    if not os.path.exists(file_path):
-        return HttpResponse("File not found", status=404)
-
-    # Open the file in binary mode and return it as a response
-    with open(file_path, 'rb') as vtt_file:
-        response = HttpResponse(vtt_file.read(), content_type='text/vtt')
-        response['Content-Disposition'] = f'inline; filename="{filename}"'
-        return response
-
-
-def serve_wspr(request, filename):
+def serve_lbrr(request, filename):
     zs = zipstream.ZipFile(mode='w', compression=zipstream.ZIP_DEFLATED)
-
-    # extract the bookId
     book_id = filename.rsplit('-', 1)[-1].rsplit('.', 1)[0]
     books = models.Book.objects.filter(bookId=book_id)
 
     files_to_zip = []
+    metadata_entries = []
+
     for book in books:
-        # 1) book file itself
-        book_filepath = book.filefield.path
-        book_filename = book.filefield.name
-        files_to_zip.append((book_filepath, book_filename))
+        # --- normalize publication_date ---
+        pub = book.publication_date
+        if isinstance(pub, (datetime.date, datetime.datetime)):
+            pub = pub.isoformat()
+        else:
+            pub = str(pub) if pub else None
 
-        # 2) if audiobook, include .json and .vtt siblings
-        if book.medium == 'audiobook':
-            base_path, _ext = os.path.splitext(book_filepath)
-            base_name, _ext = os.path.splitext(book_filename)
+        metadata_entries.append({
+            "bookId":           book.bookId,
+            "title":            book.title,
+            "author":           book.author,
+            "isbn":             book.isbn,
+            "publication_date": pub,
+            "language":         book.language,
+            "description":      book.description,
+            "publisher":        book.publisher,
+            "medium":           book.medium,
+            "text_filefield":   book.text_filefield.name,
+            "audio_filefield":  book.audio_filefield.name,
+        })
 
-            json_path = base_path + '.json'
-            vtt_path = base_path + '.vtt'
+        # --- collect the actual files ---
+        if book.text_filefield and book.text_filefield.path:
+            files_to_zip.append((book.text_filefield.path, book.text_filefield.name))
 
-            # check if they exist on disk
-            if os.path.exists(json_path):
-                files_to_zip.append((json_path, base_name + '.json'))
-            if os.path.exists(vtt_path):
-                files_to_zip.append((vtt_path,  base_name + '.vtt'))
-    # stream everything into the zip
+        if book.audio_filefield and book.audio_filefield.path:
+            files_to_zip.append((book.audio_filefield.path, book.audio_filefield.name))
+            base_path, _ = os.path.splitext(book.audio_filefield.path)
+            base_name, _ = os.path.splitext(book.audio_filefield.name)
+            for ext in ('.json', '.vtt'):
+                sib = base_path + ext
+                if os.path.exists(sib):
+                    files_to_zip.append((sib, base_name + ext))
+            try:
+                cover_disk = default_storage.path(book._cover_rel_path)
+            except AttributeError:
+                # fallback to MEDIA_ROOT
+                cover_disk = os.path.join(settings.MEDIA_ROOT, book._cover_rel_path)
+
+            if os.path.exists(cover_disk):
+                files_to_zip.append((cover_disk, os.path.basename(book._cover_rel_path)))
+            else:
+                print(f"Cover file not on disk at {cover_disk}")
+        else:
+            print(f"No cover in storage under {book._cover_rel_path}")
+
+
+    # Dump JSON and encode it to bytes
+    metadata_bytes = json.dumps(metadata_entries, indent=2).encode('utf-8')
+    zs.writestr('metadata.json', metadata_bytes)
+
+    # write real files
     for disk_path, arcname in files_to_zip:
         zs.write(disk_path, arcname=arcname)
-    response = StreamingHttpResponse(zs, content_type='application/zip')
-    response['Content-Disposition'] = f"attachment; filename={filename}"
-    return response
 
+    resp = StreamingHttpResponse(zs, content_type='application/zip')
+    resp['Content-Disposition'] = f'attachment; filename={filename}'
+    return resp
+
+def restore_lbrr(lbrr):
+    zf = zipfile.ZipFile(lbrr)
+    entries   = json.loads(zf.read("metadata.json").decode("utf-8"))
+    all_names = zf.namelist()
+
+    # extract into storage
+    for arc in all_names:
+        if arc == "metadata.json":
+            continue
+        default_storage.save(arc, ContentFile(zf.read(arc)))
+
+    max_id = Book.objects.aggregate(max_id=Max('bookId'))['max_id'] or 0
+    next_id = max_id
+
+    for entry in entries:
+        next_id += 1
+
+        # helper to match by filename
+        def pick(fieldname):
+            if not fieldname:
+                return None
+            base = Path(fieldname).name
+            for cand in all_names:
+                if cand.endswith(base):
+                    return cand
+            return None
+
+        tf = pick(entry.get("text_filefield"))
+        af = pick(entry.get("audio_filefield"))
+
+        # Build without saving
+        book = Book(
+            bookId           = next_id,
+            title            = entry["title"],
+            author           = entry["author"],
+            isbn             = entry["isbn"],
+            publication_date = entry["publication_date"],
+            language         = entry["language"],
+            description      = entry["description"],
+            publisher        = entry["publisher"],
+        )
+
+        # Assign filefields before the one save()
+        if tf:
+            book.text_filefield.name = tf
+        if af:
+            book.audio_filefield.name = af
+
+        # Now this single save() writes everything
+        book.save()
+
+    print(f"Imported {len(entries)} book(s) successfully!")
 
 @login_required
 def update_last_read_progress(request, book_id):
@@ -819,14 +888,16 @@ def save_locations_json(request, book_id):
 
 @login_required
 def search_library(request):
-    search_string = request.POST.get('search_input')
-    found_books = get_books_with_progress_percentage(
+    search_string = request.POST.get('search-text-input')
+    found_books = fetch_user_permitted_books_with_progress(
         request.user, search_string)
     convert_last_read_at_to_hours(found_books)
     context = {
         'library': found_books,
         'is_search_query': True,
-        'title': 'Search Results - Wisparr',
+        'title': 'Search Results - Libarr',
+        'description':
+            'Here we have the search results for your query',
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
     }
@@ -898,170 +969,34 @@ def toggle_registrations(request):
 
 
 def handle_file_upload(request):
-    file = request.FILES['file'].read()
-    fileName = request.POST['filename']
-    existingPath = request.POST['existingPath']
-    end = request.POST['end']
-    nextSlice = request.POST['nextSlice']
-
-    # Return invaild response if any part of the file is invalid
-    if file == "" or fileName == "" or existingPath == "" or end == "" or nextSlice == "":
-        res = JsonResponse({'data': 'Invalid Request'})
-        return res
-    else:
-        # If the file upload has not begun, begin to write new file
-        if existingPath == 'null':
-            path = MEDIA_ROOT + '/temp/' + fileName
-            with open(path, 'wb+') as destination:
-                destination.write(file)
-            # If old temp exists, delete it from temp folder/models.
-            try:
-                old = models.TempFile.objects.get(existingPath=fileName)
-                old.delete()
-            except:
-                pass
-
-            TempFile = models.TempFile()
-            TempFile.existingPath = fileName
-            TempFile.eof = end
-            TempFile.name = fileName
-            TempFile.save()
-
-            # If the first chunk was the only chunk, open the file and upload it, before deleting the temporary location
-            if int(end):
-                res = JsonResponse(
-                    {'data': 'Uploaded Successfully', 'existingPath': fileName})
-                path = MEDIA_ROOT + '/temp/' + TempFile.existingPath
-                try:
-                    lock.acquire()
-                    with open(path, 'rb') as uploaded_book_file:
-                        upload_and_save_book(uploaded_book_file)
-                except Exception as e:
-                    print(e)
-                finally:
-                    lock.release()
-                    TempFile.delete()
-            else:
-                res = JsonResponse({'existingPath': fileName})
-            return res
+    """
+    """
+    print("Uploading??? ", len(request.FILES.getlist('books')))
+    # getlist() will return a list even if only one file was sent
+    for book_file in request.FILES.getlist('books'):
+        filename     = book_file.name
+        print(filename, " Uploaded!")
+        file_root, file_ext = os.path.splitext(filename)
+        print(file_ext.lower())
+        if file_ext.lower() == ".lbrr":
+            print("Attempting lbrr restoration...")
+            restore_lbrr(book_file)
         else:
-            # If the file is in progress being uploaded, continue upload
-            path = MEDIA_ROOT + '/temp/' + existingPath
-            model_id = models.TempFile.objects.get(existingPath=existingPath)
-            if model_id.name == fileName:
-                if not model_id.eof:
-                    with open(path, 'ab+') as destination:
-                        destination.write(file)
-                    if int(end):
-                        model_id.eof = int(end)
-                        model_id.save()
-                        res = JsonResponse(
-                            {'data': 'Uploaded Successfully', 'existingPath': model_id.existingPath})
-                        lock.acquire()
-                        try:
-                            with open(path, 'rb') as uploaded_book_file:
-                                upload_and_save_book(uploaded_book_file)
-                        except Exception as e:
-                            print(e)
-                        finally:
-                            lock.release()
-                            model_id.delete()
+            default_storage.save(filename, ContentFile(book_file.read()))
 
-                    else:
-                        # Continue upload
-                        res = JsonResponse(
-                            {'existingPath': model_id.existingPath})
-                    return res
-                else:
-                    res = JsonResponse({'data': 'EOF found. Invalid request'})
-                    return res
-            else:
-                res = JsonResponse(
-                    {'data': 'No such file exists in the existingPath'})
+    return HttpResponse(status=200)
 
 
 @login_required
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def download_books(request):
     context = {
-        'title': 'Download Books - Wisparr',
+        'title': 'Download Books - Libarr',
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
         'rounded_corners': determine_corners(request.user),
     }
     return render(request, "downloader.html", context)
-
-
-@login_required
-def serve_cfi_json(request, filename):
-    # Construct the file path
-    file_path = os.path.join(MEDIA_ROOT, filename)
-    if not os.path.exists(file_path):
-        return HttpResponse("File not found", status=404)
-
-    # Open the file in binary mode and return it as a response
-    with open(file_path, 'rb') as json_file:
-        response = HttpResponse(
-            json_file.read(), content_type='application/json')
-        response['Content-Disposition'] = f'inline; filename="{filename}"'
-        return response
-
-
-def stream_audio(request, filename):
-    # Resolve full path
-    path = os.path.join(settings.MEDIA_ROOT, filename)
-    if not os.path.exists(path):
-        return HttpResponse(status=404)
-
-    # Compute validators
-    file_stat = os.stat(path)
-    total_size = file_stat.st_size
-    last_mod = file_stat.st_mtime
-    # ETag as MD5 of last-modified timestamp + path
-    etag_raw = f"{last_mod}-{filename}".encode()
-    etag = hashlib.md5(etag_raw).hexdigest()
-
-    # Check conditional headers (only when not requesting a Range)
-    if 'Range' not in request.headers:
-        if_match = request.headers.get('If-None-Match')
-        if if_match == f'"{etag}"':
-            return HttpResponseNotModified()
-        if request.headers.get('If-Modified-Since') == http_date(last_mod):
-            return HttpResponseNotModified()
-
-    # Handle byte ranges for streaming
-    range_header = request.headers.get('Range', '')
-    if range_header:
-        # Parse e.g. "bytes=0-1023"
-        _, bytes_range = range_header.split('=', 1)
-        start_str, end_str = bytes_range.split('-')
-        start = int(start_str)
-        end = int(end_str) if end_str else total_size - 1
-        length = end - start + 1
-
-        with open(path, 'rb') as f:
-            f.seek(start)
-            chunk = f.read(length)
-
-        response = HttpResponse(
-            chunk,
-            status=206,
-            content_type='audio/mp4'
-        )
-        response['Content-Range'] = f'bytes {start}-{end}/{total_size}'
-        response['Content-Length'] = str(length)
-    else:
-        # Full-file response stream
-        response = FileResponse(open(path, 'rb'), content_type='audio/mp4')
-        response['Content-Length'] = str(total_size)
-
-    # Common caching headers
-    response['Accept-Ranges'] = 'bytes'
-    response['Cache-Control'] = 'public, max-age=31536000, immutable'
-    response['ETag'] = f'"{etag}"'
-    response['Last-Modified'] = http_date(last_mod)
-
-    return response
 
 
 @login_required
@@ -1073,7 +1008,10 @@ def jobs(request):
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
         'rounded_corners': determine_corners(request.user),
-        "title": 'Jobs - Wisparr',
+        "title": 'Jobs - Libarr',
+        'description':
+            'A visual listing of all the tasks being executed in the background by the Libarr server.\
+            Here you can see the status of your syncing, converting, and other scheduled tasks',
     }
     return render(request, "jobs.html", context)
 
@@ -1091,3 +1029,18 @@ def delete_job(request, job_id):
             print(f"Error deleting job: {e}")
             return HttpResponse(status=500)
     return HttpResponse(status=405)
+
+@login_required
+def merge_pair(request):
+    # Parse the two query parameters
+    book_a_id = request.GET.get('bookA_ID', None)
+    book_b_id = request.GET.get('bookB_ID', None)
+
+    try:
+        book_a_id_int = int(book_a_id) if book_a_id is not None else None
+        book_b_id_int = int(book_b_id) if book_b_id is not None else None
+    except ValueError:
+        return JsonResponse({'error': 'book IDs must be valid integers'}, status=400)
+    if book_a_id_int is not None and book_b_id_int is not None:
+        attempt_merge_pair(book_a_id_int, book_b_id_int)
+    return JsonResponse({}, status=200)
