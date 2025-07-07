@@ -713,7 +713,19 @@ def serve_lbrr(request, filename):
                 sib = base_path + ext
                 if os.path.exists(sib):
                     files_to_zip.append((sib, base_name + ext))
-        files_to_zip.append(book._cover_rel_path)
+            try:
+                cover_disk = default_storage.path(book._cover_rel_path)
+            except AttributeError:
+                # fallback to MEDIA_ROOT
+                cover_disk = os.path.join(settings.MEDIA_ROOT, book._cover_rel_path)
+
+            if os.path.exists(cover_disk):
+                files_to_zip.append((cover_disk, os.path.basename(book._cover_rel_path)))
+            else:
+                print(f"Cover file not on disk at {cover_disk}")
+        else:
+            print(f"No cover in storage under {book._cover_rel_path}")
+
 
     # Dump JSON and encode it to bytes
     metadata_bytes = json.dumps(metadata_entries, indent=2).encode('utf-8')

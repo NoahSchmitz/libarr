@@ -173,14 +173,14 @@ class Book(models.Model):
 @receiver(post_save, sender=Book)
 def ensure_cover(sender, instance, created, **kwargs):
     from library.controller import fetch_cover_data
-    # Try to get the raw image bytes (and its mime, if you care)
+    # Try to get the raw image bytes and its mime
     data, mime = fetch_cover_data(instance.bookId)
     if not data:
         return
 
     filefield = (
         instance.text_filefield
-        if instance.medium == "ebook" or "both"
+        if instance.medium == "ebook" or instance.medium == "both"
         else instance.audio_filefield
     )
 
@@ -190,6 +190,7 @@ def ensure_cover(sender, instance, created, **kwargs):
     folder = os.path.dirname(rel_book_path)
     # build your cover filename
     cover_name = f"{instance.bookId}-cover.webp"
+    print("Setting rel path...")
     # final path: "Tolstoy/War and Peace/123–cover.webp"
     rel_path = os.path.join(folder, cover_name)
 

@@ -510,6 +510,7 @@ def upload_and_save_book(book_file):
     metadata['new_book_id'] = get_book_id(None)
 
     if file_medium == 'ebook':
+        # print("Updating ebook meatadata...")
         try:
             update_metadata(metadata, None, None)
         except Exception as e:
@@ -518,6 +519,7 @@ def upload_and_save_book(book_file):
     author = metadata["author"]
     title  = metadata["title"]
     filename = f"{title}{ext}"
+    print(author, " - ", title, " - ", filename)
     
     rel_dir  = os.path.join(author, title)
     rel_path = os.path.join(rel_dir, filename)
@@ -603,6 +605,7 @@ def _extract_audio_metadata(book_file):
         'description':      tags.get('desc', [''])[0],
         'genre':            gettag('\xa9gen'),
     }
+    # print("returning audio metadata")
     return meta
 
 
@@ -949,6 +952,12 @@ def fetch_cover_data(bookId):
     book = Book.objects.filter(bookId=bookId).first()
     if not book:
         return None, None
+    
+    for ext, mime in [("jpeg", "image/jpeg"), ("webp", "image/webp")]:
+        rel = os.path.basename(book._cover_rel_path)
+        if default_storage.exists(rel):
+            data = default_storage.open(rel, "rb").read()
+            return data, mime
 
     # try EPUB
     if book.medium == "ebook":
@@ -1131,6 +1140,7 @@ def get_online_cover(saved_book):
     Args: saved_book (libarr book model): book information to used in searching for cover
     Returns: cover (Http Response): Cover image, or 404 if none found, or 500 server error on exception
     """
+    # print("looking for cover online...")
     with open(f'{settings.STATICFILES_DIRS[0]}/placeholder.png', 'rb') as file:
         try:
             isbn = saved_book.isbn
