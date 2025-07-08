@@ -1445,7 +1445,7 @@ if (bookFilepath && bookFilepath !== "None") {
             const viewer = document.getElementById("viewer");
             determineSpread();
             rendition.resize(viewer.clientWidth, (viewer.clientHeight));
-        }, 100);
+        }, 1000);
     });
 
 } else {
@@ -1463,13 +1463,14 @@ if (audio) {
     if ('mediaSession' in navigator) {
         let title = document.querySelector('title').textContent;
         const author = document.getElementsByName('author')[0].content;
+        let imgsrc = document.getElementById("player-bar-poster").src;
         // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
         navigator.mediaSession.metadata = new MediaMetadata({
             title: title ? title : "",
             artist: author,
             // album: 'Greatest Hits',
             artwork: [
-                { src: `/books/cover/${document.getElementsByName('book_id')[0].content}-cover.webp`, sizes: '107x160', type: 'image/png' },
+                { src: imgsrc, sizes: '107x160', type: 'image/png' },
                 // We should get higher resolution options for this, also something wide, and/or square in addition to poster shaped
             ]
         });
@@ -1513,6 +1514,9 @@ if (audio) {
     audio.src = audioUrl;
 
     if (bookFilepath && bookFilepath !== "None") {
+        const loadingOverlay = document.getElementById("loading-overlay");
+        loadingOverlay.style.display = 'block';
+
         const vttUrlPath = document.getElementsByName('vtt-src-url')[0].content;
         const vttBlob = await fetchBlobCacheFirst(vttUrlPath, vttUrlPath);
         const vttUrl = URL.createObjectURL(vttBlob);
@@ -1536,19 +1540,14 @@ if (audio) {
     }
 
     audio.load();
-    if (bookFilepath !== "None") {
-        const loadingOverlay = document.getElementById("loading-overlay");
-        loadingOverlay.style.display = 'block';
-    }
     audio.addEventListener('loadedmetadata', () => {
         console.log('Duration:', audio.duration);
     });
+    
     audio.addEventListener('canplaythrough', () => {
         console.log('Enough buffered to play through without interruption');
-        const loadingOverlay = document.getElementById("loading-overlay");
-        // Is the text track ready at this point???
-        loadingOverlay.style.display = 'none';
     });
+
     audio.addEventListener('error', (e) => {
         console.error('Audio failed to load', e);
         // show a user-friendly message / disable related features
@@ -1556,9 +1555,23 @@ if (audio) {
     audio.addEventListener('stalled', () => {
         console.warn('Network stalled; buffering...');
     });
-    audio.addEventListener('progress', () => {
-        // You can inspect audio.buffered to draw a buffering progress bar
-    });
+    // audio.addEventListener('progress', () => {
+    //     if (audio.readyState < HTMLMediaElement.HAVE_METADATA) return;
+    //     if (!isFinite(audio.duration)) return;
+    //     console.log("progress?");
+    //     const bufferBar = document.getElementById('buffer-bar');
+    //     const duration = audio.duration;
+    //     console.log("curr: ", duration);
+    //     if (duration > 0) {
+    //         for (let i = 0; i < audio.buffered.length; i++) {
+    //             if (audio.buffered.start(audio.buffered.length - 1 - i) < audio.currentTime) {
+    //                 document.getElementById("buffer-bar").style.width = `${(audio.buffered.end(audio.buffered.length - 1 - i) * 100) / duration}%`;
+    //                 console.log(`${(audio.buffered.end(audio.buffered.length - 1 - i) * 100) / duration}%`);
+    //                 break;
+    //             }
+    //         }
+    //     }
+    // });
 
     audio.onloadedmetadata = function () {
         const play = document.getElementById("play");
@@ -1927,6 +1940,10 @@ function processCues(track, rendition) {
 
         var old_word_highlights = [];
         track.addEventListener('cuechange', () => {
+            const loadingOverlay = document.getElementById("loading-overlay");
+            // Is the text track ready at this point???
+            loadingOverlay.style.display = 'none';
+
             //console.log('New Cue: ');
             old_word_highlights.forEach(h_range => {
                 // Remove prev highlighted CFIs
