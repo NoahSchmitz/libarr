@@ -232,12 +232,8 @@ main {
     filter: blur(0em);
     box-shadow: var(--custom-drop-shadow);
 
-    min-height: 10rem;
-    max-width: 8rem;
-    max-height: 12rem;
-
     width: 107px;
-    height: 140px;
+    height: 160px;
     object-fit: cover;
 
     position: relative;
