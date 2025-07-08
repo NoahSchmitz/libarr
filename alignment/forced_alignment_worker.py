@@ -691,18 +691,34 @@ def link_books(metadata: dict, new_book_id: int):
     update_fields = []
     
     if metadata.get("medium") == "audiobook":
-        print("Setting Audiofield on extant book")
-        already_extant_book.audio_filefield.name = metadata.get("filepath")
+        print("Setting Audiofield on extant ebook")
+        # Copy audiofile into dir, match extant format name
+        base = already_extant_book.text_filefield.name.rsplit('.', 1)[0]
+        new_audio_name = f"{base}.m4b"
+        move_file(metadata["filepath"], new_audio_name)
+        already_extant_book.audio_filefield.name = new_audio_name
+
+        old_json_path = get_json_path(metadata["filepath"])
+        old_vtt_path  = get_vtt_path(metadata["filepath"])
+        new_json_path = f"{base}.json"
+        new_vtt_path  = f"{base}.vtt"
+        move_file(old_json_path, new_json_path)
+        move_file(old_vtt_path, new_vtt_path)
+        
+        
         update_fields.append('audio_filefield')
 
     elif metadata.get("medium") == "ebook":
-        print("Setting textfield on extant book")
-        already_extant_book.text_filefield.name = metadata.get("filepath")
+        print("Setting textfield on extant audiobook")
+        # Copy ebook file into dir, match extant audio format name
+        base = already_extant_book.audio_filefield.name.rsplit('.', 1)[0]
+        new_text_name = f"{base}.epub"
+        move_file(metadata["filepath"], new_text_name)
+        already_extant_book.text_filefield.name = new_text_name
         update_fields.append('text_filefield')
 
-    # fields on the Book model → keys in your metadata dict
-    FIELDS = [
-        'title',
+    # the other fields that should only replace an "Unknown" value
+    OTHER_FIELDS = [
         'author',
         'isbn',
         'publication_date',
@@ -711,24 +727,26 @@ def link_books(metadata: dict, new_book_id: int):
         'publisher',
     ]
 
-    for field in FIELDS:
-        value = metadata.get(field)
-        # only write non-Unknown values
-        if value and value != "Unknown":
-            # special-case title if you still need that underscore logic:
-            if field == 'title':
-                current = getattr(already_extant_book, 'title', '')
-                # only override Unknown *or* the old underscore case
-                if (current == "Unknown"
-                        or ('_' in current and '_' not in value)):
-                    setattr(already_extant_book, 'title', value)
-                    update_fields.append('title')
-            else:
-                setattr(already_extant_book, field, value)
-                update_fields.append(field)
+    # Handle title, with underscore logic:
+    current_title = already_extant_book.title
+    new_title = metadata.get('title')
 
-    # if anything actually changed, do a save 
-    # (passing update_fields makes Django emit a smaller UPDATE SQL)
+    if new_title and new_title != "Unknown":
+        # override only if current is "Unknown" OR has '_' while new_title does not
+        if (current_title == "Unknown" or
+            ("_" in current_title and "_" not in new_title)):
+            already_extant_book.title = new_title
+            update_fields.append('title')
+
+    # Handle other fields: only if current == "Unknown"
+    for field in OTHER_FIELDS:
+        current = getattr(already_extant_book, field, None)
+        new_val = metadata.get(field)
+        if current == "Unknown" and new_val and new_val != "Unknown":
+            setattr(already_extant_book, field, new_val)
+            update_fields.append(field)
+
+    # Persist only the changed columns in query
     if update_fields:
         already_extant_book.save(update_fields=update_fields)
 

@@ -5,6 +5,7 @@ from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 import os
 import requests
+import hashlib
 from libarr.settings import MEDIA_ROOT
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
@@ -125,15 +126,6 @@ class Book(models.Model):
         has_text = self.text_filefield and self.text_filefield.name
         text_path = ""
         audio_path = ""
-        if has_text:
-            text_path = self.text_filefield.path
-            if os.path.isfile(text_path):
-                os.remove(text_path)
-
-        if has_audio:
-            audio_path = self.audio_filefield.path
-            if os.path.isfile(audio_path):
-                os.remove(audio_path)
 
         cover_rel_path = self._cover_rel_path
         if default_storage.exists(cover_rel_path):
@@ -152,6 +144,16 @@ class Book(models.Model):
                 path = base + suffix
                 if os.path.isfile(path):
                     os.remove(path)
+
+        if has_text:
+            text_path = self.text_filefield.path
+            if os.path.isfile(text_path):
+                os.remove(text_path)
+
+        if has_audio:
+            audio_path = self.audio_filefield.path
+            if os.path.isfile(audio_path):
+                os.remove(audio_path)
 
         if has_text:
             folder = os.path.dirname(text_path)
@@ -180,7 +182,7 @@ def ensure_cover(sender, instance, created, **kwargs):
 
     filefield = (
         instance.text_filefield
-        if instance.medium == "ebook" or instance.medium == "both"
+        if instance.medium in ("ebook", "both")
         else instance.audio_filefield
     )
 
@@ -194,13 +196,12 @@ def ensure_cover(sender, instance, created, **kwargs):
     # final path: "Tolstoy/War and Peace/123–cover.webp"
     rel_path = os.path.join(folder, cover_name)
 
-    # If there's already a file there, delete it so we overwrite cleanly
+    # If there's already a file there, we are done
     if default_storage.exists(rel_path):
-        default_storage.delete(rel_path)
+        return
 
-    # Save the new bytes under that exact name
+    # Save the new bytes under that same name
     default_storage.save(rel_path, ContentFile(data))
-    # (optional) log for debugging
     print(f"✔️ Cached cover for Book {instance.bookId} at {rel_path}")
 
 @receiver(post_save, sender=Book)

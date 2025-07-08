@@ -499,9 +499,9 @@ def upload_and_save_book(book_file):
     else:
         try:
             if file_medium == 'ebook':
-                extracted = _extract_epub_metadata(book_file)
+                extracted = extract_epub_metadata(book_file)
             else:
-                extracted = _extract_audio_metadata(book_file)
+                extracted = extract_audio_metadata(book_file)
         except Exception as e:
             print(f"Metadata extraction failed for {file_medium}: {e}")
             extracted = {}
@@ -547,7 +547,7 @@ def _default_metadata():
     }
 
 
-def _extract_epub_metadata(book_file):
+def extract_epub_metadata(book_file):
     """Read an EPUB, pull the same keys out of its DC metadata."""
     def get_meta(list_of_tuples):
         return list_of_tuples[0][0] if list_of_tuples and list_of_tuples[0] else "Unknown"
@@ -576,7 +576,7 @@ def _extract_epub_metadata(book_file):
     }
 
 
-def _extract_audio_metadata(book_file):
+def extract_audio_metadata(book_file):
     """Read an MP4-based audiobook, pull tags."""
     try:
       audio = MP4(book_file)
@@ -668,22 +668,19 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
     else:
         pass
     metadata_dict = {}
-    ebook_meta = ebook._meta
-    for field in ebook_meta.concrete_fields:
-        val = getattr(ebook, field.name)
+    audiobook_meta = audiobook._meta
+    for field in audiobook_meta.concrete_fields:
+        val = getattr(audiobook, field.name)
         if isinstance(field, FileField):
             # for FileFields, return the filename
-            metadata_dict['filepath'] = val.name if val and hasattr(val, "name") else metadata_dict['filepath']
+            metadata_dict['filepath'] = val.name if val and hasattr(val, "name") else ""
         else:
             metadata_dict[field.name] = val
-    metadata_dict['medium'] = ebook.medium
+    metadata_dict['medium'] = audiobook.medium
     print(metadata_dict)
-    forced_alignment_worker.link_books(metadata_dict, audiobook.bookId)
+    forced_alignment_worker.link_books(metadata_dict, ebook.bookId)
 
-    ebook.text_filefield.name = ""
-    ebook.save()
-
-    delete_book(ebook.bookId)
+    delete_book(audiobook.bookId)
     print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
 
 
