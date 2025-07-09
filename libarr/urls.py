@@ -55,12 +55,11 @@ urlpatterns = [
     path('downloader/', views.download_books),
     path('books/delete-bookmark/<int:book_id>/', views.delete_bookmark),
     path('merge/', views.merge_pair),
-
     path('upload/', views.handle_file_upload, name='handle_file_upload'), 
     path("jobs/", views.jobs),
     path("jobs/clear/<int:job_id>/", views.delete_job),
-
     path('player/display-settings/<int:book_id>/', views.display_settings, name='display_settings'),
+    path('api/library/',  views.api_library, name='api_library'),
 ]
 
 

@@ -219,6 +219,37 @@ def library(request):
     return render(request, 'library.html', context)
 
 
+# from django.http       import JsonResponse
+# from django.contrib.auth.decorators import login_required
+from django.views.decorators.http    import require_GET
+
+from .templatetags.media_version import version_file
+
+@login_required
+@require_GET
+def api_library(request):
+    # 1) grab exactly the same “books” list your template is using
+    books = fetch_user_permitted_books_with_progress(request.user)
+    convert_last_read_at_to_hours(books)
+
+    # 2) serialize it into the shape our JS expects
+    payload = []
+    for book in books:
+
+        payload.append({
+            'bookId':              book.bookId,
+            'title':               book.title,
+            'author':              book.author,
+            'cover_url':           version_file(book.cover_url),
+            'medium':              book.medium,
+            'last_read_hours_ago': book.last_read_hours_ago,
+            'progress_percentage': book.progress_percentage,
+        })
+
+    return JsonResponse(payload, safe=False)
+
+
+
 @login_required
 def personal(request):
     themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite",

@@ -32,6 +32,7 @@ document.addEventListener("DOMContentLoaded", function () {
             for (const file of books.files) {
                 console.log("iterating file:", file);
                 upload_file(0, null, file);
+                progressFiles++;
             }
         });
     }
@@ -74,6 +75,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
                 dropContainer.innerText =
                     `Please don't refresh until all books uploaded...
+                    Page will refresh shortly...
                     Progress: ${progressFiles}/${totalFiles} files
                     Current File: ${curr_percent}%`;
 
@@ -82,10 +84,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     upload_file(nextOffset, data.existingPath, file);
                 } else {
                     // final chunk
-                    progressFiles++;
-                    if (progressFiles === totalFiles) {
-                        window.location.reload();
-                    }
+                    // if (progressFiles === totalFiles) {
+                    //     form.reset();                // clear file-input selection
+                    //     setTimeout(window.location.reload(), 10000);
+                    // }
+                    console.log("Done?");
                 }
             })
             .catch(err => {
@@ -95,8 +98,90 @@ document.addEventListener("DOMContentLoaded", function () {
                 console.error("Chunk upload error:", err);
             });
     }
-    
+
     // --- END BOOK UPLOADING-- ///
+    const container = document.getElementById('library-grid');
+    // Utility: simple HTML-escaper
+    function escapeHtml(str = '') {
+    return str.replace(/[&<>"']/g, (m) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]
+    );
+    }
+
+    // Build the inner HTML for a book anchor
+    function buildBookHTML(book, idx) {
+    const hasMultiple = (book.list?.length ?? 0) > 1;
+    const audio = book.medium === 'both' || book.medium === 'audiobook';
+    const text  = book.medium === 'both' || book.medium === 'ebook';
+    const synced = book.medium === 'both';
+    // Last-read element
+    let lastRead;
+    if (book.last_read_hours_ago != null) {
+        if (book.last_read_hours_ago < 1)         lastRead = '<p>last read &lt;1 hr ago</p>';
+        else if (book.last_read_hours_ago >= 48) lastRead = `<p>last read ${Math.round(book.last_read_hours_ago/24)} days ago</p>`;
+        else if (book.last_read_hours_ago >= 24) lastRead = '<p>last read 1 day ago</p>';
+        else                                     lastRead = `<p>last read ${book.last_read_hours_ago} hrs ago</p>`;
+    } else {
+        lastRead = '<p>Never opened</p>';
+    }
+    // Progress %
+    const pct = Math.min(Math.round(book.progress_percentage), 100);
+
+    return `
+        <a href="/player/${book.bookId}"
+            class="rounded-rectangle"
+            id="${book.bookId}"
+            data-uploaded="${idx}"
+            data-has-multiple-editions="${hasMultiple}"
+            data-title="${escapeHtml(book.title)}"
+            data-author="${escapeHtml(book.author)}"
+            data-audio="${audio}"
+            data-text="${text}"
+            data-synced="${synced}">
+        <img width="107" height="160"
+                src="/static/placeholder.png"
+                data-src="${book.cover_url}"
+                alt="${escapeHtml(book.title)}" />
+        <div class="book-details">
+            <div class="truncated-info">
+            <h3><span>${escapeHtml(book.title)}</span></h3>
+            </div>
+            <div class="truncated-info">
+            <h4><span>${escapeHtml(book.author)}</span></h4>
+            </div>
+            ${lastRead}
+            <div class="formats-and-percentage">
+            <!-- put your SVG icons here based on book.medium if you want -->
+            <p>${pct}%</p>
+            </div>
+        </div>
+        </a>`;
+    }
+
+    // The main fetch-and-render routine
+    async function fetchNewBooks() {
+    try {
+        const res = await fetch('/api/library');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const books = await res.json();
+        books.forEach((book, i) => {
+        // only add if id not in DOM
+        if (!document.getElementById(book.bookId)) {
+            console.log("FOUND NEW BOOK!!");
+            const html = buildBookHTML(book, i);
+            container.insertAdjacentHTML('beforeend', html);
+        }
+        });
+    } catch (err) {
+        console.error('Failed to load new books:', err);
+    }
+    }
+
+    // initial load
+    fetchNewBooks();
+
+    // optional: poll every minute
+    setInterval(fetchNewBooks, 5_000);
 
     // --- BOOK MULTI-SELECTION--- ///
 
