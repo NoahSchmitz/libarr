@@ -224,6 +224,7 @@ def library(request):
 from django.views.decorators.http    import require_GET
 
 from .templatetags.media_version import version_file
+from django.utils.text import Truncator
 
 @login_required
 @require_GET
@@ -238,7 +239,7 @@ def api_library(request):
 
         payload.append({
             'bookId':              book.bookId,
-            'title':               book.title,
+            'title':               Truncator(book.title).chars(13),
             'author':              book.author,
             'cover_url':           version_file(book.cover_url),
             'medium':              book.medium,

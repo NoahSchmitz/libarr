@@ -139,14 +139,13 @@ document.addEventListener("DOMContentLoaded", function () {
             data-text="${text}"
             data-synced="${synced}">
         <img width="107" height="160"
-                src="/static/placeholder.png"
-                data-src="${book.cover_url}"
+                src="${book.cover_url}"
                 alt="${escapeHtml(book.title)}" />
         <div class="book-details">
-            <div class="truncated-info">
+            <div class="">
             <h3><span>${escapeHtml(book.title)}</span></h3>
             </div>
-            <div class="truncated-info">
+            <div class="">
             <h4><span>${escapeHtml(book.author)}</span></h4>
             </div>
             ${lastRead}
