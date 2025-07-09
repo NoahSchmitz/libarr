@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
 from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse, HttpResponseBadRequest
+from alignment import forced_alignment, forced_alignment_worker
 from libarr import models
 from libarr.models import Book
 from libarr.models import BookDisplaySettings
@@ -966,25 +967,127 @@ def toggle_registrations(request):
     else:
         registration_toggle.save()
         return HttpResponse(status=200)
-
-
+    
 def handle_file_upload(request):
-    """
-    """
-    print("Uploading??? ", len(request.FILES.getlist('books')))
-    # getlist() will return a list even if only one file was sent
-    for book_file in request.FILES.getlist('books'):
-        filename     = book_file.name
-        print(filename, " Uploaded!")
-        file_root, file_ext = os.path.splitext(filename)
-        print(file_ext.lower())
-        if file_ext.lower() == ".lbrr":
-            print("Attempting lbrr restoration...")
-            restore_lbrr(book_file)
-        else:
-            default_storage.save(filename, ContentFile(book_file.read()))
+    print(request.FILES)
+    file = request.FILES['file'].read()
+    fileName = request.POST['filename']
+    existingPath = request.POST['existingPath']
+    end = request.POST['end']
+    nextSlice = request.POST['nextSlice']
 
-    return HttpResponse(status=200)
+    file_root, file_ext = os.path.splitext(fileName)
+    # if file_ext.lower() == ".lbrr":
+    #     print("Attempting lbrr restoration...")
+    #     restore_lbrr(file)
+    #     return
+
+    # Return invaild response if any part of the file is invalid
+    if file=="" or fileName=="" or existingPath=="" or end=="" or nextSlice=="":
+        print("INVALID")
+        res = JsonResponse({'data':'Invalid Request'})
+        return res
+    else:
+        # If the file upload has not begun, begin to write new file
+        if existingPath == 'null':
+            path = MEDIA_ROOT + '/temp/' + fileName
+            with open(path, 'wb+') as destination:
+                destination.write(file)
+            # If old temp exists, delete it from temp folder/models.
+            try:
+                old = models.TempFile.objects.get(existingPath=fileName)
+                old.delete()
+            except:
+                pass
+
+            TempFile = models.TempFile()
+            TempFile.existingPath = fileName
+            TempFile.eof = end
+            TempFile.name = fileName
+            TempFile.save()
+            
+            # If the first chunk was the only chunk, open the file and upload it, before deleting the temporary location
+            if int(end):
+                res = JsonResponse({'data': 'Uploaded Successfully', 'existingPath': fileName})
+                path = MEDIA_ROOT + '/temp/' + TempFile.existingPath
+                try:
+                    lock.acquire()
+                    # with open(path, 'rb') as uploaded_book_file:
+                    #     upload_and_save_book(uploaded_book_file)
+                    
+                    with default_storage.open(path, 'rb') as f:
+                        data = f.read()
+                    # print("saving w/ new name")
+                    # 2) save it to the new location
+                    default_storage.save(fileName, ContentFile(data))
+                    # print("Delete old one")
+                    # 3) delete the old one
+                    default_storage.delete(path)
+                except Exception as e:
+                    print(e)
+                finally:
+                    lock.release()
+                    TempFile.delete()
+            else:
+                res = JsonResponse({'existingPath': fileName})
+            return res
+        else:
+            # If the file is in progress being uploaded, continue upload
+            path = MEDIA_ROOT + '/temp/' + existingPath
+            model_id = models.TempFile.objects.get(existingPath=existingPath)
+            if model_id.name == fileName:
+                if not model_id.eof:
+                    with open(path, 'ab+') as destination:
+                        destination.write(file)
+                    if int(end):
+                        model_id.eof = int(end)
+                        model_id.save()
+                        res = JsonResponse({'data':'Uploaded Successfully','existingPath':model_id.existingPath})
+                        file_root, file_ext = os.path.splitext(path)
+                        print(file_ext.lower())
+                        if file_ext.lower() == ".lbrr":
+                            print("Attempting lbrr restoration...")
+                            with open(path, 'rb') as uploaded_book_file:
+                                restore_lbrr(uploaded_book_file)
+                        else:
+                            lock.acquire()
+                            try:
+                                with open(path, 'rb') as uploaded_book_file:
+                                    upload_and_save_book(uploaded_book_file)
+                            except Exception as e:
+                                print(e)                                
+                            finally:
+                                lock.release()
+                                model_id.delete()
+                        
+                    else:
+                        # Continue upload
+                        res = JsonResponse({'existingPath':model_id.existingPath})    
+                    return res
+                else:
+                    res = JsonResponse({'data':'EOF found. Invalid request'})
+                    return res
+            else:
+                res = JsonResponse({'data':'No such file exists in the existingPath'})
+        
+
+# def handle_file_upload(request):
+#     """
+#     """
+#     print("Uploading??? ", len(request.FILES.getlist('books')))
+#     # getlist() will return a list even if only one file was sent
+#     for book_file in request.FILES.getlist('books'):
+#         filename     = book_file.name
+#         print(filename, " Uploaded!")
+#         file_root, file_ext = os.path.splitext(filename)
+#         print(file_ext.lower())
+#         if file_ext.lower() == ".lbrr":
+#             print("Attempting lbrr restoration...")
+#             restore_lbrr(book_file)
+#         else:
+#             default_storage.save(filename, ContentFile(book_file.read()))
+
+#     return HttpResponse(status=200)
 
 
 @login_required

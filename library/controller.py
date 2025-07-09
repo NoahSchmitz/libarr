@@ -490,12 +490,33 @@ def upload_and_save_book(book_file):
     Returns:
     """
 
-    _, ext = os.path.splitext(book_file.name.lower())
+    book_filename, ext = os.path.splitext(book_file.name.lower())
     medium_map = {'.epub': 'ebook', '.m4b': 'audiobook'}
     file_medium = medium_map.get(ext)
     if not file_medium:
-        print("Unknown medium; defaulting metadata")
-        extracted = {}
+        print("Unknown medium; Not creating Book ", slugify(os.path.basename(book_filename)))
+        # default_storage.save(f"{slugify(os.path.basename(book_filename))}{ext}", book_file)
+        library = models.Book.objects.all()
+        for book in library:
+            path = ""
+            if book.medium in ('ebook', 'both'):
+                path, _ = os.path.splitext(os.path.basename(book.text_filefield.name.lower()))
+            else:
+                path, _ = os.path.splitext(os.path.basename(book.audio_filefield.name.lower()))
+            # print("PATH: ", path, "FILE: ", f"{slugify(os.path.basename(book_filename))}")
+            if os.path.basename(path) == f"{slugify(os.path.basename(book_filename))}":
+                print("Match!!!")
+                # new_filename_base= os.path.splitext()
+                new_filename = f"{book.text_filefield.name.split('.')[0]}{ext}"
+                print("saving w/ new name ", new_filename)
+                # 2) save it to the new location
+                default_storage.save(new_filename, book_file)
+                # print("Delete old one")
+                # 3) delete the old one
+                default_storage.delete(book_file.name)
+                return
+        return
+    
     else:
         try:
             if file_medium == 'ebook':

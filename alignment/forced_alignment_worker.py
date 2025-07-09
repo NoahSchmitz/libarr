@@ -220,7 +220,7 @@ def identify_file_type(file: File, valid_audiobook_extensions):
         print("File is a audiobook")
     elif file_ext in valid_ebook_extensions:
         file_type = 'ebook'
-    elif file_ext in valid_audiobook_extensions:
+    elif file_ext in valid_audiobook_extensions and file_ext != ".vtt":
         print(file_ext, " is a supported audio format!")
         file_type = 'audiobook'
     return file_type
@@ -240,6 +240,8 @@ def move_file(old_path, new_path):
     print("New Path", new_path)
     if not default_storage.exists(old_path):
         raise FileNotFoundError(f"{old_path} does not exist")
+    if old_path == new_path:
+        return
     # print("opening file")
     # 1) open the old file
     with default_storage.open(old_path, 'rb') as f:
@@ -261,8 +263,8 @@ def file_conversion_worker():
     print("file conversion worker started")
     possible_image_extentions_for_covers = {".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".jfi", ".gif", ".png", ".jp2", ".j2k", ".jpf", ".jpm", ".jpg2", ".j2c", ".jpc", ".jpx", ".mj2",
                                             ".webp", ".heif", ".heifs", ".heic", ".heics", ".avci", ".avcs", ".hif", ".avif", ".jxl", ".tif", ".tiff", ".bmp", ".dip", ".pbm", ".pgm", ".ppm", ".pnm", "bpg", ".svg", ".svgz"}
-    other_extentions = {"", ".cache", ".json",
-                        ".vtt", ".old", ".npy"}
+    other_extentions = {"", ".cache",  ".old", ".npy"}
+    # ".json", ".vtt",
     exclude_extention_from_search = other_extentions.union(possible_image_extentions_for_covers)
 
     been_checked = set()
@@ -288,13 +290,15 @@ def file_conversion_worker():
                         yield name, full
 
             for relpath, old_path in iter_media_files(directory):
+                if old_path.startswith("/workspaces/libarr/volume/books/temp/") or \
+                    old_path.startswith("/workspaces/libarr/volume/books/locations/"):
+                    continue
                 old_file_root, old_file_ext = os.path.splitext(relpath)
                 if old_file_ext.lower() in exclude_extention_from_search:
                     continue
                 if relpath in files_already_in_db or relpath in been_checked:
                     continue
                 been_checked.add(relpath)
-
                 new_file = convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions)
                 been_checked.add(new_file.name)
                 # print("Adding: ", new_file.name, " to the been checked list!")
@@ -304,13 +308,6 @@ def file_conversion_worker():
                 except Exception as e:
                     print("file conversion upload error", e)
                 finally:
-                    if old_file_ext == ".m4b":
-                        try:
-                            print("Copying Alignment Data...")
-                            move_file(get_json_path(old_path).split('/')[-1], get_json_path(new_path))
-                            move_file(get_vtt_path(old_path).split('/')[-1], get_vtt_path(new_path))
-                        except Exception as e:
-                            print('An exception occurred:', e)
                     lock.release()
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)
@@ -395,7 +392,24 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
                 new_path = old_path
         else:
             print("Unkown filetype, check file validity and extension!")
-            return None  # skip entry if cannot be converted
+            new_path = old_path
+            with open(new_path, 'rb') as f:
+                data = f.read()
+
+                # 2) Wrap it in a BytesIO so it's still “open” and seekable
+                buffer = io.BytesIO(data)
+                buffer.seek(0)
+
+                # 3) Return a Django File object pointing at that buffer
+                new_name = os.path.basename(new_path)
+                file_object = File(buffer, name=new_name)
+                # always remove the original, once
+                os.remove(old_path)
+                # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
+                if new_path != old_path and os.path.exists(new_path):
+                    os.remove(new_path)
+                return file_object # skip conversion and return original entry if cannot be converted
+            
     if os.path.exists(new_path):
         with open(new_path, 'rb') as f:
             data = f.read()

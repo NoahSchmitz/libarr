@@ -18,40 +18,84 @@ document.addEventListener("DOMContentLoaded", function () {
     let progressFiles = 0;
     let totalFiles = 0;
 
+    const fileUploadForm = document.getElementById("async-form");
     // Check if the form exists
-    if (form) {
+    if (fileUploadForm) {
         // Attach a submit event listener to the form
-        form.addEventListener("submit", function(e) {
-        e.preventDefault();                      // stop the normal POST
-        const fd = new FormData(form);           // grabs files + csrf token
-        fetch(form.action, {
-            method: 'POST',
-            headers: {
-            'X-CSRFToken': csrfToken
-            },
-            body: fd
-        })
-        .then(res => {
-            if (!res.ok) throw new Error(res.statusText);
-        })
-        .then(data => {
-            console.log("Upload successful!", data);
-            const inputsAndButtons = form.querySelectorAll("input, button");
-            inputsAndButtons.forEach(function (element) {
-                if (element.type === 'file') {
-                    // console.log("Found file input:", element.id);
-                    // Replace the file input to clear it
-                    const newInput = element.cloneNode();
-                    newInput.value = '';
-                    element.parentNode.replaceChild(newInput, element);
-                }
-        });
-        })
-        .catch(err => {
-            console.error("Upload failed:", err);
-        });
+        fileUploadForm.addEventListener("submit", function (e) {
+            console.log("🐛 submit handler fired");
+            e.preventDefault();                      // stop the normal POST
+            const books = document.getElementById("books");
+            console.log("books input:", books);
+            console.log("books.files length:", books.files.length, books.files);
+            totalFiles = books.files.length;
+            for (const file of books.files) {
+                console.log("iterating file:", file);
+                upload_file(0, null, file);
+            }
         });
     }
+
+    const CHUNK_SIZE = 20 * 1024 * 1024; // 20 MB
+
+    // Uploads files in chunks via fetch
+    function upload_file(offset = 0, existingPath = null, file) {
+        const nextOffset = offset + CHUNK_SIZE;
+        const chunk = file.slice(offset, nextOffset);
+        const isLast = nextOffset >= file.size ? 1 : 0;
+
+        const formData = new FormData();
+        formData.append('file', chunk);
+        formData.append('filename', file.name);
+        formData.append('end', isLast);
+        formData.append('existingPath', existingPath);
+        formData.append('nextSlice', nextOffset);
+
+        fetch('/upload/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            body: formData,
+            credentials: 'include'
+        })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Upload failed with status ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                let curr_percent = 0;
+                if (Math.round(((nextOffset / file.size) * 100)) < 100) {
+                    curr_percent = Math.round(((nextOffset / file.size) * 100))
+                } else {
+                    curr_percent = 100;
+                }
+                dropContainer.innerText =
+                    `Please don't refresh until all books uploaded...
+                    Progress: ${progressFiles}/${totalFiles} files
+                    Current File: ${curr_percent}%`;
+
+                if (!isLast) {
+                    // more to upload
+                    upload_file(nextOffset, data.existingPath, file);
+                } else {
+                    // final chunk
+                    progressFiles++;
+                    if (progressFiles === totalFiles) {
+                        window.location.reload();
+                    }
+                }
+            })
+            .catch(err => {
+                fileUploadError =
+                    "Possible error uploading file. Please refresh and try again.";
+                dropContainer.textContent = fileUploadError;
+                console.error("Chunk upload error:", err);
+            });
+    }
+    
     // --- END BOOK UPLOADING-- ///
 
     // --- BOOK MULTI-SELECTION--- ///
@@ -109,16 +153,16 @@ document.addEventListener("DOMContentLoaded", function () {
                         }).then(res => {
                             if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-                            if(res.ok) {
+                            if (res.ok) {
                                 window.location.reload();
                             }
                         })
-                        .then(data => {
-                            console.log('Server response:', data);
-                        })
-                        .catch(err => {
-                            console.error('Fetch error:', err);
-                        });
+                            .then(data => {
+                                console.log('Server response:', data);
+                            })
+                            .catch(err => {
+                                console.error('Fetch error:', err);
+                            });
                         closeAnyModal();
                     });
                     document.querySelector("#modal-multi-form > div.buttons").insertBefore(mergeBtn, document.querySelector("#modal-multi-form > div.buttons").children[2]);
@@ -536,66 +580,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 e.stopPropagation()
             })
         })
-    }
-
-    const CHUNK_SIZE = 20 * 1024 * 1024; // 20 MB
-
-    // Uploads files in chunks via fetch
-    function upload_file(offset = 0, existingPath = null, file) {
-        const nextOffset = offset + CHUNK_SIZE;
-        const chunk = file.slice(offset, nextOffset);
-        const isLast = nextOffset >= file.size ? 1 : 0;
-
-        const formData = new FormData();
-        formData.append('file', chunk);
-        formData.append('filename', file.name);
-        formData.append('end', isLast);
-        formData.append('existingPath', existingPath);
-        formData.append('nextSlice', nextOffset);
-
-        fetch('/content/', {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': csrfToken
-            },
-            body: formData,
-            credentials: 'include'
-        })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`Upload failed with status ${response.status}`);
-                }
-                return response.json();
-            })
-            .then(data => {
-                let curr_percent = 0;
-                if (Math.round(((nextOffset / file.size) * 100)) < 100) {
-                    curr_percent = Math.round(((nextOffset / file.size) * 100))
-                } else {
-                    curr_percent = 100;
-                }
-                dropContainer.innerText =
-                    `Please don't refresh until all books uploaded...
-                    Progress: ${progressFiles}/${totalFiles} files
-                    Current File: ${curr_percent}%`;
-
-                if (!isLast) {
-                    // more to upload
-                    upload_file(nextOffset, data.existingPath, file);
-                } else {
-                    // final chunk
-                    progressFiles++;
-                    if (progressFiles === totalFiles) {
-                        window.location.reload();
-                    }
-                }
-            })
-            .catch(err => {
-                fileUploadError =
-                    "Possible error uploading file. Please refresh and try again.";
-                dropContainer.textContent = fileUploadError;
-                console.error("Chunk upload error:", err);
-            });
     }
 
 });
