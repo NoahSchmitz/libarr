@@ -774,6 +774,7 @@ def serve_lbrr(request, filename):
     return resp
 
 def restore_lbrr(lbrr):
+    # print("Restoring from lbrr archive!")
     zf = zipfile.ZipFile(lbrr)
     entries   = json.loads(zf.read("metadata.json").decode("utf-8"))
     all_names = zf.namelist()
@@ -802,7 +803,7 @@ def restore_lbrr(lbrr):
 
         tf = pick(entry.get("text_filefield"))
         af = pick(entry.get("audio_filefield"))
-
+        # print("Building!!")
         # Build without saving
         book = Book(
             bookId           = next_id,
@@ -814,6 +815,8 @@ def restore_lbrr(lbrr):
             description      = entry["description"],
             publisher        = entry["publisher"],
         )
+        from django.utils.text import slugify
+        forced_alignment_worker.move_file(f"{entry["bookId"]}-cover.webp", f"{slugify(entry["author"])}/{slugify(entry["title"])}/{next_id}-cover.webp")
 
         # Assign filefields before the one save()
         if tf:
@@ -825,6 +828,7 @@ def restore_lbrr(lbrr):
         book.save()
 
     print(f"Imported {len(entries)} book(s) successfully!")
+    return True
 
 @login_required
 def update_last_read_progress(request, book_id):

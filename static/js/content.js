@@ -48,7 +48,11 @@ document.addEventListener("DOMContentLoaded", function () {
             credentials: "include",
         });
 
-        if (!res.ok) throw new Error(`Status ${res.status}`);
+        if (!res.ok){
+            dropContainerText.innerText =
+                "Something went wrong! Please reload, and try again.";
+            throw new Error(`Status ${res.status}`);
+        }
         const data = await res.json();
 
         // recurse until the whole file is sent
@@ -299,7 +303,8 @@ document.addEventListener("DOMContentLoaded", function () {
                             if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
                             if (res.ok) {
-                                window.location.reload();
+                                // window.location.reload();
+                                console.log("Merged!");
                             }
                         })
                             .then(data => {
@@ -546,7 +551,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 body: fd,
             }).then(function (data) {
                 console.log("Form data sent");
-                window.location.reload();
+                // window.location.reload();
             }).catch(err => console.error(err));
         });
     });
@@ -654,11 +659,11 @@ document.addEventListener("DOMContentLoaded", function () {
                     console.log("Book deleted successfully");
                     // This breaks bulk deletion as it is triggered on the first response, thus cancelling remaining unsent fetches...
                     if (quantity === "single") {
-                        window.location.reload();
+                        // window.location.reload();
                     } else {
                         currentlySelectedToDeleteCount = currentlySelectedToDeleteCount - 1;
                         if (currentlySelectedToDeleteCount === 0) {
-                            window.location.reload();
+                            // window.location.reload();
                         }
                     }
                 } else {
@@ -699,7 +704,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 })
                     .then(function (data) {
                         console.log("Form data sent");
-                        window.location.reload();
+                        // window.location.reload();
                     })
                     .catch(function (error) {
                         form.before = "<output>Upload Failed! Please rety.</output>";

@@ -237,7 +237,7 @@ def is_epub(file_content):
 
 def move_file(old_path, new_path):
     # print("Old Path: ", old_path)
-    print("New Path", new_path)
+    # print("New Path", new_path)
     if not default_storage.exists(old_path):
         raise FileNotFoundError(f"{old_path} does not exist")
     if old_path == new_path:
@@ -260,6 +260,7 @@ def file_conversion_worker():
     If there is, it converts it to supported media and deletes the old copy'''
     from library.controller import upload_and_save_book
     from library.views import lock
+    from library.views import restore_lbrr
     print("file conversion worker started")
     possible_image_extentions_for_covers = {".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".jfi", ".gif", ".png", ".jp2", ".j2k", ".jpf", ".jpm", ".jpg2", ".j2c", ".jpc", ".jpx", ".mj2",
                                             ".webp", ".heif", ".heifs", ".heic", ".heics", ".avci", ".avcs", ".hif", ".avif", ".jxl", ".tif", ".tiff", ".bmp", ".dip", ".pbm", ".pgm", ".ppm", ".pnm", "bpg", ".svg", ".svgz"}
@@ -294,6 +295,12 @@ def file_conversion_worker():
                     old_path.startswith("/workspaces/libarr/volume/books/locations/"):
                     continue
                 old_file_root, old_file_ext = os.path.splitext(relpath)
+                if old_file_ext.lower() == ".lbrr":
+                    print("Attempting lbrr restoration...")
+                    with open(old_path, 'rb') as lbrr:
+                         restore_lbrr(lbrr)
+                    os.remove(old_path)
+                    continue
                 if old_file_ext.lower() in exclude_extention_from_search:
                     continue
                 if relpath in files_already_in_db or relpath in been_checked:
