@@ -716,8 +716,7 @@ def link_books(metadata: dict, new_book_id: int):
         # Copy audiofile into dir, match extant format name
         base = already_extant_book.text_filefield.name.rsplit('.', 1)[0]
         new_audio_name = f"{base}.m4b"
-        if metadata["filepath"] == new_audio_name:
-          new_audio_name = new_audio_name + "_audio"
+
         move_file(metadata["filepath"], new_audio_name)
         already_extant_book.audio_filefield.name = new_audio_name
 
@@ -728,6 +727,14 @@ def link_books(metadata: dict, new_book_id: int):
         move_file(old_json_path, new_json_path)
         move_file(old_vtt_path, new_vtt_path)
         
+        if metadata["filepath"] == new_audio_name:
+            Book.objects.filter(bookId=metadata["bookId"]).delete()
+            cover_path = os.path.join(os.path.dirname(already_extant_book.text_filefield.name),f"{metadata['bookId']}-cover.webp",)
+            if os.path.exists(cover_path):
+              default_storage.delete(cover_path)
+        else:
+            from library.views import delete_book
+            delete_book(bookId=metadata["bookId"])
         
         update_fields.append('audio_filefield')
 

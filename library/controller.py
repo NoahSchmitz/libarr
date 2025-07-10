@@ -506,8 +506,12 @@ def upload_and_save_book(book_file):
             # print("PATH: ", path, "FILE: ", f"{slugify(os.path.basename(book_filename))}")
             if os.path.basename(path) == f"{slugify(os.path.basename(book_filename))}":
                 print("Match!!!")
-                # new_filename_base= os.path.splitext()
-                new_filename = f"{book.text_filefield.name.split('.')[0]}{ext}"
+                if book.medium in ('ebook', 'both'):
+                    source_name = book.text_filefield.name
+                else:  # audiobook only
+                    source_name = book.audio_filefield.name
+                base, _   = os.path.splitext(source_name)
+                new_filename = f"{base}{ext}"
                 print("saving w/ new name ", new_filename)
                 # 2) save it to the new location
                 default_storage.save(new_filename, book_file)
@@ -701,7 +705,6 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
     print(metadata_dict)
     forced_alignment_worker.link_books(metadata_dict, ebook.bookId)
 
-    delete_book(audiobook.bookId)
     print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
 
 
