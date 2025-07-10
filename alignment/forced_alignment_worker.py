@@ -729,8 +729,9 @@ def link_books(metadata: dict, new_book_id: int):
         
         if metadata["filepath"] == new_audio_name:
             Book.objects.filter(bookId=metadata["bookId"]).delete()
-            cover_path = os.path.join(os.path.dirname(already_extant_book.text_filefield.name),f"{metadata['bookId']}-cover.webp",)
-            if os.path.exists(cover_path):
+            cover_path = os.path.join(os.path.dirname(already_extant_book.audio_filefield.name),f"{metadata['bookId']}-cover.webp",)
+            print(cover_path)
+            if default_storage.exists(cover_path):
               default_storage.delete(cover_path)
         else:
             from library.views import delete_book
