@@ -709,6 +709,8 @@ def link_books(metadata: dict, new_book_id: int):
         # Copy audiofile into dir, match extant format name
         base = already_extant_book.text_filefield.name.rsplit('.', 1)[0]
         new_audio_name = f"{base}.m4b"
+        if metadata["filepath"] == new_audio_name:
+          new_audio_name = new_audio_name + "_audio"
         move_file(metadata["filepath"], new_audio_name)
         already_extant_book.audio_filefield.name = new_audio_name
 
