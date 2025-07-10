@@ -51,7 +51,8 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!res.ok){
             dropContainerText.innerText =
                 "Something went wrong! Please reload, and try again.";
-            throw new Error(`Status ${res.status}`);
+            // throw new Error(`Status ${res.status}`);
+            console.log(`Status ${res.status}`);
         }
         const data = await res.json();
 
@@ -314,6 +315,12 @@ document.addEventListener("DOMContentLoaded", function () {
                                 console.error('Fetch error:', err);
                             });
                         closeAnyModal();
+                        // DOesnt Wprk?
+                        selectedIds.clear();
+                        tiles.forEach(t => {
+                            t.classList.remove('selected');
+                            t.querySelector('.select-checkbox').checked = false;
+                        });
                     });
                     document.querySelector("#modal-multi-form > div.buttons").insertBefore(mergeBtn, document.querySelector("#modal-multi-form > div.buttons").children[2]);
                 } else {
@@ -657,14 +664,10 @@ document.addEventListener("DOMContentLoaded", function () {
             .then(response => {
                 if (response.ok) {
                     console.log("Book deleted successfully");
-                    // This breaks bulk deletion as it is triggered on the first response, thus cancelling remaining unsent fetches...
-                    if (quantity === "single") {
-                        // window.location.reload();
-                    } else {
-                        currentlySelectedToDeleteCount = currentlySelectedToDeleteCount - 1;
-                        if (currentlySelectedToDeleteCount === 0) {
-                            // window.location.reload();
-                        }
+                    closeAnyModal();
+                    const el = document.getElementById(bookId);
+                    if (el) {
+                        el.remove();
                     }
                 } else {
                     console.error("Error deleting the book:", response.statusText);

@@ -411,6 +411,7 @@ def content(request):
 
             if book_was_deleted:
                 print('Success! Book deleted')
+                return HttpResponse(status=200)
             else:
                 print('Book Failed to delete!')
         except Exception as e:
