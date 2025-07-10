@@ -9,125 +9,170 @@
 document.addEventListener("DOMContentLoaded", function () {
     var currentlySelectedToDeleteCount = 0;
     // --- BOOK UPLOADING-- ///
-    // Find the form by its ID
-    const form = document.getElementById("async-form");
-    const dropContainer = document.getElementById("dropcontainer");
-    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const dropContainer      = document.getElementById("dropcontainer");
+    const dropContainerText  = document.getElementById("drop-title");
+    const csrfToken          = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const fileUploadForm     = document.getElementById("async-form");
+    const uploadBtn          = document.getElementById("content_upload");
+    const fileInput          = document.getElementById("books");
 
-    let fileUploadError = "";
-    let progressFiles = 0;
-    let totalFiles = 0;
+    const CHUNK_SIZE = 20 * 1024 * 1024;   // 20 MB
 
-    const fileUploadForm = document.getElementById("async-form");
-    // Check if the form exists
-    if (fileUploadForm) {
-        // Attach a submit event listener to the form
-        fileUploadForm.addEventListener("submit", function (e) {
-            console.log("🐛 submit handler fired");
-            e.preventDefault();                      // stop the normal POST
-            const books = document.getElementById("books");
-            console.log("books input:", books);
-            console.log("books.files length:", books.files.length, books.files);
-            totalFiles = books.files.length;
-            for (const file of books.files) {
-                console.log("iterating file:", file);
-                upload_file(0, null, file);
-                progressFiles++;
+    // --------------- helpers ---------------
+    async function uploadFileChunked(file, existingPath = null, offset = 0) {
+
+        /* ---------- EARLY-EXIT GUARD FOR EMPTY CHUNK ---------- */
+        // if offset has caught up to file.size, nothing to send.
+        if (offset >= file.size) return;
+
+        const nextOffset = offset + CHUNK_SIZE;
+        const chunk      = file.slice(offset, nextOffset);
+
+        /* ---------- SKIP 0-BYTE CHUNKS (can happen on some FS?) ---------- */
+        // Browsers may create an empty Blob at EOF; avoid extra request.
+        if (chunk.size === 0) return;
+
+        const isLast    = nextOffset >= file.size;
+        const formData  = new FormData();
+
+        formData.append("file",        chunk, file.name);
+        formData.append("filename",    file.name);
+        formData.append("end",         isLast ? "1" : "0");
+        formData.append("existingPath", existingPath ?? "null");
+        formData.append("nextSlice",   nextOffset);
+
+        const res = await fetch("/upload/", {
+            method:  "POST",
+            headers: { "X-CSRFToken": csrfToken },
+            body:    formData,
+            credentials: "include",
+        });
+
+        if (!res.ok) throw new Error(`Status ${res.status}`);
+        const data = await res.json();
+
+        // recurse until the whole file is sent
+        return isLast ? data
+                    : uploadFileChunked(file, data.existingPath, nextOffset);
+    }
+
+    // ------------- main click handler -------------
+    if (fileUploadForm && uploadBtn && fileInput) {
+        uploadBtn.addEventListener("click", async (e) => {
+            e.preventDefault();
+
+            /* ---------- FILTER OUT ZERO-BYTE FILES EARLY ---------- */
+            // strips stray .DS_Store, thumbs.db, etc.
+            const selectedFiles = Array.from(fileInput.files)
+                                    .filter(f => f.size > 0);
+
+            if (selectedFiles.length === 0) {
+                alert("Please choose at least one non-empty file.");
+                return;
+            }
+
+            let finished = 0;
+            const total  = selectedFiles.length;
+
+            uploadBtn.disabled = true;  // lock the UI
+
+            try {
+                await Promise.all(
+                    selectedFiles.map((file) =>
+                        uploadFileChunked(file).then(() => {
+                            finished += 1;
+                            dropContainerText.innerText =
+                            `Uploading… ${finished}/${total} files done`;
+                        })
+                    )
+                );
+
+                dropContainerText.innerText = "All files uploaded!";
+            } catch (err) {
+                console.error(err);
+                dropContainerText.innerText =
+                "❌ Some uploads failed. Please try again.";
+            } finally {
+                // make the input reusable
+                fileUploadForm.reset();     // clears <input type="file">
+                uploadBtn.disabled = false; // unlock UI
             }
         });
     }
 
-    const CHUNK_SIZE = 20 * 1024 * 1024; // 20 MB
-
-    // Uploads files in chunks via fetch
-    function upload_file(offset = 0, existingPath = null, file) {
-        const nextOffset = offset + CHUNK_SIZE;
-        const chunk = file.slice(offset, nextOffset);
-        const isLast = nextOffset >= file.size ? 1 : 0;
-
-        const formData = new FormData();
-        formData.append('file', chunk);
-        formData.append('filename', file.name);
-        formData.append('end', isLast);
-        formData.append('existingPath', existingPath);
-        formData.append('nextSlice', nextOffset);
-
-        fetch('/upload/', {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': csrfToken
-            },
-            body: formData,
-            credentials: 'include'
-        })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`Upload failed with status ${response.status}`);
-                }
-                return response.json();
-            })
-            .then(data => {
-                let curr_percent = 0;
-                if (Math.round(((nextOffset / file.size) * 100)) < 100) {
-                    curr_percent = Math.round(((nextOffset / file.size) * 100))
-                } else {
-                    curr_percent = 100;
-                }
-                dropContainer.innerText =
-                    `Please don't refresh until all books uploaded...
-                    Page will refresh shortly...
-                    Progress: ${progressFiles}/${totalFiles} files
-                    Current File: ${curr_percent}%`;
-
-                if (!isLast) {
-                    // more to upload
-                    upload_file(nextOffset, data.existingPath, file);
-                } else {
-                    // final chunk
-                    // if (progressFiles === totalFiles) {
-                    //     form.reset();                // clear file-input selection
-                    //     setTimeout(window.location.reload(), 10000);
-                    // }
-                    console.log("Done?");
-                }
-            })
-            .catch(err => {
-                fileUploadError =
-                    "Possible error uploading file. Please refresh and try again.";
-                dropContainer.textContent = fileUploadError;
-                console.error("Chunk upload error:", err);
-            });
-    }
-
     // --- END BOOK UPLOADING-- ///
+
     const container = document.getElementById('library-grid');
     // Utility: simple HTML-escaper
     function escapeHtml(str = '') {
-    return str.replace(/[&<>"']/g, (m) =>
-        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]
-    );
+        return str.replace(/[&<>"']/g, (m) =>
+            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]
+        );
     }
 
     // Build the inner HTML for a book anchor
     function buildBookHTML(book, idx) {
-    const hasMultiple = (book.list?.length ?? 0) > 1;
-    const audio = book.medium === 'both' || book.medium === 'audiobook';
-    const text  = book.medium === 'both' || book.medium === 'ebook';
-    const synced = book.medium === 'both';
-    // Last-read element
-    let lastRead;
-    if (book.last_read_hours_ago != null) {
-        if (book.last_read_hours_ago < 1)         lastRead = '<p>last read &lt;1 hr ago</p>';
-        else if (book.last_read_hours_ago >= 48) lastRead = `<p>last read ${Math.round(book.last_read_hours_ago/24)} days ago</p>`;
-        else if (book.last_read_hours_ago >= 24) lastRead = '<p>last read 1 day ago</p>';
-        else                                     lastRead = `<p>last read ${book.last_read_hours_ago} hrs ago</p>`;
-    } else {
-        lastRead = '<p>Never opened</p>';
-    }
-    // Progress %
-    const pct = Math.min(Math.round(book.progress_percentage), 100);
+        const hasMultiple = (book.list?.length ?? 0) > 1;
+        const audio = book.medium === 'both' || book.medium === 'audiobook';
+        const text = book.medium === 'both' || book.medium === 'ebook';
+        const synced = book.medium === 'both';
+        // Last-read element
+        let lastRead;
+        if (book.last_read_hours_ago != null) {
+            if (book.last_read_hours_ago < 1) lastRead = '<p>last read &lt;1 hr ago</p>';
+            else if (book.last_read_hours_ago >= 48) lastRead = `<p>last read ${Math.round(book.last_read_hours_ago / 24)} days ago</p>`;
+            else if (book.last_read_hours_ago >= 24) lastRead = '<p>last read 1 day ago</p>';
+            else lastRead = `<p>last read ${book.last_read_hours_ago} hrs ago</p>`;
+        } else {
+            lastRead = '<p>Never opened</p>';
+        }
+        // Progress %
+        const pct = Math.min(Math.round(book.progress_percentage), 100);
 
-    return `
+        let mediumSvg = ``
+
+        if (synced) {
+            mediumSvg =
+                `
+        <p>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                class="one-rem-icon"
+                fill="currentColor"
+                viewBox="0 0 512 512">
+            <path d="M 256 455.1111111111111 Q 254.22222222222223 453.3333333333333 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 Q 182.22222222222223 422.22222222222223 128 419.55555555555554 Q 108.44444444444444 419.55555555555554 85.33333333333333 423.1111111111111 Q 63.111111111111114 425.77777777777777 42.666666666666664 430.22222222222223 Q 24 434.6666666666667 12.444444444444445 437.3333333333333 Q 0.8888888888888888 440.8888888888889 0 440.8888888888889 Q 0 440.8888888888889 0 440.8888888888889 L 0 396.44444444444446 L 0 396.44444444444446 L 0 92.44444444444444 L 0 92.44444444444444 Q 0.8888888888888888 90.66666666666667 39.111111111111114 74.66666666666667 Q 77.33333333333333 59.55555555555556 142.22222222222223 56.888888888888886 Q 191.11111111111111 58.666666666666664 223.11111111111111 67.55555555555556 Q 255.11111111111111 77.33333333333333 256 78.22222222222223 Q 257.77777777777777 77.33333333333333 291.55555555555554 67.55555555555556 Q 325.3333333333333 58.666666666666664 369.77777777777777 56.888888888888886 Q 434.6666666666667 59.55555555555556 472.8888888888889 74.66666666666667 Q 511.1111111111111 90.66666666666667 512 92.44444444444444 L 512 396.44444444444446 L 512 396.44444444444446 L 512 440.8888888888889 L 512 440.8888888888889 Q 512 440.8888888888889 499.55555555555554 437.3333333333333 Q 488 434.6666666666667 469.3333333333333 430.22222222222223 Q 448.8888888888889 425.77777777777777 426.6666666666667 423.1111111111111 Q 403.55555555555554 419.55555555555554 384 419.55555555555554 Q 329.77777777777777 422.22222222222223 293.3333333333333 437.3333333333333 Q 257.77777777777777 453.3333333333333 256 455.1111111111111 L 256 455.1111111111111 Z M 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 L 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 Q 464 117.33333333333333 458.6666666666667 114.66666666666667 Q 425.77777777777777 101.33333333333333 369.77777777777777 99.55555555555556 Q 332.44444444444446 100.44444444444444 302.22222222222223 109.33333333333333 Q 287.1111111111111 112.88888888888889 279.1111111111111 115.55555555555556 Q 279.1111111111111 115.55555555555556 279.1111111111111 115.55555555555556 Q 278.22222222222223 115.55555555555556 277.3333333333333 116.44444444444444 L 277.3333333333333 398.22222222222223 L 277.3333333333333 398.22222222222223 Q 277.3333333333333 398.22222222222223 278.22222222222223 398.22222222222223 Q 278.22222222222223 398.22222222222223 278.22222222222223 398.22222222222223 Q 297.77777777777777 390.22222222222223 325.3333333333333 384 Q 352 377.77777777777777 383.1111111111111 376.8888888888889 Q 404.44444444444446 376.8888888888889 426.6666666666667 379.55555555555554 Q 449.77777777777777 383.1111111111111 469.3333333333333 386.6666666666667 L 469.3333333333333 386.6666666666667 Z M 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 L 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 Q 233.77777777777777 115.55555555555556 232.88888888888889 115.55555555555556 Q 225.77777777777777 112 212.44444444444446 108.44444444444444 Q 184 100.44444444444444 142.22222222222223 99.55555555555556 Q 86.22222222222223 101.33333333333333 53.333333333333336 114.66666666666667 Q 47.111111111111114 117.33333333333333 42.666666666666664 119.11111111111111 L 42.666666666666664 386.6666666666667 L 42.666666666666664 386.6666666666667 Q 62.22222222222222 383.1111111111111 85.33333333333333 379.55555555555554 Q 107.55555555555556 376.8888888888889 128.88888888888889 376.8888888888889 Q 160 377.77777777777777 186.66666666666666 384 Q 213.33333333333334 390.22222222222223 233.77777777777777 398.22222222222223 Q 233.77777777777777 398.22222222222223 233.77777777777777 398.22222222222223 Q 234.66666666666666 398.22222222222223 234.66666666666666 398.22222222222223 L 234.66666666666666 398.22222222222223 Z" />
+            </svg>
+        </p>
+        <p>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                class="one-rem-icon"
+                viewBox="0 0 32 32">
+            <path fill="currentColor" d="M16 5C9.937 5 5 9.938 5 16v8c0 1.645 1.355 3 3 3h3v-9H7v-2c0-4.984 4.016-9 9-9s9 4.016 9 9v2h-4v9h3c1.645 0 3-1.355 3-3v-8c0-6.063-4.938-11-11-11zM7 20h2v5H8c-.566 0-1-.434-1-1zm16 0h2v4c0 .566-.434 1-1 1h-1z" />
+            </svg>
+        </p>
+              `
+        } else if (audio) {
+            mediumSvg =
+                `<p>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                class="one-rem-icon"
+                viewBox="0 0 32 32">
+            <path fill="currentColor" d="M16 5C9.937 5 5 9.938 5 16v8c0 1.645 1.355 3 3 3h3v-9H7v-2c0-4.984 4.016-9 9-9s9 4.016 9 9v2h-4v9h3c1.645 0 3-1.355 3-3v-8c0-6.063-4.938-11-11-11zM7 20h2v5H8c-.566 0-1-.434-1-1zm16 0h2v4c0 .566-.434 1-1 1h-1z" />
+            </svg>
+        </p>
+        `
+        } else {
+            mediumSvg =
+                `<p>
+            <svg xmlns="http://www.w3.org/2000/svg"
+                class="one-rem-icon"
+                fill="currentColor"
+                viewBox="0 0 512 512">
+            <path d="M 256 455.1111111111111 Q 254.22222222222223 453.3333333333333 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 Q 182.22222222222223 422.22222222222223 128 419.55555555555554 Q 108.44444444444444 419.55555555555554 85.33333333333333 423.1111111111111 Q 63.111111111111114 425.77777777777777 42.666666666666664 430.22222222222223 Q 24 434.6666666666667 12.444444444444445 437.3333333333333 Q 0.8888888888888888 440.8888888888889 0 440.8888888888889 Q 0 440.8888888888889 0 440.8888888888889 L 0 396.44444444444446 L 0 396.44444444444446 L 0 92.44444444444444 L 0 92.44444444444444 Q 0.8888888888888888 90.66666666666667 39.111111111111114 74.66666666666667 Q 77.33333333333333 59.55555555555556 142.22222222222223 56.888888888888886 Q 191.11111111111111 58.666666666666664 223.11111111111111 67.55555555555556 Q 255.11111111111111 77.33333333333333 256 78.22222222222223 Q 257.77777777777777 77.33333333333333 291.55555555555554 67.55555555555556 Q 325.3333333333333 58.666666666666664 369.77777777777777 56.888888888888886 Q 434.6666666666667 59.55555555555556 472.8888888888889 74.66666666666667 Q 511.1111111111111 90.66666666666667 512 92.44444444444444 L 512 396.44444444444446 L 512 396.44444444444446 L 512 440.8888888888889 L 512 440.8888888888889 Q 512 440.8888888888889 499.55555555555554 437.3333333333333 Q 488 434.6666666666667 469.3333333333333 430.22222222222223 Q 448.8888888888889 425.77777777777777 426.6666666666667 423.1111111111111 Q 403.55555555555554 419.55555555555554 384 419.55555555555554 Q 329.77777777777777 422.22222222222223 293.3333333333333 437.3333333333333 Q 257.77777777777777 453.3333333333333 256 455.1111111111111 L 256 455.1111111111111 Z M 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 L 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 Q 464 117.33333333333333 458.6666666666667 114.66666666666667 Q 425.77777777777777 101.33333333333333 369.77777777777777 99.55555555555556 Q 332.44444444444446 100.44444444444444 302.22222222222223 109.33333333333333 Q 287.1111111111111 112.88888888888889 279.1111111111111 115.55555555555556 Q 279.1111111111111 115.55555555555556 279.1111111111111 115.55555555555556 Q 278.22222222222223 115.55555555555556 277.3333333333333 116.44444444444444 L 277.3333333333333 398.22222222222223 L 277.3333333333333 398.22222222222223 Q 277.3333333333333 398.22222222222223 278.22222222222223 398.22222222222223 Q 278.22222222222223 398.22222222222223 278.22222222222223 398.22222222222223 Q 297.77777777777777 390.22222222222223 325.3333333333333 384 Q 352 377.77777777777777 383.1111111111111 376.8888888888889 Q 404.44444444444446 376.8888888888889 426.6666666666667 379.55555555555554 Q 449.77777777777777 383.1111111111111 469.3333333333333 386.6666666666667 L 469.3333333333333 386.6666666666667 Z M 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 L 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 Q 233.77777777777777 115.55555555555556 232.88888888888889 115.55555555555556 Q 225.77777777777777 112 212.44444444444446 108.44444444444444 Q 184 100.44444444444444 142.22222222222223 99.55555555555556 Q 86.22222222222223 101.33333333333333 53.333333333333336 114.66666666666667 Q 47.111111111111114 117.33333333333333 42.666666666666664 119.11111111111111 L 42.666666666666664 386.6666666666667 L 42.666666666666664 386.6666666666667 Q 62.22222222222222 383.1111111111111 85.33333333333333 379.55555555555554 Q 107.55555555555556 376.8888888888889 128.88888888888889 376.8888888888889 Q 160 377.77777777777777 186.66666666666666 384 Q 213.33333333333334 390.22222222222223 233.77777777777777 398.22222222222223 Q 233.77777777777777 398.22222222222223 233.77777777777777 398.22222222222223 Q 234.66666666666666 398.22222222222223 234.66666666666666 398.22222222222223 L 234.66666666666666 398.22222222222223 Z" />
+            </svg>
+        </p>`
+        }
+
+        return `
         <a href="/player/${book.bookId}"
             class="rounded-rectangle"
             id="${book.bookId}"
@@ -142,15 +187,30 @@ document.addEventListener("DOMContentLoaded", function () {
                 src="${book.cover_url}"
                 alt="${escapeHtml(book.title)}" />
         <div class="book-details">
-            <div class="">
-            <h3><span>${escapeHtml(book.title)}</span></h3>
+            <div class="truncated-info">
+                <h3>
+                <span>${escapeHtml(book.truncated_title)}</span>
+                </h3>
             </div>
-            <div class="">
-            <h4><span>${escapeHtml(book.author)}</span></h4>
+            <div class="truncated-info">
+                <h4>
+                <span>${escapeHtml(book.author)}</span>
+                </h4>
             </div>
+            <div class="marquee-title-info">
+                <h3 class="marquee-container">
+                <span class="marquee-text">${escapeHtml(book.title)}</span>
+                </h3>
+            </div>
+            <div class="marquee-title-info">
+                <h4 class="marquee-container">
+                <span class="marquee-text">${escapeHtml(book.author)}</span>
+                </h4>
+            </div>
+
             ${lastRead}
             <div class="formats-and-percentage">
-            <!-- put your SVG icons here based on book.medium if you want -->
+            ${mediumSvg}
             <p>${pct}%</p>
             </div>
         </div>
@@ -159,28 +219,29 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // The main fetch-and-render routine
     async function fetchNewBooks() {
-    try {
-        const res = await fetch('/api/library');
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const books = await res.json();
-        books.forEach((book, i) => {
-        // only add if id not in DOM
-        if (!document.getElementById(book.bookId)) {
-            console.log("FOUND NEW BOOK!!");
-            const html = buildBookHTML(book, i);
-            container.insertAdjacentHTML('beforeend', html);
+        try {
+            const res = await fetch('/api/library');
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const books = await res.json();
+            books.forEach((book, i) => {
+                // only add if id not in DOM
+                if (!document.getElementById(book.bookId)) {
+                    console.log("FOUND NEW BOOK!!");
+                    const html = buildBookHTML(book, i);
+                    container.insertAdjacentHTML('beforeend', html);
+                }
+            });
+        } catch (err) {
+            console.error('Failed to load new books:', err);
         }
-        });
-    } catch (err) {
-        console.error('Failed to load new books:', err);
-    }
+        contentModalOverride();
     }
 
     // initial load
     fetchNewBooks();
 
     // optional: poll every minute
-    setInterval(fetchNewBooks, 5_000);
+    setInterval(fetchNewBooks, 30_000);
 
     // --- BOOK MULTI-SELECTION--- ///
 
@@ -297,18 +358,36 @@ document.addEventListener("DOMContentLoaded", function () {
             selectTile(tile);
         });
     });
+    let lastTileEl = null;
+    // make sure we can do indexOf():
+    const tilesArray = Array.from(tiles);
 
-    // 2) tile click handler
-    tiles.forEach(tile => {
-        tile.addEventListener('click', event => {
-            if (!selectionMode) return;         // in normal mode, let the <a> do its thing
-            event.preventDefault();             // stop navigation
+    tilesArray.forEach(tile => {
+        tile.addEventListener('click', e => {
+            if (!selectionMode) return;
+            e.preventDefault();
 
-            selectTile(tile);
+            if (e.shiftKey && lastTileEl) {
+                const start = tilesArray.indexOf(lastTileEl);
+                const end = tilesArray.indexOf(tile);
+                const [min, max] = [start, end].sort((a, b) => a - b);
+
+                for (let i = min; i <= max; i++) {
+                    if (!selectedIds.has(tilesArray[i].id)) {
+                        selectTile(tilesArray[i]);
+                    }
+                }
+                console.log(`Shift‐click: selected tiles ${start} → ${end}`);
+            } else {
+                selectTile(tile);
+                console.log('Normal click');
+            }
+
+            lastTileEl = tile;    // remember the actual DOM node
 
             //console.log('currently selected:', Array.from(selectedIds));
             selectAll.innerText = "Select Inverse";
-            if (Array.from(selectedIds).length === tiles.length) {
+            if (Array.from(selectedIds).length === tilesArray.length) {
                 selectAll.innerText = "Select None";
             }
         });
@@ -472,17 +551,21 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    document.querySelectorAll('.rounded-rectangle').forEach(link => {
-        link.addEventListener('click', function (e) {
-            e.preventDefault();
-            if (selectionMode) return;
-            // Get the book ID from the link ID
-            const bookId = this.id;
-            //console.log("Book clicked:", bookId);
+    function contentModalOverride() {
+        document.querySelectorAll('.rounded-rectangle').forEach(link => {
+            link.addEventListener('click', function (e) {
+                e.preventDefault();
+                if (selectionMode) return;
+                // Get the book ID from the link ID
+                const bookId = this.id;
+                //console.log("Book clicked:", bookId);
 
-            openModal(bookId);
+                openModal(bookId);
+            });
         });
-    });
+    }
+
+    contentModalOverride();
 
     overlay.addEventListener('click', function (e) {
         closeAnyModal();

@@ -17,6 +17,7 @@ main {
     row-gap: 4.5rem;
     justify-content: center;
     width: 100%;
+    padding-bottom: 2rem;
 }
 
 #library-grid .rounded-rectangle {
