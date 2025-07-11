@@ -156,9 +156,10 @@ if (metaFilepath) {
 }
 if (bookFilepath && bookFilepath !== "None") {
     console.log("Loading epub from:", bookFilepath, "with cache key:", bookFilepath);
-    const epubBlob = await fetchBlobCacheFirst(bookFilepath, bookFilepath);
+    // const epubBlob = await fetchBlobCacheFirst(bookFilepath, bookFilepath);
+    // const book = ePub(epubBlob);
+    const book = ePub(metaFilepath);
 
-    const book = ePub(epubBlob);
     document.querySelector("main").style.paddingTop = "0rem";
     document.querySelector("body").style.overflow = "clip";
 
@@ -1418,15 +1419,16 @@ if (bookFilepath && bookFilepath !== "None") {
         });
 
         if (rendition && !cuesProcessed) {
+            const loadingOverlay = document.getElementById("loading-overlay");
             const trackElement = document.getElementById('textTrack');
             console.log("Rendition loaded, awaiting audio/vtt");
             // Check if the track is already loaded
             if (trackElement && trackElement.readyState === 2) { // 2 = LOADED
                 console.log("Track Already Loaded!");
                 processCues(trackElement.track, rendition);
-                // loadingOverlay.style.display = 'none';
+                loadingOverlay.style.display = 'none';
             } else if (trackElement && trackElement.readyState === 3) {
-                // loadingOverlay.style.display = 'none';
+                loadingOverlay.style.display = 'none';
                 console.log("VTT failed to load...");
             } else if (trackElement) {
                 console.log("Awaiting VTT load event...");
@@ -1434,7 +1436,7 @@ if (bookFilepath && bookFilepath !== "None") {
                 trackElement.addEventListener('load', () => {
                     console.log("waiting for the track...");
                     processCues(trackElement.track, rendition);
-                    // loadingOverlay.style.display = 'none';
+                    loadingOverlay.style.display = 'none';
                 });
             }
         } else {
@@ -1509,17 +1511,18 @@ if (audio) {
     // const trackElement = document.getElementById('textTrack');
     const audioSrcUrl = document.getElementsByName('audio-src-url')[0].content;
     console.log("Loading audio from:", audioSrcUrl, "with cache key:", audioSrcUrl);
-    const audioBlob = await fetchBlobCacheFirst(audioSrcUrl, audioSrcUrl);
-    const audioUrl = URL.createObjectURL(audioBlob);
-    audio.src = audioUrl;
+    // const audioBlob = await fetchBlobCacheFirst(audioSrcUrl, audioSrcUrl);
+    // const audioUrl = URL.createObjectURL(audioBlob);
+    // audio.src = audioUrl;
+    audio.src = audioSrcUrl;
 
     if (bookFilepath && bookFilepath !== "None") {
         const loadingOverlay = document.getElementById("loading-overlay");
         loadingOverlay.style.display = 'block';
 
         const vttUrlPath = document.getElementsByName('vtt-src-url')[0].content;
-        const vttBlob = await fetchBlobCacheFirst(vttUrlPath, vttUrlPath);
-        const vttUrl = URL.createObjectURL(vttBlob);
+        // const vttBlob = await fetchBlobCacheFirst(vttUrlPath, vttUrlPath);
+        // const vttUrl = URL.createObjectURL(vttBlob);
 
         const trackElement = document.createElement('track');
         trackElement.id = 'textTrack';
@@ -1527,7 +1530,8 @@ if (audio) {
         trackElement.label = 'English';
         trackElement.srclang = 'en';
         trackElement.default = true;
-        trackElement.src = vttUrl;
+        // trackElement.src = vttUrl;
+        trackElement.src = vttUrlPath;
 
         // 3) Append it to the audio element
         audio.appendChild(trackElement);
@@ -1546,6 +1550,7 @@ if (audio) {
     
     audio.addEventListener('canplaythrough', () => {
         console.log('Enough buffered to play through without interruption');
+        loadingOverlay.style.display = 'none';
     });
 
     audio.addEventListener('error', (e) => {
@@ -1940,9 +1945,6 @@ function processCues(track, rendition) {
 
         var old_word_highlights = [];
         track.addEventListener('cuechange', () => {
-            const loadingOverlay = document.getElementById("loading-overlay");
-            // Is the text track ready at this point???
-            loadingOverlay.style.display = 'none';
 
             //console.log('New Cue: ');
             old_word_highlights.forEach(h_range => {
