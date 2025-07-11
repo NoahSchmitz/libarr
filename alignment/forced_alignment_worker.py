@@ -13,6 +13,8 @@ import uuid
 import numpy as np
 import magic
 import zipfile
+import json
+import shutil
 from alignment.forced_alignment import ForcedAlignment
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
@@ -99,8 +101,14 @@ def job_queue_worker():
                 finished_job.save()
             server_restart_count = 0
 
+# where to keep our cache
+CACHE_FILE = os.path.join(
+    MEDIA_ROOT,
+    ".cache",
+    "ffmpeg_supported_inputs.json"
+)
 
-def get_ffmpeg_supported_inputs() -> set:
+def compute_supported_inputs() -> set[str]:
     """get_ffmpeg_supported_inputs - returns a set file extentions that ffmpeg accepts as inputs
         Returns:
             A set of strings. E.g. {".mp3",".m4a",".mov"}
@@ -178,6 +186,43 @@ def get_ffmpeg_supported_inputs() -> set:
                     supported_input_extentions.add("."+extention)
 
     return supported_input_extentions
+
+def ffmpeg_mtime() -> int:
+    """Return the last‐modified time of the ffmpeg binary, as a simple cache‐busting key."""
+    ffmpeg_path = shutil.which("ffmpeg")
+    return int(os.path.getmtime(ffmpeg_path)) if ffmpeg_path else 0
+
+def get_ffmpeg_supported_inputs() -> set[str]:
+    # 1) Try reading the cache
+    if os.path.exists(CACHE_FILE):
+        try:
+            with open(CACHE_FILE, "r") as f:
+                payload = json.load(f)
+            if payload.get("ffmpeg_mtime") == ffmpeg_mtime():
+                return set(payload["extensions"])
+        except (OSError, ValueError, KeyError):
+            # unreadable or malformed → ignore and rebuild
+            pass
+
+    # 2) Cache miss (or invalid) → recompute
+    exts = compute_supported_inputs()
+
+    # ensure cache directory exists
+    cache_dir = os.path.dirname(CACHE_FILE)
+    os.makedirs(cache_dir, exist_ok=True)
+
+    # write fresh cache
+    try:
+        with open(CACHE_FILE, "w") as f:
+            json.dump({
+                "ffmpeg_mtime": ffmpeg_mtime(),
+                "extensions": sorted(exts)
+            }, f)
+    except OSError:
+        # if writing fails (e.g. no permissions), just skip caching
+        pass
+
+    return exts
 
 
 def identify_file_type(file: File, valid_audiobook_extensions):
@@ -277,7 +322,7 @@ def file_conversion_worker():
             text_files = list(Book.objects.values_list('text_filefield', flat=True))
             files_already_in_db = audio_files + text_files
 
-            # helper to yield (relpath, fullpath) for every file, one-level deep
+            # helper to yield (relpath, fullpath) for every file, one-level deep 
             def iter_media_files(root):
                 for name in os.listdir(root):
                     full = os.path.join(root, name)
@@ -292,7 +337,8 @@ def file_conversion_worker():
 
             for relpath, old_path in iter_media_files(directory):
                 if old_path.startswith("/workspaces/libarr/volume/books/temp/") or \
-                    old_path.startswith("/workspaces/libarr/volume/books/locations/"):
+                    old_path.startswith("/workspaces/libarr/volume/books/locations/") or \
+                    old_path.startswith("/workspaces/libarr/volume/books/.cache/"):
                     continue
                 old_file_root, old_file_ext = os.path.splitext(relpath)
                 if old_file_ext.lower() == ".lbrr":
@@ -732,7 +778,12 @@ def link_books(metadata: dict, new_book_id: int):
         print(cover_path)
         if default_storage.exists(cover_path):
             default_storage.delete(cover_path)
-    
+            base, _ = os.path.splitext(metadata["filepath"])
+            for suffix in ('_emissions.cache', '_waveformsize.cache'):
+                path = base + suffix
+                if default_storage.exists(path):
+                    default_storage.delete(path)
+
         update_fields.append('audio_filefield')
 
     elif metadata.get("medium") == "ebook":

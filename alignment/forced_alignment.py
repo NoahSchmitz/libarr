@@ -530,7 +530,7 @@ class ForcedAlignment:
             end_time = result[3]
             formatted_start = ForcedAlignment.format_time(start_time)
             formatted_end = ForcedAlignment.format_time(end_time)
-            vtt_text_list.append(f"NOTE {word}\n\n")
+            # vtt_text_list.append(f"NOTE {word}\n\n")
             vtt_text_list.append(f"{formatted_start} --> {formatted_end}\n")
             vtt_text_list.append(f"{cfi}\n\n")
             json_text_list.append(f'"{cfi}" : {start_time}')
