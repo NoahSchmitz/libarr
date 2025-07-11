@@ -3,6 +3,12 @@ main {
     align-self: center;
 }
 
+@media screen and (max-width: 650px) {
+    main {
+        max-width: 95%;
+    }
+}
+
 #library-title {
     display: flex;
     align-items: baseline;
@@ -27,6 +33,7 @@ main {
 #sort-container {
     display: inline-flex;
     padding-top: .5rem;
+    padding-bottom: .5rem;
     justify-content: space-between;
     align-items: end;
     flex-wrap: wrap;
