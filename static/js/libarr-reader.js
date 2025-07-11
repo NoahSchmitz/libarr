@@ -1550,6 +1550,7 @@ if (audio) {
     
     audio.addEventListener('canplaythrough', () => {
         console.log('Enough buffered to play through without interruption');
+        const loadingOverlay = document.getElementById("loading-overlay");
         loadingOverlay.style.display = 'none';
     });
 
