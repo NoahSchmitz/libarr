@@ -707,7 +707,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 })
                     .then(function (data) {
                         console.log("Form data sent");
-                        // window.location.reload();
+                        window.location.reload();
                     })
                     .catch(function (error) {
                         form.before = "<output>Upload Failed! Please rety.</output>";

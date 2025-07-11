@@ -727,16 +727,12 @@ def link_books(metadata: dict, new_book_id: int):
         move_file(old_json_path, new_json_path)
         move_file(old_vtt_path, new_vtt_path)
         
-        if metadata["filepath"] == new_audio_name:
-            Book.objects.filter(bookId=metadata["bookId"]).delete()
-            cover_path = os.path.join(os.path.dirname(already_extant_book.audio_filefield.name),f"{metadata['bookId']}-cover.webp",)
-            print(cover_path)
-            if default_storage.exists(cover_path):
-              default_storage.delete(cover_path)
-        else:
-            from library.views import delete_book
-            delete_book(bookId=metadata["bookId"])
-        
+        Book.objects.filter(bookId=metadata["bookId"]).delete()
+        cover_path = os.path.join(os.path.dirname(already_extant_book.audio_filefield.name),f"{metadata['bookId']}-cover.webp",)
+        print(cover_path)
+        if default_storage.exists(cover_path):
+            default_storage.delete(cover_path)
+    
         update_fields.append('audio_filefield')
 
     elif metadata.get("medium") == "ebook":
