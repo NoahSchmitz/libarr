@@ -9,12 +9,12 @@
 document.addEventListener("DOMContentLoaded", function () {
     var currentlySelectedToDeleteCount = 0;
     // --- BOOK UPLOADING-- ///
-    const dropContainer      = document.getElementById("dropcontainer");
-    const dropContainerText  = document.getElementById("drop-title");
-    const csrfToken          = document.querySelector('[name=csrfmiddlewaretoken]').value;
-    const fileUploadForm     = document.getElementById("async-form");
-    const uploadBtn          = document.getElementById("content_upload");
-    const fileInput          = document.getElementById("books");
+    const dropContainer = document.getElementById("dropcontainer");
+    const dropContainerText = document.getElementById("drop-title");
+    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    const fileUploadForm = document.getElementById("async-form");
+    const uploadBtn = document.getElementById("content_upload");
+    const fileInput = document.getElementById("books");
 
     const CHUNK_SIZE = 20 * 1024 * 1024;   // 20 MB
 
@@ -26,29 +26,29 @@ document.addEventListener("DOMContentLoaded", function () {
         if (offset >= file.size) return;
 
         const nextOffset = offset + CHUNK_SIZE;
-        const chunk      = file.slice(offset, nextOffset);
+        const chunk = file.slice(offset, nextOffset);
 
         /* ---------- SKIP 0-BYTE CHUNKS (can happen on some FS?) ---------- */
         // Browsers may create an empty Blob at EOF; avoid extra request.
         if (chunk.size === 0) return;
 
-        const isLast    = nextOffset >= file.size;
-        const formData  = new FormData();
+        const isLast = nextOffset >= file.size;
+        const formData = new FormData();
 
-        formData.append("file",        chunk, file.name);
-        formData.append("filename",    file.name);
-        formData.append("end",         isLast ? "1" : "0");
+        formData.append("file", chunk, file.name);
+        formData.append("filename", file.name);
+        formData.append("end", isLast ? "1" : "0");
         formData.append("existingPath", existingPath ?? "null");
-        formData.append("nextSlice",   nextOffset);
+        formData.append("nextSlice", nextOffset);
 
         const res = await fetch("/upload/", {
-            method:  "POST",
+            method: "POST",
             headers: { "X-CSRFToken": csrfToken },
-            body:    formData,
+            body: formData,
             credentials: "include",
         });
 
-        if (!res.ok){
+        if (!res.ok) {
             dropContainerText.innerText =
                 "Something went wrong! Please reload, and try again.";
             // throw new Error(`Status ${res.status}`);
@@ -56,9 +56,23 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         const data = await res.json();
 
+        let curr_percent = 0;
+        let finished = 0;
+        const total = Array.from(fileInput.files).length;
+        if (Math.round(((nextOffset / file.size) * 100)) < 100) {
+            curr_percent = Math.round(((nextOffset / file.size) * 100))
+        } else {
+            curr_percent = 100;
+        }
+
+        finished += 1;
+        dropContainerText.innerText =
+            `Uploading… ${finished}/${total} files done
+        Current File: ${curr_percent}%`;
+
         // recurse until the whole file is sent
         return isLast ? data
-                    : uploadFileChunked(file, data.existingPath, nextOffset);
+            : uploadFileChunked(file, data.existingPath, nextOffset);
     }
 
     // ------------- main click handler -------------
@@ -69,15 +83,14 @@ document.addEventListener("DOMContentLoaded", function () {
             /* ---------- FILTER OUT ZERO-BYTE FILES EARLY ---------- */
             // strips stray .DS_Store, thumbs.db, etc.
             const selectedFiles = Array.from(fileInput.files)
-                                    .filter(f => f.size > 0);
+                .filter(f => f.size > 0);
 
             if (selectedFiles.length === 0) {
                 alert("Please choose at least one non-empty file.");
                 return;
             }
 
-            let finished = 0;
-            const total  = selectedFiles.length;
+
 
             uploadBtn.disabled = true;  // lock the UI
 
@@ -85,9 +98,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 await Promise.all(
                     selectedFiles.map((file) =>
                         uploadFileChunked(file).then(() => {
-                            finished += 1;
-                            dropContainerText.innerText =
-                            `Uploading… ${finished}/${total} files done`;
+
                         })
                     )
                 );
@@ -96,7 +107,7 @@ document.addEventListener("DOMContentLoaded", function () {
             } catch (err) {
                 console.error(err);
                 dropContainerText.innerText =
-                "❌ Some uploads failed. Please try again.";
+                    "❌ Some uploads failed. Please try again.";
             } finally {
                 // make the input reusable
                 fileUploadForm.reset();     // clears <input type="file">
