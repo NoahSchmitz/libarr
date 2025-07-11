@@ -149,16 +149,18 @@ function showToast(message) {
     }, 3000);
 }
 
-const metaFilepath = document.querySelector("meta[name='epub-src-url']");
-let bookFilepath = "None"
-if (metaFilepath) {
-    bookFilepath = metaFilepath.content;
-}
+// const metaFilepath = document.querySelector("meta[name='epub-src-url']");
+// let bookFilepath = "None"
+// if (metaFilepath) {
+//     bookFilepath = metaFilepath.content;
+// }
+const bookFilepath = document.getElementsByName('bookFilepath')[0].content;
+
 if (bookFilepath && bookFilepath !== "None") {
     console.log("Loading epub from:", bookFilepath, "with cache key:", bookFilepath);
     // const epubBlob = await fetchBlobCacheFirst(bookFilepath, bookFilepath);
     // const book = ePub(epubBlob);
-    const book = ePub(metaFilepath);
+    const book = ePub(bookFilepath);
 
     document.querySelector("main").style.paddingTop = "0rem";
     document.querySelector("body").style.overflow = "clip";
