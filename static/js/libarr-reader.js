@@ -1480,11 +1480,18 @@ if (audio) {
         });
 
         // 2. Wire up action handlers for play/pause/seek/etc.
-        navigator.mediaSession.setActionHandler('play', () => { audio.play(); });
-        navigator.mediaSession.setActionHandler('pause', () => { audio.pause(); });
+        navigator.mediaSession.setActionHandler('play', () => { 
+            audio.play();
+            navigator.mediaSession.playbackState = "playing";
+        });
+        navigator.mediaSession.setActionHandler('pause', () => { 
+            audio.pause();
+            navigator.mediaSession.playbackState = "paused";
+        });
         navigator.mediaSession.setActionHandler('stop', () => {
             audio.pause();
             audio.currentTime = 0;
+            navigator.mediaSession.playbackState = "none";
         });
         navigator.mediaSession.setActionHandler('seekbackward', details => {
             rewind();
