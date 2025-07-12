@@ -147,11 +147,25 @@ self.addEventListener('fetch', event => {
 const DB_NAME = 'libarr_audio_cache';
 const DB_VERSION = 2;
 function openDB() {
-  return new Promise((res, rej) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onerror = () => rej(req.error);
-    req.onsuccess = () => res(req.result);
-  });
+    return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = e => {
+            console.log("Creating or opening DB!");
+            const db = e.target.result;
+            // Meta: url -> { bytesTotal, bytesDownloaded, mime, updated }
+            // create 'files' store if this is a first-time install
+            if (!db.objectStoreNames.contains('files')) {
+                db.createObjectStore('files', { keyPath: 'url' });
+            }
+            // create 'chunks' store (new in v2)
+            if (!db.objectStoreNames.contains('chunks')) {
+                const chunks = db.createObjectStore('chunks', { keyPath: ['url', 'offset'] });
+                chunks.createIndex('by_offset', 'offset');
+            }
+        };
+        req.onerror = () => reject(req.error);
+        req.onsuccess = () => resolve(req.result);
+    });
 }
 
 // ---------- central fetch handler ----------
