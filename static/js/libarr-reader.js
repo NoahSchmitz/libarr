@@ -1639,7 +1639,7 @@ if (audio) {
         console.log('▶️ Resuming at', resumeTimeStamp, 'seconds');
 
         const audioUrl = document.getElementsByName('audio-src-url')[0].content;
-        play.addEventListener('click', async () => {
+        play.addEventListener('click', async (e) => {
             e.preventDefault();
             play.style.display = "none";
             pause.style.display = "block";
