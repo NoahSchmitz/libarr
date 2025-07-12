@@ -5,7 +5,7 @@
     <div id="loading">Please Wait While The Syncing Loads...</div>
   </div>
   <div class="overlay" id="settings-overlay"></div>
-  <meta name="bookFilepath" content="{{ ebook }}" />
+  <meta name="bookFilepath" content="{{ ebook.url }}" />
   <meta name="audioFilepath" content="{{ audiobook.name }}" />
   <meta name="book_id" content="{{ book_id }}" />
   <meta name="audio_location" content="{{ audio_location }}" />
@@ -18,6 +18,8 @@
 
   <main>
     {% if ebook != None %}
+      <link rel="preload" href="{{ ebook.url }}" type="application/epub+zip" />
+      
       {% include 'epubplayer.html' %}
     {% else %}
       <div>
@@ -27,6 +29,9 @@
 
     {% if audiobook != None  and audiobook != '' %}
       <link rel="preload" as="audio" href="{{ audiobook.url }}" type="audio/mpeg" />
+      <link rel="preload" as="track" href="{{ vtt }}" type="text/vtt" />
+      <link rel="preload" href="{{ audiomapping }}" type="text/json" />
+      
       {% include 'audioplayer.html' %}
     {% endif %}
     <div id="toast" class="toast hidden">Sleep timer started!</div>

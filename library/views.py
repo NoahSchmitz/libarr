@@ -526,12 +526,13 @@ def player(request, book_id):
 
     # URLs for the template
     if has_text:
-        ctx['ebook'] = book.text_filefield.url
+        ctx['ebook'] = book.text_filefield
     if has_audio:
         ctx['audiobook']     = book.audio_filefield
         # build .vtt URL by swapping extension
         base = book.audio_filefield.url.rsplit('.', 1)[0]
         ctx['vtt'] = f"{base}.vtt"
+        ctx['audiomapping'] = base + '.json'
 
     # bookmarks & last-read
     loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
