@@ -1,4 +1,5 @@
-// epub.js code modeled partky around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
+import { downloadAudio } from './downloadManager.js';
+// epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
 // Helper: determine device type by window width
 function getDeviceType() {
@@ -1480,18 +1481,18 @@ if (audio) {
         });
 
         // 2. Wire up action handlers for play/pause/seek/etc.
-        navigator.mediaSession.setActionHandler('play', () => { 
+        navigator.mediaSession.setActionHandler('play', () => {
             audio.play();
             navigator.mediaSession.playbackState = "playing";
         });
-        navigator.mediaSession.setActionHandler('pause', () => { 
+        navigator.mediaSession.setActionHandler('pause', () => {
             audio.pause();
             navigator.mediaSession.playbackState = "paused";
         });
         navigator.mediaSession.setActionHandler('stop', () => {
             audio.pause();
             audio.currentTime = 0;
-            navigator.mediaSession.playbackState = "none";
+            // navigator.mediaSession.playbackState = "none";
         });
         navigator.mediaSession.setActionHandler('seekbackward', details => {
             rewind();
@@ -1519,7 +1520,7 @@ if (audio) {
 
     // const trackElement = document.getElementById('textTrack');
     const audioSrcUrl = document.getElementsByName('audio-src-url')[0].content;
-    console.log("Loading audio from:", audioSrcUrl, "with cache key:", audioSrcUrl);
+    console.log("Loading audio from:", audioSrcUrl, );//"with cache key:", audioSrcUrl);
     // const audioBlob = await fetchBlobCacheFirst(audioSrcUrl, audioSrcUrl);
     // const audioUrl = URL.createObjectURL(audioBlob);
     // audio.src = audioUrl;
@@ -1556,7 +1557,7 @@ if (audio) {
     audio.addEventListener('loadedmetadata', () => {
         console.log('Duration:', audio.duration);
     });
-    
+
     audio.addEventListener('canplaythrough', () => {
         console.log('Enough buffered to play through without interruption');
         const loadingOverlay = document.getElementById("loading-overlay");
@@ -1654,6 +1655,15 @@ if (audio) {
                 next.style.pointerEvents = "none";
             }
         }, false);
+
+        const audioUrl = document.getElementsByName('audio-src-url')[0].content;
+        play.addEventListener('click', async () => {
+            try {
+                await downloadAudio(audioUrl, 'audio/x-m4b');
+            } catch (err) {
+                console.error('Download aborted', err);
+            }
+        });
 
         pause.addEventListener("click", function (e) {
             e.preventDefault();

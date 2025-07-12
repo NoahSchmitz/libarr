@@ -97,7 +97,7 @@ self.addEventListener('fetch', event => {
   }
 
   // Cache media files
-  if ( req.url.endsWith('.m4b') || req.url.endsWith('.png') || req.url.endsWith('.webp') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
+  if ( req.url.endsWith('.png') || req.url.endsWith('.webp') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
     event.respondWith((async () => {
       const cache = await caches.open('media-cache-v1');
       const match = await cache.match(req);
@@ -142,3 +142,121 @@ self.addEventListener('fetch', event => {
   }
 
 });
+
+// ---------- helpers: open the same DB as the window scope ----------
+const DB_NAME = 'libarr_audio_cache';
+const DB_VERSION = 1;
+function openDB() {
+  return new Promise((res, rej) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onerror = () => rej(req.error);
+    req.onsuccess = () => res(req.result);
+  });
+}
+
+// ---------- central fetch handler ----------
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  // Only intercept .m4b (and future audio) assets
+  if (!request.url.endsWith('.m4b')) return;
+  // Browsers sometimes send range requests as HEAD first → ignore
+  if (request.method !== 'GET') return;
+
+  event.respondWith(streamFromIDBOrNetwork(request));
+});
+
+// ---------- the magic ----------
+async function streamFromIDBOrNetwork(request) {
+  const rangeHeader = request.headers.get('Range') || '';
+  // Parse "bytes=start-end", default to 0-∞
+  const match = /bytes\s*=\s*(\d+)\s*-\s*(\d*)/i.exec(rangeHeader);
+  const from = match ? parseInt(match[1], 10) : 0;
+  let   to   = match && match[2] ? parseInt(match[2], 10) : undefined;
+
+  const db   = await openDB();
+  const chunksStore = db.transaction('chunks').objectStore('chunks');
+
+  // ---------- 1. collect cached chunks ----------
+  const cached = [];
+  let haveBytes = 0;
+  // IDBKeyRange.bound([url, from], [url, to || Infinity])
+  const upper = to === undefined ? [] : [request.url, to];
+  const range = IDBKeyRange.bound([request.url, from], upper, false, false);
+
+  await new Promise(done => {
+    const cursorReq = chunksStore.index('by_offset').openCursor(range);
+    cursorReq.onsuccess = e => {
+      const c = e.target.result;
+      if (!c) return done();
+      cached.push({ offset: c.value.offset, data: c.value.data });
+      haveBytes += c.value.data.byteLength;
+      c.continue();
+    };
+  });
+
+  // ---------- 2. decide if network is still needed ----------
+  const wantBytes = to !== undefined ? (to - from + 1) : null; // null means "rest of file"
+  const needNetwork = wantBytes === null || haveBytes < wantBytes;
+
+  // ---------- 3. produce a streaming response ----------
+  // a) we’ll enqueue cached bytes first …
+  const stream = new ReadableStream({
+    async pull(controller) {
+      while (cached.length) {
+        const { data } = cached.shift();
+        controller.enqueue(new Uint8Array(data));
+      }
+      // … then, if required, pipe remaining bytes from the net
+      if (needNetwork) {
+        needNetwork = false; // guard against re-entry
+        const netHeaders = to ? { Range: `bytes=${from + haveBytes}-${to || ''}` } : {};
+        const netResp = await fetch(request.url, { headers: netHeaders });
+        // pipe network through to consumer *and* keep caching future chunks
+        const reader = netResp.body.getReader();
+        const dbw    = db.transaction('chunks', 'readwrite').objectStore('chunks');
+        let offset   = from + haveBytes;
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) {
+            controller.close();
+            break;
+          }
+          controller.enqueue(value);          // to audio element
+          dbw.put({ url: request.url, offset, data: value }); // persist
+          offset += value.byteLength;
+        }
+      } else {
+        controller.close();
+      }
+    }
+  });
+
+  // ---------- 4. craft proper 206 headers ----------
+  const totalBytes = await getTotalBytes(db, request.url)      // helper below
+                 || await fetchContentLength(request.url);      // HEAD probe
+
+  const end = to !== undefined ? to : totalBytes - 1;
+
+  return new Response(stream, {
+    status: 206,
+    headers: {
+      'Content-Type'  : 'audio/x-m4b',
+      'Accept-Ranges' : 'bytes',
+      'Content-Range' : `bytes ${from}-${end}/${totalBytes}`,
+      'Content-Length': end - from + 1
+    }
+  });
+}
+
+// --- helpers ---------------------------------------------------------------
+function getTotalBytes(db, url) {
+  return new Promise(r => {
+    db.transaction('files').objectStore('files').get(url).onsuccess =
+      e => r(e.target.result?.bytesTotal || null);
+  });
+}
+async function fetchContentLength(url) {
+  const head = await fetch(url, { method: 'HEAD' });
+  return parseInt(head.headers.get('Content-Length'), 10);
+}
