@@ -97,7 +97,7 @@ self.addEventListener('fetch', event => {
   }
 
   // Cache media files
-  if ( req.url.endsWith('.png') || req.url.endsWith('.webp') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
+  if (req.url.endsWith('.png') || req.url.endsWith('.webp') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
     event.respondWith((async () => {
       const cache = await caches.open('media-cache-v1');
       const match = await cache.match(req);
@@ -147,25 +147,25 @@ self.addEventListener('fetch', event => {
 const DB_NAME = 'libarr_audio_cache';
 const DB_VERSION = 2;
 function openDB() {
-    return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, DB_VERSION);
-        req.onupgradeneeded = e => {
-            console.log("Creating or opening DB!");
-            const db = e.target.result;
-            // Meta: url -> { bytesTotal, bytesDownloaded, mime, updated }
-            // create 'files' store if this is a first-time install
-            if (!db.objectStoreNames.contains('files')) {
-                db.createObjectStore('files', { keyPath: 'url' });
-            }
-            // create 'chunks' store (new in v2)
-            if (!db.objectStoreNames.contains('chunks')) {
-                const chunks = db.createObjectStore('chunks', { keyPath: ['url', 'offset'] });
-                chunks.createIndex('by_offset', 'offset');
-            }
-        };
-        req.onerror = () => reject(req.error);
-        req.onsuccess = () => resolve(req.result);
-    });
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = e => {
+      console.log("Creating or opening DB!");
+      const db = e.target.result;
+      // Meta: url -> { bytesTotal, bytesDownloaded, mime, updated }
+      // create 'files' store if this is a first-time install
+      if (!db.objectStoreNames.contains('files')) {
+        db.createObjectStore('files', { keyPath: 'url' });
+      }
+      // create 'chunks' store (new in v2)
+      if (!db.objectStoreNames.contains('chunks')) {
+        const chunks = db.createObjectStore('chunks', { keyPath: ['url', 'offset'] });
+        chunks.createIndex('by_offset', 'offset');
+      }
+    };
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => resolve(req.result);
+  });
 }
 
 // ---------- central fetch handler ----------
@@ -185,20 +185,36 @@ async function streamFromIDBOrNetwork(request) {
   // Parse "bytes=start-end", default to 0-∞
   const match = /bytes\s*=\s*(\d+)\s*-\s*(\d*)/i.exec(rangeHeader);
   const from = match ? parseInt(match[1], 10) : 0;
-  let   to   = match && match[2] ? parseInt(match[2], 10) : undefined;
+  let to = match && match[2] ? parseInt(match[2], 10) : undefined;
 
-  const db   = await openDB();
+  const db = await openDB();
   const chunksStore = db.transaction('chunks').objectStore('chunks');
 
   // ---------- 1. collect cached chunks ----------
   const cached = [];
   let haveBytes = 0;
   // IDBKeyRange.bound([url, from], [url, to || Infinity])
-  const upper = to === undefined ? [] : [request.url, to];
-  const range = IDBKeyRange.bound([request.url, from], upper, false, false);
+  // const upper = to === undefined ? [] : [request.url, to];
+  // const range = IDBKeyRange.bound([request.url, from], upper, false, false);
+
+  // 1. Build a *composite* key-range that matches the object-store’s keyPath
+  let keyRange;
+  if (to !== undefined) {
+    // Guard against malformed range headers
+    if (to < from) {
+      console.warn('Range header malformed:', rangeHeader);
+      to = from;                // serve a single byte to keep the browser happy
+    }
+    keyRange = IDBKeyRange.bound([request.url, from],
+      [request.url, to]);
+  } else {
+    keyRange = IDBKeyRange.lowerBound([request.url, from]);
+  }
+
+  // 2. Query the *object store* (composite key) instead of the numeric index
+  const cursorReq = chunksStore.openCursor(keyRange);
 
   await new Promise(done => {
-    const cursorReq = chunksStore.index('by_offset').openCursor(range);
     cursorReq.onsuccess = e => {
       const c = e.target.result;
       if (!c) return done();
@@ -227,8 +243,8 @@ async function streamFromIDBOrNetwork(request) {
         const netResp = await fetch(request.url, { headers: netHeaders });
         // pipe network through to consumer *and* keep caching future chunks
         const reader = netResp.body.getReader();
-        const dbw    = db.transaction('chunks', 'readwrite').objectStore('chunks');
-        let offset   = from + haveBytes;
+        const dbw = db.transaction('chunks', 'readwrite').objectStore('chunks');
+        let offset = from + haveBytes;
 
         while (true) {
           const { done, value } = await reader.read();
@@ -248,16 +264,16 @@ async function streamFromIDBOrNetwork(request) {
 
   // ---------- 4. craft proper 206 headers ----------
   const totalBytes = await getTotalBytes(db, request.url)      // helper below
-                 || await fetchContentLength(request.url);      // HEAD probe
+    || await fetchContentLength(request.url);      // HEAD probe
 
   const end = to !== undefined ? to : totalBytes - 1;
 
   return new Response(stream, {
     status: 206,
     headers: {
-      'Content-Type'  : 'audio/x-m4b',
-      'Accept-Ranges' : 'bytes',
-      'Content-Range' : `bytes ${from}-${end}/${totalBytes}`,
+      'Content-Type': 'audio/x-m4b',
+      'Accept-Ranges': 'bytes',
+      'Content-Range': `bytes ${from}-${end}/${totalBytes}`,
       'Content-Length': end - from + 1
     }
   });

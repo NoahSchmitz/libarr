@@ -527,6 +527,8 @@ def upload_and_save_book(book_file):
                 extracted = extract_epub_metadata(book_file)
             else:
                 extracted = extract_audio_metadata(book_file)
+                if extracted == None:
+                  return
         except Exception as e:
             print(f"Metadata extraction failed for {file_medium}: {e}")
             extracted = {}
@@ -607,6 +609,7 @@ def extract_audio_metadata(book_file):
       audio = MP4(book_file)
     except MutagenError as e:
       print('A Mutagen exception occurred: ', e)
+      return None
     
     tags = audio.tags or {}
     # helper to pick first element or Unknown
