@@ -26,81 +26,81 @@ var currentEOP = undefined;
 var currentBOP = undefined;
 var cuesProcessed = false;
 
-const DB_NAME = 'epubDB';
-const STORE_NAME = 'epubs';
-const DEFAULT_KEY = 'cacheFirstEpub';
+// const DB_NAME = 'epubDB';
+// const STORE_NAME = 'epubs';
+// const DEFAULT_KEY = 'cacheFirstEpub';
 
 
-async function openDB() {
-    return new Promise((resolve, reject) => {
-        const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = e => {
-            const db = e.target.result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-                db.createObjectStore(STORE_NAME);
-            }
-        };
-        req.onsuccess = e => resolve(e.target.result);
-        req.onerror = e => reject(e.target.error);
-    });
-}
+// async function openDB() {
+//     return new Promise((resolve, reject) => {
+//         const req = indexedDB.open(DB_NAME, 1);
+//         req.onupgradeneeded = e => {
+//             const db = e.target.result;
+//             if (!db.objectStoreNames.contains(STORE_NAME)) {
+//                 db.createObjectStore(STORE_NAME);
+//             }
+//         };
+//         req.onsuccess = e => resolve(e.target.result);
+//         req.onerror = e => reject(e.target.error);
+//     });
+// }
 
-async function getFromCache(db, key = DEFAULT_KEY) {
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readonly');
-        const req = tx.objectStore(STORE_NAME).get(key);
-        req.onsuccess = () => resolve(req.result || null);
-        req.onerror = () => reject(req.error);
-    });
-}
+// async function getFromCache(db, key = DEFAULT_KEY) {
+//     return new Promise((resolve, reject) => {
+//         const tx = db.transaction(STORE_NAME, 'readonly');
+//         const req = tx.objectStore(STORE_NAME).get(key);
+//         req.onsuccess = () => resolve(req.result || null);
+//         req.onerror = () => reject(req.error);
+//     });
+// }
 
-async function saveToCache(db, blob, key = DEFAULT_KEY) {
-    return new Promise((resolve, reject) => {
-        const tx = db.transaction(STORE_NAME, 'readwrite');
-        const store = tx.objectStore(STORE_NAME);
-        store.put(blob, key);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-    });
-}
+// async function saveToCache(db, blob, key = DEFAULT_KEY) {
+//     return new Promise((resolve, reject) => {
+//         const tx = db.transaction(STORE_NAME, 'readwrite');
+//         const store = tx.objectStore(STORE_NAME);
+//         store.put(blob, key);
+//         tx.oncomplete = () => resolve();
+//         tx.onerror = () => reject(tx.error);
+//     });
+// }
 
 
-async function fetchBlobCacheFirst(url, key) {
-    const db = await openDB();
-    let blob = await getFromCache(db, key);
-    if (blob) {
-        console.log('🎉 Loaded file from cache for', key);
-        return blob;
-    }
+// async function fetchBlobCacheFirst(url, key) {
+//     const db = await openDB();
+//     let blob = await getFromCache(db, key);
+//     if (blob) {
+//         console.log('🎉 Loaded file from cache for', key);
+//         return blob;
+//     }
 
-    console.log('🔄 Cache miss for', key, '— fetching from network:', url);
-    const resp = await fetch(url);
-    if (!resp.ok) {
-        console.log(`Network error: ${resp.status}`);
-        // you might want to throw here, or return null
-        return null;
-    }
+//     console.log('🔄 Cache miss for', key, '— fetching from network:', url);
+//     const resp = await fetch(url);
+//     if (!resp.ok) {
+//         console.log(`Network error: ${resp.status}`);
+//         // you might want to throw here, or return null
+//         return null;
+//     }
 
-    // check the Content-Length header first
-    const len = resp.headers.get('Content-Length');
-    if (len !== null && Number(len) === 0) {
-        console.warn('⚠️  Empty response (Content-Length = 0), not caching.');
-        return await resp.blob();  // or return null
-    }
+//     // check the Content-Length header first
+//     const len = resp.headers.get('Content-Length');
+//     if (len !== null && Number(len) === 0) {
+//         console.warn('⚠️  Empty response (Content-Length = 0), not caching.');
+//         return await resp.blob();  // or return null
+//     }
 
-    blob = await resp.blob();
+//     blob = await resp.blob();
 
-    // check the actual blob size
-    if (blob.size < 1000) {
-        console.warn('⚠️  Fetched empty blob, skipping cache save for', key);
-        return blob;
-    }
+//     // check the actual blob size
+//     if (blob.size < 1000) {
+//         console.warn('⚠️  Fetched empty blob, skipping cache save for', key);
+//         return blob;
+//     }
 
-    // only non-empty blobs get cached
-    await saveToCache(db, blob, key);
-    console.log('💾 Fetched and saved file to cache under', key);
-    return blob;
-}
+//     // only non-empty blobs get cached
+//     await saveToCache(db, blob, key);
+//     console.log('💾 Fetched and saved file to cache under', key);
+//     return blob;
+// }
 
 const ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
 const raw = (ebookLocationCFI && ebookLocationCFI !== "None") ? ebookLocationCFI : 0;
@@ -1520,7 +1520,7 @@ if (audio) {
 
     // const trackElement = document.getElementById('textTrack');
     const audioSrcUrl = document.getElementsByName('audio-src-url')[0].content;
-    console.log("Loading audio from:", audioSrcUrl, );//"with cache key:", audioSrcUrl);
+    console.log("Loading audio from:", audioSrcUrl,);//"with cache key:", audioSrcUrl);
     // const audioBlob = await fetchBlobCacheFirst(audioSrcUrl, audioSrcUrl);
     // const audioUrl = URL.createObjectURL(audioBlob);
     // audio.src = audioUrl;
@@ -1638,12 +1638,18 @@ if (audio) {
         audio.currentTime = resumeTimeStamp;
         console.log('▶️ Resuming at', resumeTimeStamp, 'seconds');
 
-        play.addEventListener("click", function (e) {
+        const audioUrl = document.getElementsByName('audio-src-url')[0].content;
+        play.addEventListener('click', async () => {
             e.preventDefault();
             play.style.display = "none";
             pause.style.display = "block";
             playing = true;
             audio.play();
+            try {
+                await downloadAudio(audioUrl, 'audio/x-m4b');
+            } catch (err) {
+                console.error('Download aborted', err);
+            }
             const next = document.getElementById("next");
             const prev = document.getElementById("prev");
             if (prev) {
@@ -1655,15 +1661,6 @@ if (audio) {
                 next.style.pointerEvents = "none";
             }
         }, false);
-
-        const audioUrl = document.getElementsByName('audio-src-url')[0].content;
-        play.addEventListener('click', async () => {
-            try {
-                await downloadAudio(audioUrl, 'audio/x-m4b');
-            } catch (err) {
-                console.error('Download aborted', err);
-            }
-        });
 
         pause.addEventListener("click", function (e) {
             e.preventDefault();
