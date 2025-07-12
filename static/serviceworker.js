@@ -145,7 +145,7 @@ self.addEventListener('fetch', event => {
 
 // ---------- helpers: open the same DB as the window scope ----------
 const DB_NAME = 'libarr_audio_cache';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 function openDB() {
   return new Promise((res, rej) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);

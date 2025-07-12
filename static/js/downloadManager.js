@@ -1,7 +1,7 @@
 /* downloadManager.js — Kino-style chunked downloader for .m4b audio  */
 
 const DB_NAME     = 'libarr_audio_cache';
-const DB_VERSION  = 1;
+const DB_VERSION  = 2;
 const CHUNK_SIZE  = 64 * 1024;      // 64 kB — matches HTTP/TCP segment nicely
 const FLUSH_LIMIT = 1 * 1024 * 1024; // flush buffer when >1 MB
 
