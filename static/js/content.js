@@ -271,6 +271,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // 1) toggle selection mode on/off
     toggleBtn.addEventListener('click', () => {
+        handleSelectionToggle();
+    });
+
+    function handleSelectionToggle() {
         selectionMode = !selectionMode;
         grid.classList.toggle('selection-mode', selectionMode);
         toggleBtn.classList.toggle('active', selectionMode);
@@ -286,7 +290,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 t.querySelector('.select-checkbox').checked = false;
             });
         }
-    });
+    }
 
     multiEditBtn.addEventListener('click', () => {
         if (Array.from(selectedIds).length === 1) {
@@ -306,6 +310,8 @@ document.addEventListener("DOMContentLoaded", function () {
                             bookB_ID: Array.from(selectedIds)[1]
                         }).toString();
                         console.log('Merge Button was clicked!');
+                        closeAnyModal();
+                        handleSelectionToggle();
                         fetch(`/merge/?${qs}`, {
                             method: 'POST',
                             headers: {
@@ -318,20 +324,12 @@ document.addEventListener("DOMContentLoaded", function () {
                                 // window.location.reload();
                                 console.log("Merged!");
                             }
+                        }).then(data => {
+                            console.log('Server response:', data);
                         })
-                            .then(data => {
-                                console.log('Server response:', data);
-                            })
                             .catch(err => {
                                 console.error('Fetch error:', err);
                             });
-                        closeAnyModal();
-                        // DOesnt Wprk?
-                        selectedIds.clear();
-                        tiles.forEach(t => {
-                            t.classList.remove('selected');
-                            t.querySelector('.select-checkbox').checked = false;
-                        });
                     });
                     document.querySelector("#modal-multi-form > div.buttons").insertBefore(mergeBtn, document.querySelector("#modal-multi-form > div.buttons").children[2]);
                 } else {

@@ -544,8 +544,8 @@ def upload_and_save_book(book_file):
         except Exception as e:
             print("Exception while updating metadata:", e)
 
-    author = slugify(metadata["author"])
-    title  = slugify(metadata["title"])
+    author = slugify(metadata["author"][:75])
+    title  = slugify(metadata["title"][:75])
     filename = f"{title}{ext}"
     print(author, " - ", title, " - ", filename)
     
