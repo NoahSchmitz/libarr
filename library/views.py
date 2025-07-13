@@ -482,7 +482,7 @@ def player(request, book_id):
 
     has_text  = bool(book.text_filefield)
     has_audio = bool(book.audio_filefield)
-    # has_comic = bool(book.comic_filefield)
+    has_comic = bool(book.comic_filefield)
 
     # if someone somehow got here with neither…
     if not (has_text or has_audio ):#or has_comic):
@@ -534,8 +534,8 @@ def player(request, book_id):
         base = book.audio_filefield.url.rsplit('.', 1)[0]
         ctx['vtt'] = f"{base}.vtt"
         ctx['audiomapping'] = base + '.json'
-    # if has_comic:
-    #     ctx['comic'] = book.comic_filefield
+    if has_comic:
+        ctx['comic'] = book.comic_filefield
 
     # bookmarks & last-read
     loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
@@ -543,7 +543,7 @@ def player(request, book_id):
     last = loc_qs.filter(bookmark_type='last_read_position').first()
     if last:
         ctx.update({
-            # 'comic_location': str(last.comic_location),
+            'comic_location': str(last.comic_location),
             'audio_location': str(last.audio_location),
             'ebook_location': last.text_location,
             'progress_percentage': last.progress_percentage,
@@ -1173,9 +1173,8 @@ def media_range_serve(request, path):
         status=206,
         content_type=ctype,
     )
-    resp.headers.update({
-        "Content-Length": str(length),
-        "Content-Range":  f"bytes {start}-{end}/{size}",
-        "Accept-Ranges":  "bytes",
-    })
+    resp["Content-Length"] = str(length)
+    resp["Content-Range"]  = f"bytes {start}-{end}/{size}"
+    resp["Accept-Ranges"]  = "bytes"
+    resp["Content-Type"]   = "audio/mp4"
     return resp

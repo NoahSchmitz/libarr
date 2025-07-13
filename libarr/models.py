@@ -51,6 +51,7 @@ class Book(models.Model):
     language         = models.CharField(max_length=255, null=True, blank=True)
     text_filefield   = models.FileField(max_length=255, null=True, blank=True)
     audio_filefield  = models.FileField(max_length=255, null=True, blank=True)
+    comic_filefield  = models.FileField(max_length=255, null=True, blank=True)
     description      = models.TextField(null=True, blank=True)
     publisher        = models.CharField(max_length=255, null=True, blank=True)
 
@@ -112,18 +113,22 @@ class Book(models.Model):
         """
         has_text  = bool(self.text_filefield)
         has_audio = bool(self.audio_filefield)
+        has_comic = bool(self.comic_filefield)
         if has_text and has_audio:
             return 'both'
         if has_text:
             return 'ebook'
         if has_audio:
             return 'audiobook'
+        if has_comic:
+            return 'comic'
         return 'none'
 
     def delete(self, *args, **kwargs):
         # Remove associated files before deleting model
         has_audio = self.audio_filefield and self.audio_filefield.name
-        has_text = self.text_filefield and self.text_filefield.name
+        has_text =  self.text_filefield and self.text_filefield.name
+        has_comic = self.comic_filefield and self.comic_filefield.name
         text_path = ""
         audio_path = ""
 
@@ -149,7 +154,6 @@ class Book(models.Model):
             text_path = self.text_filefield.path
             if os.path.isfile(text_path):
                 os.remove(text_path)
-
         if has_audio:
             audio_path = self.audio_filefield.path
             if os.path.isfile(audio_path):
@@ -163,6 +167,11 @@ class Book(models.Model):
             folder = os.path.dirname(audio_path)
             if os.path.isdir(folder) and not os.listdir(folder):
                 os.rmdir(folder)
+
+        if has_comic:
+            comic_path = self.comic_filefield.path
+            if os.path.isfile(comic_path):
+                os.remove(comic_path)
 
 
         # Remove any related TitleLocation records
@@ -222,6 +231,8 @@ class TitleLocation(models.Model):
     # CFI string eg. "book.epub#epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"
     # https://idpf.org/epub/linking/cfi/
     text_location = models.CharField(max_length=255, null=True)
+    # Page/image number
+    comic_location = models.CharField(max_length=255, null=True)
     location_text_snippet = models.CharField(max_length=255, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='title_locations')
