@@ -62,10 +62,16 @@ urlpatterns = [
     path('api/library/',  views.api_library, name='api_library'),
 ]
 
+from django.urls import re_path
+from library.views import media_range_serve   # see below
 
 if settings.DEBUG:
-    # only in dev: have runserver serve /books/ from MEDIA_ROOT
-    urlpatterns += static(
-        settings.MEDIA_URL,
-        document_root=settings.MEDIA_ROOT
-    )
+    urlpatterns += [
+        re_path(r'^books/(?P<path>.+)$', media_range_serve, name='dev-media'),
+    ]
+# if settings.DEBUG:
+#     # only in dev: have runserver serve /books/ from MEDIA_ROOT
+#     urlpatterns += static(
+#         settings.MEDIA_URL,
+#         document_root=settings.MEDIA_ROOT
+#     )
