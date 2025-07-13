@@ -176,6 +176,10 @@ self.addEventListener('fetch', event => {
   // Browsers sometimes send range requests as HEAD first → ignore
   if (request.method !== 'GET') return;
 
+  if (request.method === 'HEAD') {
+    return;
+  }
+
   event.respondWith(streamFromIDBOrNetwork(request));
 });
 
@@ -271,10 +275,10 @@ async function streamFromIDBOrNetwork(request) {
   return new Response(stream, {
     status: 206,
     headers: {
-      'Content-Type': 'audio/x-m4b',
+      'Content-Type': 'audio/mp4',
       'Accept-Ranges': 'bytes',
       'Content-Range': `bytes ${from}-${end}/${totalBytes}`,
-      'Content-Length': end - from + 1
+      'Content-Length': String(end - from + 1)
     }
   });
 }

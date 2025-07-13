@@ -30,10 +30,6 @@
     {% endif %}
 
     {% if audiobook != None  and audiobook != '' %}
-      <link rel="preload" as="audio" href="{{ audiobook.url }}" type="audio/mpeg" />
-      <link rel="preload" as="track" href="{{ vtt }}" type="text/vtt" />
-      <link rel="preload" href="{{ audiomapping }}" type="text/json" />
-      
       {% include 'audioplayer.html' %}
     {% endif %}
     <div id="toast" class="toast hidden">Sleep timer started!</div>
