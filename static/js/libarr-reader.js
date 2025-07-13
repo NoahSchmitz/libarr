@@ -293,28 +293,6 @@ if (bookFilepath && bookFilepath !== "None") {
 
         var inputElement = document.getElementById("input");
 
-        // OFFLINE MODE
-        // inputElement.addEventListener('change', function (e) {
-        //     console.log("file input changed");
-        //     var file = e.target.files[0];
-        //     if (window.FileReader) {
-        //         var reader = new FileReader();
-        //         reader.onload = function openBook(e) {
-        //     var bookData = e.target.result;
-
-        //     book.open(bookData);
-        //     rendition = book.renderTo("viewer", {
-        //         width: "100%",
-        //         height: "100%",
-        //         flow: flowSelect.value ? flowSelect.value : "paginated",
-        //         // layout: layoutSelect.value ? layoutSelect.value : "reflowable",
-        //     });
-
-        //     rendition.display();
-        // };
-        //         reader.readAsArrayBuffer(file);
-        //     }
-        // });
 
         // TODO load saved settings on page-load (besides font)
 
