@@ -27,6 +27,7 @@ var mapping = null;
 const audio = document.getElementById("audio-player");
 var offlineMetadata = null;
 var vttTrack = null;
+var posterImg = null;
 
 function hidePopup() {
   // Reference to the popup element
@@ -108,6 +109,11 @@ async function doSomethingWith(file) {
       if (f.name.substr(-4) === '.vtt') {
         vttTrack = f;
       }
+      if (f.name.substr(-5) === '.webp') {
+        const posterUrl = URL.createObjectURL(f);
+        posterImg = posterUrl;
+      }
+      
     });
   }
 
@@ -945,11 +951,11 @@ async function doSomethingWith(file) {
       }
       last_read_data.append('text_location', epubLoc);
 
-      let curr_progress_percentage = get_percentage_progress(audio, rendition);
+      // let curr_progress_percentage = get_percentage_progress(audio, rendition);
 
-      last_read_data.append('progress_percentage', curr_progress_percentage);
-      last_read_data.append('time_remaining', isFinite(document.getElementsByName("time_remaining")[0].content) ? document.getElementsByName("time_remaining")[0].content : -1)
-      last_read_data.append('last_read_at', new Date().toISOString());
+      // last_read_data.append('progress_percentage', curr_progress_percentage);
+      // last_read_data.append('time_remaining', isFinite(document.getElementsByName("time_remaining")[0].content) ? document.getElementsByName("time_remaining")[0].content : -1)
+      // last_read_data.append('last_read_at', new Date().toISOString());
 
       // try {
       //   //send http request to update database
@@ -1222,6 +1228,8 @@ async function doSomethingWith(file) {
           const poster = document.getElementById("player-bar-poster");
           const playerCenter = document.getElementById("player-center");
 
+          poster.src = posterImg;
+
           function collapse() {
             barDropShadow.style.backdropFilter = "blur(0px)";
             barDropShadow.style.backgroundColor = "transparent";
@@ -1438,7 +1446,8 @@ async function doSomethingWith(file) {
 
         }
       }
-      // const trackElement = document.createElement('track');
+
+      const trackElement = document.getElementById('textTrack');
       //console.log("audio/text loaded, determining which is ahead...");
       // Is audiostamp ahead of text?
       audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
