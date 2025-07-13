@@ -336,9 +336,12 @@ def file_conversion_worker():
                         yield name, full
 
             for relpath, old_path in iter_media_files(directory):
-                if old_path.startswith("/workspaces/libarr/volume/books/temp/") or \
+                if old_path.startswith( "/workspaces/libarr/volume/books/temp/") or \
                     old_path.startswith("/workspaces/libarr/volume/books/locations/") or \
-                    old_path.startswith("/workspaces/libarr/volume/books/.cache/"):
+                    old_path.startswith("/workspaces/libarr/volume/books/.cache/") or \
+                    old_path.startswith("/app/volume/books/locations/") or \
+                    old_path.startswith("/app/volume/books/temp/") or \
+                    old_path.startswith("/app/volume/books/.cache/"):
                     continue
                 old_file_root, old_file_ext = os.path.splitext(relpath)
                 if old_file_ext.lower() == ".lbrr":
