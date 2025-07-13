@@ -170,27 +170,11 @@ function openDB() {
 
 // ---------- central fetch handler ----------
 self.addEventListener('fetch', event => {
-  const { request } = event;
   // Only intercept .m4b (and future audio) assets
-  if (!request.url.endsWith('.m4b')) return;
-  // Browsers sometimes send range requests as HEAD first → ignore
-  if (request.method !== 'GET') return;
+  if (!event.request.url.endsWith('.m4b') || (request.method !== 'GET')) {
+    return fetch(event.request);
+  };
   console.log(request.method);
-
-  // if (request.method === 'HEAD') {
-  //   event.respondWith((async () => {
-  //     const networkResponse = await fetch(request);
-  //     return new Response(null, {
-  //       status: 206,
-  //       headers: {
-  //         'Content-Type': 'audio/mp4',
-  //         'Accept-Ranges': 'bytes',
-  //       }
-  //     })
-  //   })
-  //   );
-  //   return;
-  // }
 
   event.respondWith(streamFromIDBOrNetwork(request));
 });
