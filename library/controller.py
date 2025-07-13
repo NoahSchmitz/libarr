@@ -693,8 +693,9 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
             base = default_storage.path(audiobook.audio_filefield.name)
             ForcedAlignment.write_string_to_file(vtt_text, forced_alignment_worker.get_vtt_path(base))
             ForcedAlignment.write_string_to_file(json_text, forced_alignment_worker.get_json_path(base))
-    else:
-        pass
+        else:
+            print(f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found!")
+            return
     metadata_dict = {}
     audiobook_meta = audiobook._meta
     for field in audiobook_meta.concrete_fields:

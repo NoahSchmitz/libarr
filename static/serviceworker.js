@@ -175,10 +175,22 @@ self.addEventListener('fetch', event => {
   if (!request.url.endsWith('.m4b')) return;
   // Browsers sometimes send range requests as HEAD first → ignore
   if (request.method !== 'GET') return;
+  console.log(request.method);
 
-  if (request.method === 'HEAD') {
-    return;
-  }
+  // if (request.method === 'HEAD') {
+  //   event.respondWith((async () => {
+  //     const networkResponse = await fetch(request);
+  //     return new Response(null, {
+  //       status: 206,
+  //       headers: {
+  //         'Content-Type': 'audio/mp4',
+  //         'Accept-Ranges': 'bytes',
+  //       }
+  //     })
+  //   })
+  //   );
+  //   return;
+  // }
 
   event.respondWith(streamFromIDBOrNetwork(request));
 });
