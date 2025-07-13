@@ -702,7 +702,9 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
         val = getattr(audiobook, field.name)
         if isinstance(field, FileField):
             # for FileFields, return the filename
-            metadata_dict['filepath'] = val.name if val and hasattr(val, "name") else ""
+            if val and getattr(val, "name", ""):
+                metadata_dict.setdefault("filepath", val.name)
+            print(val.name)
         else:
             metadata_dict[field.name] = val
     metadata_dict['medium'] = audiobook.medium
