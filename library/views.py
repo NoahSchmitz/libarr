@@ -482,9 +482,10 @@ def player(request, book_id):
 
     has_text  = bool(book.text_filefield)
     has_audio = bool(book.audio_filefield)
+    # has_comic = bool(book.comic_filefield)
 
     # if someone somehow got here with neither…
-    if not (has_text or has_audio):
+    if not (has_text or has_audio ):#or has_comic):
         raise Http404
 
     # display settings (one lookup, with defaults baked in)
@@ -533,6 +534,8 @@ def player(request, book_id):
         base = book.audio_filefield.url.rsplit('.', 1)[0]
         ctx['vtt'] = f"{base}.vtt"
         ctx['audiomapping'] = base + '.json'
+    # if has_comic:
+    #     ctx['comic'] = book.comic_filefield
 
     # bookmarks & last-read
     loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
@@ -540,6 +543,7 @@ def player(request, book_id):
     last = loc_qs.filter(bookmark_type='last_read_position').first()
     if last:
         ctx.update({
+            # 'comic_location': str(last.comic_location),
             'audio_location': str(last.audio_location),
             'ebook_location': last.text_location,
             'progress_percentage': last.progress_percentage,
@@ -1126,3 +1130,52 @@ def merge_pair(request):
     if book_a_id_int is not None and book_b_id_int is not None:
         attempt_merge_pair(book_a_id_int, book_b_id_int)
     return JsonResponse({}, status=200)
+
+import mimetypes, os, re
+from wsgiref.util import FileWrapper
+from django.http import Http404, StreamingHttpResponse
+
+_RANGE_RE = re.compile(r"bytes=(\d+)-(\d*)$")
+
+def media_range_serve(request, path):
+    full = os.path.join(settings.MEDIA_ROOT, path)
+    if not os.path.exists(full):
+        raise Http404()
+
+    size = os.path.getsize(full)
+    ctype, _ = mimetypes.guess_type(full)
+    ctype = ctype or "application/octet-stream"
+
+    # ─── No Range → send whole file ───
+    header = request.headers.get("Range")
+    if header is None:
+        return StreamingHttpResponse(
+            FileWrapper(open(full, "rb")),
+            content_type=ctype,
+            headers={"Content-Length": str(size), "Accept-Ranges": "bytes"},
+        )
+
+    m = _MATCH = _RANGE_RE.match(header.strip())
+    if not m:
+        # malformed -> fall back to full file
+        return media_range_serve(request, path)
+
+    start = int(m.group(1))
+    end   = int(m.group(2) or size - 1)
+    end   = min(end, size - 1)
+    length = end - start + 1
+
+    fileobj = open(full, "rb")
+    fileobj.seek(start)
+
+    resp = StreamingHttpResponse(
+        FileWrapper(fileobj),
+        status=206,
+        content_type=ctype,
+    )
+    resp.headers.update({
+        "Content-Length": str(length),
+        "Content-Range":  f"bytes {start}-{end}/{size}",
+        "Accept-Ranges":  "bytes",
+    })
+    return resp
