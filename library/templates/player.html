@@ -19,8 +19,10 @@
   <main>
     {% if ebook != None %}
       <link rel="preload" href="{{ ebook.url }}" type="application/epub+zip" />
-      
       {% include 'epubplayer.html' %}
+    {% elif comic != None %}
+      <link rel="preload" href="{{ comic.url }}" type="application/comic+zip" />
+      {% include 'comicplayer.html' %}
     {% else %}
       <div>
         {% include 'librarygrid.html' %}
