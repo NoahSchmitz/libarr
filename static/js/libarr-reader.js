@@ -25,6 +25,7 @@ let rendition;
 var currentEOP = undefined;
 var currentBOP = undefined;
 var cuesProcessed = false;
+const audio = document.getElementById("audio-player");
 
 // const DB_NAME = 'epubDB';
 // const STORE_NAME = 'epubs';
@@ -1438,8 +1439,6 @@ if (bookFilepath && bookFilepath !== "None") {
     }
 }
 
-const audio = document.getElementById("audio-player");
-var track = undefined;
 if (audio) {
 
     // -- MEDIA SESSION API CONFIG ---
@@ -1496,12 +1495,8 @@ if (audio) {
 
     // ---Audio Playback---
 
-    // const trackElement = document.getElementById('textTrack');
     const audioSrcUrl = document.getElementsByName('audio-src-url')[0].content;
-    console.log("Loading audio from:", audioSrcUrl,);//"with cache key:", audioSrcUrl);
-    // const audioBlob = await fetchBlobCacheFirst(audioSrcUrl, audioSrcUrl);
-    // const audioUrl = URL.createObjectURL(audioBlob);
-    // audio.src = audioUrl;
+    console.log("Loading audio from:", audioSrcUrl);
     audio.src = audioSrcUrl;
 
     if (bookFilepath && bookFilepath !== "None") {
@@ -1549,23 +1544,42 @@ if (audio) {
     audio.addEventListener('stalled', () => {
         console.warn('Network stalled; buffering...');
     });
-    // audio.addEventListener('progress', () => {
-    //     if (audio.readyState < HTMLMediaElement.HAVE_METADATA) return;
-    //     if (!isFinite(audio.duration)) return;
-    //     console.log("progress?");
-    //     const bufferBar = document.getElementById('buffer-bar');
-    //     const duration = audio.duration;
-    //     console.log("curr: ", duration);
-    //     if (duration > 0) {
-    //         for (let i = 0; i < audio.buffered.length; i++) {
-    //             if (audio.buffered.start(audio.buffered.length - 1 - i) < audio.currentTime) {
-    //                 document.getElementById("buffer-bar").style.width = `${(audio.buffered.end(audio.buffered.length - 1 - i) * 100) / duration}%`;
-    //                 console.log(`${(audio.buffered.end(audio.buffered.length - 1 - i) * 100) / duration}%`);
-    //                 break;
-    //             }
-    //         }
+
+    const scrubber = document.querySelector('.media-scrubber');
+
+    function setCSSVar(name, pct) {
+        scrubber.style.setProperty(name, pct.toFixed(2));
+    }
+
+    /* ① Played ----------------------------------------------------------------*/
+    audio.addEventListener('timeupdate', () => {
+        setCSSVar('--played', (audio.currentTime / audio.duration) * 100);
+    });
+
+    /* ② Buffered (RAM) --------------------------------------------------------*/
+    audio.addEventListener('progress', () => {
+        if (audio.buffered.length) {
+            const end = audio.buffered.end(audio.buffered.length - 1); // seconds
+            setCSSVar('--buffered', (end / audio.duration) * 100);
+        }
+    });
+
+    /* ③ Cached (offline) ------------------------------------------------------*/
+    window.addEventListener('audio-download-progress', e => {
+        const { done, total } = e.detail;          // dispatched by downloadManager
+        setCSSVar('--cached', (done / total) * 100);
+    });
+
+    /* ④ Persist after reload --------------------------------------------------*/
+    // (async () => {
+    //     const db = await openDB();                  // same helper as SW
+    //     const meta = await db.transaction('files')
+    //         .objectStore('files')
+    //         .get(audio.src);
+    //     if (meta?.bytesTotal) {
+    //         setCSSVar('--cached', (meta.bytesDownloaded / meta.bytesTotal) * 100);
     //     }
-    // });
+    // })();
 
     audio.onloadedmetadata = function () {
         const play = document.getElementById("play");
@@ -1618,11 +1632,12 @@ if (audio) {
 
         const audioUrl = document.getElementsByName('audio-src-url')[0].content;
         play.addEventListener('click', async (e) => {
+            console.log("Hello There");
             e.preventDefault();
             play.style.display = "none";
             pause.style.display = "block";
             playing = true;
-            audio.play();
+            audio.play().catch(err => console.error('play() failed', err))
             try {
                 await downloadAudio(audioUrl, 'audio/x-m4b');
             } catch (err) {
