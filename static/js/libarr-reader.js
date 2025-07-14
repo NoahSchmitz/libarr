@@ -27,13 +27,6 @@ var currentBOP = undefined;
 var cuesProcessed = false;
 const audio = document.getElementById("audio-player");
 const audioUrl = document.getElementsByName('audio-src-url')[0].content;
-// if (audio) {
-//     try {
-//         await downloadAudio(audioUrl, 'audio/x-m4b');
-//     } catch (err) {
-//         console.error('Download aborted', err);
-//     }
-// }
 
 const ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
 const raw = (ebookLocationCFI && ebookLocationCFI !== "None") ? ebookLocationCFI : 0;
@@ -874,6 +867,12 @@ if (bookFilepath && bookFilepath !== "None") {
             }
 
             if (audio) {
+                // try {
+                //     console.log("caching...");
+                //     await downloadAudio(audioUrl, 'audio/x-m4b');
+                // } catch (err) {
+                //     console.error('Download aborted', err);
+                // }
                 if (book && book !== null) {
                     const trackElement = document.getElementById('textTrack');
                     //console.log("audio/text loaded, determining which is ahead...");

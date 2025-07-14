@@ -196,15 +196,16 @@ self.addEventListener('fetch', event => {
  *  • Guarantees Content-Length == bytes_enqueued.
  * --------------------------------------------------------- */
 async function streamFromIDBOrNetwork(request) {
-  /* ---------- 0. parse Range header -------------------------------- */
+  /* ---------- 0. parse Range header ------------------------------- */
   const rangeHeader = request.headers.get('Range') || 'bytes=0-';
-  const match = /bytes\s*=\s*(\d+)\s*-\s*(\d*)/i.exec(rangeHeader);
-  const from = parseInt(match[1], 10);
-  let to = match[2] ? parseInt(match[2], 10) : undefined;
+  const m = /bytes\s*=\s*(\d+)\s*-\s*(\d*)/i.exec(rangeHeader);
+  const from = +m[1];
+  let to = m[2] ? +m[2] : undefined;
 
   /* ---------- 1. open database & gather cached chunks -------------- */
   const db = await openDB();
-  const store = db.transaction('chunks').objectStore('chunks');
+  const files = db.transaction('files', 'readwrite').objectStore('files');
+  const chunksStore = db.transaction('chunks').objectStore('chunks');
 
   const cached = [];
   let haveBytes = 0;
@@ -212,100 +213,104 @@ async function streamFromIDBOrNetwork(request) {
     ? IDBKeyRange.bound([request.url, from], [request.url, to])
     : IDBKeyRange.lowerBound([request.url, from]);
 
-  await new Promise(done => {
-    store.openCursor(keyRange).onsuccess = e => {
+  await new Promise(ok => {
+    chunksStore.openCursor(keyRange).onsuccess = e => {
       const cur = e.target.result;
-      if (!cur) return done();
+      if (!cur) return ok();
       cached.push({ data: cur.value.data });
       haveBytes += cur.value.data.byteLength;
       cur.continue();
     };
   });
 
-  /* ---------- 2. build streaming body ------------------------------ */
-  const BATCH_BYTES = 4 * 1024 * 1024;   // size of each IDB commit (4 MiB)
-  const CHUNK = 1 * 1024 * 1024; 
-  let currentOffset = from + haveBytes;   // next byte position to cache
+  /* ---------- 2. build streaming body ----------------------------- */
+  const NETWORK_SLICE = 256 * 1024;     // 256 KiB
+  const IDB_BATCH_BYTES = 8 * 1024 ** 2;  // 8 MiB
+
+  let nextOffset = from + haveBytes;  // next byte to request from network
+  let flushOffset = from + haveBytes;  // next offset to write into IDB
+  const stash = [];                // staged Uint8Arrays
+  let stashBytes = 0;
 
   const body = new ReadableStream({
-    async pull(controller) {
-      /* ---- local, per-pull state ---- */
-      const buffer = [];      // array of Uint8Arrays
-      let buffered = 0;       // bytes currently staged for DB
-
-      try {
-        /* 1. push any cached chunks first (unchanged) */
-        while (cached.length) {
-          const chunk = new Uint8Array(cached.shift().data);
-          controller.enqueue(chunk);
-          haveBytes += chunk.byteLength;
-          buffered += chunk.byteLength;   // stage for possible flush
-          buffer.push(chunk);
-        }
-
-        /* 2. fetch whatever is still missing */
-        const needTail =
-          to === undefined || haveBytes < (to - from + 1);
-
-        if (needTail) {
-          let nextFrom = from + haveBytes;       // moves forward each iteration
-          while (to === undefined || nextFrom <= to) {
-            const nextTo = to !== undefined
-              ? Math.min(nextFrom + CHUNK - 1, to)
-              : nextFrom + CHUNK - 1;
-
-            const range = `bytes=${nextFrom}-${nextTo}`;
-            const netResp = await fetch(request.url, {
-              headers: { Range: range, 'Accept-Encoding': 'identity' }
-            });
-            if (netResp.status !== 206)
-              throw new Error(`Upstream did not honour ${range}`);
-
-            const reader = netResp.body.getReader();
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              controller.enqueue(value);
-              buffer.push(value);
-              buffered += value.byteLength;
-              haveBytes += value.byteLength;
-
-              if (buffered >= BATCH_BYTES) {
-                await flushBuffer(buffer);
-                buffered = 0;
-              }
-            }
-            nextFrom = nextTo + 1;              // advance to next slice
-          }
-        }
-
-        /* 3. commit any leftover bytes and close */
-        await flushBuffer(buffer);
-        buffered = 0;
-        controller.close();
-      } catch (err) {
-        controller.error(err);
+    async pull(ctrl) {
+      // ─── 1. serve cached data first ───────────────────────────────
+      while (cached.length && ctrl.desiredSize > 0) {
+        const chunk = new Uint8Array(cached.shift().data);
+        ctrl.enqueue(chunk);
+        stageForFlush(chunk);
       }
-    }
-  });
-  /* helper commits staged chunks, then clears the buffer */
-  async function flushBuffer(buf) {
-    if (!buf.length) return;
 
-    const tx = db.transaction('chunks', 'readwrite');
+      // ─── 2. stream remainder from network with back-pressure ─────
+      while (needMore() && ctrl.desiredSize > 128 * 1024) {
+        const end = chooseEnd(nextOffset);
+        const resp = await fetch(request.url, {
+          headers: {
+            Range: `bytes=${nextOffset}-${end}`,
+            'Accept-Encoding': 'identity'
+          }
+        });
+        if (resp.status !== 206)
+          throw new Error(`server didn’t honour requested range`);
+
+        for await (const chunk of resp.body) {
+          ctrl.enqueue(chunk);
+          stageForFlush(chunk);
+
+          if (stashBytes >= IDB_BATCH_BYTES)
+            await flushStash();
+
+          if (ctrl.desiredSize <= 0) break;  // respect back-pressure
+        }
+        nextOffset = end + 1;
+      }
+
+      // ─── 3. finished? flush final batch and close ─────────────────
+      if (!needMore()) {
+        await flushStash();
+        ctrl.close();
+      }
+    },
+    cancel() { /* reader closed early  → we can abort fetches if wanted */ }
+  });
+
+  /* ---------- helper fns ------------------------------------------ */
+  function needMore() {
+    return to === undefined ? true : haveBytes < (to - from + 1);
+  }
+  function chooseEnd(start) {
+    return to !== undefined ? Math.min(start + NETWORK_SLICE - 1, to)
+      : start + NETWORK_SLICE - 1;
+  }
+  function stageForFlush(chunk) {
+    stash.push(chunk);
+    stashBytes += chunk.byteLength;
+    haveBytes += chunk.byteLength;
+  }
+  async function flushStash() {
+    if (!stashBytes) return;
+    const tx = db.transaction('chunks', 'readwrite', { durability: 'relaxed' });
     const os = tx.objectStore('chunks');
-    for (const chunk of buf) {
-      os.put({ url: request.url, offset: currentOffset, data: chunk });
-      currentOffset += chunk.byteLength;
+    for (const chunk of stash) {
+      os.put({ url: request.url, offset: flushOffset, data: chunk });
+      flushOffset += chunk.byteLength;
     }
-    await new Promise(ok => tx.oncomplete = ok);
-    buf.length = 0;       // reset staging area
+    await new Promise((res, rej) => {
+      tx.oncomplete = () => res();
+      tx.onerror = tx.onabort = () =>
+        rej(tx.error || new Error('IDB transaction failed'));
+    });
+
+    stash.length = stashBytes = 0;    // reset
   }
 
-  /* ---------- 3. headers ------------------------------------------ */
-  const totalBytes = await getTotalBytes(db, request.url) ??
-    await fetchContentLength(request.url);
-
+  /* ---------- 3. compute headers ---------------------------------- */
+  let totalBytes = await getTotalBytes(db, request.url);
+  if (totalBytes == null) {
+    totalBytes = await fetchContentLength(request.url);
+    // remember it so we don’t probe next time
+    // files.put({ url: request.url, bytesTotal: totalBytes });
+  }
   if (to === undefined) to = totalBytes - 1;
 
   const contentLen = to - from + 1;
