@@ -169,120 +169,158 @@ function openDB() {
   });
 }
 
-// ---------- central fetch handler ----------
-// self.addEventListener('fetch', event => {
-//   const { request } = event;
+// // ---------- central fetch handler ----------
+self.addEventListener('fetch', event => {
+  const { request } = event;
+  // Only intercept .m4b (and future audio) assets
+  if (!request.url.endsWith('.m4b')) return;
+  // Browsers sometimes send range requests as HEAD first → ignore
+  if (request.method !== 'GET') return;
+  if (!request.headers.has('Range')) return;
+  console.log(request.headers.get('Range'));
+  if (request.headers.get('Range') === 'bytes=0-') {
+    console.log("First???");
+    return;
+  }
+  console.log("hiiii");
+  return;
+  // event.respondWith(streamFromIDBOrNetwork(request));
+});
 
-//   // Only touch real byte-range requests for *.m4b
-//   if (
-//     request.method === 'GET' &&
-//     request.url.endsWith('.m4b') &&
-//     request.headers.has('Range')
-//   ) {
-//     return event.respondWith(streamFromIDBOrNetwork(request));
-//   }
-// });
 
-// ---------- the magic ----------
+/* -----------------------------------------------------------
+ *  streamFromIDBOrNetwork()
+ *  ---------------------------------------------------------
+ *  • Caches each (url, offset) chunk in an IDB object-store.
+ *  • Streams cached chunks first, then any missing tail bytes.
+ *  • Guarantees Content-Length == bytes_enqueued.
+ * --------------------------------------------------------- */
 async function streamFromIDBOrNetwork(request) {
-  const rangeHeader = request.headers.get('Range') || '';
-  // Parse "bytes=start-end", default to 0-∞
+  /* ---------- 0. parse Range header -------------------------------- */
+  const rangeHeader = request.headers.get('Range') || 'bytes=0-';
   const match = /bytes\s*=\s*(\d+)\s*-\s*(\d*)/i.exec(rangeHeader);
-  const from = match ? parseInt(match[1], 10) : 0;
-  let to = match && match[2] ? parseInt(match[2], 10) : undefined;
+  const from = parseInt(match[1], 10);
+  let to = match[2] ? parseInt(match[2], 10) : undefined;
 
+  /* ---------- 1. open database & gather cached chunks -------------- */
   const db = await openDB();
-  const chunksStore = db.transaction('chunks').objectStore('chunks');
+  const store = db.transaction('chunks').objectStore('chunks');
 
-  // ---------- 1. collect cached chunks ----------
   const cached = [];
   let haveBytes = 0;
-  // IDBKeyRange.bound([url, from], [url, to || Infinity])
-  // const upper = to === undefined ? [] : [request.url, to];
-  // const range = IDBKeyRange.bound([request.url, from], upper, false, false);
-
-  // 1. Build a *composite* key-range that matches the object-store’s keyPath
-  let keyRange;
-  if (to !== undefined) {
-    // Guard against malformed range headers
-    if (to < from) {
-      console.warn('Range header malformed:', rangeHeader);
-      to = from;                // serve a single byte to keep the browser happy
-    }
-    keyRange = IDBKeyRange.bound([request.url, from],
-      [request.url, to]);
-  } else {
-    keyRange = IDBKeyRange.lowerBound([request.url, from]);
-  }
-
-  // 2. Query the *object store* (composite key) instead of the numeric index
-  const cursorReq = chunksStore.openCursor(keyRange);
+  const keyRange = to !== undefined
+    ? IDBKeyRange.bound([request.url, from], [request.url, to])
+    : IDBKeyRange.lowerBound([request.url, from]);
 
   await new Promise(done => {
-    cursorReq.onsuccess = e => {
-      const c = e.target.result;
-      if (!c) return done();
-      cached.push({ offset: c.value.offset, data: c.value.data });
-      haveBytes += c.value.data.byteLength;
-      c.continue();
+    store.openCursor(keyRange).onsuccess = e => {
+      const cur = e.target.result;
+      if (!cur) return done();
+      cached.push({ data: cur.value.data });
+      haveBytes += cur.value.data.byteLength;
+      cur.continue();
     };
   });
 
-  // ---------- 2. decide if network is still needed ----------
-  const wantBytes = to !== undefined ? (to - from + 1) : null; // null means "rest of file"
-  const needNetwork = wantBytes === null || haveBytes < wantBytes;
+  /* ---------- 2. build streaming body ------------------------------ */
+  const BATCH_BYTES = 4 * 1024 * 1024;   // size of each IDB commit (4 MiB)
+  const CHUNK = 1 * 1024 * 1024; 
+  let currentOffset = from + haveBytes;   // next byte position to cache
 
-  // ---------- 3. produce a streaming response ----------
-  // a) we’ll enqueue cached bytes first …
-  const stream = new ReadableStream({
+  const body = new ReadableStream({
     async pull(controller) {
-      while (cached.length) {
-        const { data } = cached.shift();
-        controller.enqueue(new Uint8Array(data));
-      }
-      // … then, if required, pipe remaining bytes from the net
-      if (needNetwork) {
-        needNetwork = false; // guard against re-entry
-        const netHeaders = to ? { Range: `bytes=${from + haveBytes}-${to || ''}` } : {};
-        const netResp = await fetch(request.url, { headers: netHeaders });
-        // pipe network through to consumer *and* keep caching future chunks
-        const reader = netResp.body.getReader();
-        const dbw = db.transaction('chunks', 'readwrite').objectStore('chunks');
-        let offset = from + haveBytes;
+      /* ---- local, per-pull state ---- */
+      const buffer = [];      // array of Uint8Arrays
+      let buffered = 0;       // bytes currently staged for DB
 
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) {
-            controller.close();
-            break;
-          }
-          controller.enqueue(value);          // to audio element
-          dbw.put({ url: request.url, offset, data: value }); // persist
-          offset += value.byteLength;
+      try {
+        /* 1. push any cached chunks first (unchanged) */
+        while (cached.length) {
+          const chunk = new Uint8Array(cached.shift().data);
+          controller.enqueue(chunk);
+          haveBytes += chunk.byteLength;
+          buffered += chunk.byteLength;   // stage for possible flush
+          buffer.push(chunk);
         }
-      } else {
+
+        /* 2. fetch whatever is still missing */
+        const needTail =
+          to === undefined || haveBytes < (to - from + 1);
+
+        if (needTail) {
+          let nextFrom = from + haveBytes;       // moves forward each iteration
+          while (to === undefined || nextFrom <= to) {
+            const nextTo = to !== undefined
+              ? Math.min(nextFrom + CHUNK - 1, to)
+              : nextFrom + CHUNK - 1;
+
+            const range = `bytes=${nextFrom}-${nextTo}`;
+            const netResp = await fetch(request.url, {
+              headers: { Range: range, 'Accept-Encoding': 'identity' }
+            });
+            if (netResp.status !== 206)
+              throw new Error(`Upstream did not honour ${range}`);
+
+            const reader = netResp.body.getReader();
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              controller.enqueue(value);
+              buffer.push(value);
+              buffered += value.byteLength;
+              haveBytes += value.byteLength;
+
+              if (buffered >= BATCH_BYTES) {
+                await flushBuffer(buffer);
+                buffered = 0;
+              }
+            }
+            nextFrom = nextTo + 1;              // advance to next slice
+          }
+        }
+
+        /* 3. commit any leftover bytes and close */
+        await flushBuffer(buffer);
+        buffered = 0;
         controller.close();
+      } catch (err) {
+        controller.error(err);
       }
     }
   });
+  /* helper commits staged chunks, then clears the buffer */
+  async function flushBuffer(buf) {
+    if (!buf.length) return;
 
-  // ---------- 4. craft proper 206 headers ----------
-  const totalBytes = await getTotalBytes(db, request.url)      // helper below
-    || await fetchContentLength(request.url);      // HEAD probe
+    const tx = db.transaction('chunks', 'readwrite');
+    const os = tx.objectStore('chunks');
+    for (const chunk of buf) {
+      os.put({ url: request.url, offset: currentOffset, data: chunk });
+      currentOffset += chunk.byteLength;
+    }
+    await new Promise(ok => tx.oncomplete = ok);
+    buf.length = 0;       // reset staging area
+  }
 
-  const end = to !== undefined ? to : totalBytes - 1;
+  /* ---------- 3. headers ------------------------------------------ */
+  const totalBytes = await getTotalBytes(db, request.url) ??
+    await fetchContentLength(request.url);
 
-  const isRange = request.headers.has('Range');
-  return new Response(stream, {
-    status: isRange ? 206 : 200,
+  if (to === undefined) to = totalBytes - 1;
+
+  const contentLen = to - from + 1;
+
+  return new Response(body, {
+    status: 206,
     headers: {
       'Content-Type': 'audio/mp4',
       'Accept-Ranges': 'bytes',
-      'Content-Range': `bytes ${from}-${end}/${totalBytes}`,
-      'Content-Length': String(end - from + 1)
+      'Content-Range': `bytes ${from}-${to}/${totalBytes}`,
+      'Content-Length': String(contentLen)
     }
   });
 }
+
 
 // --- helpers ---------------------------------------------------------------
 function getTotalBytes(db, url) {
@@ -292,6 +330,9 @@ function getTotalBytes(db, url) {
   });
 }
 async function fetchContentLength(url) {
-  const head = await fetch(url, { method: 'HEAD' });
-  return parseInt(head.headers.get('Content-Length'), 10);
+  // const head = await fetch(url, { method: 'HEAD' });
+  // return parseInt(head.headers.get('Content-Length'), 10);
+  const probe = await fetch(url, { headers: { Range: 'bytes=0-0' } });
+  const total = +/\/(\d+)$/.exec(probe.headers.get('Content-Range'))[1];
+  return total;
 }
