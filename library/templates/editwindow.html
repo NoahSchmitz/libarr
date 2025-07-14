@@ -146,10 +146,10 @@
           </a>
         {% endif %}
         {% if book.medium == "both" %}
-          <a href="/synced/{{ book.title|slugify }}-{{ book.bookId }}.lbrr"
+          <a href="/synced/{{ book.title|slugify|slice:':75' }}-{{ book.bookId }}.lbrr"
               id="synced-download-{{ book.bookId }}"
               class="synced-download"
-              download="{{ book.title|slugify }}-{{ book.bookId }}.lbrr">
+              download="{{ book.title|slugify|slice:':75' }}-{{ book.bookId }}.lbrr">
             <button class="button">Synced (.lbrr)</button>
           </a>
         {% endif %}

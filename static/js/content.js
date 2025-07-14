@@ -232,6 +232,136 @@ document.addEventListener("DOMContentLoaded", function () {
         </div>
         </a>`;
     }
+    function buildModalHTML(book) {
+        const id = book.bookId;
+        const esc = s => escapeHtml(s);
+        return `
+    <div class="modal" id="modal-${id}">
+      <h2>Edit: ${esc(book.title)}</h2>
+      <form action=""
+            class="metadata-form"
+            id="modal-single-title-form-${id}"
+            method="put">
+        <input type="hidden" name="csrfmiddlewaretoken" value="${window.CSRF_TOKEN}" />
+        <div class="edit-top-row">
+          <div class="top-row-left">
+            <div class="modal-column">
+              <label for="title-${id}">Title:</label>
+              <input type="text" id="title-${id}" name="title" placeholder="${esc(book.title)}" />
+              <label for="author-${id}">Author:</label>
+              <input type="text" id="author-${id}" name="author" placeholder="${esc(book.author)}" />
+              <label for="isbn-${id}">ISBN:</label>
+              <input type="text" id="isbn-${id}" name="isbn" placeholder="${esc(book.isbn || '')}" />
+            </div>
+            <div class="modal-column">
+              <label for="publisher-${id}">Publisher:</label>
+              <input type="text" id="publisher-${id}" name="publisher" placeholder="${esc(book.publisher || '')}" />
+              <label for="pub-date-${id}">Publication Date:</label>
+              <input type="date" id="pub-date-${id}" name="pub-date" value="${book.publication_date || ''}" />
+              <label for="language-${id}">Language:</label>
+              <input type="text" id="language-${id}" name="language" placeholder="${esc(book.language || '')}" />
+            </div>
+          </div>
+          <img id="edit-cover-${id}"
+               class="edit-cover"
+               src="${book.cover_url}"
+               alt="Cover of ${esc(book.title)}" />
+        </div>
+
+        <div id="cover-images-${id}" class="cover-images clickable">
+          <input type="hidden" id="selectedImage-${id}" name="selectedImage-${id}" />
+          <input type="file"
+                 class="cover-upload-input"
+                 id="cover-upload-${id}"
+                 name="cover-upload-${id}"
+                 accept="image/*" />
+          <div class="no-covers-found">No Alternate Covers Found Online</div>
+        </div>
+
+        <details class="advanced-toggle">
+          <summary>Show Advanced</summary>
+          <div class="advanced-content">
+            <label>
+              <input type="checkbox" name="linked-medium"
+                     ${book.medium === 'both' ? 'checked' : ''} />
+              Linked Medium
+            </label>
+            <label hidden>
+              <input type="number" name="bookId" value="${id}" />
+            </label>
+            <label>
+              New Book ID:
+              <input type="number" name="newBookId" value="${id}" />
+            </label>
+            <label>
+              Text File Name:
+              <input type="text" class="modal-filefield"
+                     name="text-filefield" value="${esc(book.text_filefield || '')}" disabled />
+            </label>
+            <label>
+              Audio File Name:
+              <input type="text" class="modal-filefield"
+                     name="audio-filefield" value="${esc(book.audio_filefield || '')}" disabled />
+              <div aria-hidden="true" class="ghost-input">someValue</div>
+            </label>
+          </div>
+        </details>
+
+        <div class="buttons">
+          
+          <button type="button" class="download" id="download-${id}">Download</button>
+          <button type="button" class="cancel" id="cancel-${id}">Cancel</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+      <span class="loading-notice" id="loading-${id}">Updating Metadata...</span>
+    </div>
+
+    <div id="download-modal-${id}" class="download-modal modal">
+      <h2>Download ${esc(book.title)}:</h2>
+      <div>
+        <button class="cancel" id="cancel-download-${id}">Cancel</button>
+        ${['ebook', 'both'].includes(book.medium)
+                ? `<a href="/books/${book.text_filefield}"
+                 download="${book.text_filefield}">
+                <button>Text (.epub)</button>
+              </a>`
+                : ''}
+        ${['audiobook', 'both'].includes(book.medium)
+                ? `<a href="${book.audio_filefield.url}"
+                 download="${book.audio_filefield}">
+                <button>Audio (.m4b)</button>
+              </a>`
+                : ''}
+        ${book.medium === 'both'
+                ? `<a href="/synced/${encodeURIComponent(book.title)}-${id}.lbrr"
+                 download="${book.title}-${id}.lbrr">
+                <button>Synced (.lbrr)</button>
+              </a>`
+                : ''}
+      </div>
+    </div>
+  `;
+
+        // ${(document.getElementsByName('superuser')[0].content === "True")
+        //         ? `<h3 class="permissions-title">Content Visible to Roles:</h3>
+        //       <div class="permissions-boxes">
+        //         ${window.GROUPS.map(g =>
+        //             `<label class="container permissions">
+        //              ${esc(g.name)}
+        //              <input type="checkbox"
+        //                     name="${esc(g.name)}-toggle"
+        //                     ${g.banned_books.includes(book.id) ? '' : 'checked'} />
+        //              <span class="checkmark"></span>
+        //            </label>`
+        //         ).join('')}
+        //       </div>`
+        //         : ''}
+
+        // ${(window.USER_PERMS.is_superuser || window.USER_PERMS.can_delete_books)
+        //         ? `<button type="button" class="delete" id="delete-${id}">Delete</button>`
+        //         : ''}
+    }
 
     // The main fetch-and-render routine
     async function fetchNewBooks() {
@@ -243,8 +373,8 @@ document.addEventListener("DOMContentLoaded", function () {
                 // only add if id not in DOM
                 if (!document.getElementById(book.bookId)) {
                     console.log("FOUND NEW BOOK!!");
-                    const html = buildBookHTML(book, i);
-                    container.insertAdjacentHTML('beforeend', html);
+                    container.insertAdjacentHTML('beforeend', buildBookHTML(book, i));
+                    container.insertAdjacentHTML('beforeend', buildModalHTML(book));
                 }
             });
         } catch (err) {
@@ -256,8 +386,8 @@ document.addEventListener("DOMContentLoaded", function () {
     // initial load
     fetchNewBooks();
 
-    // optional: poll every minute
-    setInterval(fetchNewBooks, 30_000);
+    //poll every: X_000 seconds
+    setInterval(fetchNewBooks, 60_000);
 
     // --- BOOK MULTI-SELECTION--- ///
 
@@ -673,6 +803,9 @@ document.addEventListener("DOMContentLoaded", function () {
             .then(response => {
                 if (response.ok) {
                     console.log("Book deleted successfully");
+                    if (quantity === "single") {
+                        window.location.reload();
+                    }
                     closeAnyModal();
                     const el = document.getElementById(bookId);
                     if (el) {
