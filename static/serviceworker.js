@@ -170,18 +170,18 @@ function openDB() {
 }
 
 // ---------- central fetch handler ----------
-self.addEventListener('fetch', event => {
-  const { request } = event;
+// self.addEventListener('fetch', event => {
+//   const { request } = event;
 
-  // Only touch real byte-range requests for *.m4b
-  if (
-    request.method === 'GET' &&
-    request.url.endsWith('.m4b') &&
-    request.headers.has('Range')
-  ) {
-    return event.respondWith(streamFromIDBOrNetwork(request));
-  }
-});
+//   // Only touch real byte-range requests for *.m4b
+//   if (
+//     request.method === 'GET' &&
+//     request.url.endsWith('.m4b') &&
+//     request.headers.has('Range')
+//   ) {
+//     return event.respondWith(streamFromIDBOrNetwork(request));
+//   }
+// });
 
 // ---------- the magic ----------
 async function streamFromIDBOrNetwork(request) {
