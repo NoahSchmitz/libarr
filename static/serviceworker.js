@@ -97,7 +97,8 @@ self.addEventListener('fetch', event => {
   }
 
   // Cache media files
-  if (req.url.endsWith('.png') || req.url.endsWith('.webp') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
+  // if (req.url.endsWith('.png') || req.url.endsWith('.webp') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
+  if (req.destination === 'image') {
     event.respondWith((async () => {
       const cache = await caches.open('media-cache-v1');
       const match = await cache.match(req);
@@ -111,7 +112,7 @@ self.addEventListener('fetch', event => {
         }
         return net;  // Return the original response
       } catch (err) {
-        console.error('Error fetching VTT/JSON/ePub/PNG:', err);
+        console.error('Error fetching image:', err);
         return caches.match('/offline/'); // Fallback if fetch fails
       }
     })());
@@ -170,13 +171,16 @@ function openDB() {
 
 // ---------- central fetch handler ----------
 self.addEventListener('fetch', event => {
-  // Only intercept .m4b (and future audio) assets
-  if (!event.request.url.endsWith('.m4b') || (request.method !== 'GET')) {
-    return fetch(event.request);
-  };
-  console.log(request.method);
+  const { request } = event;
 
-  event.respondWith(streamFromIDBOrNetwork(request));
+  // Only touch real byte-range requests for *.m4b
+  if (
+    request.method === 'GET' &&
+    request.url.endsWith('.m4b') &&
+    request.headers.has('Range')
+  ) {
+    return event.respondWith(streamFromIDBOrNetwork(request));
+  }
 });
 
 // ---------- the magic ----------
@@ -268,8 +272,9 @@ async function streamFromIDBOrNetwork(request) {
 
   const end = to !== undefined ? to : totalBytes - 1;
 
+  const isRange = request.headers.has('Range');
   return new Response(stream, {
-    status: 206,
+    status: isRange ? 206 : 200,
     headers: {
       'Content-Type': 'audio/mp4',
       'Accept-Ranges': 'bytes',

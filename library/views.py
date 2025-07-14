@@ -1143,7 +1143,7 @@ def media_range_serve(request, path):
         raise Http404()
 
     size = os.path.getsize(full)
-    ctype, _ = mimetypes.guess_type(full)
+    ctype, _ = mimetypes.guess_type(full, strict=False)
     ctype = ctype or "application/octet-stream"
 
     # ─── No Range → send whole file ───
