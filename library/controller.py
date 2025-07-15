@@ -532,7 +532,7 @@ def upload_and_save_book(book_file):
                 if extracted == None:
                   return
             elif file_medium == 'comic':
-                extracted = {'title' : book_filename,}
+                extracted = {'title' : re.sub(r'[^A-Za-z0-9]+', ' ', book_filename).title().strip(),}
             else:
                 extracted = {}    
         except Exception as e:
@@ -1036,10 +1036,12 @@ def fetch_cover_data(bookId):
                     all_names = zf.namelist()
                     all_names.sort()
                     # extract into storage
-                    for arc in all_names:
-                        if len(zf.read(arc)) > 0:
-                            img = zf.read(arc)
-                            break
+                    for name in all_names:
+                        if name.endswith('/'):
+                            continue
+                        if len(zf.read(name)) > 0:
+                            img = zf.read(name)
+                            return img, "image/jpeg"
                 elif book.comic_filefield.name.endswith('.cbr'):
                     try:
                         rf = rarfile.RarFile(book.comic_filefield.path)
@@ -1048,12 +1050,11 @@ def fetch_cover_data(bookId):
                     all_names = rf.namelist()
                     all_names.sort()
                     for name in all_names:
-                        # rf.read(name) returns the decompressed bytes
+                        if name.endswith('/'):
+                            continue
                         if len(rf.read(name)) > 0:
                             img = rf.read(name)
-                            break
-            if img:
-                return img, "image/png"
+                            return img, "image/jpeg"
         except:
             pass
 

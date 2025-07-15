@@ -544,14 +544,18 @@ def player(request, book_id):
                 zf = zipfile.ZipFile(book.comic_filefield.path)
                 all_names = zf.namelist()
                 # extract into storage
-                for arc in all_names:
-                    pages.append((arc, zf.read(arc)))
+                for name in all_names:
+                    if name.endswith('/'):
+                        continue
+                    pages.append((name, zf.read(name)))
             elif book.comic_filefield.name.endswith('.cbr'):
                 try:
                     rf = rarfile.RarFile(book.comic_filefield.path)
                 except rarfile.BadRarFile:
                     raise ValueError(f"{book.comic_filefield.path!r} is not a valid RAR archive")
                 for name in rf.namelist():
+                    if name.endswith('/'):
+                        continue
                     # rf.read(name) returns the decompressed bytes
                     pages.append((name, rf.read(name)))
         else:

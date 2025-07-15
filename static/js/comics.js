@@ -5,11 +5,33 @@ document.addEventListener("DOMContentLoaded", function () {
         return a.id.toLowerCase().localeCompare(b.id.toLowerCase());
     });
 
+
     let pageIndex = 0;
     let leftPage = pages[pageIndex];
     let rightPage = pages[pageIndex + 1];
     const totalPages = pages.length;
     console.log("Total Pages: ", totalPages);
+
+    function determineSpread() {
+        const viewer = document.getElementById("viewer");
+        const divider = document.getElementById("divider");
+        if (window.innerWidth > window.innerHeight) {
+            //console.log("Landscape!");
+            leftPage.style.display = 'block';
+            leftPage.classList.remove('single');
+            rightPage.style.display = 'block';
+            divider.style.display = "block";
+            viewer.style.backgroundImage = "var(--background-split-page)";
+        } else {
+            //console.log("Portrait!");
+            leftPage.style.display = 'block';
+            leftPage.classList.add('single');
+            rightPage.style.display = 'none';
+            divider.style.display = "none";
+            viewer.style.backgroundImage = "none";
+        }
+    }
+
 
     function updatePages() {
         leftPage.style.display = 'none';
@@ -18,8 +40,7 @@ document.addEventListener("DOMContentLoaded", function () {
         leftPage = pages[pageIndex];
         rightPage = pages[pageIndex + 1];
 
-        leftPage.style.display = 'block';
-        rightPage.style.display = 'block';
+        determineSpread()
         console.log("Index: ", pageIndex);
     }
 
@@ -63,6 +84,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.addEventListener("keyup", keyListener, false);
 
-    updatePages();
+    window.addEventListener("resize", () => {
+        // console.log("Window Resizing...");
+        determineSpread();
+    });
 
+    updatePages();
 });
