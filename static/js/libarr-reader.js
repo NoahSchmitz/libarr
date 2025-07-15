@@ -1280,6 +1280,8 @@ if (bookFilepath && bookFilepath !== "None") {
                 const el = contents.document.documentElement;
                 if (el) {
                     //Enable swipe gesture to flip a page
+                    const HORIZONTAL_FRACTION = 0.025;   // ≥ 2.5 % of element width counts as a swipe
+                    const MAX_OFF_AXIS_FRACTION = 0.07; // ≤ 3 % of element height (rejects diagonal)
                     let start;
                     let end;
 
@@ -1287,9 +1289,8 @@ if (bookFilepath && bookFilepath !== "None") {
                         start = event.changedTouches[0];
                         //console.log('Touch Event Start');
                     });
-
                     el.addEventListener('touchend', (event) => {
-                        console.log("Audio? ", audio, ", playing? ", playing);
+                        // console.log("Audio? ", audio, ", playing? ", playing);
                         // If no audio element, or audio is not playing, disable swiping
                         if (!audio || !playing) {
                             //console.log('Touch Event End');
@@ -1297,9 +1298,10 @@ if (bookFilepath && bookFilepath !== "None") {
                             const bound = el.getBoundingClientRect();
                             const hr = (end.screenX - start.screenX) / bound.width;
                             const vr = Math.abs((end.screenY - start.screenY) / bound.height);
-                            //console.log(`hr: ${hr}/.005, vr: ${vr}/.03`);
-                            if (hr > 0.005 && vr > .005) return rendition.prev();
-                            if (hr < -0.005 && vr > .005) return rendition.next();
+                            // console.log(`hr: ${hr}, vr: ${vr}`);
+                            // a horizontal delta larger than .025 with less than .07 vertical delta
+                            if (hr > HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return rendition.prev();
+                            if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return rendition.next();
                         }
                     });
                 }
