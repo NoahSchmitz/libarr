@@ -1,0 +1,10 @@
+#viewer {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+}
+
+#viewer img {
+    max-width: 40vw;
+    max-height: 90vh;
+}

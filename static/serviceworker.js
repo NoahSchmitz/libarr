@@ -98,7 +98,7 @@ self.addEventListener('fetch', event => {
 
   // Cache media files
   // if (req.url.endsWith('.png') || req.url.endsWith('.webp') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
-  if (req.destination === 'image') {
+  if (req.destination === 'image' && !req.url.startsWith('data:image/')) {
     event.respondWith((async () => {
       const cache = await caches.open('media-cache-v1');
       const match = await cache.match(req);

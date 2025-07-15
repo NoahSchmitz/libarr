@@ -36,7 +36,9 @@
   </main>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
-  <script type="module" src="/static/js/epub.min.js"></script>
-  <script type="module" src="/static/js/libarr-reader.js"></script>
+  {% if audiobook != None  or ebook != None %}
+    <script type="module" src="/static/js/epub.min.js"></script>
+    <script type="module" src="/static/js/libarr-reader.js"></script>
+  {% endif %}
   <link rel="stylesheet" type="text/css" href="/static/css/player.css" />
 {% endblock content %}

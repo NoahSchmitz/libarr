@@ -31,6 +31,8 @@ import datetime
 import zipfile
 from pathlib import Path
 from django.db.models import Max
+import base64
+import rarfile
 
 lock = Lock()
 
@@ -485,7 +487,7 @@ def player(request, book_id):
     has_comic = bool(book.comic_filefield)
 
     # if someone somehow got here with neither…
-    if not (has_text or has_audio ):#or has_comic):
+    if not (has_text or has_audio or has_comic):
         raise Http404
 
     # display settings (one lookup, with defaults baked in)
@@ -535,7 +537,40 @@ def player(request, book_id):
         ctx['vtt'] = f"{base}.vtt"
         ctx['audiomapping'] = base + '.json'
     if has_comic:
-        ctx['comic'] = book.comic_filefield
+        print("Opening Comic!")
+        pages = []
+        if book.comic_filefield and book.comic_filefield.path:
+            if book.comic_filefield.name.endswith('.cbz'):
+                zf = zipfile.ZipFile(book.comic_filefield.path)
+                all_names = zf.namelist()
+                # extract into storage
+                for arc in all_names:
+                    pages.append((arc, zf.read(arc)))
+            elif book.comic_filefield.name.endswith('.cbr'):
+                try:
+                    rf = rarfile.RarFile(book.comic_filefield.path)
+                except rarfile.BadRarFile:
+                    raise ValueError(f"{book.comic_filefield.path!r} is not a valid RAR archive")
+                for name in rf.namelist():
+                    # rf.read(name) returns the decompressed bytes
+                    pages.append((name, rf.read(name)))
+        else:
+            return Http404()
+        
+        data_uris = []
+        for name, img_bytes in pages:
+            # ext = name.rsplit('.', 1)[1]
+            b64 = base64.b64encode(img_bytes).decode('ascii')
+            # mime = f'image/{ext if ext!='jpg' else "jpeg"}'
+            # data_uris.append(f'data:{mime};base64,{b64}')
+            # data:image/jpeg;base64,
+            # print(len(b64))
+            if len(b64) > 0:
+                data_uris.append((name, f'data:image/jpeg;base64,{b64}'))
+
+
+        ctx['comic'] = data_uris
+
 
     # bookmarks & last-read
     loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
@@ -1053,25 +1088,6 @@ def handle_file_upload(request):
 
     # 6. Otherwise, just return the temp_name for the next slice
     return JsonResponse({'existingPath': temp_name})
-
-# def handle_file_upload(request):
-#     """
-#     """
-#     print("Uploading??? ", len(request.FILES.getlist('books')))
-#     # getlist() will return a list even if only one file was sent
-#     for book_file in request.FILES.getlist('books'):
-#         filename     = book_file.name
-#         print(filename, " Uploaded!")
-#         file_root, file_ext = os.path.splitext(filename)
-#         print(file_ext.lower())
-#         if file_ext.lower() == ".lbrr":
-#             print("Attempting lbrr restoration...")
-#             restore_lbrr(book_file)
-#         else:
-#             default_storage.save(filename, ContentFile(book_file.read()))
-
-#     return HttpResponse(status=200)
-
 
 @login_required
 @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)

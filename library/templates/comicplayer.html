@@ -1,9 +1,13 @@
 <meta name="comic-src-url" content="{{ comic.url }}" />
-<div id="comic-player-and-controls">
+<div class="player-and-controls">
   <a id="prev" class="unselectable arrow" href="#prev">‹</a>
   <div id="reader-row">
     <div id="divider"></div>
-    <div id="viewer" class="spreads"></div>
+    <div id="viewer" class="spreads">
+      {% for name, page in comic %}
+        <img id="{{ name }}" src="{{ page }}" style="display: none"/>
+      {% endfor %}
+    </div>
   </div>
   <a id="next" class="unselectable arrow" href="#next">›</a>
 </div>
@@ -60,5 +64,7 @@
 </div>
 
 <div id="comic-settings">
-  {% include 'comicsettingsmodal.html' %}
+  {% comment %} {% include 'comicsettingsmodal.html' %} {% endcomment %}
 </div>
+<script type="module" src="/static/js/comics.js"></script>
+<link rel="stylesheet" type="text/css" href="/static/css/comics.css" />

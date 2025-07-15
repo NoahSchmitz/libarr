@@ -26,7 +26,6 @@ var currentEOP = undefined;
 var currentBOP = undefined;
 var cuesProcessed = false;
 const audio = document.getElementById("audio-player");
-const audioUrl = document.getElementsByName('audio-src-url')[0].content;
 
 const ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
 const raw = (ebookLocationCFI && ebookLocationCFI !== "None") ? ebookLocationCFI : 0;
@@ -1360,7 +1359,7 @@ if (bookFilepath && bookFilepath !== "None") {
             const viewer = document.getElementById("viewer");
             determineSpread();
             rendition.resize(viewer.clientWidth, (viewer.clientHeight));
-        }, 1000);
+        }, 200);
     });
 
 } else {

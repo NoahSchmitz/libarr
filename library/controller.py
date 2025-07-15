@@ -491,10 +491,10 @@ def upload_and_save_book(book_file):
     """
 
     book_filename, ext = os.path.splitext(book_file.name.lower())
-    medium_map = {'.epub': 'ebook', '.m4b': 'audiobook'}
+    medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz' : 'comic', '.cbr' : 'comic'}
     file_medium = medium_map.get(ext)
     if not file_medium:
-        print("Unknown medium; Not creating Book ", slugify(os.path.basename(book_filename)))
+        print("Unknown medium; JSON or VTT? ", slugify(os.path.basename(book_filename)))
         # default_storage.save(f"{slugify(os.path.basename(book_filename))}{ext}", book_file)
         library = models.Book.objects.all()
         for book in library:
@@ -525,10 +525,14 @@ def upload_and_save_book(book_file):
         try:
             if file_medium == 'ebook':
                 extracted = extract_epub_metadata(book_file)
-            else:
+            elif file_medium == 'audiobook':
                 extracted = extract_audio_metadata(book_file)
                 if extracted == None:
                   return
+            elif file_medium == 'comic':
+                extracted = {'title' : book_filename,}
+            else:
+                extracted = {}    
         except Exception as e:
             print(f"Metadata extraction failed for {file_medium}: {e}")
             extracted = {}
@@ -738,6 +742,8 @@ def save_as_new_title(metadata):
         new_book.text_filefield = metadata['filepath']
     elif metadata.get("medium") == "audiobook":
         new_book.audio_filefield = metadata['filepath']
+    elif metadata.get("medium") == "comic":
+        new_book.comic_filefield = metadata['filepath']
     # print("updated metadata.. saving...")
     new_book.save()
     return

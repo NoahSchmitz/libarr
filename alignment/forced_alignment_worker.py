@@ -387,18 +387,20 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
         print("Found File: ", old_path, "With filetype: ", file_type)
         
         if file_type == 'comic':
-            new_path = temp_epub
-            subprocess.run([
-                "ebook-convert",
-                old_path,               # e.g. "/path/to/comic.cbr"
-                new_path,               # e.g. "/path/to/output.epub"
-                "--dont-grayscale",     # keep full colour :contentReference
-                "--colors", "128",      # limit to a 128-colour PNG palette
-                "--comic-image-size", "1200x1800",  # max dimensions before embedding
-                "--keep-aspect-ratio",  # don’t stretch or crop pages
-                "--dont-normalize",     # skip contrast normalization
-                "--dont-sharpen"        # skip sharpening
-            ], check=True)
+            new_path = old_path
+
+            # new_path = temp_epub
+            # subprocess.run([
+            #     "ebook-convert",
+            #     old_path,               # e.g. "/path/to/comic.cbr"
+            #     new_path,               # e.g. "/path/to/output.epub"
+            #     "--dont-grayscale",     # keep full colour :contentReference
+            #     "--colors", "128",      # limit to a 128-colour PNG palette
+            #     "--comic-image-size", "1200x1800",  # max dimensions before embedding
+            #     "--keep-aspect-ratio",  # don’t stretch or crop pages
+            #     "--dont-normalize",     # skip contrast normalization
+            #     "--dont-sharpen"        # skip sharpening
+            # ], check=True)
         elif file_type == 'ebook':
             new_path = temp_epub
             subprocess.run([
