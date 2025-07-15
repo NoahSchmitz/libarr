@@ -1,4 +1,5 @@
 from math import floor
+import zipfile
 from django.core.files.storage import default_storage
 from django.core.files.base import File
 from django.shortcuts import get_object_or_404
@@ -28,6 +29,7 @@ from libarr.models import Book
 from django.core.files.base import ContentFile
 from dateutil import parser as date_parser
 from django.utils.text import slugify
+import rarfile
 
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
@@ -991,7 +993,7 @@ def fetch_cover_data(bookId):
             return data, mime
 
     # try EPUB
-    if book.medium == "ebook":
+    if book.medium == "ebook" or book.medium == "both":
         try:
             meta = epub.read_epub(book.text_filefield.path)
             img = extract_cover(meta, bookId)
@@ -1025,6 +1027,36 @@ def fetch_cover_data(bookId):
         if converted_cover is not None:
             return converted_cover, mime
         return bytes(cover), mime
+        # try EPUB
+    if book.medium == "comic":
+        try:
+            if book.comic_filefield and book.comic_filefield.path:
+                if book.comic_filefield.name.endswith('.cbz'):
+                    zf = zipfile.ZipFile(book.comic_filefield.path)
+                    all_names = zf.namelist()
+                    all_names.sort()
+                    # extract into storage
+                    for arc in all_names:
+                        if len(zf.read(arc)) > 0:
+                            img = zf.read(arc)
+                            break
+                elif book.comic_filefield.name.endswith('.cbr'):
+                    try:
+                        rf = rarfile.RarFile(book.comic_filefield.path)
+                    except rarfile.BadRarFile:
+                        raise ValueError(f"{book.comic_filefield.path!r} is not a valid RAR archive")
+                    all_names = rf.namelist()
+                    all_names.sort()
+                    for name in all_names:
+                        # rf.read(name) returns the decompressed bytes
+                        if len(rf.read(name)) > 0:
+                            img = rf.read(name)
+                            break
+            if img:
+                return img, "image/png"
+        except:
+            pass
+
 
     # fallback
     return get_online_cover(book), "image/webp"

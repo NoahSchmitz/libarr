@@ -81,11 +81,13 @@ class Book(models.Model):
         (Re‐derives the same logic you used in your signal.)
         """
         # pick the right FileField
-        filefield = (
-            self.text_filefield
-            if self.medium == "ebook"
-            else self.audio_filefield
-        )
+        if self.medium in ("ebook", "both"):
+            filefield = self.text_filefield
+        elif self.medium == "comic":
+            filefield = self.comic_filefield
+        else:
+            filefield = self.audio_filefield
+
         # e.g. "Tolstoy/War and Peace/War and Peace.epub"
         rel_book_path = filefield.name or ""
         folder = os.path.dirname(rel_book_path)
@@ -189,11 +191,14 @@ def ensure_cover(sender, instance, created, **kwargs):
     if not data:
         return
 
-    filefield = (
-        instance.text_filefield
-        if instance.medium in ("ebook", "both")
-        else instance.audio_filefield
-    )
+
+    if instance.medium in ("ebook", "both"):
+        filefield = instance.text_filefield
+    elif instance.medium == "comic":
+        filefield = instance.comic_filefield
+    else:
+        filefield = instance.audio_filefield
+
 
     # e.g. "Tolstoy/War and Peace/War and Peace.epub"
     rel_book_path = filefield.name
