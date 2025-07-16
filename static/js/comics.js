@@ -289,6 +289,33 @@ document.addEventListener("DOMContentLoaded", function () {
         settingsOverlay.style.display = 'none';
     }
 
+    var toc = document.getElementById("toc");
+    toc.selectedIndex = 0;
+    var docfrag = document.createDocumentFragment();
+
+    let selectHeader = document.createElement("option");
+    selectHeader.textContent = "Table Of Contents";
+
+    docfrag.appendChild(selectHeader);
+
+    for (let i = 0; i < TOTAL_PAGES; i++) {
+        var option = document.createElement("option");
+        option.textContent = `Page - ${i}`;
+        option.setAttribute("ref", i);
+        docfrag.appendChild(option);
+    }
+    toc.appendChild(docfrag);
+
+    toc.onchange = function () {
+        var index = toc.selectedIndex;
+        var page = toc.options[index].getAttribute("ref");
+        if (page) {
+            console.log(parseInt(page));
+            pageIndex = parseInt(page);
+            updatePages();
+        }
+    };
+
     const header = document.querySelector("header");
     header.style.backgroundColor = "transparent"
     document.getElementById("navigation").style.display = "none";
