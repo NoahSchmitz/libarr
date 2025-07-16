@@ -22,13 +22,14 @@ document.addEventListener("DOMContentLoaded", function () {
     const prev = document.getElementById("prev");
     const leftPage = document.getElementsByClassName('left-page')[0];
     const rightPage = document.getElementsByClassName('right-page')[0];
+    const singlePageOverride = document.getElementById('single-page');
 
     let pageIndex = 0;
     let pagesDisplayed = 0;
     // console.log("Total Pages: ", TOTAL_PAGES);
 
     function determineSpread() {
-        if (window.innerWidth > window.innerHeight) {
+        if (window.innerWidth > window.innerHeight && !singlePageOverride.checked) {
             //console.log("Landscape!");
             pagesDisplayed = 2;
             leftPage.style.display = 'block';
@@ -48,11 +49,20 @@ document.addEventListener("DOMContentLoaded", function () {
         checkComicBounderies();
     }
 
+    singlePageOverride.addEventListener('change', function () {
+        console.log("Toggled!");
+        determineSpread();
+    });
+
     async function updatePages() {
         // if already prefetched, just grab it
         if (pageObjs[pageIndex]) {
             leftPage.src = pageObjs[pageIndex];
-            rightPage.src = pageObjs[pageIndex + 1];
+            if (pageIndex + 1 < TOTAL_PAGES) {
+                rightPage.src = pageObjs[pageIndex + 1];
+            } else {
+                rightPage.src = "";
+            }
         } else {
             // unlikely once prefetch is done, but fallback to fetch+blob
             const [bL, bR] = await Promise.all([
@@ -62,7 +72,11 @@ document.addEventListener("DOMContentLoaded", function () {
             pageObjs[pageIndex] = URL.createObjectURL(bL);
             pageObjs[pageIndex + 1] = URL.createObjectURL(bR);
             leftPage.src = pageObjs[pageIndex];
-            rightPage.src = pageObjs[pageIndex + 1];
+            if (pageIndex + 1 < TOTAL_PAGES) {
+                rightPage.src = pageObjs[pageIndex + 1];
+            } else {
+                rightPage.src = "";
+            }
         }
         determineSpread();
         // console.log("Index: ", pageIndex);
@@ -91,7 +105,6 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function atEnd() {
-        console.log(pageIndex, "/", TOTAL_PAGES - 1);
         if (pagesDisplayed === 2) {
             return (pageIndex === TOTAL_PAGES - 2);
         } else {
@@ -250,6 +263,30 @@ document.addEventListener("DOMContentLoaded", function () {
             if (hr > HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return prevPage();
             if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return nextPage();
         });
+    }
+
+    let settingsBtn = document.getElementById("ebook-settings-btn");
+    let modal = document.getElementById("modal");
+    const settingsOverlay = document.getElementById("settings-overlay")
+
+    settingsOverlay.addEventListener('click', closeModal);
+    function closeModal() {
+        settingsOverlay.style.display = 'none';
+        modal.style.display = 'none';
+        settingsOverlay.style.display = 'none';
+    }
+
+    settingsBtn.addEventListener("click", function (params) {
+        settingsOverlay.style.display = 'block';
+        modal.style.display = 'flex';
+    });
+
+    settingsOverlay.addEventListener('click', closeModal);
+    settingsOverlay.addEventListener('click', closeModal);
+    function closeModal() {
+        settingsOverlay.style.display = 'none';
+        modal.style.display = 'none';
+        settingsOverlay.style.display = 'none';
     }
 
     const header = document.querySelector("header");

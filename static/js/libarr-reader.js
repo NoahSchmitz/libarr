@@ -278,7 +278,7 @@ if (bookFilepath && bookFilepath !== "None") {
             modal.style.display = 'flex';
         });
         const textSearchResults = document.getElementById("search-results");
-        settingsOverlay.addEventListener('click', closeModal);
+
         settingsOverlay.addEventListener('click', closeModal);
         function closeModal() {
             settingsOverlay.style.display = 'none';
