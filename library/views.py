@@ -942,7 +942,7 @@ def new_bookmark(request, book_id):
 
         return HttpResponse(status=200)
     except Exception as e:
-        print("failed to save last position: ", e)
+        print("failed to save last bookmark: ", e)
         return HttpResponse(status=500)
 
 

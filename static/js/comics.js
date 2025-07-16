@@ -386,6 +386,8 @@ document.addEventListener("DOMContentLoaded", function () {
         var data = new FormData();
         data.append('csrfmiddlewaretoken', getCSRFToken());
         data.append('comic_location', page);
+        data.append('audio_location', page);
+        data.append('text_location', page);
         data.append('location_text_snippet', displayText)
         data.append('bookmark_type', bookmark_type);
         data.append('progress_percentage', (pageIndex/TOTAL_PAGES));
@@ -405,15 +407,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const bookmarkSelectBar = document.getElementById('bookmarks');
     // When a bookmark is selected, jump to that location
-    bookmarkSelectBar.addEventListener("change", function (e) {
+    bookmarkSelectBar.onchange = function () {
         var index = bookmarkSelectBar.selectedIndex;
-        var page = bookmarkSelectBar.options[index].getAttribute("ref");
+        var page = bookmarkSelectBar.options[index].getAttribute("value");
         if (page) {
-            console.log(parseInt(page));
             pageIndex = parseInt(page);
             updatePages();
         }
-    });
+    };
 
     const header = document.querySelector("header");
     header.style.backgroundColor = "transparent"
