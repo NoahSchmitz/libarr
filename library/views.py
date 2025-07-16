@@ -4,6 +4,7 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
 from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse, HttpResponseBadRequest
+from sympy import true
 from alignment import forced_alignment, forced_alignment_worker
 from libarr import models
 from libarr.models import Book
@@ -33,6 +34,7 @@ from pathlib import Path
 from django.db.models import Max
 import base64
 import rarfile
+from django.urls import reverse
 
 lock = Lock()
 
@@ -530,51 +532,30 @@ def player(request, book_id):
     # URLs for the template
     if has_text:
         ctx['ebook'] = book.text_filefield
+        
     if has_audio:
         ctx['audiobook']     = book.audio_filefield
         # build .vtt URL by swapping extension
         base = book.audio_filefield.url.rsplit('.', 1)[0]
         ctx['vtt'] = f"{base}.vtt"
         ctx['audiomapping'] = base + '.json'
+
     if has_comic:
         print("Opening Comic!")
-        pages = []
+        total_pages = len(_get_sorted_pages(book))
         if book.comic_filefield and book.comic_filefield.path:
-            if book.comic_filefield.name.endswith('.cbz'):
-                zf = zipfile.ZipFile(book.comic_filefield.path)
-                all_names = zf.namelist()
-                # extract into storage
-                for name in all_names:
-                    if name.endswith('/'):
-                        continue
-                    pages.append((name, zf.read(name)))
-            elif book.comic_filefield.name.endswith('.cbr'):
-                try:
-                    rf = rarfile.RarFile(book.comic_filefield.path)
-                except rarfile.BadRarFile:
-                    raise ValueError(f"{book.comic_filefield.path!r} is not a valid RAR archive")
-                for name in rf.namelist():
-                    if name.endswith('/'):
-                        continue
-                    # rf.read(name) returns the decompressed bytes
-                    pages.append((name, rf.read(name)))
+            page_urls = [
+                reverse("serve_comic_page_image", args=(book_id, i))
+                for i in range(total_pages)
+            ]
         else:
             return Http404()
-        
-        data_uris = []
-        for name, img_bytes in pages:
-            # ext = name.rsplit('.', 1)[1]
-            b64 = base64.b64encode(img_bytes).decode('ascii')
-            # mime = f'image/{ext if ext!='jpg' else "jpeg"}'
-            # data_uris.append(f'data:{mime};base64,{b64}')
-            # data:image/jpeg;base64,
-            # print(len(b64))
-            if len(b64) > 0:
-                data_uris.append((name, f'data:image/jpeg;base64,{b64}'))
 
-
-        ctx['comic'] = data_uris
-
+        ctx["leftpage"]       = reverse("serve_comic_page_image", args=(book_id, 0))
+        ctx["rightpage"]      = reverse("serve_comic_page_image", args=(book_id, 1))
+        ctx["page_urls"]      = page_urls
+        ctx['pagecount'] = total_pages
+        ctx['comic'] = True
 
     # bookmarks & last-read
     loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
@@ -598,6 +579,48 @@ def player(request, book_id):
 
     return render(request, 'player.html', ctx)
 
+def _get_sorted_pages(book):
+    # returns list of (name, bytes)
+    data = []
+    path = book.comic_filefield.path
+    name = book.comic_filefield.name.lower()
+    if name.endswith(".cbz"):
+        with zipfile.ZipFile(path) as zf:
+            for n in zf.namelist():
+                if not n.endswith("/"):
+                    data.append((n, zf.read(n)))
+    elif name.endswith(".cbr"):
+        try:
+            with rarfile.RarFile(path) as rf:
+                for n in rf.namelist():
+                    if not n.endswith("/"):
+                        data.append((n, rf.read(n)))
+        except rarfile.BadRarFile:
+            raise Http404("Invalid RAR archive")
+    else:
+        raise Http404("Not a CBZ/CBR")
+    return sorted(data, key=lambda x: x[0].lower())
+
+@login_required
+def serve_comic_pages_info(request, book_id, page_index):
+    book = get_object_or_404(Book, bookId=book_id)
+    pages = _get_sorted_pages(book)
+    # build two URLs (relative is fine)
+    left_url  = reverse("serve_comic_page_image", args=(book_id, page_index))
+    right_url = reverse("serve_comic_page_image", args=(book_id, page_index + 1))
+    return JsonResponse({"leftpage": left_url, "rightpage": right_url})
+
+@login_required
+def serve_comic_page_image(request, book_id, page_index):
+    book = get_object_or_404(Book, bookId=book_id)
+    pages = _get_sorted_pages(book)
+    try:
+        filename, blob = pages[page_index]
+    except IndexError:
+        raise Http404("Page out of range")
+    # guess mime (jpeg, png, etc)
+    mime, _ = mimetypes.guess_type(filename)
+    return HttpResponse(blob, content_type=mime or "application/octet-stream")
 
 @login_required
 def offline_player(request):

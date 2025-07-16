@@ -88,7 +88,6 @@ if (bookFilepath && bookFilepath !== "None") {
     // const book = ePub(epubBlob);
     const book = ePub(bookFilepath);
 
-    document.querySelector("main").style.paddingTop = "0rem";
     document.querySelector("body").style.overflow = "clip";
 
     console.log("Document loaded, setting up event listeners...");

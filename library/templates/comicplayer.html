@@ -1,12 +1,17 @@
-<meta name="comic-src-url" content="{{ comic.url }}" />
+<meta id="pagecount" content="{{ pagecount }}" />
+
+<script>
+  // an array of strings: ["/api/comic-page/10/0", "/api/comic-page/10/1", …]
+  const PAGE_URLS = {{ page_urls|safe }};
+</script>
+
 <div class="player-and-controls">
   <a id="prev" class="unselectable arrow" href="#prev">‹</a>
   <div id="reader-row">
     <div id="divider"></div>
     <div id="viewer" class="spreads">
-      {% for name, page in comic %}
-        <img id="{{ name }}" src="{{ page }}" style="display: none"/>
-      {% endfor %}
+      <img class="left-page" id="{{ name }}" src="{{ leftpage }}" />
+      <img class="right-page" id="{{ name }}" src="{{ rightpage }}" /> 
     </div>
   </div>
   <a id="next" class="unselectable arrow" href="#next">›</a>
