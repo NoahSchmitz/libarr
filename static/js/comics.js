@@ -20,11 +20,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const divider = document.getElementById("divider");
     const next = document.getElementById("next");
     const prev = document.getElementById("prev");
+    const leftPage = document.getElementsByClassName('left-page')[0];
+    const rightPage = document.getElementsByClassName('right-page')[0];
 
     let pageIndex = 0;
     let pagesDisplayed = 0;
-    let leftPage = document.getElementsByClassName('left-page')[0];
-    let rightPage = document.getElementsByClassName('right-page')[0];
     // console.log("Total Pages: ", TOTAL_PAGES);
 
     function determineSpread() {
@@ -45,13 +45,10 @@ document.addEventListener("DOMContentLoaded", function () {
             divider.style.display = "none";
             viewer.style.backgroundImage = "none";
         }
+        checkComicBounderies();
     }
 
-
     async function updatePages() {
-        leftPage.style.display = 'none';
-        rightPage.style.display = 'none';
-
         // if already prefetched, just grab it
         if (pageObjs[pageIndex]) {
             leftPage.src = pageObjs[pageIndex];
@@ -87,6 +84,34 @@ document.addEventListener("DOMContentLoaded", function () {
             pageIndex = 0;
         }
         updatePages();
+    }
+
+    function atStart() {
+        return (pageIndex === 0);
+    }
+
+    function atEnd() {
+        console.log(pageIndex, "/", TOTAL_PAGES - 1);
+        if (pagesDisplayed === 2) {
+            return (pageIndex === TOTAL_PAGES - 2);
+        } else {
+            return (pageIndex === TOTAL_PAGES - 1);
+        }
+
+    }
+
+    function checkComicBounderies() {
+        if (atEnd()) {
+            next.style.visibility = "hidden";
+        } else {
+            next.style.visibility = "visible";
+        }
+
+        if (atStart()) {
+            prev.style.visibility = "hidden";
+        } else {
+            prev.style.visibility = "visible";
+        }
     }
 
     next.addEventListener("click", function (e) {
