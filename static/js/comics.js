@@ -1,11 +1,16 @@
 let pageObjs = [];
+let pageIndex = 0;
+let highestCached = 10;
 const TOTAL_PAGES = document.getElementById('pagecount').content;
 
-async function prefetchPages() {
+async function fetchPages(quantity=10) {
+    let currIndex = Math.max(pageIndex, pageObjs.length);
+    const chunkEnd = currIndex + quantity
     const promises = [];
-    for (let i = 0; i < TOTAL_PAGES; i++) {
+    for (let i = currIndex; i < chunkEnd; i++) {
         // don’t await here—just kick everything off
         // console.log(PAGE_URLS);
+        console.log(`${i} / ${chunkEnd}`)
         promises.push(
             fetch(PAGE_URLS[i])
                 .then(r => r.blob())
@@ -14,8 +19,11 @@ async function prefetchPages() {
                 })
         );
     }
+    // console.log(`Page Index: ${pageIndex}, Cached: ${pageObjs.length}`);
 }
+
 document.addEventListener("DOMContentLoaded", function () {
+    fetchPages();
     const viewer = document.getElementById("viewer");
     const divider = document.getElementById("divider");
     const next = document.getElementById("next");
@@ -24,7 +32,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const rightPage = document.getElementsByClassName('right-page')[0];
     const singlePageOverride = document.getElementById('single-page');
 
-    let pageIndex = 0;
     let pagesDisplayed = 0;
     // console.log("Total Pages: ", TOTAL_PAGES);
 
@@ -79,6 +86,11 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         }
         determineSpread();
+        // console.log(`Page Index: ${pageIndex}, Cached: ${pageObjs.length}`);
+        if (pageIndex + 5 > pageObjs.length && pageIndex + 5 > highestCached) {
+            highestCached = highestCached + 10;
+            fetchPages();
+        }
         // console.log("Index: ", pageIndex);
         let pageOption = `B- Page: ${pageIndex}`
         Array.from(document.getElementById('bookmarks').options).every(option => {
@@ -420,7 +432,6 @@ document.addEventListener("DOMContentLoaded", function () {
     header.style.backgroundColor = "transparent"
     document.getElementById("navigation").style.display = "none";
     determineSpread();
-    prefetchPages();
 });
 
 function getCSRFToken() {

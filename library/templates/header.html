@@ -52,6 +52,11 @@
       <link rel="preload" as="track" href="{{ vtt }}" type="text/vtt" />
       <link rel="preload" as="fetch" href="{{ audiomapping }}" type="text/json" />    
     {% endif %}
+    {% if comic != None  and comic %}
+      <link rel="preload" as="image" href="{{ leftpage }}" />
+      <link rel="preload" as="image" href="{{ rightpage }}" />
+    {% endif %}
+    
 
     <title>{{ title }}</title>
   </head>
