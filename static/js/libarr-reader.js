@@ -479,7 +479,7 @@ if (bookFilepath && bookFilepath !== "None") {
             data.append('audio_location', 0);
             data.append('progress_percentage', 0);
             const bookId = document.getElementsByName('book_id')[0].content;
-            navigator.sendBeacon(`/bookmarks${bookId}/`, data);
+            navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
         }
 
         // Hide Next/Prev if at beggining or end

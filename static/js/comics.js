@@ -50,7 +50,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     singlePageOverride.addEventListener('change', function () {
-        console.log("Toggled!");
+        // console.log("Toggled!");
         determineSpread();
     });
 
@@ -80,6 +80,17 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         determineSpread();
         // console.log("Index: ", pageIndex);
+        let pageOption = `B- Page: ${pageIndex}`
+        Array.from(document.getElementById('bookmarks').options).every(option => {
+            // console.log(`Is ${pageIndex} Bookmarked? ${option.text.trim() === pageOption.trim()}`)
+            if (option.text.trim() === pageOption.trim()) {
+                pageIsBookmarked();
+                return false;
+            } else {
+                pageIsNotBookmarked();
+            }
+            return true;
+        });
     }
 
     function nextPage() {
@@ -310,11 +321,99 @@ document.addEventListener("DOMContentLoaded", function () {
         var index = toc.selectedIndex;
         var page = toc.options[index].getAttribute("ref");
         if (page) {
-            console.log(parseInt(page));
+            // console.log(parseInt(page));
             pageIndex = parseInt(page);
             updatePages();
         }
     };
+
+    const bookmarkButton = document.getElementById("bookmark-page");
+    var notBookmarked = document.getElementById("not-bookmarked");
+    var isBookmarked = document.getElementById('is-bookmarked');
+
+    function pageIsBookmarked() {
+        // Bookmarked
+        isBookmarked.style.display = "block";
+        notBookmarked.style.display = "none";
+    }
+
+    function pageIsNotBookmarked() {
+        // Bookmarked
+        notBookmarked.style.display = "block";
+        isBookmarked.style.display = "none";
+    }
+
+    function bookmark(page) {
+        var displayText = `B- Page: ${page}`;
+        var option = document.createElement('option');
+        option.textContent = displayText;
+        option.value = `${page}`;
+        // Append the option to the bookmarks dropdown
+        document.getElementById('bookmarks').appendChild(option);
+        saveTitleLocation('bookmark', `${page}`, displayText);
+        // hidePopup();
+    }
+
+    function removeBookmarksOnPage() {
+        const bookmarkList = document.getElementById('bookmarks');
+        let bkmrkToDelete = `B- Page: ${pageIndex}`
+        Array.from(document.getElementById('bookmarks').options).every(option => {
+            // console.log(`Is ${pageIndex} Bookmarked? ${option.text.trim() === bkmrkToDelete.trim()}`)
+            if (option.text.trim() === bkmrkToDelete.trim()) {
+                removeTitleLocation('bookmark', pageIndex);
+                bookmarkList.remove(option);
+                return false;
+            }
+            return true;
+        });
+        return;
+    }
+
+    bookmarkButton.addEventListener("click", function () {
+        if (isBookmarked.style.display !== "block") {
+            // Bookmarked
+            pageIsBookmarked();
+            bookmark(pageIndex)
+        } else {// Not Bookmarked
+            console.log("unbookmarking!")
+            pageIsNotBookmarked();
+            removeBookmarksOnPage();
+        }
+    });
+
+    // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
+    function saveTitleLocation(bookmark_type, page, displayText) {
+        var data = new FormData();
+        data.append('csrfmiddlewaretoken', getCSRFToken());
+        data.append('comic_location', page);
+        data.append('location_text_snippet', displayText)
+        data.append('bookmark_type', bookmark_type);
+        data.append('progress_percentage', (pageIndex/TOTAL_PAGES));
+        const bookId = document.getElementsByName('book_id')[0].content;
+        navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
+    }
+
+    function removeTitleLocation(bookmark_type, page) {
+        console.log("removing bkmrk from backend");
+        const bookId = document.getElementsByName('book_id')[0].content;
+        var data = new FormData();
+        data.append('csrfmiddlewaretoken', getCSRFToken());
+        data.append('comic_location', pageIndex);
+        data.append('bookmark_type', bookmark_type);
+        navigator.sendBeacon(`/books/delete-bookmark/${bookId}/`, data);
+    }
+
+    const bookmarkSelectBar = document.getElementById('bookmarks');
+    // When a bookmark is selected, jump to that location
+    bookmarkSelectBar.addEventListener("change", function (e) {
+        var index = bookmarkSelectBar.selectedIndex;
+        var page = bookmarkSelectBar.options[index].getAttribute("ref");
+        if (page) {
+            console.log(parseInt(page));
+            pageIndex = parseInt(page);
+            updatePages();
+        }
+    });
 
     const header = document.querySelector("header");
     header.style.backgroundColor = "transparent"
@@ -322,3 +421,19 @@ document.addEventListener("DOMContentLoaded", function () {
     determineSpread();
     prefetchPages();
 });
+
+function getCSRFToken() {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            // Does this cookie string begin with the name we want?
+            if (cookie.substring(0, "csrftoken".length + 1) === ("csrftoken" + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring("csrftoken".length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}

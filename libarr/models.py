@@ -232,12 +232,12 @@ def apply_default_group_access(sender, instance, created, **kwargs):
 
 class TitleLocation(models.Model):
     # Timestamp
-    audio_location = models.FloatField(null=True)
+    audio_location = models.FloatField(null=True, blank=True)
     # CFI string eg. "book.epub#epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"
     # https://idpf.org/epub/linking/cfi/
-    text_location = models.CharField(max_length=255, null=True)
+    text_location = models.CharField(max_length=255, null=True, blank=True)
     # Page/image number
-    comic_location = models.CharField(max_length=255, null=True)
+    comic_location = models.CharField(max_length=255, null=True, blank=True)
     location_text_snippet = models.CharField(max_length=255, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='title_locations')
@@ -245,7 +245,7 @@ class TitleLocation(models.Model):
     last_read_at = models.DateTimeField(auto_now=True)
     bookmark_type = models.CharField(
         max_length=18,
-                choices=[('bookmark', 'cfi'), ('highlight', 'cfi'), ('last_read_position', 'last_read_position')]
+                choices=[('bookmark', 'bookmark'), ('highlight', 'cfi'), ('last_read_position', 'last_read_position')]
     )
     time_remaining = models.IntegerField(null=False, default=-1)
 
