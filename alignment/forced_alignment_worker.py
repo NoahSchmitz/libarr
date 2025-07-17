@@ -1,3 +1,4 @@
+import hashlib
 import libarr
 from libarr.models import Job
 from libarr.models import Book
@@ -299,8 +300,54 @@ def move_file(old_path, new_path):
     default_storage.delete(old_path)
 
 
+def clear_comic_cache(book_id: int) -> None:
+    """
+    Delete any cached-extraction dirs for the comic file on Book(pk=book_id).
+    Safe‑no‑op if the book or cache dir doesn’t exist.
+    """
+    try:
+        book = Book.objects.get(pk=book_id)
+    except Book.DoesNotExist:
+        return
+
+    # compute the same hash suffix we used when extracting
+    src_path = book.comic_filefield.path
+    path_hash = hashlib.md5(src_path.encode()).hexdigest()[:8]
+    
+    COMIC_CACHE_ROOT = os.path.join(settings.MEDIA_ROOT, '.cache', 'comics')
+    if not os.path.isdir(COMIC_CACHE_ROOT):
+        return
+
+    # remove any subdirectory ending in "-<path_hash>"
+    for dirname in os.listdir(COMIC_CACHE_ROOT):
+        if dirname.endswith(f"-{path_hash}"):
+            full = os.path.join(COMIC_CACHE_ROOT, dirname)
+            try:
+                shutil.rmtree(full)
+            except OSError:
+                # log if you like, but don’t blow up on a missing/locked file
+                pass
+
+def iter_comic_book_ids():
+    """
+    Yield every Book PK that has a comic_filefield set.
+    """
+    # if you want to only include books with a file:
+    qs = Book.objects.exclude(comic_filefield__exact="")
+    for pk in qs.values_list("pk", flat=True).iterator():
+        yield pk
+
+def clear_all_comic_caches():
+    """
+    Clear cache for every comic in the database.
+    """
+    print("Clearing Comic Cache...")
+    for book_id in iter_comic_book_ids():
+        clear_comic_cache(book_id)
+
 def file_conversion_worker():
     valid_audiobook_extensions = get_ffmpeg_supported_inputs()
+    clear_all_comic_caches()
     '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media, or not yet added media.
     If there is, it converts it to supported media and deletes the old copy'''
     from library.controller import upload_and_save_book
