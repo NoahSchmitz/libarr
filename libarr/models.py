@@ -394,6 +394,7 @@ class BookDisplaySettings(models.Model):
         choices=SyncedWordStyle.choices,
         default=SyncedWordStyle.NONE
     )
+    force_single_page_comic = models.BooleanField(default=False)
     updated = models.DateTimeField(auto_now=True)
     created = models.DateTimeField(auto_now_add=True)
 

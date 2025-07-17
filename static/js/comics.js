@@ -1,25 +1,56 @@
-let pageObjs = [];
 let pageIndex = 0;
-let highestCached = 10;
 const TOTAL_PAGES = document.getElementById('pagecount').content;
+const pages = new Map();           // Map<index, string|Promise<string>>
+const controllers = new Map();     // Map<index, AbortController>
+const CHUNK_SIZE = 10;
+let pagesDisplayed = 2;
 
-async function fetchPages(quantity=10) {
-    let currIndex = Math.max(pageIndex, pageObjs.length);
-    const chunkEnd = currIndex + quantity
-    const promises = [];
-    for (let i = currIndex; i < chunkEnd; i++) {
-        // don’t await here—just kick everything off
-        // console.log(PAGE_URLS);
-        console.log(`${i} / ${chunkEnd}`)
-        promises.push(
-            fetch(PAGE_URLS[i])
-                .then(r => r.blob())
-                .then(blob => {
-                    pageObjs[i] = URL.createObjectURL(blob);
-                })
-        );
+function fetchPage(i) {
+    if (pages.has(i)) {
+        const entry = pages.get(i);
+        return (entry instanceof Promise) ? entry : Promise.resolve(entry);
     }
-    // console.log(`Page Index: ${pageIndex}, Cached: ${pageObjs.length}`);
+    const controller = new AbortController();
+    controllers.set(i, controller);
+
+    const p = fetch(PAGE_URLS[i], { signal: controller.signal })
+        .then(r => {
+            if (!r.ok) throw new Error(`Fetch failed for page ${i}`);
+            return r.blob();
+        })
+        .then(blob => {
+            const url = URL.createObjectURL(blob);
+            pages.set(i, url);
+            controllers.delete(i);
+            return url;
+        })
+        .catch(err => {
+            controllers.delete(i);
+            pages.delete(i);
+            if (err.name !== 'AbortError') throw err;
+        });
+
+    pages.set(i, p);
+    return p;
+}
+
+async function fetchPages(quantity = 10) {
+    const start = Math.min(pageIndex + pages.size, TOTAL_PAGES);
+    const end = Math.min(start + quantity, TOTAL_PAGES);
+    for (let i = start; i < end; i++) {
+        fetchPage(i);
+    }
+    // console.log(`Page Index: ${pageIndex}, Cached: ${pages.length}`);
+}
+
+function abortObsolete() {
+    controllers.forEach((ctrl, i) => {
+        if (i !== pageIndex && i !== pageIndex + 1) {
+            ctrl.abort();
+            controllers.delete(i);
+            pages.delete(i);
+        }
+    });
 }
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -32,7 +63,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const rightPage = document.getElementsByClassName('right-page')[0];
     const singlePageOverride = document.getElementById('single-page');
 
-    let pagesDisplayed = 0;
     // console.log("Total Pages: ", TOTAL_PAGES);
 
     function determineSpread() {
@@ -62,36 +92,34 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     async function updatePages() {
-        // if already prefetched, just grab it
-        if (pageObjs[pageIndex]) {
-            leftPage.src = pageObjs[pageIndex];
-            if (pageIndex + 1 < TOTAL_PAGES) {
-                rightPage.src = pageObjs[pageIndex + 1];
-            } else {
-                rightPage.src = "";
+        abortObsolete();
+
+        try {
+            leftPage.src = await fetchPage(pageIndex);
+        } catch {
+            leftPage.src = '';
+        }
+
+        if (pageIndex + 1 < TOTAL_PAGES) {
+            try {
+                rightPage.src = await fetchPage(pageIndex + 1);
+            } catch {
+                rightPage.src = '';
             }
         } else {
-            // unlikely once prefetch is done, but fallback to fetch+blob
-            const [bL, bR] = await Promise.all([
-                fetch(PAGE_URLS[pageIndex]).then(r => r.blob()),
-                fetch(PAGE_URLS[pageIndex + 1]).then(r => r.blob()),
-            ]);
-            pageObjs[pageIndex] = URL.createObjectURL(bL);
-            pageObjs[pageIndex + 1] = URL.createObjectURL(bR);
-            leftPage.src = pageObjs[pageIndex];
-            if (pageIndex + 1 < TOTAL_PAGES) {
-                rightPage.src = pageObjs[pageIndex + 1];
-            } else {
-                rightPage.src = "";
-            }
+            rightPage.src = '';
         }
+
         determineSpread();
-        // console.log(`Page Index: ${pageIndex}, Cached: ${pageObjs.length}`);
-        if (pageIndex + 5 > pageObjs.length && pageIndex + 5 > highestCached) {
-            highestCached = highestCached + 10;
+        checkIfPageIsBookmark();
+
+        console.log(`Page Index: ${pageIndex}, Cached: ${pages.keys.length}`);
+        if (pages.size - pageIndex < CHUNK_SIZE / 2) {
             fetchPages();
         }
-        // console.log("Index: ", pageIndex);
+    }
+
+    function checkIfPageIsBookmark() {
         let pageOption = `B- Page: ${pageIndex}`
         Array.from(document.getElementById('bookmarks').options).every(option => {
             // console.log(`Is ${pageIndex} Bookmarked? ${option.text.trim() === pageOption.trim()}`)
@@ -106,20 +134,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function nextPage() {
-        if (pageIndex + 2 < TOTAL_PAGES) {
-            pageIndex = pageIndex + pagesDisplayed;
-        } else {
-            pageIndex = TOTAL_PAGES - pagesDisplayed;
-        }
+        pageIndex = Math.min(pageIndex + pagesDisplayed, TOTAL_PAGES - pagesDisplayed);
         updatePages();
     }
 
     function prevPage() {
-        if (pageIndex - pagesDisplayed > 0) {
-            pageIndex = pageIndex - pagesDisplayed;
-        } else {
-            pageIndex = 0;
-        }
+        pageIndex = Math.max(pageIndex - pagesDisplayed, 0);
         updatePages();
     }
 
@@ -286,7 +306,78 @@ document.addEventListener("DOMContentLoaded", function () {
             if (hr > HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return prevPage();
             if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return nextPage();
         });
+
+        function addLongPressListener(el, onHold, holdTime = 500) {
+            let timerId = null;
+
+            const start = (e) => {
+                // Prevent context menu on long right‑click or touch-and-hold
+                e.preventDefault();
+
+                // Only set one timer
+                if (timerId === null) {
+                    timerId = setTimeout(() => {
+                        timerId = null;
+                        onHold(e);
+                    }, holdTime);
+                }
+            };
+
+            const cancel = () => {
+                if (timerId !== null) {
+                    clearTimeout(timerId);
+                    timerId = null;
+                }
+            };
+
+            // Mouse events
+            el.addEventListener('mousedown', start);
+            el.addEventListener('mouseup', cancel);
+            el.addEventListener('mouseleave', cancel);
+
+            // Touch events (for mobile)
+            el.addEventListener('touchstart', start);
+            el.addEventListener('touchend', cancel);
+            el.addEventListener('touchcancel', cancel);
+        }
+
+        addLongPressListener(el, () => {
+            showModal();
+            console.log('Long press detected!');
+        }, 800); // fires after you hold for 800ms
     }
+
+    // Attach to Done/Save button
+    document.getElementById("donewsettings").addEventListener('click', async () => {
+        closeModal();
+        const payload = {force_single_page_comic: document.getElementById('single-page').checked};
+        const bookId = document.getElementsByName('book_id')[0].content;
+        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+        console.log("BOOOK: ", bookId)
+        try {
+            const response = await fetch(`/player/display-settings/${bookId}/`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken,
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const err = await response.json();
+                console.error('Save failed:', err);
+                // alert('Failed to save settings.');
+                return;
+            }
+
+            // alert('Settings saved successfully!');
+            console.log('Settings saved successfully!');
+        } catch (error) {
+            console.error('Network error:', error);
+            // alert('Could not communicate with server.');
+        }
+    });
 
     let settingsBtn = document.getElementById("ebook-settings-btn");
     let modal = document.getElementById("modal");
@@ -300,9 +391,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     settingsBtn.addEventListener("click", function (params) {
+        showModal();
+    });
+
+    function showModal() {
         settingsOverlay.style.display = 'block';
         modal.style.display = 'flex';
-    });
+    }
 
     settingsOverlay.addEventListener('click', closeModal);
     settingsOverlay.addEventListener('click', closeModal);
@@ -402,7 +497,7 @@ document.addEventListener("DOMContentLoaded", function () {
         data.append('text_location', page);
         data.append('location_text_snippet', displayText)
         data.append('bookmark_type', bookmark_type);
-        data.append('progress_percentage', (pageIndex/TOTAL_PAGES));
+        data.append('progress_percentage', (pageIndex / TOTAL_PAGES));
         const bookId = document.getElementsByName('book_id')[0].content;
         navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
     }
@@ -432,6 +527,7 @@ document.addEventListener("DOMContentLoaded", function () {
     header.style.backgroundColor = "transparent"
     document.getElementById("navigation").style.display = "none";
     determineSpread();
+    checkIfPageIsBookmark();
 });
 
 function getCSRFToken() {

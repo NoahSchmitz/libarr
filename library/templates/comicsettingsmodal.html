@@ -1,16 +1,19 @@
 <div class="modal" id="modal">
   <div class="player-modal-content">
     <div id="book-display-settings" class="modal-column">
-      <h2>Book Display Settings</h2>
+      <h2>Comicbook Display Settings</h2>
         <div>
           <input type="checkbox"
                  id="single-page"
                  name="single-page"
-                 value="single-page"/>
-          <label for="single-page">Force Single Page</label>
+                 value="single-page"
+                {% if force_single_page_comic %}
+                  checked
+                {% endif %} />
+          {% csrf_token %}
         </div>
     </div>
-    <div class="modal-column">
+    {% comment %} <div class="modal-column">
       <div class="flexible-width" id="text-search-container">
         <form id="text-search-form"
               class="pointer-important"
@@ -27,12 +30,11 @@
               </svg>
             </button>
           </div>
-          {% csrf_token %}
         </form>
       </div>
       <h2>Results:</h2>
-      <div id="search-results">{% comment %} Search Results Here {% endcomment %}</div>
-    </div>
+      <div id="search-results"></div>
+    </div> {% endcomment %}
   </div>
   <div class="buttons">
     <button type="submit" id="donewsettings">Save</button>

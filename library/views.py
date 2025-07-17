@@ -32,7 +32,6 @@ import datetime
 import zipfile
 from pathlib import Path
 from django.db.models import Max
-import base64
 import rarfile
 from django.urls import reverse
 
@@ -126,6 +125,18 @@ def determine_corners(user):
         return True
 
 
+def determine_page_quant(user, book):
+    user_settings = None
+    try:
+        user_settings = models.BookDisplaySettings.objects.get_or_create(user=user, book=book)
+        return user_settings[0].force_single_page_comic
+    except Exception as e:
+        # Log error but still return the template
+        print(f'Error fetching user settings: {str(e)}')
+        # Set default values if there's an error
+        return False
+
+
 def determine_epub_default(user):
     user_settings = None
     try:
@@ -156,7 +167,7 @@ def display_settings(request, book_id):
 
     # Lookup the ebook version of the specified bookId
     try:
-        book = Book.objects.get(bookId=book_id, text_filefield__isnull=False, )
+        book = Book.objects.get(bookId=book_id)
     except Book.DoesNotExist:
         return HttpResponseBadRequest("No Ebook found for the given book_id")
 
@@ -170,7 +181,7 @@ def display_settings(request, book_id):
     updatable = [
         'font_size', 'font_family', 'leading', 'layout',
         'flow', 'spread', 'min_spread_width', 'direction',
-        'synced_word_style'
+        'synced_word_style', 'force_single_page_comic',
     ]
 
     # Only overwrite fields if a non-null value is provided
@@ -179,7 +190,7 @@ def display_settings(request, book_id):
             setattr(settings_obj, field, data[field])
 
     settings_obj.save()
-
+    print(settings_obj.force_single_page_comic)
     return JsonResponse({
         'status': 'ok',
         'created': created
@@ -502,14 +513,15 @@ def player(request, book_id):
         'spread': 'auto',
         'min_spread_width': 1000,
         'direction': 'ltr',
-        'synced_word_style': 'no-synced'
+        'synced_word_style': 'no-synced',
+        'force_single_page_comic': False,
     }
     disp, _ = BookDisplaySettings.objects.get_or_create(user=request.user, book=book)
     display_settings = {
         k: getattr(disp, k, default)
         for k, default in defaults.items()
     }
-
+    print(display_settings)
     # common context entries
     ctx = {
         'book_id':     book_id,
@@ -556,6 +568,8 @@ def player(request, book_id):
         ctx["page_urls"]      = page_urls
         ctx['pagecount'] = total_pages
         ctx['comic'] = True
+        # print("locked single: ", determine_page_quant(request.user, book))
+        ctx['force_single_page_comic'] = determine_page_quant(request.user, book)
 
     # bookmarks & last-read
     loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
@@ -579,27 +593,67 @@ def player(request, book_id):
 
     return render(request, 'player.html', ctx)
 
-def _get_sorted_pages(book):
-    # returns list of (name, bytes)
-    data = []
-    path = book.comic_filefield.path
-    name = book.comic_filefield.name.lower()
-    if name.endswith(".cbz"):
-        with zipfile.ZipFile(path) as zf:
-            for n in zf.namelist():
-                if not n.endswith("/"):
-                    data.append((n, zf.read(n)))
-    elif name.endswith(".cbr"):
+# Base directory for all comic caches
+COMIC_CACHE_ROOT = os.path.join(settings.MEDIA_ROOT, '.cache', 'comics')
+
+def _get_cache_dir(path: str) -> str:
+    """
+    Compute a unique cache‐dir for this file based on its mtime and size
+    so that if the file changes on disk we’ll re‐extract.
+    """
+    stat = os.stat(path)
+    key = f"{stat.st_mtime:.0f}-{stat.st_size}-{hashlib.md5(path.encode()).hexdigest()[:8]}"
+    return os.path.join(COMIC_CACHE_ROOT, key)
+
+def _ensure_extracted(path: str, cache_dir: str) -> None:
+    """
+    If cache_dir doesn’t exist, extract the archive there.
+    """
+    if os.path.isdir(cache_dir):
+        return
+
+    os.makedirs(cache_dir, exist_ok=True)
+    lower = path.lower()
+    if lower.endswith('.cbz'):
+        with zipfile.ZipFile(path, 'r') as zf:
+            for member in zf.namelist():
+                # skip directories
+                if member.endswith('/'):
+                    continue
+                zf.extract(member, cache_dir)
+    elif lower.endswith('.cbr'):
         try:
-            with rarfile.RarFile(path) as rf:
-                for n in rf.namelist():
-                    if not n.endswith("/"):
-                        data.append((n, rf.read(n)))
+            with rarfile.RarFile(path, 'r') as rf:
+                for member in rf.namelist():
+                    if member.endswith('/'):
+                        continue
+                    rf.extract(member, cache_dir)
         except rarfile.BadRarFile:
             raise Http404("Invalid RAR archive")
     else:
         raise Http404("Not a CBZ/CBR")
-    return sorted(data, key=lambda x: x[0].lower())
+
+def _get_sorted_pages(book):
+    """
+    Returns list of (name, bytes) for each page, extracting
+    once into .cache/comics/ and then re‑using that on subsequent calls.
+    """
+    src_path = book.comic_filefield.path
+    cache_dir = _get_cache_dir(src_path)
+
+    # 1) extract if needed
+    _ensure_extracted(src_path, cache_dir)
+
+    # 2) walk the cache_dir and read out each file
+    pages = []
+    for root, _, files in os.walk(cache_dir):
+        for fname in files:
+            rel = os.path.relpath(os.path.join(root, fname), cache_dir)
+            with open(os.path.join(root, fname), 'rb') as f:
+                pages.append((rel, f.read()))
+
+    # 3) sort by filename (case‑insensitive)
+    return sorted(pages, key=lambda x: x[0].lower())
 
 @login_required
 def serve_comic_pages_info(request, book_id, page_index):
