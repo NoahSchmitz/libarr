@@ -73,7 +73,7 @@
                 z-index:9000"></div>
     {% include "sidebar.html" %}
     <div class="page-content">
-      <header>
+      <header {% if ebook or comic or offline %} class="player" {% endif %}> 
         <div id="toggle-sidebar" class="clickable pointer-important">
           <svg xmlns="http://www.w3.org/2000/svg"
                fill="currentColor"

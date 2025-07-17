@@ -187,10 +187,6 @@ if (bookFilepath && bookFilepath !== "None") {
         }
         fetchOrGenerateLocations(bookId);
 
-        const header = document.querySelector("header");
-        header.style.backgroundColor = "transparent"
-        document.getElementById("navigation").style.display = "none";
-
         const flowSelect = document.getElementById("flow");
         const layoutSelect = document.getElementById("layout");
         const spreadSelect = document.getElementById("spread");

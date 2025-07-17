@@ -563,8 +563,6 @@ def player(request, book_id):
         else:
             return Http404()
 
-        ctx["leftpage"]       = reverse("serve_comic_page_image", args=(book_id, 0))
-        ctx["rightpage"]      = reverse("serve_comic_page_image", args=(book_id, 1))
         ctx["page_urls"]      = page_urls
         ctx['pagecount'] = total_pages
         ctx['comic'] = True
@@ -584,6 +582,12 @@ def player(request, book_id):
             'last_read_at': str(last.last_read_at),
             'time_remaining': last.time_remaining,
         })
+
+        ctx["leftpage"]       = reverse("serve_comic_page_image", args=(book_id, int(last.comic_location)))
+        ctx["rightpage"]      = reverse("serve_comic_page_image", args=(book_id, int(last.comic_location) + 1))
+    else:
+        ctx["leftpage"]       = reverse("serve_comic_page_image", args=(book_id, 0))
+        ctx["rightpage"]      = reverse("serve_comic_page_image", args=(book_id, 1))
 
     # for audio-only users, send them to the library instead
     if has_audio and not has_text:

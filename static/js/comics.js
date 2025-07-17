@@ -1,4 +1,3 @@
-let pageIndex = 0;
 const TOTAL_PAGES = document.getElementById('pagecount').content;
 const pages = new Map();           // Map<index, string|Promise<string>>
 const controllers = new Map();     // Map<index, AbortController>
@@ -34,16 +33,24 @@ function fetchPage(i) {
     return p;
 }
 
-async function fetchPages(quantity = 10) {
+document.addEventListener("DOMContentLoaded", function () {
+
+    let pageIndex = 0;
+    if (document.getElementById('comic_location').content) {
+        pageIndex = document.getElementById('comic_location').content
+    }
+    console.log("Initial Page Index: ", pageIndex);
+
+    async function fetchPages(quantity = 10) {
     const start = Math.min(pageIndex + pages.size, TOTAL_PAGES);
     const end = Math.min(start + quantity, TOTAL_PAGES);
     for (let i = start; i < end; i++) {
         fetchPage(i);
     }
     // console.log(`Page Index: ${pageIndex}, Cached: ${pages.length}`);
-}
+    }
 
-function abortObsolete() {
+    function abortObsolete() {
     controllers.forEach((ctrl, i) => {
         if (i !== pageIndex && i !== pageIndex + 1) {
             ctrl.abort();
@@ -51,9 +58,8 @@ function abortObsolete() {
             pages.delete(i);
         }
     });
-}
+    }
 
-document.addEventListener("DOMContentLoaded", function () {
     fetchPages();
     const viewer = document.getElementById("viewer");
     const divider = document.getElementById("divider");
@@ -307,7 +313,7 @@ document.addEventListener("DOMContentLoaded", function () {
             if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return nextPage();
         });
 
-        function addLongPressListener(el, onHold, holdTime = 500) {
+        function addLongPressListener(el, onHold, holdTime = 250) {
             let timerId = null;
 
             const start = (e) => {
@@ -330,10 +336,11 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             };
 
-            // Mouse events
-            el.addEventListener('mousedown', start);
-            el.addEventListener('mouseup', cancel);
-            el.addEventListener('mouseleave', cancel);
+            // Mouse events - enabling the "long pres" for mouse breaks selsction boxes weirldy
+            // More useful on touch regardless
+            // el.addEventListener('mousedown', start);
+            // el.addEventListener('mouseup', cancel);
+            // el.addEventListener('mouseleave', cancel);
 
             // Touch events (for mobile)
             el.addEventListener('touchstart', start);
@@ -350,7 +357,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Attach to Done/Save button
     document.getElementById("donewsettings").addEventListener('click', async () => {
         closeModal();
-        const payload = {force_single_page_comic: document.getElementById('single-page').checked};
+        const payload = { force_single_page_comic: document.getElementById('single-page').checked };
         const bookId = document.getElementsByName('book_id')[0].content;
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
         console.log("BOOOK: ", bookId)
@@ -488,19 +495,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     });
 
-    // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
-    function saveTitleLocation(bookmark_type, page, displayText) {
-        var data = new FormData();
-        data.append('csrfmiddlewaretoken', getCSRFToken());
-        data.append('comic_location', page);
-        data.append('audio_location', page);
-        data.append('text_location', page);
-        data.append('location_text_snippet', displayText)
-        data.append('bookmark_type', bookmark_type);
-        data.append('progress_percentage', (pageIndex / TOTAL_PAGES));
-        const bookId = document.getElementsByName('book_id')[0].content;
-        navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
-    }
 
     function removeTitleLocation(bookmark_type, page) {
         console.log("removing bkmrk from backend");
@@ -523,25 +517,68 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     };
 
-    const header = document.querySelector("header");
-    header.style.backgroundColor = "transparent"
-    document.getElementById("navigation").style.display = "none";
     determineSpread();
     checkIfPageIsBookmark();
-});
 
-function getCSRFToken() {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let i = 0; i < cookies.length; i++) {
-            const cookie = cookies[i].trim();
-            // Does this cookie string begin with the name we want?
-            if (cookie.substring(0, "csrftoken".length + 1) === ("csrftoken" + '=')) {
-                cookieValue = decodeURIComponent(cookie.substring("csrftoken".length + 1));
-                break;
+    // loop to update user progress every 30 seconds in the database
+    const updateInterval = 30000
+
+    // 3 seconds
+    // const updateInterval = 3000
+
+    setTimeout(function () {
+        console.log("firing intervals after 30 seconds...");
+        // setInterval(calculateTimeRemaining, updateInterval)
+        setInterval(update_last_read_position, updateInterval)
+    }, updateInterval)
+
+    async function update_last_read_position() {
+        console.log("Updating last read position...");
+        saveTitleLocation('last_read_position', pageIndex, `Last Read Pg: ${pageIndex}`);
+    }
+    // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
+    function saveTitleLocation(bookmark_type, page, displayText) {
+        console.log("Saving Location...");
+        var data = new FormData();
+        data.append('csrfmiddlewaretoken', getCSRFToken());
+        data.append('comic_location', page);
+        data.append('audio_location', page);
+        data.append('text_location', page);
+        data.append('location_text_snippet', displayText)
+        data.append('bookmark_type', bookmark_type);
+        data.append('progress_percentage', (pageIndex / TOTAL_PAGES));
+        const bookId = document.getElementsByName('book_id')[0].content;
+        navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden") {
+            // calculateTimeRemaining()
+            update_last_read_position();
+        }
+    });
+
+    // Fallback handler – in case visibilitychange isn’t supported or doesn’t fire
+    window.addEventListener("pagehide", () => {
+        // calculateTimeRemaining()
+        update_last_read_position();
+    });
+
+
+
+    function getCSRFToken() {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                // Does this cookie string begin with the name we want?
+                if (cookie.substring(0, "csrftoken".length + 1) === ("csrftoken" + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring("csrftoken".length + 1));
+                    break;
+                }
             }
         }
+        return cookieValue;
     }
-    return cookieValue;
-}
+});

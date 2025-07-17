@@ -237,7 +237,7 @@ class TitleLocation(models.Model):
     # https://idpf.org/epub/linking/cfi/
     text_location = models.CharField(max_length=255, null=True, blank=True)
     # Page/image number
-    comic_location = models.CharField(max_length=255, null=True, blank=True)
+    comic_location = models.IntegerField(max_length=255, null=True, blank=True, default=0)
     location_text_snippet = models.CharField(max_length=255, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='title_locations')

@@ -67,6 +67,14 @@ header {
     pointer-events: none;
 }
 
+header.player {
+    background-color: transparent;
+}
+
+header.player #navigation {
+    display: none;
+}
+
 header nav {
     display: flex;
     flex-direction: row;
