@@ -34,7 +34,7 @@ function fetchPage(i) {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-
+    const bookId = document.getElementsByName('book_id')[0].content;
     let pageIndex = 0;
     if (document.getElementById('comic_location').content) {
         pageIndex = document.getElementById('comic_location').content
@@ -358,7 +358,6 @@ document.addEventListener("DOMContentLoaded", function () {
     document.getElementById("donewsettings").addEventListener('click', async () => {
         closeModal();
         const payload = { force_single_page_comic: document.getElementById('single-page').checked };
-        const bookId = document.getElementsByName('book_id')[0].content;
         const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
         console.log("BOOOK: ", bookId)
         try {
@@ -534,7 +533,23 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function update_last_read_position() {
         console.log("Updating last read position...");
-        saveTitleLocation('last_read_position', pageIndex, `Last Read Pg: ${pageIndex}`);
+        // saveTitleLocation('last_read_position', pageIndex, `Last Read Pg: ${pageIndex}`);
+        const last_read_data = new FormData();
+        last_read_data.append('text_location', "");
+        last_read_data.append('audio_location', 0);
+        last_read_data.append('comic_location', pageIndex);
+        last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
+        last_read_data.append('progress_percentage', ((pageIndex/TOTAL_PAGES) * 100));
+        last_read_data.append('time_remaining', isFinite(document.getElementsByName("time_remaining")[0].content) ? document.getElementsByName("time_remaining")[0].content : -1)
+        last_read_data.append('last_read_at', new Date().toISOString());
+        try {
+            //send http request to update database
+        const bookId = document.getElementsByName('book_id')[0].content;
+        console.log("book id: ", bookId)
+            navigator.sendBeacon(`/progress/${bookId}/`, last_read_data);
+        } catch (error) {
+            console.log("Error sending progress update: ", error);
+        }
     }
     // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
     function saveTitleLocation(bookmark_type, page, displayText) {

@@ -1398,6 +1398,7 @@ def update_or_create_last_read_bookmark(data):
             new_last_read_bookmark = models.TitleLocation(
                 audio_location=data['audio_location'],
                 text_location=data['text_location'],
+                comic_location=data['comic_location'],
                 user=data['user'],
                 book=data['book'],
                 bookmark_type='last_read_position',
@@ -1410,6 +1411,7 @@ def update_or_create_last_read_bookmark(data):
             old_last_read_bookmark = existing_last_read_bookmark[0]
             old_last_read_bookmark.audio_location = data['audio_location']
             old_last_read_bookmark.text_location = data['text_location']
+            old_last_read_bookmark.comic_location = data['comic_location']
             old_last_read_bookmark.progress_percentage = progress_percent
             old_last_read_bookmark.time_remaining = time_remain
             old_last_read_bookmark.save()

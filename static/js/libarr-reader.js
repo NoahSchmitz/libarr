@@ -474,6 +474,7 @@ if (bookFilepath && bookFilepath !== "None") {
             // Include dummy values for these fields if needed
             data.append('audio_location', 0);
             data.append('progress_percentage', 0);
+            data.append('comic_location', 0);
             const bookId = document.getElementsByName('book_id')[0].content;
             navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
         }
@@ -913,6 +914,7 @@ if (bookFilepath && bookFilepath !== "None") {
                 last_read_data.append('audio_location', '0');
             }
             last_read_data.append('text_location', epubLoc);
+            last_read_data.append('comic_location', 0);
 
             let curr_progress_percentage = get_percentage_progress(audio, rendition);
 

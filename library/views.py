@@ -50,7 +50,7 @@ def index(request):
 
     # Get the most recent reads
     recently_read = (books.filter(title_locations__user=request.user,
-                     title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:20])
+                     title_locations__bookmark_type='last_read_position').distinct().order_by('-title_locations__last_read_at')[:20])
     convert_last_read_at_to_hours(recently_read)
 
     # Reverse the order of recently added books (Show last added first)
