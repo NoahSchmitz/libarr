@@ -310,7 +310,7 @@ def clear_comic_cache(book_id: int) -> None:
     except Book.DoesNotExist:
         return
 
-    if book.comic_filefield.path == "" or book.comic_filefield.path is None:
+    if not book.comic_filefield or not book.comic_filefield.path:
         print("???")
         return
 
