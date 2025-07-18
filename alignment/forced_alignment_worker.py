@@ -310,6 +310,10 @@ def clear_comic_cache(book_id: int) -> None:
     except Book.DoesNotExist:
         return
 
+    if book.comic_filefield.path == "" or book.comic_filefield.path is None:
+        print("???")
+        return
+
     # compute the same hash suffix we used when extracting
     src_path = book.comic_filefield.path
     path_hash = hashlib.md5(src_path.encode()).hexdigest()[:8]
