@@ -75,17 +75,56 @@ function showToast(message) {
     }, 3000);
 }
 
-// const metaFilepath = document.querySelector("meta[name='epub-src-url']");
-// let bookFilepath = "None"
-// if (metaFilepath) {
-//     bookFilepath = metaFilepath.content;
-// }
+    // Loosley based around/inspired by: https://intity.github.io/epub-js/examples/layout.html
+    const minSpreadWidthInput = document.getElementById("minSpreadWidth");
+    
+
+function determineSpread() {
+    const viewer = document.getElementById("viewer");
+    const divider = document.getElementById("divider");
+    const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+    if (window.innerWidth > window.innerHeight) {
+        //console.log("Landscape!");
+        rendition.spread("auto", 0);
+        divider.style.display = "block";
+        if (custom_epub_default != "true") {
+            viewer.style.backgroundImage = "var(--background-split-page)";
+        }
+    } else {
+        //console.log("Portrait!");
+        if (window.innerWidth < minSpreadWidthInput.value) {
+            rendition.spread("none", 0);
+            divider.style.display = "none";
+            viewer.style.backgroundImage = "none";
+        } else {
+            rendition.spread("auto", 0);
+            divider.style.display = "block";
+            if (custom_epub_default != "true") {
+                viewer.style.backgroundImage = "var(--background-split-page)";
+            }
+        }
+    }
+}
+
+function refreshViewer(expandedAudio) {
+    const viewer = document.getElementById("viewer");
+    let shrinkHeightBy = 0;
+    if (expandedAudio) {
+        shrinkHeightBy = 76;
+    }
+    determineSpread();
+    const w = viewer.clientWidth;
+    const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight))) - shrinkHeightBy;
+    //console.log(w, " x ", h);
+    if (rendition) {
+        rendition.resize(w, h);   
+    }
+}
+
 const bookFilepath = document.getElementsByName('bookFilepath')[0].content;
 
 if (bookFilepath && bookFilepath !== "None") {
-    console.log("Loading epub from:", bookFilepath, "with cache key:", bookFilepath);
-    // const epubBlob = await fetchBlobCacheFirst(bookFilepath, bookFilepath);
-    // const book = ePub(epubBlob);
+    console.log("Loading epub from:", bookFilepath);
     const book = ePub(bookFilepath);
 
     document.querySelector("body").style.overflow = "clip";
@@ -103,37 +142,6 @@ if (bookFilepath && bookFilepath !== "None") {
     const audioFilepath = document.getElementsByName('audioFilepath')[0].content;
     if (audioFilepath) {
         var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
-    }
-
-    // Loosley based around/inspired by: https://intity.github.io/epub-js/examples/layout.html
-    const minSpreadWidthInput = document.getElementById("minSpreadWidth");
-    const directionSelect = document.getElementById("direction");
-
-    function determineSpread() {
-        const viewer = document.getElementById("viewer");
-        const divider = document.getElementById("divider");
-        const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
-        if (window.innerWidth > window.innerHeight) {
-            //console.log("Landscape!");
-            rendition.spread("auto", 0);
-            divider.style.display = "block";
-            if (custom_epub_default != "true") {
-                viewer.style.backgroundImage = "var(--background-split-page)";
-            }
-        } else {
-            //console.log("Portrait!");
-            if (window.innerWidth < minSpreadWidthInput.value) {
-                rendition.spread("none", 0);
-                divider.style.display = "none";
-                viewer.style.backgroundImage = "none";
-            } else {
-                rendition.spread("auto", 0);
-                divider.style.display = "block";
-                if (custom_epub_default != "true") {
-                    viewer.style.backgroundImage = "var(--background-split-page)";
-                }
-            }
-        }
     }
 
     // When the book is ready, setup, display, and define navigation gui and buttons
@@ -212,11 +220,7 @@ if (bookFilepath && bookFilepath !== "None") {
 
 
         var inputElement = document.getElementById("input");
-
-
         // TODO load saved settings on page-load (besides font)
-
-
 
         // Function to collect current control values
         function collectDisplaySettings() {
@@ -862,12 +866,6 @@ if (bookFilepath && bookFilepath !== "None") {
             }
 
             if (audio) {
-                // try {
-                //     console.log("caching...");
-                //     await downloadAudio(audioUrl, 'audio/x-m4b');
-                // } catch (err) {
-                //     console.error('Download aborted', err);
-                // }
                 if (book && book !== null) {
                     const trackElement = document.getElementById('textTrack');
                     //console.log("audio/text loaded, determining which is ahead...");
@@ -1061,6 +1059,7 @@ if (bookFilepath && bookFilepath !== "None") {
 
             const viewer = document.getElementById("viewer");
             // Direction (ltr/rtl)
+            const directionSelect = document.getElementById("direction");
             directionSelect.onchange = (e) => {
                 viewer.setAttribute("dir", e.target.value);
             };
@@ -1162,17 +1161,8 @@ if (bookFilepath && bookFilepath !== "None") {
             const toggleButton = document.getElementById("toggle-sidebar");
             if (document.fullscreenElement) {
                 setSidebarState("hidden");
-                // toggleButton.style.maxHeight = "0px";
-                // toggleButton.style.minHeight = "0px";
-                // toggleButton.style.overflow = "clip"
-                // toggleButton.style.pointerEvents = "none";
             } else {
                 setSidebarState("hidden");
-                // toggleButton.style.opacity = .5;
-                // toggleButton.style.pointerEvents = "auto";
-                // toggleButton.style.maxHeight = "revert";
-                // toggleButton.style.minHeight = "revert";
-                // toggleButton.style.overflow = "unset"
                 setTimeout(() => {
                     //console.log("delayed fullscreen change trigger");
                     const viewer = document.getElementById("viewer");
@@ -1355,9 +1345,11 @@ if (bookFilepath && bookFilepath !== "None") {
         }
     }).then(() => {
         setTimeout(() => {
-            const viewer = document.getElementById("viewer");
-            determineSpread();
-            rendition.resize(viewer.clientWidth, (viewer.clientHeight));
+            let extantAudio = false;
+            if (audio) {
+                extantAudio = true;
+            }
+            refreshViewer(extantAudio);
         }, 200);
     });
 
@@ -1433,8 +1425,6 @@ if (audio) {
         loadingOverlay.style.display = 'block';
 
         const vttUrlPath = document.getElementsByName('vtt-src-url')[0].content;
-        // const vttBlob = await fetchBlobCacheFirst(vttUrlPath, vttUrlPath);
-        // const vttUrl = URL.createObjectURL(vttBlob);
 
         const trackElement = document.createElement('track');
         trackElement.id = 'textTrack';
@@ -1442,7 +1432,6 @@ if (audio) {
         trackElement.label = 'English';
         trackElement.srclang = 'en';
         trackElement.default = true;
-        // trackElement.src = vttUrl;
         trackElement.src = vttUrlPath;
 
         // 3) Append it to the audio element
@@ -1451,7 +1440,6 @@ if (audio) {
         if (trackElement) {
             console.log("found text track element");
             trackElement.track.mode = "hidden";
-            // trackElement.load();
         }
     }
 
@@ -1676,6 +1664,7 @@ if (audio) {
             expandAudio.style.display = "block";
             barDropShadow.style.boxShadow = "unset";
             poster.style.display = "none";
+            refreshViewer(false);
         }
 
         function expand() {
@@ -1688,6 +1677,7 @@ if (audio) {
             barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.1)";
             barDropShadow.style.backdropFilter = "blur(5px)";
             barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
+            refreshViewer(true);
         }
 
         collapseAudio.addEventListener("click", collapse);
