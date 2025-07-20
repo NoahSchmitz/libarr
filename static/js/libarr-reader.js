@@ -522,7 +522,7 @@ if (bookFilepath && bookFilepath !== "None") {
             }
         });
 
-                function playAudioAtCfi(cfiRange) {
+        function playAudioAtCfi(cfiRange) {
             audio.currentTime = updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1;
             hidePopup();
         }
@@ -1265,7 +1265,7 @@ if (bookFilepath && bookFilepath !== "None") {
                         processCues(trackElement.track, rendition);
                         loadingOverlay.style.display = 'none';
                     });
-                }   
+                }
             } catch (error) {
                 console.log("Error with cue loading! ", error);
                 const minutes = .5;
@@ -1797,7 +1797,7 @@ if (audio) {
 function processCues(track, rendition) {
     if (track && rendition) {
         //console.log('vtt track Ready');
-        var cues = track.cues;
+        // var cues = track.cues;
         //console.log("Number of Cues: ", cues.length);
 
         var old_word_highlights = [];
@@ -1911,7 +1911,10 @@ function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
 async function fetchAudioMapping(filename) {
     const url = `/books/${filename}`;
     try {
-        const response = await fetch(url);
+        const response = await fetch(url, {
+            credentials: 'omit',   // match the <link> preload
+            mode: 'cors'           // required when credentials:'omit'
+        });
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
         }

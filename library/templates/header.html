@@ -49,8 +49,8 @@
     
     {% if audiobook != None  and audiobook != '' %}
       <link rel="preload" as="audio" href="{{ audiobook.url }}" type="audio/mpeg" crossorigin="use-credentials"/>
-      <link rel="preload" as="track" href="{{ vtt }}" type="text/vtt" crossorigin="use-credentials"/>
-      <link rel="preload" as="fetch" href="{{ audiomapping }}" type="text/json" crossorigin="use-credentials"/>    
+      <link rel="preload" as="track" href="{{ vtt }}" type="text/vtt" />
+      <link rel="preload" as="fetch" href="{{ audiomapping }}" type="text/json" />    
     {% endif %}
     {% if comic != None  and comic %}
       <link rel="preload" as="image" href="{{ leftpage }}" />
