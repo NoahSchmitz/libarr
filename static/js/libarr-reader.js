@@ -1,23 +1,6 @@
 import { downloadAudio } from './downloadManager.js';
+import { adjustPopupPlacement, getDeviceType, setSidebarState } from './utils.js';
 // epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
-
-// Helper: determine device type by window width
-function getDeviceType() {
-    const PHONE_MAX = 720;
-    const TABLET_MAX = 850;
-    const LARGE_TABLET = 1200;
-    // const LARGE_TABLET
-    const width = window.innerWidth;
-    if (width < PHONE_MAX) {
-        return "phone";
-    } else if (width < TABLET_MAX) {
-        return "tablet";
-    } else if (width < LARGE_TABLET) {
-        return "largeTablet";
-    } else {
-        return "desktop";
-    }
-}
 
 // ugh more globals lol
 var playing = false;
@@ -75,10 +58,8 @@ function showToast(message) {
     }, 3000);
 }
 
-    // Loosley based around/inspired by: https://intity.github.io/epub-js/examples/layout.html
-    const minSpreadWidthInput = document.getElementById("minSpreadWidth");
-    
-
+// Loosley based around/inspired by: https://intity.github.io/epub-js/examples/layout.html
+const minSpreadWidthInput = document.getElementById("minSpreadWidth");
 function determineSpread() {
     const viewer = document.getElementById("viewer");
     const divider = document.getElementById("divider");
@@ -117,12 +98,11 @@ function refreshViewer(expandedAudio) {
     const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight))) - shrinkHeightBy;
     //console.log(w, " x ", h);
     if (rendition) {
-        rendition.resize(w, h);   
+        rendition.resize(w, h);
     }
 }
 
 const bookFilepath = document.getElementsByName('bookFilepath')[0].content;
-
 if (bookFilepath && bookFilepath !== "None") {
     console.log("Loading epub from:", bookFilepath);
     const book = ePub(bookFilepath);
@@ -542,7 +522,7 @@ if (bookFilepath && bookFilepath !== "None") {
             }
         });
 
-        function playAudioAtCfi(cfiRange) {
+                function playAudioAtCfi(cfiRange) {
             audio.currentTime = updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1;
             hidePopup();
         }
@@ -754,45 +734,6 @@ if (bookFilepath && bookFilepath !== "None") {
             }
         }
 
-        function adjustPopupPlacement(x, y) {
-            //console.log("Adjusting popup location...");
-            const viewer = document.getElementById("viewer");
-            const popup = document.getElementById('textPopup');
-            //Start the popup above text in the top left corner aobve selection
-            popup.style.left = x + 'px';
-            popup.style.top = y + 'px';
-            popup.style.display = 'flex';
-
-            const viewerBounds = viewer.getBoundingClientRect();
-            const minX = viewerBounds.left;
-            const maxX = viewerBounds.right;
-            const maxY = viewerBounds.bottom;
-            //console.log("Max x: ", maxX, ", Max y: ", maxY);
-            //console.log("Min x: ", minX);
-
-            let popupBounds = popup.getBoundingClientRect();
-            let rightX = popupBounds.right;
-            let bottomY = popupBounds.bottom;
-            // console.log("Popup right x: ", rightX, ", Popup bottom y: ", bottomY)
-
-            popup.style.display = 'none';
-            let leftX = x;
-            let topY = y;
-
-            if (rightX > maxX) {
-                leftX = leftX - (rightX - maxX);
-            }
-            // If bottom overflows, shift up, clamping at 0
-            if (bottomY > maxY) {
-                topY = topY - (bottomY - maxY);
-                if (topY < 0) {
-                    topY = 0;
-                }
-            }
-            popup.style.left = leftX + 'px';
-            popup.style.top = topY + 'px';
-            popup.style.display = 'flex';
-        }
         rendition.on("selected", function (cfiRange, contents, e) {
             setTimeout(() => {
                 document.querySelector('iframe').contentWindow.document.oncontextmenu = function () {
@@ -1140,22 +1081,6 @@ if (bookFilepath && bookFilepath !== "None") {
         }
 
     }).then(() => {
-        // Set the sidebar state by applying a CSS class
-        // and saving the state in localStorage.
-        function setSidebarState(state) {
-            const sidebar = document.getElementById("sidebar");
-            // Remove any previous state classes
-            sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
-            if (state === "hidden") {
-                sidebar.classList.add("sidebar-hidden");
-            } else if (state === "collapsed") {
-                sidebar.classList.add("sidebar-collapsed");
-            } else if (state === "expanded") {
-                sidebar.classList.add("sidebar-expanded");
-            }
-            localStorage.setItem("sidebarState", state);
-        }
-
         document.addEventListener("fullscreenchange", function () {
             //console.log("Fullscreen Change...");
             const toggleButton = document.getElementById("toggle-sidebar");

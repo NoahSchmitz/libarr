@@ -5,6 +5,7 @@
  * It includes functionality for drag-and-drop file uploads, and chunked file uploads
  */
 
+import { showToast } from './utils.js';
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
     var currentlySelectedToDeleteCount = 0;
@@ -89,8 +90,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 alert("Please choose at least one non-empty file.");
                 return;
             }
-
-
 
             uploadBtn.disabled = true;  // lock the UI
 
@@ -440,6 +439,7 @@ document.addEventListener("DOMContentLoaded", function () {
                             bookB_ID: Array.from(selectedIds)[1]
                         }).toString();
                         console.log('Merge Button was clicked!');
+                        showToast("Titles will attempt alignment, and if possible, merge");
                         closeAnyModal();
                         handleSelectionToggle();
                         fetch(`/merge/?${qs}`, {

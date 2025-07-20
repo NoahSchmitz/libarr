@@ -1,3 +1,5 @@
+import { getDeviceType  } from './utils.js';
+
 /**
  * main.js
  * This script handles the dynamic behavior of the sidebar, theme settings, image loading,
@@ -7,24 +9,6 @@
 
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
-    // Helper: determine device type by window width
-    function getDeviceType() {
-        const PHONE_MAX = 720;
-        const TABLET_MAX = 850;
-        const LARGE_TABLET = 1200;
-        // const LARGE_TABLET
-        const width = window.innerWidth;
-        if (width < PHONE_MAX) {
-            return "phone";
-        } else if (width < TABLET_MAX) {
-            return "tablet";
-        } else if (width < LARGE_TABLET) {
-            return "largeTablet";
-        } else {
-            return "desktop";
-        }
-    }
-
     var sidebarPinnedOpen = false;
     document.querySelector("body").style.overflowX = "hidden";
     document.querySelector("body").style.overflowY = "auto";

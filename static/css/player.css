@@ -264,33 +264,6 @@ audio {
     }
 }
 
-.toast {
-    z-index: var(--z-floating);
-    position: fixed;
-    bottom: 1.75rem;
-    left: 75%;
-    transform: translateX(-50%);
-    background-color: rgba(var(--background-color), 1.0);
-    color: var(--text-or-stroke-color);
-    padding: 10px 20px;
-    border-radius: 5px;
-    font-size: 1rem;
-    opacity: 0;
-    transition: opacity 0.5s var(--ease-style), transform 0.5s var(--ease-style);
-    pointer-events: none;
-    border: 1px solid var(--text-or-stroke-color);
-    box-shadow: var(--custom-drop-shadow)
-}
-
-.toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
-
-.toast.hidden {
-    transform: translateX(-50%) translateY(20px);
-}
-
 #time_remaining {
     position: fixed;
     left: 3.5rem;

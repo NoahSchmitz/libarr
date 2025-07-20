@@ -1,0 +1,74 @@
+export function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.textContent = message;
+    toast.classList.add('show');
+    toast.classList.remove('hidden');
+
+    setTimeout(() => {
+        toast.classList.remove('show');
+        toast.classList.add('hidden');
+    }, 3000);
+}
+
+export function adjustPopupPlacement(x, y) {
+    const viewer = document.getElementById("viewer");
+    const popup = document.getElementById('textPopup');
+
+    // first pass—stick it where we asked
+    popup.style.left = x + 'px';
+    popup.style.top = y + 'px';
+    popup.style.display = 'flex';
+
+    // measure bounds
+    const viewerBounds = viewer.getBoundingClientRect();
+    const popupBounds = popup.getBoundingClientRect();
+
+    let finalX = x;
+    let finalY = y;
+
+    // if it overflows right edge
+    if (popupBounds.right > viewerBounds.right) {
+        finalX -= (popupBounds.right - viewerBounds.right);
+    }
+    // if it overflows bottom edge
+    if (popupBounds.bottom > viewerBounds.bottom) {
+        finalY -= (popupBounds.bottom - viewerBounds.bottom);
+        if (finalY < 0) finalY = 0;
+    }
+
+    popup.style.left = finalX + 'px';
+    popup.style.top = finalY + 'px';
+}
+
+export function getDeviceType() {
+    const PHONE_MAX = 720;
+    const TABLET_MAX = 850;
+    const LARGE_TABLET = 1200;
+    // const LARGE_TABLET
+    const width = window.innerWidth;
+    if (width < PHONE_MAX) {
+        return "phone";
+    } else if (width < TABLET_MAX) {
+        return "tablet";
+    } else if (width < LARGE_TABLET) {
+        return "largeTablet";
+    } else {
+        return "desktop";
+    }
+}
+
+// Set the sidebar state by applying a CSS class
+// and saving the state in localStorage.
+export function setSidebarState(state) {
+        const sidebar = document.getElementById("sidebar");
+        // Remove any previous state classes
+        sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
+        if (state === "hidden") {
+            sidebar.classList.add("sidebar-hidden");
+        } else if (state === "collapsed") {
+            sidebar.classList.add("sidebar-collapsed");
+        } else if (state === "expanded") {
+            sidebar.classList.add("sidebar-expanded");
+        }
+        localStorage.setItem("sidebarState", state);
+    }

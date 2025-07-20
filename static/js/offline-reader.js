@@ -1,21 +1,4 @@
-function getDeviceType() {
-  const PHONE_MAX = 720;
-  const TABLET_MAX = 850;
-  const LARGE_TABLET = 1200;
-  // const LARGE_TABLET
-  const width = window.innerWidth;
-  if (width < PHONE_MAX) {
-    return "phone";
-  } else if (width < TABLET_MAX) {
-    return "tablet";
-  } else if (width < LARGE_TABLET) {
-    return "largeTablet";
-  } else {
-    return "desktop";
-  }
-}
-
-
+import { getDeviceType } from "./utils";
 // ugh more globals lol
 var playing = false;
 let rendition;

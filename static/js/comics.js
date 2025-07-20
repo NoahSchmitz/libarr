@@ -1,41 +1,14 @@
+import { adjustPopupPlacement, setSidebarState, getDeviceType } from './utils.js';
 const TOTAL_PAGES = document.getElementById('pagecount').content;
 const pages = new Map();           // Map<index, string|Promise<string>>
 const controllers = new Map();     // Map<index, AbortController>
 const CHUNK_SIZE = 10;
 let pagesDisplayed = 2;
-
-function fetchPage(i) {
-    if (pages.has(i)) {
-        const entry = pages.get(i);
-        return (entry instanceof Promise) ? entry : Promise.resolve(entry);
-    }
-    const controller = new AbortController();
-    controllers.set(i, controller);
-
-    const p = fetch(PAGE_URLS[i], { signal: controller.signal })
-        .then(r => {
-            if (!r.ok) throw new Error(`Fetch failed for page ${i}`);
-            return r.blob();
-        })
-        .then(blob => {
-            const url = URL.createObjectURL(blob);
-            pages.set(i, url);
-            controllers.delete(i);
-            return url;
-        })
-        .catch(err => {
-            controllers.delete(i);
-            pages.delete(i);
-            if (err.name !== 'AbortError') throw err;
-        });
-
-    pages.set(i, p);
-    return p;
-}
+let pageIndex = 0;
 
 document.addEventListener("DOMContentLoaded", function () {
     const bookId = document.getElementsByName('book_id')[0].content;
-    let pageIndex = 0;
+
     if (document.getElementById('comic_location').content) {
         console.log("Prior location found: ", parseInt(document.getElementById('comic_location').content));
         pageIndex = parseInt(document.getElementById('comic_location').content);
@@ -62,39 +35,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     fetchPages();
-    const viewer = document.getElementById("viewer");
-    const divider = document.getElementById("divider");
-    const next = document.getElementById("next");
-    const prev = document.getElementById("prev");
     const leftPage = document.getElementsByClassName('left-page')[0];
     const rightPage = document.getElementsByClassName('right-page')[0];
-    const singlePageOverride = document.getElementById('single-page');
-    // console.log("Total Pages: ", TOTAL_PAGES);
-
     leftPage.addEventListener('contextmenu', e => e.preventDefault());
     rightPage.addEventListener('contextmenu', e => e.preventDefault());
 
-    function determineSpread() {
-        if (window.innerWidth > window.innerHeight && !singlePageOverride.checked) {
-            //console.log("Landscape!");
-            pagesDisplayed = 2;
-            leftPage.style.display = 'block';
-            leftPage.classList.remove('single');
-            rightPage.style.display = 'block';
-            divider.style.display = "block";
-            viewer.style.backgroundImage = "var(--background-split-page)";
-        } else {
-            //console.log("Portrait!");
-            pagesDisplayed = 1;
-            leftPage.style.display = 'block';
-            leftPage.classList.add('single');
-            rightPage.style.display = 'none';
-            divider.style.display = "none";
-            viewer.style.backgroundImage = "none";
-        }
-        checkComicBounderies();
-    }
-
+    const singlePageOverride = document.getElementById('single-page');
     singlePageOverride.addEventListener('change', function () {
         // console.log("Toggled!");
         determineSpread();
@@ -156,37 +102,11 @@ document.addEventListener("DOMContentLoaded", function () {
         updatePages();
     }
 
-    function atStart() {
-        return (pageIndex === 0);
-    }
-
-    function atEnd() {
-        if (pagesDisplayed === 2) {
-            return (pageIndex === TOTAL_PAGES - 2);
-        } else {
-            return (pageIndex === TOTAL_PAGES - 1);
-        }
-
-    }
-
-    function checkComicBounderies() {
-        if (atEnd()) {
-            next.style.visibility = "hidden";
-        } else {
-            next.style.visibility = "visible";
-        }
-
-        if (atStart()) {
-            prev.style.visibility = "hidden";
-        } else {
-            prev.style.visibility = "visible";
-        }
-    }
-
+    const next = document.getElementById("next");
+    const prev = document.getElementById("prev");
     next.addEventListener("click", function (e) {
         nextPage();
     }, false);
-
     prev.addEventListener("click", function (e) {
         prevPage();
     }, false);
@@ -208,62 +128,6 @@ document.addEventListener("DOMContentLoaded", function () {
         // console.log("Window Resizing...");
         determineSpread();
     });
-
-    function hidePopup() {
-        const popup = document.getElementById('textPopup');
-        popup.style.display = 'none';
-    }
-
-    function showHeader() {
-        const header = document.querySelector("header");
-        //console.log("hidden, showing...");
-        header.style.backgroundColor = "rgba(var(--background-color), .95)"
-        header.style.boxShadow = "var(--custom-drop-shadow)";
-        document.getElementById("navigation").style.display = "flex";
-        // if (getDeviceType() === "desktop") {
-        //     timeRemaining.style.alignSelf = "unset";
-        //     timeRemaining.style.opacity = "1.0";
-        // } else {
-        //     timeRemaining.style.opacity = "0";
-        // }
-    }
-
-    function hideHeader() {
-        const header = document.querySelector("header");
-        //console.log("shown, hiding...");
-        header.style.backgroundColor = "transparent";
-        header.style.boxShadow = "none";
-        document.getElementById("navigation").style.display = "none";
-        // timeRemaining.style.alignSelf = "start";
-        // timeRemaining.style.opacity = "0.5";
-    }
-
-    function headerToggle() {
-        const header = document.querySelector("header");
-        // const timeRemaining = document.getElementById("time_remaining");
-        if (document.getElementById("navigation").style.display === "flex") {
-            hideHeader();
-        } else {
-            showHeader();
-        }
-        hidePopup();
-    }
-
-    // Set the sidebar state by applying a CSS class
-    // and saving the state in localStorage.
-    function setSidebarState(state) {
-        const sidebar = document.getElementById("sidebar");
-        // Remove any previous state classes
-        sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
-        if (state === "hidden") {
-            sidebar.classList.add("sidebar-hidden");
-        } else if (state === "collapsed") {
-            sidebar.classList.add("sidebar-collapsed");
-        } else if (state === "expanded") {
-            sidebar.classList.add("sidebar-expanded");
-        }
-        localStorage.setItem("sidebarState", state);
-    }
 
     document.addEventListener("fullscreenchange", function () {
         //console.log("Fullscreen Change...");
@@ -347,112 +211,6 @@ document.addEventListener("DOMContentLoaded", function () {
             if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return nextPage();
         });
 
-        async function copyImageToClipboard (img){
-            const canvas_img = new Image
-            const c = document.createElement('canvas')
-            const ctx = c.getContext('2d')
-
-            function setCanvasImage(path,func){
-                canvas_img.onload = function(){
-                    c.width = this.naturalWidth
-                    c.height = this.naturalHeight
-                    ctx.drawImage(this,0,0)
-                    c.toBlob(blob=>{
-                        func(blob)
-                    },'image/png')
-                }
-                canvas_img.src = path
-            }
-
-            setCanvasImage(img.src,(imgBlob)=>{
-                console.log('doing it!')
-                navigator.clipboard.write(
-                    [
-                        new ClipboardItem({'image/png': imgBlob})
-                    ]
-                )
-                .then(e=>{console.log('Image copied to clipboard')})
-                .catch(e=>{console.log(e)})
-            })
-            hidePopup();
-            // showToast(`Page image copied to clipboard`);
-            hideHeader();
-        };
-
-        function toggleSinglePageOverride () {
-            console.log("Checked? ", singlePageOverride.checked == true);
-            if (singlePageOverride.checked == true) {
-                singlePageOverride.checked = false;
-            } else {
-                singlePageOverride.checked = true;
-            }
-            determineSpread();
-            hidePopup();
-            hideHeader();
-        }
-
-        function removeBookmarksOnPage(page) {
-            const bookmarkList = document.getElementById('bookmarks');
-            let bkmrkToDelete = `B- Page: ${page}`
-            Array.from(document.getElementById('bookmarks').options).every(option => {
-                // console.log(`Is ${page} Bookmarked? ${option.text.trim() === bkmrkToDelete.trim()}`)
-                if (option.text.trim() === bkmrkToDelete.trim()) {
-                    removeTitleLocation('bookmark', page);
-                    bookmarkList.remove(option);
-                    return false;
-                }
-                return true;
-            });
-            return;
-        }
-        
-        // ——————————————————————————————————————————————————————————————
-        // popup helpers
-        // ——————————————————————————————————————————————————————————————
-        // Update the button actions based on the current selected text.
-        function updateButtons(img, page) {
-            const toggleSinglePage = document.getElementById('toggleSinglePage');
-            const copyBtn = document.getElementById('copyBtn');
-
-            toggleSinglePage.onclick = () => toggleSinglePageOverride();
-            copyBtn.onclick = () => copyImageToClipboard(img);
-        }
-
-        function showPopup(x, y, img) {
-            // This as is will always be the "left" page
-            updateButtons(img, pageIndex);
-            adjustPopupPlacement(x, y - 85);
-        }
-
-        function adjustPopupPlacement(x, y) {
-            const viewer = document.getElementById("viewer");
-            const popup = document.getElementById('textPopup');
-
-            // first pass—stick it where we asked
-            popup.style.left = x + 'px';
-            popup.style.top = y + 'px';
-            popup.style.display = 'flex';
-
-            // measure bounds
-            const vB = viewer.getBoundingClientRect();
-            const pB = popup.getBoundingClientRect();
-
-            let finalX = x;
-            let finalY = y;
-
-            // if it overflows right edge
-            if (pB.right > vB.right) {
-                finalX -= (pB.right - vB.right);
-            }
-            // if it overflows bottom edge
-            if (pB.bottom > vB.bottom) {
-                finalY -= (pB.bottom - vB.bottom);
-                if (finalY < 0) finalY = 0;
-            }
-
-            popup.style.left = finalX + 'px';
-            popup.style.top = finalY + 'px';
-        }
 
         // ——————————————————————————————————————————————————————————————
         // long‑press helper
@@ -470,10 +228,10 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (dt <= delay && dx <= moveTol && dy <= moveTol) cb(e);
                 };
                 el.addEventListener('pointerdown', down, { passive: true });
-                el.addEventListener('pointerup',   up,   { passive: true });
+                el.addEventListener('pointerup', up, { passive: true });
                 return () => {
-                el.removeEventListener('pointerdown', down);
-                el.removeEventListener('pointerup',   up);
+                    el.removeEventListener('pointerdown', down);
+                    el.removeEventListener('pointerup', up);
                 };
             }
 
@@ -495,33 +253,27 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 };
                 const cancel = () => { clearTimeout(timer); timer = null; };
-                el.addEventListener('pointerdown',   down,   { passive: true });
-                el.addEventListener('pointermove',   move,   { passive: true });
-                el.addEventListener('pointerup',     cancel, { passive: true });
+                el.addEventListener('pointerdown', down, { passive: true });
+                el.addEventListener('pointermove', move, { passive: true });
+                el.addEventListener('pointerup', cancel, { passive: true });
                 el.addEventListener('pointercancel', cancel, { passive: true });
                 return () => {
-                el.removeEventListener('pointerdown',   down);
-                el.removeEventListener('pointermove',   move);
-                el.removeEventListener('pointerup',     cancel);
-                el.removeEventListener('pointercancel', cancel);
+                    el.removeEventListener('pointerdown', down);
+                    el.removeEventListener('pointermove', move);
+                    el.removeEventListener('pointerup', cancel);
+                    el.removeEventListener('pointercancel', cancel);
                 };
             }
 
             return { addTapListener, addLongPressListener };
         }
 
-        // ----- usage ------------------------------------------------------------
         const { addTapListener, addLongPressListener } = makePointerHelpers();
-
-        addTapListener(viewer,  e => console.log('tap', e.target));
-        addTapListener(viewer,  e => headerToggle());
-        
-        addLongPressListener(document.body, e => console.log('long‑press', e.target));
-
-
-        const viewerEl = document.getElementById('viewer');
-        if (viewerEl) {
-            addLongPressListener(viewerEl, event => {
+        const viewer = document.getElementById("viewer");
+        addTapListener(viewer, e => console.log('tap', e.target));
+        addTapListener(viewer, e => headerToggle());
+        if (viewer) {
+            addLongPressListener(viewer, event => {
                 // figure out coords
                 let x, y;
                 if (event.changedTouches && event.changedTouches.length) {
@@ -538,7 +290,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 if (!img || !viewer.contains(img)) return;  // clicked outside an image
                 console.log('you clicked image:', img.src);
                 // show your popup!
-                showPopup(x, y, img);
+                showPopup(x, y, img, pageIndex);
             }, 150);
         }
     }
@@ -749,3 +501,207 @@ document.addEventListener("DOMContentLoaded", function () {
         return cookieValue;
     }
 });
+
+function fetchPage(i) {
+    if (pages.has(i)) {
+        const entry = pages.get(i);
+        return (entry instanceof Promise) ? entry : Promise.resolve(entry);
+    }
+    const controller = new AbortController();
+    controllers.set(i, controller);
+
+    const p = fetch(PAGE_URLS[i], { signal: controller.signal })
+        .then(r => {
+            if (!r.ok) throw new Error(`Fetch failed for page ${i}`);
+            return r.blob();
+        })
+        .then(blob => {
+            const url = URL.createObjectURL(blob);
+            pages.set(i, url);
+            controllers.delete(i);
+            return url;
+        })
+        .catch(err => {
+            controllers.delete(i);
+            pages.delete(i);
+            if (err.name !== 'AbortError') throw err;
+        });
+
+    pages.set(i, p);
+    return p;
+}
+
+function atStart() {
+    return (pageIndex === 0);
+}
+
+function atEnd() {
+    if (pagesDisplayed === 2) {
+        return (pageIndex === TOTAL_PAGES - 2);
+    } else {
+        return (pageIndex === TOTAL_PAGES - 1);
+    }
+
+}
+
+function checkComicBounderies() {
+    const next = document.getElementById("next");
+    const prev = document.getElementById("prev");
+    if (atEnd()) {
+        next.style.visibility = "hidden";
+    } else {
+        next.style.visibility = "visible";
+    }
+
+    if (atStart()) {
+        prev.style.visibility = "hidden";
+    } else {
+        prev.style.visibility = "visible";
+    }
+}
+
+function determineSpread() {
+    const viewer = document.getElementById("viewer");
+    const divider = document.getElementById("divider");
+    const leftPage = document.getElementsByClassName('left-page')[0];
+    const rightPage = document.getElementsByClassName('right-page')[0];
+    const singlePageOverride = document.getElementById('single-page');
+    if (window.innerWidth > window.innerHeight && !singlePageOverride.checked) {
+        //console.log("Landscape!");
+        pagesDisplayed = 2;
+        leftPage.style.display = 'block';
+        leftPage.classList.remove('single');
+        rightPage.style.display = 'block';
+        divider.style.display = "block";
+        viewer.style.backgroundImage = "var(--background-split-page)";
+    } else {
+        //console.log("Portrait!");
+        pagesDisplayed = 1;
+        leftPage.style.display = 'block';
+        leftPage.classList.add('single');
+        rightPage.style.display = 'none';
+        divider.style.display = "none";
+        viewer.style.backgroundImage = "none";
+    }
+    checkComicBounderies();
+}
+
+function hideHeader() {
+    const header = document.querySelector("header");
+    //console.log("shown, hiding...");
+    header.style.backgroundColor = "transparent";
+    header.style.boxShadow = "none";
+    document.getElementById("navigation").style.display = "none";
+    // timeRemaining.style.alignSelf = "start";
+    // timeRemaining.style.opacity = "0.5";
+}
+
+function showHeader() {
+    const header = document.querySelector("header");
+    //console.log("hidden, showing...");
+    header.style.backgroundColor = "rgba(var(--background-color), .95)"
+    header.style.boxShadow = "var(--custom-drop-shadow)";
+    document.getElementById("navigation").style.display = "flex";
+    // if (getDeviceType() === "desktop") {
+    //     timeRemaining.style.alignSelf = "unset";
+    //     timeRemaining.style.opacity = "1.0";
+    // } else {
+    //     timeRemaining.style.opacity = "0";
+    // }
+}
+
+function headerToggle() {
+    const header = document.querySelector("header");
+    // const timeRemaining = document.getElementById("time_remaining");
+    if (document.getElementById("navigation").style.display === "flex") {
+        hideHeader();
+    } else {
+        showHeader();
+    }
+    hidePopup();
+}
+
+// ——————————————————————————————————————————————————————————————
+// popup helpers
+// ——————————————————————————————————————————————————————————————
+function hidePopup() {
+    const popup = document.getElementById('textPopup');
+    popup.style.display = 'none';
+}
+
+async function copyImageToClipboard(img) {
+    const canvas_img = new Image
+    const c = document.createElement('canvas')
+    const ctx = c.getContext('2d')
+
+    function setCanvasImage(path, func) {
+        canvas_img.onload = function () {
+            c.width = this.naturalWidth
+            c.height = this.naturalHeight
+            ctx.drawImage(this, 0, 0)
+            c.toBlob(blob => {
+                func(blob)
+            }, 'image/png')
+        }
+        canvas_img.src = path
+    }
+
+    setCanvasImage(img.src, (imgBlob) => {
+        console.log('doing it!')
+        navigator.clipboard.write(
+            [
+                new ClipboardItem({ 'image/png': imgBlob })
+            ]
+        )
+            .then(e => { console.log('Image copied to clipboard') })
+            .catch(e => { console.log(e) })
+    })
+    hidePopup();
+    // showToast(`Page image copied to clipboard`);
+    hideHeader();
+};
+
+function showPopup(x, y, selection, locationAnchor) {
+    // Display the popup at the given coordinates grab image/text selection, and update buttons based on CFIRange or pageIndex .
+    //console.log(selection, " : ", locationAnchor);
+    updateComicButtons(selection, locationAnchor);
+    // Subtract 85px to place *above* word, not bellow
+    adjustPopupPlacement(x, y - 85);
+}
+
+function removeBookmarksOnPage(page) {
+    const bookmarkList = document.getElementById('bookmarks');
+    let bkmrkToDelete = `B- Page: ${page}`
+    Array.from(document.getElementById('bookmarks').options).every(option => {
+        // console.log(`Is ${page} Bookmarked? ${option.text.trim() === bkmrkToDelete.trim()}`)
+        if (option.text.trim() === bkmrkToDelete.trim()) {
+            removeTitleLocation('bookmark', page);
+            bookmarkList.remove(option);
+            return false;
+        }
+        return true;
+    });
+    return;
+}
+
+function toggleSinglePageOverride() {
+    const singlePageOverride = document.getElementById('single-page');
+    console.log("Checked? ", singlePageOverride.checked == true);
+    if (singlePageOverride.checked == true) {
+        singlePageOverride.checked = false;
+    } else {
+        singlePageOverride.checked = true;
+    }
+    determineSpread();
+    hidePopup();
+    hideHeader();
+}
+
+// Update the button actions based on the current selected text.
+export function updateComicButtons(img, page) {
+    const toggleSinglePage = document.getElementById('toggleSinglePage');
+    const copyBtn = document.getElementById('copyBtn');
+
+    toggleSinglePage.onclick = () => toggleSinglePageOverride();
+    copyBtn.onclick = () => copyImageToClipboard(img);
+}
