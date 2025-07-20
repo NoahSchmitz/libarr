@@ -73,6 +73,7 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const req = event.request;
+  const { pathname } = new URL(req.url, self.location);
 
   // Handle HTML requests with network-first strategy
   if (req.destination === 'document') {
@@ -142,202 +143,304 @@ self.addEventListener('fetch', event => {
     return;
   }
 
+  // Match GET /locations/<bookId>/  (trailing slash optional)
+  const getMatch = req.method === 'GET'
+    && pathname.match(/^\/locations\/(\d+)\/?$/);
+
+  // Match POST /locations/<bookId>/   — so we can update the cache, too
+  const postMatch = req.method === 'POST'
+    && pathname.match(/^\/locations\/(\d+)\/?$/);
+
+  if (getMatch) {
+    const [, bookId] = getMatch;
+    event.respondWith(serveLocations(req, bookId));
+  } else if (postMatch) {
+    const [, bookId] = postMatch;
+    event.respondWith(storePostAndPassThrough(event, bookId));
+  }
+
 });
+
+/* ---------- 0. tiny IDB helper ---------- */
+const LOC_DB = 'libarr_locations';
+const LOC_STORE = 'loc';            // key: bookId, value: json string
+const LOC_DB_VER = 1;
+
+function openLocDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(LOC_DB, LOC_DB_VER);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(LOC_STORE)) {
+        db.createObjectStore(LOC_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(id) {
+  const db = await openLocDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(LOC_STORE, 'readonly')
+      .objectStore(LOC_STORE)
+      .get(id);
+    tx.onsuccess = () => res(tx.result || null);
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+async function idbPut(id, json) {
+  const db = await openLocDB();
+  return new Promise((res, rej) => {
+    const tx = db.transaction(LOC_STORE, 'readwrite')
+      .objectStore(LOC_STORE)
+      .put(json, id);
+    tx.oncomplete = () => res();
+    tx.onerror = () => rej(tx.error);
+  });
+}
+
+/* ----------  Locations GET handler: stale‑while‑revalidate ---------- */
+async function serveLocations(req, bookId) {
+  /* 2a. try local cache first */
+  const cached = await idbGet(bookId);
+  if (cached) {
+    // Kick off background re‑validation; don’t block response
+    revalidate(req, bookId);
+    return new Response(cached, {
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+
+  /* 2b. cache miss → network */
+  const netRes = await fetch(req);
+  if (netRes.ok && netRes.headers.get('content-type')?.includes('json')) {
+    const cloneText = await netRes.clone().text();
+    idbPut(bookId, cloneText);               // don’t await → fire‑and‑forget
+  }
+  return netRes;
+}
+
+/* ---------- Locations background re‑validation ---------- */
+function revalidate(req, bookId) {
+  fetch(req).then(async res => {
+    if (res.ok && res.headers.get('content-type')?.includes('json')) {
+      const txt = await res.clone().text();
+      idbPut(bookId, txt);
+    }
+  }).catch(() => { /* offline → ignore */ });
+}
+
+/* ---------- Locations POST handler (save after client generation) ---------- */
+async function storePostAndPassThrough(event, bookId) {
+  // Clone the request so we can read the body twice
+  const reqClone = event.request.clone();
+
+  // Parse & stash JSON *before* forwarding
+  reqClone.text().then(body => idbPut(bookId, body))
+    .catch(() => {/* ignore parse errors */ });
+
+  // Continue to backend unchanged
+  return fetch(event.request);
+}
+
+
 
 // ---------- helpers: open the same DB as the window scope ----------
-const DB_NAME = 'libarr_audio_cache';
-const DB_VERSION = 2;
-function openDB() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = e => {
-      console.log("Creating or opening DB!");
-      const db = e.target.result;
-      // Meta: url -> { bytesTotal, bytesDownloaded, mime, updated }
-      // create 'files' store if this is a first-time install
-      if (!db.objectStoreNames.contains('files')) {
-        db.createObjectStore('files', { keyPath: 'url' });
-      }
-      // create 'chunks' store (new in v2)
-      if (!db.objectStoreNames.contains('chunks')) {
-        const chunks = db.createObjectStore('chunks', { keyPath: ['url', 'offset'] });
-        chunks.createIndex('by_offset', 'offset');
-      }
-    };
-    req.onerror = () => reject(req.error);
-    req.onsuccess = () => resolve(req.result);
-  });
-}
+// const DB_NAME = 'libarr_audio_cache';
+// const DB_VERSION = 2;
+// function openDB() {
+//   return new Promise((resolve, reject) => {
+//     const req = indexedDB.open(DB_NAME, DB_VERSION);
+//     req.onupgradeneeded = e => {
+//       console.log("Creating or opening DB!");
+//       const db = e.target.result;
+//       // Meta: url -> { bytesTotal, bytesDownloaded, mime, updated }
+//       // create 'files' store if this is a first-time install
+//       if (!db.objectStoreNames.contains('files')) {
+//         db.createObjectStore('files', { keyPath: 'url' });
+//       }
+//       // create 'chunks' store (new in v2)
+//       if (!db.objectStoreNames.contains('chunks')) {
+//         const chunks = db.createObjectStore('chunks', { keyPath: ['url', 'offset'] });
+//         chunks.createIndex('by_offset', 'offset');
+//       }
+//     };
+//     req.onerror = () => reject(req.error);
+//     req.onsuccess = () => resolve(req.result);
+//   });
+// }
 
-// // ---------- central fetch handler ----------
-self.addEventListener('fetch', event => {
-  const { request } = event;
-  // Only intercept .m4b (and future audio) assets
-  if (!request.url.endsWith('.m4b')) return;
-  // Browsers sometimes send range requests as HEAD first → ignore
-  if (request.method !== 'GET') return;
-  if (!request.headers.has('Range')) return;
-  console.log(request.headers.get('Range'));
-  if (request.headers.get('Range') === 'bytes=0-') {
-    console.log("First???");
-    return;
-  }
-  console.log("hiiii");
-  return;
-  // event.respondWith(streamFromIDBOrNetwork(request));
-});
-
-
-/* -----------------------------------------------------------
- *  streamFromIDBOrNetwork()
- *  ---------------------------------------------------------
- *  • Caches each (url, offset) chunk in an IDB object-store.
- *  • Streams cached chunks first, then any missing tail bytes.
- *  • Guarantees Content-Length == bytes_enqueued.
- * --------------------------------------------------------- */
-async function streamFromIDBOrNetwork(request) {
-  /* ---------- 0. parse Range header ------------------------------- */
-  const rangeHeader = request.headers.get('Range') || 'bytes=0-';
-  const m = /bytes\s*=\s*(\d+)\s*-\s*(\d*)/i.exec(rangeHeader);
-  const from = +m[1];
-  let to = m[2] ? +m[2] : undefined;
-
-  /* ---------- 1. open database & gather cached chunks -------------- */
-  const db = await openDB();
-  const files = db.transaction('files', 'readwrite').objectStore('files');
-  const chunksStore = db.transaction('chunks').objectStore('chunks');
-
-  const cached = [];
-  let haveBytes = 0;
-  const keyRange = to !== undefined
-    ? IDBKeyRange.bound([request.url, from], [request.url, to])
-    : IDBKeyRange.lowerBound([request.url, from]);
-
-  await new Promise(ok => {
-    chunksStore.openCursor(keyRange).onsuccess = e => {
-      const cur = e.target.result;
-      if (!cur) return ok();
-      cached.push({ data: cur.value.data });
-      haveBytes += cur.value.data.byteLength;
-      cur.continue();
-    };
-  });
-
-  /* ---------- 2. build streaming body ----------------------------- */
-  const NETWORK_SLICE = 256 * 1024;     // 256 KiB
-  const IDB_BATCH_BYTES = 8 * 1024 ** 2;  // 8 MiB
-
-  let nextOffset = from + haveBytes;  // next byte to request from network
-  let flushOffset = from + haveBytes;  // next offset to write into IDB
-  const stash = [];                // staged Uint8Arrays
-  let stashBytes = 0;
-
-  const body = new ReadableStream({
-    async pull(ctrl) {
-      // ─── 1. serve cached data first ───────────────────────────────
-      while (cached.length && ctrl.desiredSize > 0) {
-        const chunk = new Uint8Array(cached.shift().data);
-        ctrl.enqueue(chunk);
-        stageForFlush(chunk);
-      }
-
-      // ─── 2. stream remainder from network with back-pressure ─────
-      while (needMore() && ctrl.desiredSize > 128 * 1024) {
-        const end = chooseEnd(nextOffset);
-        const resp = await fetch(request.url, {
-          headers: {
-            Range: `bytes=${nextOffset}-${end}`,
-            'Accept-Encoding': 'identity'
-          }
-        });
-        if (resp.status !== 206)
-          throw new Error(`server didn’t honour requested range`);
-
-        for await (const chunk of resp.body) {
-          ctrl.enqueue(chunk);
-          stageForFlush(chunk);
-
-          if (stashBytes >= IDB_BATCH_BYTES)
-            await flushStash();
-
-          if (ctrl.desiredSize <= 0) break;  // respect back-pressure
-        }
-        nextOffset = end + 1;
-      }
-
-      // ─── 3. finished? flush final batch and close ─────────────────
-      if (!needMore()) {
-        await flushStash();
-        ctrl.close();
-      }
-    },
-    cancel() { /* reader closed early  → we can abort fetches if wanted */ }
-  });
-
-  /* ---------- helper fns ------------------------------------------ */
-  function needMore() {
-    return to === undefined ? true : haveBytes < (to - from + 1);
-  }
-  function chooseEnd(start) {
-    return to !== undefined ? Math.min(start + NETWORK_SLICE - 1, to)
-      : start + NETWORK_SLICE - 1;
-  }
-  function stageForFlush(chunk) {
-    stash.push(chunk);
-    stashBytes += chunk.byteLength;
-    haveBytes += chunk.byteLength;
-  }
-  async function flushStash() {
-    if (!stashBytes) return;
-    const tx = db.transaction('chunks', 'readwrite', { durability: 'relaxed' });
-    const os = tx.objectStore('chunks');
-    for (const chunk of stash) {
-      os.put({ url: request.url, offset: flushOffset, data: chunk });
-      flushOffset += chunk.byteLength;
-    }
-    await new Promise((res, rej) => {
-      tx.oncomplete = () => res();
-      tx.onerror = tx.onabort = () =>
-        rej(tx.error || new Error('IDB transaction failed'));
-    });
-
-    stash.length = stashBytes = 0;    // reset
-  }
-
-  /* ---------- 3. compute headers ---------------------------------- */
-  let totalBytes = await getTotalBytes(db, request.url);
-  if (totalBytes == null) {
-    totalBytes = await fetchContentLength(request.url);
-    // remember it so we don’t probe next time
-    // files.put({ url: request.url, bytesTotal: totalBytes });
-  }
-  if (to === undefined) to = totalBytes - 1;
-
-  const contentLen = to - from + 1;
-
-  return new Response(body, {
-    status: 206,
-    headers: {
-      'Content-Type': 'audio/mp4',
-      'Accept-Ranges': 'bytes',
-      'Content-Range': `bytes ${from}-${to}/${totalBytes}`,
-      'Content-Length': String(contentLen)
-    }
-  });
-}
+// // // ---------- central fetch handler ----------
+// self.addEventListener('fetch', event => {
+//   const { request } = event;
+//   // Only intercept .m4b (and future audio) assets
+//   if (!request.url.endsWith('.m4b')) return;
+//   // Browsers sometimes send range requests as HEAD first → ignore
+//   if (request.method !== 'GET') return;
+//   if (!request.headers.has('Range')) return;
+//   console.log(request.headers.get('Range'));
+//   if (request.headers.get('Range') === 'bytes=0-') {
+//     console.log("First???");
+//     return;
+//   }
+//   console.log("hiiii");
+//   return;
+//   // event.respondWith(streamFromIDBOrNetwork(request));
+// });
 
 
-// --- helpers ---------------------------------------------------------------
-function getTotalBytes(db, url) {
-  return new Promise(r => {
-    db.transaction('files').objectStore('files').get(url).onsuccess =
-      e => r(e.target.result?.bytesTotal || null);
-  });
-}
-async function fetchContentLength(url) {
-  // const head = await fetch(url, { method: 'HEAD' });
-  // return parseInt(head.headers.get('Content-Length'), 10);
-  const probe = await fetch(url, { headers: { Range: 'bytes=0-0' } });
-  const total = +/\/(\d+)$/.exec(probe.headers.get('Content-Range'))[1];
-  return total;
-}
+// /* -----------------------------------------------------------
+//  *  streamFromIDBOrNetwork()
+//  *  ---------------------------------------------------------
+//  *  • Caches each (url, offset) chunk in an IDB object-store.
+//  *  • Streams cached chunks first, then any missing tail bytes.
+//  *  • Guarantees Content-Length == bytes_enqueued.
+//  * --------------------------------------------------------- */
+// async function streamFromIDBOrNetwork(request) {
+//   /* ---------- 0. parse Range header ------------------------------- */
+//   const rangeHeader = request.headers.get('Range') || 'bytes=0-';
+//   const m = /bytes\s*=\s*(\d+)\s*-\s*(\d*)/i.exec(rangeHeader);
+//   const from = +m[1];
+//   let to = m[2] ? +m[2] : undefined;
+
+//   /* ---------- 1. open database & gather cached chunks -------------- */
+//   const db = await openDB();
+//   const files = db.transaction('files', 'readwrite').objectStore('files');
+//   const chunksStore = db.transaction('chunks').objectStore('chunks');
+
+//   const cached = [];
+//   let haveBytes = 0;
+//   const keyRange = to !== undefined
+//     ? IDBKeyRange.bound([request.url, from], [request.url, to])
+//     : IDBKeyRange.lowerBound([request.url, from]);
+
+//   await new Promise(ok => {
+//     chunksStore.openCursor(keyRange).onsuccess = e => {
+//       const cur = e.target.result;
+//       if (!cur) return ok();
+//       cached.push({ data: cur.value.data });
+//       haveBytes += cur.value.data.byteLength;
+//       cur.continue();
+//     };
+//   });
+
+//   /* ---------- 2. build streaming body ----------------------------- */
+//   const NETWORK_SLICE = 256 * 1024;     // 256 KiB
+//   const IDB_BATCH_BYTES = 8 * 1024 ** 2;  // 8 MiB
+
+//   let nextOffset = from + haveBytes;  // next byte to request from network
+//   let flushOffset = from + haveBytes;  // next offset to write into IDB
+//   const stash = [];                // staged Uint8Arrays
+//   let stashBytes = 0;
+
+//   const body = new ReadableStream({
+//     async pull(ctrl) {
+//       // ─── 1. serve cached data first ───────────────────────────────
+//       while (cached.length && ctrl.desiredSize > 0) {
+//         const chunk = new Uint8Array(cached.shift().data);
+//         ctrl.enqueue(chunk);
+//         stageForFlush(chunk);
+//       }
+
+//       // ─── 2. stream remainder from network with back-pressure ─────
+//       while (needMore() && ctrl.desiredSize > 128 * 1024) {
+//         const end = chooseEnd(nextOffset);
+//         const resp = await fetch(request.url, {
+//           headers: {
+//             Range: `bytes=${nextOffset}-${end}`,
+//             'Accept-Encoding': 'identity'
+//           }
+//         });
+//         if (resp.status !== 206)
+//           throw new Error(`server didn’t honour requested range`);
+
+//         for await (const chunk of resp.body) {
+//           ctrl.enqueue(chunk);
+//           stageForFlush(chunk);
+
+//           if (stashBytes >= IDB_BATCH_BYTES)
+//             await flushStash();
+
+//           if (ctrl.desiredSize <= 0) break;  // respect back-pressure
+//         }
+//         nextOffset = end + 1;
+//       }
+
+//       // ─── 3. finished? flush final batch and close ─────────────────
+//       if (!needMore()) {
+//         await flushStash();
+//         ctrl.close();
+//       }
+//     },
+//     cancel() { /* reader closed early  → we can abort fetches if wanted */ }
+//   });
+
+//   /* ---------- helper fns ------------------------------------------ */
+//   function needMore() {
+//     return to === undefined ? true : haveBytes < (to - from + 1);
+//   }
+//   function chooseEnd(start) {
+//     return to !== undefined ? Math.min(start + NETWORK_SLICE - 1, to)
+//       : start + NETWORK_SLICE - 1;
+//   }
+//   function stageForFlush(chunk) {
+//     stash.push(chunk);
+//     stashBytes += chunk.byteLength;
+//     haveBytes += chunk.byteLength;
+//   }
+//   async function flushStash() {
+//     if (!stashBytes) return;
+//     const tx = db.transaction('chunks', 'readwrite', { durability: 'relaxed' });
+//     const os = tx.objectStore('chunks');
+//     for (const chunk of stash) {
+//       os.put({ url: request.url, offset: flushOffset, data: chunk });
+//       flushOffset += chunk.byteLength;
+//     }
+//     await new Promise((res, rej) => {
+//       tx.oncomplete = () => res();
+//       tx.onerror = tx.onabort = () =>
+//         rej(tx.error || new Error('IDB transaction failed'));
+//     });
+
+//     stash.length = stashBytes = 0;    // reset
+//   }
+
+//   /* ---------- 3. compute headers ---------------------------------- */
+//   let totalBytes = await getTotalBytes(db, request.url);
+//   if (totalBytes == null) {
+//     totalBytes = await fetchContentLength(request.url);
+//     // remember it so we don’t probe next time
+//     // files.put({ url: request.url, bytesTotal: totalBytes });
+//   }
+//   if (to === undefined) to = totalBytes - 1;
+
+//   const contentLen = to - from + 1;
+
+//   return new Response(body, {
+//     status: 206,
+//     headers: {
+//       'Content-Type': 'audio/mp4',
+//       'Accept-Ranges': 'bytes',
+//       'Content-Range': `bytes ${from}-${to}/${totalBytes}`,
+//       'Content-Length': String(contentLen)
+//     }
+//   });
+// }
+
+// // --- helpers ---------------------------------------------------------------
+// function getTotalBytes(db, url) {
+//   return new Promise(r => {
+//     db.transaction('files').objectStore('files').get(url).onsuccess =
+//       e => r(e.target.result?.bytesTotal || null);
+//   });
+// }
+// async function fetchContentLength(url) {
+//   // const head = await fetch(url, { method: 'HEAD' });
+//   // return parseInt(head.headers.get('Content-Length'), 10);
+//   const probe = await fetch(url, { headers: { Range: 'bytes=0-0' } });
+//   const total = +/\/(\d+)$/.exec(probe.headers.get('Content-Range'))[1];
+//   return total;
+// }

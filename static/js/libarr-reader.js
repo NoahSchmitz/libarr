@@ -97,7 +97,7 @@ function refreshViewer(expandedAudio) {
     const w = viewer.clientWidth;
     const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight))) - shrinkHeightBy;
     //console.log(w, " x ", h);
-    if (rendition) {
+    if (rendition != undefined) {
         rendition.resize(w, h);
     }
 }
