@@ -37,27 +37,28 @@ document.addEventListener("DOMContentLoaded", function () {
     const bookId = document.getElementsByName('book_id')[0].content;
     let pageIndex = 0;
     if (document.getElementById('comic_location').content) {
-        pageIndex = document.getElementById('comic_location').content
+        console.log("Prior location found: ", parseInt(document.getElementById('comic_location').content));
+        pageIndex = parseInt(document.getElementById('comic_location').content);
     }
     console.log("Initial Page Index: ", pageIndex);
 
     async function fetchPages(quantity = 10) {
-    const start = Math.min(pageIndex + pages.size, TOTAL_PAGES);
-    const end = Math.min(start + quantity, TOTAL_PAGES);
-    for (let i = start; i < end; i++) {
-        fetchPage(i);
-    }
-    // console.log(`Page Index: ${pageIndex}, Cached: ${pages.length}`);
+        const start = Math.min(pageIndex + pages.size, TOTAL_PAGES);
+        const end = Math.min(start + quantity, TOTAL_PAGES);
+        for (let i = start; i < end; i++) {
+            fetchPage(i);
+        }
+        // console.log(`Page Index: ${pageIndex}, Cached: ${pages.length}`);
     }
 
     function abortObsolete() {
-    controllers.forEach((ctrl, i) => {
-        if (i !== pageIndex && i !== pageIndex + 1) {
-            ctrl.abort();
-            controllers.delete(i);
-            pages.delete(i);
-        }
-    });
+        controllers.forEach((ctrl, i) => {
+            if (i !== pageIndex && i !== pageIndex + 1) {
+                ctrl.abort();
+                controllers.delete(i);
+                pages.delete(i);
+            }
+        });
     }
 
     fetchPages();
@@ -68,8 +69,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const leftPage = document.getElementsByClassName('left-page')[0];
     const rightPage = document.getElementsByClassName('right-page')[0];
     const singlePageOverride = document.getElementById('single-page');
-
     // console.log("Total Pages: ", TOTAL_PAGES);
+
+    leftPage.addEventListener('contextmenu', e => e.preventDefault());
+    rightPage.addEventListener('contextmenu', e => e.preventDefault());
 
     function determineSpread() {
         if (window.innerWidth > window.innerHeight && !singlePageOverride.checked) {
@@ -99,7 +102,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     async function updatePages() {
         abortObsolete();
-
+        leftPage.style.display = "none";
+        rightPage.style.display = "none";
         try {
             leftPage.src = await fetchPage(pageIndex);
         } catch {
@@ -118,8 +122,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
         determineSpread();
         checkIfPageIsBookmark();
-
-        console.log(`Page Index: ${pageIndex}, Cached: ${pages.keys.length}`);
+        leftPage.style.display = "block";
+        rightPage.style.display = "block";
+        // console.log(`Page Index: ${pageIndex}`);
         if (pages.size - pageIndex < CHUNK_SIZE / 2) {
             fetchPages();
         }
@@ -140,11 +145,13 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     function nextPage() {
+        // console.log("From: ", pageIndex, "- To: ", Math.min(pageIndex + pagesDisplayed, TOTAL_PAGES - pagesDisplayed));
         pageIndex = Math.min(pageIndex + pagesDisplayed, TOTAL_PAGES - pagesDisplayed);
         updatePages();
     }
 
     function prevPage() {
+        // console.log("From: ", pageIndex, "- To: ", Math.max(pageIndex - pagesDisplayed, 0));
         pageIndex = Math.max(pageIndex - pagesDisplayed, 0);
         updatePages();
     }
@@ -202,29 +209,45 @@ document.addEventListener("DOMContentLoaded", function () {
         determineSpread();
     });
 
-    viewer.addEventListener("click", function (contents, e) {
+    function hidePopup() {
+        const popup = document.getElementById('textPopup');
+        popup.style.display = 'none';
+    }
+
+    function showHeader() {
+        const header = document.querySelector("header");
+        //console.log("hidden, showing...");
+        header.style.backgroundColor = "rgba(var(--background-color), .95)"
+        header.style.boxShadow = "var(--custom-drop-shadow)";
+        document.getElementById("navigation").style.display = "flex";
+        // if (getDeviceType() === "desktop") {
+        //     timeRemaining.style.alignSelf = "unset";
+        //     timeRemaining.style.opacity = "1.0";
+        // } else {
+        //     timeRemaining.style.opacity = "0";
+        // }
+    }
+
+    function hideHeader() {
+        const header = document.querySelector("header");
+        //console.log("shown, hiding...");
+        header.style.backgroundColor = "transparent";
+        header.style.boxShadow = "none";
+        document.getElementById("navigation").style.display = "none";
+        // timeRemaining.style.alignSelf = "start";
+        // timeRemaining.style.opacity = "0.5";
+    }
+
+    function headerToggle() {
         const header = document.querySelector("header");
         // const timeRemaining = document.getElementById("time_remaining");
         if (document.getElementById("navigation").style.display === "flex") {
-            //console.log("shown, hiding...");
-            header.style.backgroundColor = "transparent";
-            header.style.boxShadow = "none";
-            document.getElementById("navigation").style.display = "none";
-            // timeRemaining.style.alignSelf = "start";
-            // timeRemaining.style.opacity = "0.5";
+            hideHeader();
         } else {
-            //console.log("hidden, showing...");
-            header.style.backgroundColor = "rgba(var(--background-color), .95)"
-            header.style.boxShadow = "var(--custom-drop-shadow)";
-            document.getElementById("navigation").style.display = "flex";
-            // if (getDeviceType() === "desktop") {
-            //     timeRemaining.style.alignSelf = "unset";
-            //     timeRemaining.style.opacity = "1.0";
-            // } else {
-            //     timeRemaining.style.opacity = "0";
-            // }
+            showHeader();
         }
-    });
+        hidePopup();
+    }
 
     // Set the sidebar state by applying a CSS class
     // and saving the state in localStorage.
@@ -289,6 +312,17 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    function bookmark(page) {
+        var displayText = `B- Page: ${page}`;
+        var option = document.createElement('option');
+        option.textContent = displayText;
+        option.value = `${page}`;
+        // Append the option to the bookmarks dropdown
+        document.getElementById('bookmarks').appendChild(option);
+        saveTitleLocation('bookmark', `${page}`, displayText);
+        hidePopup();
+    }
+
     const el = document.documentElement;
     if (el) {
         //Enable swipe gesture to flip a page
@@ -313,45 +347,200 @@ document.addEventListener("DOMContentLoaded", function () {
             if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return nextPage();
         });
 
-        function addLongPressListener(el, onHold, holdTime = 250) {
-            let timerId = null;
+        async function copyImageToClipboard (img){
+            const canvas_img = new Image
+            const c = document.createElement('canvas')
+            const ctx = c.getContext('2d')
 
-            const start = (e) => {
-                // Prevent context menu on long right‑click or touch-and-hold
-                e.preventDefault();
-
-                // Only set one timer
-                if (timerId === null) {
-                    timerId = setTimeout(() => {
-                        timerId = null;
-                        onHold(e);
-                    }, holdTime);
+            function setCanvasImage(path,func){
+                canvas_img.onload = function(){
+                    c.width = this.naturalWidth
+                    c.height = this.naturalHeight
+                    ctx.drawImage(this,0,0)
+                    c.toBlob(blob=>{
+                        func(blob)
+                    },'image/png')
                 }
-            };
+                canvas_img.src = path
+            }
 
-            const cancel = () => {
-                if (timerId !== null) {
-                    clearTimeout(timerId);
-                    timerId = null;
-                }
-            };
+            setCanvasImage(img.src,(imgBlob)=>{
+                console.log('doing it!')
+                navigator.clipboard.write(
+                    [
+                        new ClipboardItem({'image/png': imgBlob})
+                    ]
+                )
+                .then(e=>{console.log('Image copied to clipboard')})
+                .catch(e=>{console.log(e)})
+            })
+            hidePopup();
+            // showToast(`Page image copied to clipboard`);
+            hideHeader();
+        };
 
-            // Mouse events - enabling the "long pres" for mouse breaks selsction boxes weirldy
-            // More useful on touch regardless
-            // el.addEventListener('mousedown', start);
-            // el.addEventListener('mouseup', cancel);
-            // el.addEventListener('mouseleave', cancel);
-
-            // Touch events (for mobile)
-            el.addEventListener('touchstart', start);
-            el.addEventListener('touchend', cancel);
-            el.addEventListener('touchcancel', cancel);
+        function toggleSinglePageOverride () {
+            console.log("Checked? ", singlePageOverride.checked == true);
+            if (singlePageOverride.checked == true) {
+                singlePageOverride.checked = false;
+            } else {
+                singlePageOverride.checked = true;
+            }
+            determineSpread();
+            hidePopup();
+            hideHeader();
         }
 
-        addLongPressListener(el, () => {
-            showModal();
-            console.log('Long press detected!');
-        }, 800); // fires after you hold for 800ms
+        function removeBookmarksOnPage(page) {
+            const bookmarkList = document.getElementById('bookmarks');
+            let bkmrkToDelete = `B- Page: ${page}`
+            Array.from(document.getElementById('bookmarks').options).every(option => {
+                // console.log(`Is ${page} Bookmarked? ${option.text.trim() === bkmrkToDelete.trim()}`)
+                if (option.text.trim() === bkmrkToDelete.trim()) {
+                    removeTitleLocation('bookmark', page);
+                    bookmarkList.remove(option);
+                    return false;
+                }
+                return true;
+            });
+            return;
+        }
+        
+        // ——————————————————————————————————————————————————————————————
+        // popup helpers
+        // ——————————————————————————————————————————————————————————————
+        // Update the button actions based on the current selected text.
+        function updateButtons(img, page) {
+            const toggleSinglePage = document.getElementById('toggleSinglePage');
+            const copyBtn = document.getElementById('copyBtn');
+
+            toggleSinglePage.onclick = () => toggleSinglePageOverride();
+            copyBtn.onclick = () => copyImageToClipboard(img);
+        }
+
+        function showPopup(x, y, img) {
+            // This as is will always be the "left" page
+            updateButtons(img, pageIndex);
+            adjustPopupPlacement(x, y - 85);
+        }
+
+        function adjustPopupPlacement(x, y) {
+            const viewer = document.getElementById("viewer");
+            const popup = document.getElementById('textPopup');
+
+            // first pass—stick it where we asked
+            popup.style.left = x + 'px';
+            popup.style.top = y + 'px';
+            popup.style.display = 'flex';
+
+            // measure bounds
+            const vB = viewer.getBoundingClientRect();
+            const pB = popup.getBoundingClientRect();
+
+            let finalX = x;
+            let finalY = y;
+
+            // if it overflows right edge
+            if (pB.right > vB.right) {
+                finalX -= (pB.right - vB.right);
+            }
+            // if it overflows bottom edge
+            if (pB.bottom > vB.bottom) {
+                finalY -= (pB.bottom - vB.bottom);
+                if (finalY < 0) finalY = 0;
+            }
+
+            popup.style.left = finalX + 'px';
+            popup.style.top = finalY + 'px';
+        }
+
+        // ——————————————————————————————————————————————————————————————
+        // long‑press helper
+        // ——————————————————————————————————————————————————————————————
+        function makePointerHelpers() {
+            function addTapListener(el, cb, { moveTol = 10, delay = 300 } = {}) {
+                let startX, startY, startT;
+                const down = e => {
+                    startX = e.clientX; startY = e.clientY; startT = e.timeStamp;
+                };
+                const up = e => {
+                    const dt = e.timeStamp - startT;
+                    const dx = Math.abs(e.clientX - startX);
+                    const dy = Math.abs(e.clientY - startY);
+                    if (dt <= delay && dx <= moveTol && dy <= moveTol) cb(e);
+                };
+                el.addEventListener('pointerdown', down, { passive: true });
+                el.addEventListener('pointerup',   up,   { passive: true });
+                return () => {
+                el.removeEventListener('pointerdown', down);
+                el.removeEventListener('pointerup',   up);
+                };
+            }
+
+            function addLongPressListener(el, cb, { moveTol = 10, delay = 500 } = {}) {
+                let timer, startX, startY;
+                const down = e => {
+                    startX = e.clientX; startY = e.clientY;
+                    timer = setTimeout(function () {
+                        e.preventDefault();
+                        cb(e);
+                    }, delay)
+                    // timer = setTimeout(() => cb(e), delay);
+                };
+                const move = e => {
+                    if (!timer) return;
+                    if (Math.abs(e.clientX - startX) > moveTol ||
+                        Math.abs(e.clientY - startY) > moveTol) {
+                        clearTimeout(timer); timer = null;
+                    }
+                };
+                const cancel = () => { clearTimeout(timer); timer = null; };
+                el.addEventListener('pointerdown',   down,   { passive: true });
+                el.addEventListener('pointermove',   move,   { passive: true });
+                el.addEventListener('pointerup',     cancel, { passive: true });
+                el.addEventListener('pointercancel', cancel, { passive: true });
+                return () => {
+                el.removeEventListener('pointerdown',   down);
+                el.removeEventListener('pointermove',   move);
+                el.removeEventListener('pointerup',     cancel);
+                el.removeEventListener('pointercancel', cancel);
+                };
+            }
+
+            return { addTapListener, addLongPressListener };
+        }
+
+        // ----- usage ------------------------------------------------------------
+        const { addTapListener, addLongPressListener } = makePointerHelpers();
+
+        addTapListener(viewer,  e => console.log('tap', e.target));
+        addTapListener(viewer,  e => headerToggle());
+        
+        addLongPressListener(document.body, e => console.log('long‑press', e.target));
+
+
+        const viewerEl = document.getElementById('viewer');
+        if (viewerEl) {
+            addLongPressListener(viewerEl, event => {
+                // figure out coords
+                let x, y;
+                if (event.changedTouches && event.changedTouches.length) {
+                    const t = event.changedTouches[0];
+                    x = t.clientX;
+                    y = t.clientY;
+                } else {
+                    x = event.clientX;
+                    y = event.clientY;
+                }
+
+                // Determine which page image was under the event
+                const img = event.target.closest('img');
+                if (!img || !viewer.contains(img)) return;  // clicked outside an image
+                console.log('you clicked image:', img.src);
+                // show your popup!
+                showPopup(x, y, img);
+            }, 150);
+        }
     }
 
     // Attach to Done/Save button
@@ -405,14 +594,6 @@ document.addEventListener("DOMContentLoaded", function () {
         modal.style.display = 'flex';
     }
 
-    settingsOverlay.addEventListener('click', closeModal);
-    settingsOverlay.addEventListener('click', closeModal);
-    function closeModal() {
-        settingsOverlay.style.display = 'none';
-        modal.style.display = 'none';
-        settingsOverlay.style.display = 'none';
-    }
-
     var toc = document.getElementById("toc");
     toc.selectedIndex = 0;
     var docfrag = document.createDocumentFragment();
@@ -454,32 +635,6 @@ document.addEventListener("DOMContentLoaded", function () {
         // Bookmarked
         notBookmarked.style.display = "block";
         isBookmarked.style.display = "none";
-    }
-
-    function bookmark(page) {
-        var displayText = `B- Page: ${page}`;
-        var option = document.createElement('option');
-        option.textContent = displayText;
-        option.value = `${page}`;
-        // Append the option to the bookmarks dropdown
-        document.getElementById('bookmarks').appendChild(option);
-        saveTitleLocation('bookmark', `${page}`, displayText);
-        // hidePopup();
-    }
-
-    function removeBookmarksOnPage() {
-        const bookmarkList = document.getElementById('bookmarks');
-        let bkmrkToDelete = `B- Page: ${pageIndex}`
-        Array.from(document.getElementById('bookmarks').options).every(option => {
-            // console.log(`Is ${pageIndex} Bookmarked? ${option.text.trim() === bkmrkToDelete.trim()}`)
-            if (option.text.trim() === bkmrkToDelete.trim()) {
-                removeTitleLocation('bookmark', pageIndex);
-                bookmarkList.remove(option);
-                return false;
-            }
-            return true;
-        });
-        return;
     }
 
     bookmarkButton.addEventListener("click", function () {
@@ -539,13 +694,13 @@ document.addEventListener("DOMContentLoaded", function () {
         last_read_data.append('audio_location', 0);
         last_read_data.append('comic_location', pageIndex);
         last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
-        last_read_data.append('progress_percentage', ((pageIndex/TOTAL_PAGES) * 100));
+        last_read_data.append('progress_percentage', ((pageIndex / TOTAL_PAGES) * 100));
         last_read_data.append('time_remaining', isFinite(document.getElementsByName("time_remaining")[0].content) ? document.getElementsByName("time_remaining")[0].content : -1)
         last_read_data.append('last_read_at', new Date().toISOString());
         try {
             //send http request to update database
-        const bookId = document.getElementsByName('book_id')[0].content;
-        console.log("book id: ", bookId)
+            const bookId = document.getElementsByName('book_id')[0].content;
+            // console.log("book id: ", bookId)
             navigator.sendBeacon(`/progress/${bookId}/`, last_read_data);
         } catch (error) {
             console.log("Error sending progress update: ", error);
@@ -578,9 +733,6 @@ document.addEventListener("DOMContentLoaded", function () {
         // calculateTimeRemaining()
         update_last_read_position();
     });
-
-
-
     function getCSRFToken() {
         let cookieValue = null;
         if (document.cookie && document.cookie !== '') {

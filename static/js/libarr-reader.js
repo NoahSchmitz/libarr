@@ -1901,7 +1901,9 @@ function processCues(track, rendition) {
                 //const h_range = cur_cfi_prefix + "!" + activeCue.text + ")";
                 const h_range = activeCue.text;
                 var EpubCFI = new ePub.CFI();
-
+                // console.log("Range: ", h_range);
+                // console.log("BOP: ", currentBOP);
+                // console.log("EOP: ", currentEOP);
                 // If current EOP is before the currently highlighted/playing range, then display the new range
                 if (EpubCFI.compare(currentEOP, h_range) !== 1) {
                     rendition.display(h_range);

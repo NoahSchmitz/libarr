@@ -1013,13 +1013,13 @@ def delete_bookmark(request, book_id):
         # Try to get the bookmark for the current user with the given book_id.
         print(bookmark_data)
         if bookmark_data['comic_location'] != "":
-          bookmark = models.TitleLocation.objects.get(
+          bookmarks = models.TitleLocation.objects.get(
               user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], comic_location=bookmark_data['comic_location'])
         else:
-            bookmark = models.TitleLocation.objects.get(
+            bookmarks = models.TitleLocation.objects.get(
             user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], text_location=bookmark_data['text_location'])
-
-        bookmark.delete()
+        for bookmark in bookmarks:
+            bookmark.delete()
         return HttpResponse(status=200)
     except models.TitleLocation.DoesNotExist:
         # Return 404 if no such bookmark exists.
