@@ -1245,25 +1245,34 @@ if (bookFilepath && bookFilepath !== "None") {
         });
 
         if (rendition && !cuesProcessed) {
-            const loadingOverlay = document.getElementById("loading-overlay");
-            const trackElement = document.getElementById('textTrack');
-            console.log("Rendition loaded, awaiting audio/vtt");
-            // Check if the track is already loaded
-            if (trackElement && trackElement.readyState === 2) { // 2 = LOADED
-                console.log("Track Already Loaded!");
-                processCues(trackElement.track, rendition);
-                loadingOverlay.style.display = 'none';
-            } else if (trackElement && trackElement.readyState === 3) {
-                loadingOverlay.style.display = 'none';
-                console.log("VTT failed to load...");
-            } else if (trackElement) {
-                console.log("Awaiting VTT load event...");
-                // Listen for the 'load' event on the track element
-                trackElement.addEventListener('load', () => {
-                    console.log("waiting for the track...");
+            try {
+                const loadingOverlay = document.getElementById("loading-overlay");
+                const trackElement = document.getElementById('textTrack');
+                console.log("Rendition loaded, awaiting audio/vtt");
+                // Check if the track is already loaded
+                if (trackElement && trackElement.readyState === 2) { // 2 = LOADED
+                    console.log("Track Already Loaded!");
                     processCues(trackElement.track, rendition);
                     loadingOverlay.style.display = 'none';
-                });
+                } else if (trackElement && trackElement.readyState === 3) {
+                    loadingOverlay.style.display = 'none';
+                    console.log("VTT failed to load...");
+                } else if (trackElement) {
+                    console.log("Awaiting VTT load event...");
+                    // Listen for the 'load' event on the track element
+                    trackElement.addEventListener('load', () => {
+                        console.log("waiting for the track...");
+                        processCues(trackElement.track, rendition);
+                        loadingOverlay.style.display = 'none';
+                    });
+                }   
+            } catch (error) {
+                console.log("Error with cue loading! ", error);
+                const minutes = .5;
+                const milliseconds = minutes * 60 * 1000;
+                setTimeout(() => {
+                    processCues(trackElement.track, rendition);
+                }, milliseconds);
             }
         } else {
             console.warn("Annotations module not available yet.");
