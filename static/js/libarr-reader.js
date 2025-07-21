@@ -1143,6 +1143,11 @@ if (bookFilepath && bookFilepath !== "None") {
                 rendition.themes.default({
                     "body": {
                         "background": "none",
+                        "background-color": "transparent"
+                    },
+                    ".x-ebookmaker": {
+                        "background": "none",
+                        "background-color": "transparent"
                     },
                 });
                 document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
@@ -1189,6 +1194,11 @@ if (bookFilepath && bookFilepath !== "None") {
                 // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
                 const el = contents.document.documentElement;
                 if (el) {
+                    let ebookBackgrounds = Array.from(contents.document.getElementsByClassName("x-ebookmaker"));
+                    ebookBackgrounds.forEach(background => {
+                        background.style.backgroundColor = "transparent";
+                    });
+
                     //Enable swipe gesture to flip a page
                     const HORIZONTAL_FRACTION = 0.025;   // ≥ 2.5 % of element width counts as a swipe
                     const MAX_OFF_AXIS_FRACTION = 0.07; // ≤ 3 % of element height (rejects diagonal)
@@ -1231,15 +1241,14 @@ if (bookFilepath && bookFilepath !== "None") {
         });
 
         window.addEventListener("resize", () => {
-            //console.log("Window Resizing...");
-            const viewer = document.getElementById("viewer");
-
-            determineSpread();
-            // const w = window.visualViewport?.width  ?? window.innerWidth;
-            const w = viewer.clientWidth;
-            const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight)));//- parseFloat(getComputedStyle(document.documentElement).fontSize) * 0.75));
-            //console.log(w, " x ", h);
-            rendition.resize(w, h);
+            console.log("Window Resizing...");
+            setTimeout(() => {
+                let audioSpacer = false;
+                if (audio) {
+                    audioSpacer = true;
+                }
+                refreshViewer(audioSpacer);
+            }, 100);
         });
 
         if (rendition && !cuesProcessed) {
