@@ -46,7 +46,9 @@ document.addEventListener("DOMContentLoaded", function () {
         entries.forEach(e => {
             if (e.isIntersecting && !e.target.classList.contains("preloaded-img")) {
                 const img = e.target;
-                img.src = img.dataset.src;
+                if (img.dataset.src != "None") {
+                    img.src = img.dataset.src;   
+                }
                 img.onload = () => img.removeAttribute('data-src');
                 obs.unobserve(img);
             }

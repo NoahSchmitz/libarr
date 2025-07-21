@@ -1829,12 +1829,16 @@ function processCues(track, rendition) {
                 // console.log("BOP: ", currentBOP);
                 // console.log("EOP: ", currentEOP);
                 // If current EOP is before the currently highlighted/playing range, then display the new range
-                if (EpubCFI.compare(currentEOP, h_range) !== 1) {
-                    rendition.display(h_range);
-                }
-                // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
-                if (EpubCFI.compare(h_range, currentBOP) !== 1) {
-                    rendition.display(h_range);
+                try {
+                    if (EpubCFI.compare(currentEOP, h_range) !== 1) {
+                        rendition.display(h_range);
+                    }
+                    // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
+                    if (EpubCFI.compare(h_range, currentBOP) !== 1) {
+                        rendition.display(h_range);
+                    }
+                } catch (error) {
+                    console.log("Eror with cfi <> timestamp: ", error);
                 }
 
                 if (h_range) {
@@ -1912,8 +1916,7 @@ async function fetchAudioMapping(filename) {
     const url = `/books/${filename}`;
     try {
         const response = await fetch(url, {
-            credentials: 'omit',   // match the <link> preload
-            mode: 'cors'           // required when credentials:'omit'
+            credentials: 'include',   // match the <link> preload
         });
         if (!response.ok) {
             throw new Error(`HTTP error! status: ${response.status}`);
