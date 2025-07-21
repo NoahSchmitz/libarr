@@ -5,7 +5,7 @@
  * It includes functionality for drag-and-drop file uploads, and chunked file uploads
  */
 
-import { showToast } from './utils.js';
+import { showToast, closeAnyModal } from './utils.js';
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
     var currentlySelectedToDeleteCount = 0;
@@ -398,151 +398,154 @@ document.addEventListener("DOMContentLoaded", function () {
     let selectionMode = false;
     var selectedIds = new Set();
 
-    // 1) toggle selection mode on/off
-    toggleBtn.addEventListener('click', () => {
-        handleSelectionToggle();
-    });
-
-    function handleSelectionToggle() {
-        selectionMode = !selectionMode;
-        grid.classList.toggle('selection-mode', selectionMode);
-        toggleBtn.classList.toggle('active', selectionMode);
-        toggleBtn.classList.toggle('cancel');
-        selectAll.classList.toggle('active', selectionMode);
-        selectAll.innerText = "Select All";
-        multiEditBtn.classList.toggle('active');
-        // clear previous selections when turning mode off
-        if (!selectionMode) {
-            selectedIds.clear();
-            tiles.forEach(t => {
-                t.classList.remove('selected');
-                t.querySelector('.select-checkbox').checked = false;
-            });
-        }
-    }
-
-    multiEditBtn.addEventListener('click', () => {
-        if (Array.from(selectedIds).length === 1) {
-            openModal(Array.from(selectedIds)[0]);
-        } else
-            if (Array.from(selectedIds).length > 0) {
-                if (Array.from(selectedIds).length === 2) {
-                    const mergeBtn = document.createElement('button');
-                    mergeBtn.type = 'button';
-                    mergeBtn.id = 'merge-btn';
-                    mergeBtn.textContent = 'Attempt to Merge';
-                    mergeBtn.classList.add('merge-btn');
-                    mergeBtn.addEventListener('click', () => {
-                        // Build the query string safely
-                        const qs = new URLSearchParams({
-                            bookA_ID: Array.from(selectedIds)[0],
-                            bookB_ID: Array.from(selectedIds)[1]
-                        }).toString();
-                        console.log('Merge Button was clicked!');
-                        showToast("Titles will attempt alignment, and if possible, merge");
-                        closeAnyModal();
-                        handleSelectionToggle();
-                        fetch(`/merge/?${qs}`, {
-                            method: 'POST',
-                            headers: {
-                                'X-CSRFToken': csrfToken,
-                            }
-                        }).then(res => {
-                            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-                            if (res.ok) {
-                                // window.location.reload();
-                                console.log("Merged!");
-                            }
-                        }).then(data => {
-                            console.log('Server response:', data);
-                        })
-                            .catch(err => {
-                                console.error('Fetch error:', err);
-                            });
-                    });
-                    document.querySelector("#modal-multi-form > div.buttons").insertBefore(mergeBtn, document.querySelector("#modal-multi-form > div.buttons").children[2]);
-                } else {
-                    if (document.getElementById("merge-btn")) {
-                        document.getElementById("merge-btn").remove();
-                    }
-                }
-                openModal("multi");
-            }
-    });
-
-    function selectTile(tile) {
-        if (multiEditBtn.disabled) {
-            multiEditBtn.disabled = false;
-        }
-        const cb = tile.querySelector('.select-checkbox');
-        cb.checked = !cb.checked;
-        tile.classList.toggle('selected', cb.checked);
-
-        const id = tile.id;
-        if (cb.checked) selectedIds.add(id);
-        else selectedIds.delete(id);
-
-        let selectedTitles = "";
-        Array.from(selectedIds).forEach(id => {
-            selectedTitles = selectedTitles + document.getElementById(`title-${id}`).getAttribute("placeholder") + `, `;
+    if (toggleBtn && toggleBtn != null) {
+        // toggle selection mode on/off
+        toggleBtn.addEventListener('click', () => {
+            handleSelectionToggle();
         });
 
-        document.getElementById("multi-modal-titles-selected").innerText = selectedTitles;
-        if (Array.from(selectedIds).length === 0) {
-            multiEditBtn.disabled = true;
-        }
-    }
+        multiEditBtn.addEventListener('click', () => {
+            if (Array.from(selectedIds).length === 1) {
+                openModal(Array.from(selectedIds)[0]);
+            } else
+                if (Array.from(selectedIds).length > 0) {
+                    if (Array.from(selectedIds).length === 2) {
+                        const mergeBtn = document.createElement('button');
+                        mergeBtn.type = 'button';
+                        mergeBtn.id = 'merge-btn';
+                        mergeBtn.textContent = 'Attempt to Merge';
+                        mergeBtn.classList.add('merge-btn');
+                        mergeBtn.addEventListener('click', () => {
+                            // Build the query string safely
+                            const qs = new URLSearchParams({
+                                bookA_ID: Array.from(selectedIds)[0],
+                                bookB_ID: Array.from(selectedIds)[1]
+                            }).toString();
+                            console.log('Merge Button was clicked!');
+                            showToast("Titles will attempt alignment, and if possible, merge");
+                            closeAnyModal();
+                            handleSelectionToggle();
+                            fetch(`/merge/?${qs}`, {
+                                method: 'POST',
+                                headers: {
+                                    'X-CSRFToken': csrfToken,
+                                }
+                            }).then(res => {
+                                if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-    selectAll.addEventListener('click', () => {
-        selectAll.classList.toggle('cancel');
-        console.log("Selected: ", Array.from(selectedIds).length, " - Tile Count: ", tiles.length);
-        if (Array.from(selectedIds).length === 0) {
-            selectAll.innerText = "Select None";
-        } else if (Array.from(selectedIds).length === tiles.length) {
+                                if (res.ok) {
+                                    // window.location.reload();
+                                    console.log("Merged!");
+                                }
+                            }).then(data => {
+                                console.log('Server response:', data);
+                            })
+                                .catch(err => {
+                                    console.error('Fetch error:', err);
+                                });
+                        });
+                        document.querySelector("#modal-multi-form > div.buttons").insertBefore(mergeBtn, document.querySelector("#modal-multi-form > div.buttons").children[2]);
+                    } else {
+                        if (document.getElementById("merge-btn")) {
+                            document.getElementById("merge-btn").remove();
+                        }
+                    }
+                    openModal("multi");
+                }
+        });
+
+
+        function handleSelectionToggle() {
+            selectionMode = !selectionMode;
+            grid.classList.toggle('selection-mode', selectionMode);
+            toggleBtn.classList.toggle('active', selectionMode);
+            toggleBtn.classList.toggle('cancel');
+            selectAll.classList.toggle('active', selectionMode);
             selectAll.innerText = "Select All";
-        } else {
-            selectAll.innerText = "Select Inverse";
+            multiEditBtn.classList.toggle('active');
+            // clear previous selections when turning mode off
+            if (!selectionMode) {
+                selectedIds.clear();
+                tiles.forEach(t => {
+                    t.classList.remove('selected');
+                    t.querySelector('.select-checkbox').checked = false;
+                });
+            }
         }
 
-        tiles.forEach(tile => {
-            selectTile(tile);
-        });
-    });
-    let lastTileEl = null;
-    // make sure we can do indexOf():
-    const tilesArray = Array.from(tiles);
-
-    tilesArray.forEach(tile => {
-        tile.addEventListener('click', e => {
-            if (!selectionMode) return;
-            e.preventDefault();
-
-            if (e.shiftKey && lastTileEl) {
-                const start = tilesArray.indexOf(lastTileEl);
-                const end = tilesArray.indexOf(tile);
-                const [min, max] = [start, end].sort((a, b) => a - b);
-
-                for (let i = min; i <= max; i++) {
-                    if (!selectedIds.has(tilesArray[i].id)) {
-                        selectTile(tilesArray[i]);
-                    }
-                }
-                console.log(`Shift‐click: selected tiles ${start} → ${end}`);
-            } else {
-                selectTile(tile);
-                console.log('Normal click');
+        function selectTile(tile) {
+            if (multiEditBtn.disabled) {
+                multiEditBtn.disabled = false;
             }
+            const cb = tile.querySelector('.select-checkbox');
+            cb.checked = !cb.checked;
+            tile.classList.toggle('selected', cb.checked);
 
-            lastTileEl = tile;    // remember the actual DOM node
+            const id = tile.id;
+            if (cb.checked) selectedIds.add(id);
+            else selectedIds.delete(id);
 
-            //console.log('currently selected:', Array.from(selectedIds));
-            selectAll.innerText = "Select Inverse";
-            if (Array.from(selectedIds).length === tilesArray.length) {
+            let selectedTitles = "";
+            Array.from(selectedIds).forEach(id => {
+                selectedTitles = selectedTitles + document.getElementById(`title-${id}`).getAttribute("placeholder") + `, `;
+            });
+
+            document.getElementById("multi-modal-titles-selected").innerText = selectedTitles;
+            if (Array.from(selectedIds).length === 0) {
+                multiEditBtn.disabled = true;
+            }
+        }
+
+        selectAll.addEventListener('click', () => {
+            selectAll.classList.toggle('cancel');
+            console.log("Selected: ", Array.from(selectedIds).length, " - Tile Count: ", tiles.length);
+            if (Array.from(selectedIds).length === 0) {
                 selectAll.innerText = "Select None";
+            } else if (Array.from(selectedIds).length === tiles.length) {
+                selectAll.innerText = "Select All";
+            } else {
+                selectAll.innerText = "Select Inverse";
             }
+
+            tiles.forEach(tile => {
+                selectTile(tile);
+            });
         });
-    });
+        let lastTileEl = null;
+        // make sure we can do indexOf():
+        const tilesArray = Array.from(tiles);
+
+        tilesArray.forEach(tile => {
+            tile.addEventListener('click', e => {
+                if (!selectionMode) return;
+                e.preventDefault();
+
+                if (e.shiftKey && lastTileEl) {
+                    const start = tilesArray.indexOf(lastTileEl);
+                    const end = tilesArray.indexOf(tile);
+                    const [min, max] = [start, end].sort((a, b) => a - b);
+
+                    for (let i = min; i <= max; i++) {
+                        if (!selectedIds.has(tilesArray[i].id)) {
+                            selectTile(tilesArray[i]);
+                        }
+                    }
+                    console.log(`Shift‐click: selected tiles ${start} → ${end}`);
+                } else {
+                    selectTile(tile);
+                    console.log('Normal click');
+                }
+
+                lastTileEl = tile;    // remember the actual DOM node
+
+                //console.log('currently selected:', Array.from(selectedIds));
+                selectAll.innerText = "Select Inverse";
+                if (Array.from(selectedIds).length === tilesArray.length) {
+                    selectAll.innerText = "Select None";
+                }
+            });
+        });
+    }
 
     // --- END BOOK MULTI-SELECTION--- ///
 
@@ -578,27 +581,28 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     const deleteMultiple = document.getElementById('delete-multi');
-    deleteMultiple.addEventListener('click', function (e) {
-        currentlySelectedToDeleteCount = 0;
-        selectedIds.forEach(bookId => {
-            console.log("Multi Delete for book ID:", bookId);
-            currentlySelectedToDeleteCount = currentlySelectedToDeleteCount + 1;
-            //console.log(currentlySelectedToDeleteCount, "!!!!");
-            let modal = document.getElementById('modal-multi');
-            modal.style.display = 'none';
-            let confirmModal = document.getElementById("confirm-modal")
-            confirmModal.style.display = 'block';
-            let confirmed = document.getElementById("delete-confirm");
-            confirmed.addEventListener("click", function (e) {
-                deleteBook(bookId, "multi");
-            });
-            let cancel = document.getElementById('cancel-delete');
-            cancel.addEventListener("click", function (e) {
-                closeAnyModal();
+    if (deleteMultiple && document.getElementById('delete-multi') != null) {
+        deleteMultiple.addEventListener('click', function (e) {
+            currentlySelectedToDeleteCount = 0;
+            selectedIds.forEach(bookId => {
+                console.log("Multi Delete for book ID:", bookId);
+                currentlySelectedToDeleteCount = currentlySelectedToDeleteCount + 1;
+                //console.log(currentlySelectedToDeleteCount, "!!!!");
+                let modal = document.getElementById('modal-multi');
+                modal.style.display = 'none';
+                let confirmModal = document.getElementById("confirm-modal")
+                confirmModal.style.display = 'block';
+                let confirmed = document.getElementById("delete-confirm");
+                confirmed.addEventListener("click", function (e) {
+                    deleteBook(bookId, "multi");
+                });
+                let cancel = document.getElementById('cancel-delete');
+                cancel.addEventListener("click", function (e) {
+                    closeAnyModal();
+                });
             });
         });
-    });
-
+    }
     const downloadButtons = document.querySelectorAll('.download');
     downloadButtons.forEach(button => {
         button.addEventListener('click', function (e) {
@@ -779,15 +783,6 @@ document.addEventListener("DOMContentLoaded", function () {
     function closeModal(modal) {
         overlay.style.display = 'none';
         modal.style.display = 'none';
-    }
-
-
-    function closeAnyModal() {
-        let modals = document.querySelectorAll('.modal');
-        overlay.style.display = 'none';
-        modals.forEach(modal => {
-            modal.style.display = 'none';
-        });
     }
 
     function deleteBook(bookId, quantity = "single") {

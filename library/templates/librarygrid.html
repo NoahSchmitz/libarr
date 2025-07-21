@@ -43,7 +43,8 @@
       </span>
     </span>
   </span>
-  {% if title == 'Content Settings' %}
+  {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+  {% if title == 'Content Settings' %} 
     <span id="sort-controls">
       <button type="button"
               name="Select All Titles"
@@ -66,6 +67,7 @@
         </svg>
       </button>
     </span>
+  {% endif %}
   {% endif %}
 </span>
 <div id="library-grid">

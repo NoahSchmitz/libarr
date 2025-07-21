@@ -90,7 +90,7 @@
               </a>
             </li>
             {% endif %}
-            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %}
+            {% comment %} {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} {% endcomment %}
             <li>
               <a href="/content">
                 <span class="svg-icon-text">
@@ -102,7 +102,7 @@
                 </span>
               </a>
             </li>
-            {% endif %}
+            {% comment %} {% endif %} {% endcomment %}
             {% if user_perms.is_superuser %}
             <li>
               <a href="/jobs">

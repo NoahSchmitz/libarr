@@ -115,9 +115,12 @@ input[type='file']::file-selector-button {
 }
 
 .edit-cover {
+    cursor: pointer;
+}
+
+.cover {
     max-height: 14rem;
     min-width: 8rem;
-    cursor: pointer;
     align-self: center;
 }
 

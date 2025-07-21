@@ -13,7 +13,7 @@ from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS
 from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, fetch_user_permitted_books_with_progress, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
-    can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
+    can_access_jobs_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
@@ -391,7 +391,7 @@ def users(request):
 
 
 @login_required
-@user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
+# @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def content(request):
 
     books = fetch_user_permitted_books_with_progress(request.user)
@@ -1182,7 +1182,7 @@ def handle_file_upload(request):
     return JsonResponse({'existingPath': temp_name})
 
 @login_required
-@user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
+# @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def download_books(request):
     context = {
         'title': 'Download Books - Libarr',
@@ -1194,6 +1194,7 @@ def download_books(request):
 
 
 @login_required
+@user_passes_test(can_access_jobs_page, login_url="/", redirect_field_name=None)
 def jobs(request):
     # Initialize the queue
     all_jobs = models.Job.objects.all()

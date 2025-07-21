@@ -392,7 +392,7 @@ class BookDisplaySettings(models.Model):
     synced_word_style = models.CharField(
         max_length=20,
         choices=SyncedWordStyle.choices,
-        default=SyncedWordStyle.NONE
+        default=SyncedWordStyle.HIGHLIGHT
     )
     force_single_page_comic = models.BooleanField(default=False)
     updated = models.DateTimeField(auto_now=True)

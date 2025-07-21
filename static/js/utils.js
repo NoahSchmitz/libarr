@@ -60,15 +60,26 @@ export function getDeviceType() {
 // Set the sidebar state by applying a CSS class
 // and saving the state in localStorage.
 export function setSidebarState(state) {
-        const sidebar = document.getElementById("sidebar");
-        // Remove any previous state classes
-        sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
-        if (state === "hidden") {
-            sidebar.classList.add("sidebar-hidden");
-        } else if (state === "collapsed") {
-            sidebar.classList.add("sidebar-collapsed");
-        } else if (state === "expanded") {
-            sidebar.classList.add("sidebar-expanded");
-        }
-        localStorage.setItem("sidebarState", state);
+    const sidebar = document.getElementById("sidebar");
+    // Remove any previous state classes
+    sidebar.classList.remove("sidebar-hidden", "sidebar-collapsed", "sidebar-expanded");
+    if (state === "hidden") {
+        sidebar.classList.add("sidebar-hidden");
+    } else if (state === "collapsed") {
+        sidebar.classList.add("sidebar-collapsed");
+    } else if (state === "expanded") {
+        sidebar.classList.add("sidebar-expanded");
     }
+    localStorage.setItem("sidebarState", state);
+}
+
+
+
+export function closeAnyModal() {
+    const overlay = document.getElementById('overlay');
+    let modals = document.querySelectorAll('.modal');
+    overlay.style.display = 'none';
+    modals.forEach(modal => {
+        modal.style.display = 'none';
+    });
+}

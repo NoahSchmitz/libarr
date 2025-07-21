@@ -1608,7 +1608,7 @@ def edit_user_roles(perms_data):
         return err_message
 
 
-def can_access_content_page(user):
+def can_access_jobs_page(user):
     return user.has_perm('libarr.add_book') or user.has_perm('libarr.delete_book') or user.is_superuser
 
 

@@ -1,4 +1,4 @@
-import { getDeviceType } from "./utils";
+import { getDeviceType, closeAnyModal } from "./utils.js";
 // ugh more globals lol
 var playing = false;
 let rendition;
@@ -37,12 +37,15 @@ function pickFile() {
     input.addEventListener('change', () => {
       // resolves with a FileList (or you could grab input.files[0])
       resolve(input.files);
+      closeAnyModal();
     }, { once: true });
   });
 }
 
 (async function main() {
   console.log('Before picker');
+  const overlay = document.getElementById('overlay');
+  overlay.style.display = 'block';
   const files = await pickFile();
   if (files.length === 0) {
     console.log('User canceled');
@@ -148,54 +151,14 @@ async function doSomethingWith(file) {
 
   // When the book is ready, setup, display, and define navigation gui and buttons
   book.ready.then(() => {
-    // const bookId = document.getElementsByName('book_id')[0].content;
-    // async function fetchOrGenerateLocations(bookId) {
-    // var locations = undefined
-    // Make the GET request
-    // fetch(`/locations/${bookId}/`, {
-    //   method: 'GET',  // Specify the request method as GET
-    //   headers: {
-    //     'Content-Type': 'application/json',
-    //     'X-CSRFToken': getCSRFToken()
-    //   },
-    // })
-    //   .then(response => {
-    //     if (!response.ok) {
-    //       throw new Error('Network response was not ok');
-    //     } else if (response.status == 204) {
-    //       return
-    //     } else if (response.status == 200) {
-    //       return response.json();  // Parse the JSON response
-    //     }
-
-    //   })
-    //   .then(data => {
-    //     locations = data
-    //     if (locations) {
-    //       book.locations.load(locations)
-    //     } else {
-    //       book.locations.generate(1600).then(locations => {
-    //         fetch(`/locations/${bookId}/`, {
-    //           method: 'POST',
-    //           headers: {
-    //             'Content-Type': 'application/json',
-    //             'X-CSRFToken': getCSRFToken(),
-    //           },
-    //           body: book.locations.save() // Convert the data to JSON
-    //         }).then(response => {
-    //           if (!response.ok) {
-    //             throw new Error('Network response was not oaky')
-    //           }
-    //         })
-    //       })
-    //     }
-    //   })
-    //   .catch(error => {
-    //     console.error('Error fetching or sending locations:', error);
-    //   });
-
-    // }
-    // fetchOrGenerateLocations(bookId);
+    async function generateLocations() {
+      var locations = undefined
+      locations = book.locations.generate(1600);
+      if (locations) {
+        book.locations.load(locations)
+      }
+    }
+    generateLocations();
 
     const header = document.querySelector("header");
     header.style.backgroundColor = "transparent"
@@ -223,37 +186,6 @@ async function doSomethingWith(file) {
       rendition.themes.register(theme, "/static/css/injected.css");
     });
 
-
-
-    var inputElement = document.getElementById("input");
-
-    // OFFLINE MODE
-    // inputElement.addEventListener('change', function (e) {
-    //     console.log("file input changed");
-    //     var file = e.target.files[0];
-    //     if (window.FileReader) {
-    //         var reader = new FileReader();
-    //         reader.onload = function openBook(e) {
-    //     var bookData = e.target.result;
-
-    //     book.open(bookData);
-    //     rendition = book.renderTo("viewer", {
-    //         width: "100%",
-    //         height: "100%",
-    //         flow: flowSelect.value ? flowSelect.value : "paginated",
-    //         // layout: layoutSelect.value ? layoutSelect.value : "reflowable",
-    //     });
-
-    //     rendition.display();
-    // };
-    //         reader.readAsArrayBuffer(file);
-    //     }
-    // });
-
-    // TODO load saved settings on page-load (besides font)
-
-
-
     // Function to collect current control values
     function collectDisplaySettings() {
       return {
@@ -272,45 +204,17 @@ async function doSomethingWith(file) {
     // Attach to Done/Save button
     document.getElementById("donewsettings").addEventListener('click', async () => {
       closeModal();
-      // const payload = collectDisplaySettings();
-      // const bookId = document.getElementsByName('book_id')[0].content;
-      // const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-      // console.log(bookId)
-      // try {
-      //   const response = await fetch(`/player/display-settings/${bookId}/`, {
-      //     method: 'POST',
-      //     headers: {
-      //       'Content-Type': 'application/json',
-      //       'X-CSRFToken': csrfToken,
-      //     },
-      //     body: JSON.stringify(payload)
-      //   });
-
-      //   if (!response.ok) {
-      //     const err = await response.json();
-      //     console.error('Save failed:', err);
-      //     // alert('Failed to save settings.');
-      //     return;
-      //   }
-
-      //   // alert('Settings saved successfully!');
-      //   console.log('Settings saved successfully!');
-      // } catch (error) {
-      //   console.error('Network error:', error);
-      //   // alert('Could not communicate with server.');
-      // }
     });
 
 
     let settingsBtn = document.getElementById("ebook-settings-btn");
     let modal = document.getElementById("modal");
-    const settingsOverlay = document.getElementById("settings-overlay")
+    const settingsOverlay = document.getElementById("overlay")
     settingsBtn.addEventListener("click", function (params) {
       settingsOverlay.style.display = 'block';
       modal.style.display = 'flex';
     });
     const textSearchResults = document.getElementById("search-results");
-    settingsOverlay.addEventListener('click', closeModal);
     settingsOverlay.addEventListener('click', closeModal);
     function closeModal() {
       settingsOverlay.style.display = 'none';
@@ -323,7 +227,7 @@ async function doSomethingWith(file) {
     textSearchBtn.addEventListener("click", function (e) {
       e.preventDefault();
       const modal = document.getElementById("modal");
-      const settingsOverlay = document.getElementById("settings-overlay")
+      const settingsOverlay = document.getElementById("overlay")
       const textSeachBar = document.getElementById("text-search-bar");
       settingsOverlay.style.display = 'block';
       modal.style.display = 'flex';
