@@ -1081,22 +1081,6 @@ if (bookFilepath && bookFilepath !== "None") {
         }
 
     }).then(() => {
-        document.addEventListener("fullscreenchange", function () {
-            //console.log("Fullscreen Change...");
-            const toggleButton = document.getElementById("toggle-sidebar");
-            if (document.fullscreenElement) {
-                setSidebarState("hidden");
-            } else {
-                setSidebarState("hidden");
-                setTimeout(() => {
-                    //console.log("delayed fullscreen change trigger");
-                    const viewer = document.getElementById("viewer");
-                    determineSpread();
-                    rendition.resize(viewer.clientWidth, (viewer.clientHeight));
-                }, 100);
-            }
-        });
-
         // One the navigation is loaded, make TOC
         book.loaded.navigation.then(function (toc) {
             console.log("Making TOC...");
@@ -1181,8 +1165,22 @@ if (bookFilepath && bookFilepath !== "None") {
         function toggleFullscreen() {
             if (document.fullscreenElement) {
                 document.exitFullscreen();
+                setTimeout(() => {
+                    let audioSpacer = false;
+                    if (audio) {
+                        audioSpacer = true;
+                    }
+                    refreshViewer(audioSpacer);
+                }, 200);
             } else {
                 document.documentElement.requestFullscreen();
+                setTimeout(() => {
+                    let audioSpacer = false;
+                    if (audio) {
+                        audioSpacer = true;
+                    }
+                    refreshViewer(audioSpacer);
+                }, 100);
             }
         }
 

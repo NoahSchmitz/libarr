@@ -818,6 +818,7 @@ document.addEventListener("DOMContentLoaded", function () {
             .catch(error => {
                 console.error("Error with the request:", error);
             });
+        closeAnyModal();
     }
 
     // Find the form by its ID
