@@ -538,3 +538,9 @@ input[type="number" i] {
   appearance: none;       /* WebKit */
   position: absolute;
 }
+
+#sleep-timer-button {
+    max-height: 3rem;
+    max-width: 3rem;
+    padding: 0.1rem;
+}

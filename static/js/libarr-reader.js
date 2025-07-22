@@ -1633,29 +1633,35 @@ if (audio) {
 
         // Sleep Timer
 
-        const sleepTimerInput = document.getElementById('sleep-timer-duration');
+        const sleepTimerButton = document.getElementById('sleep-timer-duration');
         const timerValue = document.getElementById('timer-value');
 
         let timer;
         let fadeInterval;
 
-        sleepTimerInput.addEventListener('input', () => {
-            timerValue.textContent = sleepTimerInput.value + " min";
+        sleepTimerButton.addEventListener('input', () => {
+            timerValue.textContent = sleepTimerButton.value + " min";
         });
 
         var sleepTimerRunning = false;
 
-        // ????
-        sleepTimerInput.addEventListener('click', () => {
+        sleepTimerButton.addEventListener('click', () => {
             sleepTimerRunning = true;
             if (playing) {
-                const minutes = parseInt(sleepTimerInput.value, 10);
+                const minutes = parseInt(sleepTimerButton.value, 10);
                 const milliseconds = minutes * 60 * 1000;
 
                 clearPreviousTimer();
 
                 showToast(`Sleep timer started for ${minutes} minutes.`);
                 console.log("starting timer");
+                
+                let minutesRemaining = minutes;
+                setInterval(() => {
+                    minutesRemaining = minutesRemaining - .25;
+                    timerValue.textContent = minutesRemaining + " min";
+                    console.log(minutesRemaining);
+                }, (15 * 1000));
 
                 timer = setTimeout(() => {
                     console.log("Timer is up, fading...");
