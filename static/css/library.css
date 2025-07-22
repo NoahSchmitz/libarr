@@ -90,7 +90,8 @@ main {
 .filter-audio  .rounded-rectangle:not([data-audio="true"]),
 .filter-text   .rounded-rectangle:not([data-text="true"]),
 .filter-synced .rounded-rectangle:not([data-synced="true"]),
-.filter-fav   .rounded-rectangle:not([data-fav="true"]) {
+.filter-comic  .rounded-rectangle:not([data-comic="true"]),
+.filter-fav    .rounded-rectangle:not([data-fav="true"]) {
   display: none;
 }
 

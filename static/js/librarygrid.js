@@ -18,7 +18,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function removeFilters() {
-        container.classList.remove("filter-synced", "filter-audio", "filter-text" );
+        container.classList.remove("filter-synced", "filter-audio", "filter-text", "filter-comic" );
     }
 
     function updateBookQuant() {
