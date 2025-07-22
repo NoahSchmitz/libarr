@@ -181,7 +181,7 @@ def display_settings(request, book_id):
     updatable = [
         'font_size', 'font_family', 'leading', 'layout',
         'flow', 'spread', 'min_spread_width', 'direction',
-        'synced_word_style', 'force_single_page_comic',
+        'synced_word_style', 'force_single_page_comic', 'favourite',
     ]
 
     # Only overwrite fields if a non-null value is provided
@@ -220,6 +220,11 @@ def cover_upload(request, bookId):
 def library(request):
 
     books = fetch_user_permitted_books_with_progress(request.user)
+    favourites = BookDisplaySettings.objects.filter(user=request.user)
+    fav_ids = { f.book for f in favourites if f.favourite }
+    for book in books:
+        book.is_favourite = book in fav_ids
+
     convert_last_read_at_to_hours(books)
     context = {
         'library': books,
@@ -395,6 +400,10 @@ def users(request):
 def content(request):
 
     books = fetch_user_permitted_books_with_progress(request.user)
+    favourites = BookDisplaySettings.objects.filter(user=request.user)
+    fav_ids = { f.book for f in favourites if f.favourite }
+    for book in books:
+        book.is_favourite = book in fav_ids
     convert_last_read_at_to_hours(books)
 
     context = {

@@ -3,13 +3,13 @@
  * This script handles the sorting of items by title, author, or date added,
  * and filtering by media type (e.g., books, audiobooks, synced titles).
  */
+import { getCSRFToken } from './utils.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // Library Grid Elements
     const container = document.getElementById('library-grid');
-    const select = document.getElementById('sort-select');
+    const sortBy = document.getElementById('sort-select');
     const mediaSelect = document.getElementById('media-select');
-
 
     function countVisibleItems() {
         return Array.from(container.querySelectorAll('.rounded-rectangle'))
@@ -17,9 +17,11 @@ document.addEventListener('DOMContentLoaded', () => {
             .length;
     }
 
-    // Filter Library Grid by Media Type
-    mediaSelect.addEventListener('change', () => {
-        container.className = 'filter-' + mediaSelect.value;
+    function removeFilters() {
+        container.classList.remove("filter-synced", "filter-audio", "filter-text" );
+    }
+
+    function updateBookQuant() {
         const visibleCount = countVisibleItems();
         console.log(`There are ${visibleCount} items visible`);
         document.getElementById("number-of-books").innerHTML = `${visibleCount}`
@@ -28,16 +30,77 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
             document.getElementById("filtered").style.display = "none";
         }
+    }
+
+    // Filter Library Grid by Media Type
+    mediaSelect.addEventListener('change', () => {
+        removeFilters();
+        container.classList.add('filter-' + mediaSelect.value);
+        updateBookQuant();
     });
 
+    const favouriteFilterBtn = document.getElementById('favsBtn'); 
+    favouriteFilterBtn.addEventListener('click', () => {
+        container.classList.toggle("filter-fav");
+        favouriteFilterBtn.classList.toggle('cancel');
+        updateBookQuant();
+    });
+
+    const groupBy = document.getElementById('group-by');
+    groupBy.addEventListener('change', () => {
+        sortBy.disabled = (groupBy.value !== "none");
+        if (groupBy.value == "author") {
+            groupByAuthor();
+        }
+
+        if (groupBy.value == "none") {
+            noGrouping();
+        }
+    });
+
+    function noGrouping() {
+        const bookCards = Array.from(container.querySelectorAll('.rounded-rectangle'));
+        container.innerHTML = "";
+        console.log("asdkjaksjdh");
+        bookCards.forEach((card) => {
+            container.appendChild(card);
+        });
+    }
+
+    function groupByAuthor() {
+        const bookCards = Array.from(container.children);
+        let currentAuthor = null;
+        container.innerHTML = "";
+        const groups = new Map();
+        for (let i = 0; i < bookCards.length; i++) {
+            const author = bookCards[i].dataset.author || 'Unknown';
+            if (!groups.has(author)) groups.set(author, []);
+            groups.get(author).push(bookCards[i]);
+        }
+        groups.forEach((authorCards, author) => {
+            const wrapper = document.createElement('div');
+            wrapper.classList.add('library-row');
+            wrapper.classList.add('minimal-scrollbar');
+            const header = document.createElement('h2');
+            header.className = 'author-header';
+            header.textContent = author;
+            container.appendChild(header);
+
+            authorCards.forEach(card => {
+                wrapper.appendChild(card); // moves existing node
+            });
+            container.appendChild(wrapper);
+        });
+    }
+
     // Sort Library Grid by Added/Title/Author
-    select.addEventListener('change', () => {
-        sort();
+    sortBy.addEventListener('change', () => {
+        sort(false, sortBy.value);
     });
 
     let reversed = true;
     document.getElementById("sort-direction").addEventListener("click", () => {
-        sort(reversed);
+        sort(reversed, sortBy.value);
         if (reversed) {
             reversed = false;
         } else {
@@ -45,12 +108,12 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    function sort(reversed = false) {
+    function sort(reversed = false, sortByType) {
         // 1. Gather items
         const items = Array.from(container.children);
 
         // 2. Sort by selected data attribute
-        const key = select.value;
+        const key = sortByType;
         try {
             if (reversed) {
                 items.sort((b, a) =>
@@ -70,4 +133,51 @@ document.addEventListener('DOMContentLoaded', () => {
             el.style.order = idx; // update flex order visually
         });
     }
+
+    Array.from(document.getElementsByClassName('empty-heart')).forEach(heart => {
+        heart.addEventListener('click', (e) => {
+            e.preventDefault();
+            let bookIdToHeart = heart.id.split('-')[2];
+            console.log(`full-heart-${bookIdToHeart}`);
+            heart.style.display = "none";
+            document.getElementById(`full-heart-${bookIdToHeart}`).style.display = "block";
+            toggleHeart(bookIdToHeart, true);
+        });
+    });
+
+    Array.from(document.getElementsByClassName('full-heart')).forEach(heart => {
+        heart.addEventListener('click', (e) => {
+            e.preventDefault();
+            let bookIdToHeart = heart.id.split('-')[2];
+            heart.style.display = "none";
+            document.getElementById(`empty-heart-${bookIdToHeart}`).style.display = "block";
+            toggleHeart(bookIdToHeart, false);
+        });
+    });
+
+    function toggleHeart(bookId, liked) {
+        let isHearted = 0;
+        if (liked) {
+            isHearted = 1;
+        }
+
+        const data = {
+            "bookId":    bookId,
+            "favourite": isHearted,
+        };
+
+        fetch(`/player/display-settings/${bookId}/`, {
+            method:  "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken":  getCSRFToken(),
+            },
+            credentials: "include",
+            body: JSON.stringify(data),
+        })
+        .catch(error => {
+            console.error("An error occurred:", error);
+        });
+    }
+
 });

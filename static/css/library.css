@@ -30,6 +30,25 @@ main {
     margin-top: 1.5rem;
 }
 
+.library-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    padding-left: 1rem;
+    height: 19rem;
+    flex-wrap: nowrap;
+    overflow-x: scroll;
+    overflow-y: hidden;
+    padding-bottom: 5rem;
+    margin-bottom: -2rem;
+    margin-top: -2rem;
+    width: 100%;
+}
+
+.author-header {
+    align-self: baseline;
+}
+
 #sort-container {
     display: inline-flex;
     padding-top: .5rem;
@@ -70,8 +89,19 @@ main {
 /* hide anything whose data-flag doesn’t match the active filter */
 .filter-audio  .rounded-rectangle:not([data-audio="true"]),
 .filter-text   .rounded-rectangle:not([data-text="true"]),
-.filter-synced .rounded-rectangle:not([data-synced="true"]) {
+.filter-synced .rounded-rectangle:not([data-synced="true"]),
+.filter-fav   .rounded-rectangle:not([data-fav="true"]) {
   display: none;
 }
 
 /* No filter class or .filter-both shows all items */
+
+.empty-heart:hover, .full-heart:hover {
+    transform: scale(1.5);
+    /* box-shadow: var(--custom-drop-shadow-hover); */
+    transition: transform 0.3s var(--ease-style);
+}
+
+.author-group {
+    display: flex;
+}

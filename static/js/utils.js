@@ -73,8 +73,6 @@ export function setSidebarState(state) {
     localStorage.setItem("sidebarState", state);
 }
 
-
-
 export function closeAnyModal() {
     const overlay = document.getElementById('overlay');
     let modals = document.querySelectorAll('.modal');
@@ -82,4 +80,20 @@ export function closeAnyModal() {
     modals.forEach(modal => {
         modal.style.display = 'none';
     });
+}
+
+export function getCSRFToken() {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            // Does this cookie string begin with the name we want?
+            if (cookie.substring(0, "csrftoken".length + 1) === ("csrftoken" + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring("csrftoken".length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
 }

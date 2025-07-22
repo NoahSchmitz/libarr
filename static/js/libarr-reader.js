@@ -1,5 +1,5 @@
 import { downloadAudio } from './downloadManager.js';
-import { adjustPopupPlacement, getDeviceType, setSidebarState } from './utils.js';
+import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken } from './utils.js';
 // epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
 // ugh more globals lol
@@ -1945,22 +1945,6 @@ async function fetchAudioMapping(filename) {
         console.error("Error fetching audio mapping:", error);
         return null;
     }
-}
-
-function getCSRFToken() {
-    let cookieValue = null;
-    if (document.cookie && document.cookie !== '') {
-        const cookies = document.cookie.split(';');
-        for (let i = 0; i < cookies.length; i++) {
-            const cookie = cookies[i].trim();
-            // Does this cookie string begin with the name we want?
-            if (cookie.substring(0, "csrftoken".length + 1) === ("csrftoken" + '=')) {
-                cookieValue = decodeURIComponent(cookie.substring("csrftoken".length + 1));
-                break;
-            }
-        }
-    }
-    return cookieValue;
 }
 
 function formatTime(seconds) {

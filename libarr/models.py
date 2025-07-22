@@ -66,7 +66,7 @@ class Book(models.Model):
         constraints = [
             # Ensure at least one of text or audio is present
             CheckConstraint(
-                check=(Q(text_filefield__isnull=False) | Q(audio_filefield__isnull=False)),
+                check=(Q(text_filefield__isnull=False) | Q(audio_filefield__isnull=False) | Q(comic_filefield__isnull=False)),
                 name='at_least_one_filefield'
             ),
         ]
@@ -397,6 +397,7 @@ class BookDisplaySettings(models.Model):
     force_single_page_comic = models.BooleanField(default=False)
     updated = models.DateTimeField(auto_now=True)
     created = models.DateTimeField(auto_now_add=True)
+    favourite = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ('user', 'book')
