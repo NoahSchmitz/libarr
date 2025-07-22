@@ -141,20 +141,14 @@ document.addEventListener("DOMContentLoaded", function () {
                 //console.log("delayed fullscreen change trigger");
                 const viewer = document.getElementById("viewer");
                 determineSpread();
-                // rendition.resize(viewer.clientWidth, (viewer.clientHeight));
             }, 100);
         }
     });
 
-    const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : "Modern-Light";
     // Now that the view manager exists, these methods work:
     const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
     if (custom_epub_default) {
         if (custom_epub_default === 'True') {
-            //console.log("Custom epub default set, using custom theme.");
-            if (currentTheme) {
-                rendition.themes.select(currentTheme.replace(' ', '-'));
-            }
             document.getElementById("viewer").style.backgroundColor = "transparent";
         } else {
             //console.log("Custom epub default not set, using default theme.");
