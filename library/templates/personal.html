@@ -106,8 +106,7 @@
               method="post"
               action="/personal/epubDefault">
           {% csrf_token %}
-          <input type="checkbox" id="custom-epub-default" name="custom-epub-default" {{
-            custom_epub_default|yesno:'checked,' }} />
+          <input type="checkbox" id="custom-epub-default" name="custom-epub-default" {% if custom_epub_default %} checked {% endif %}/>
             <label for="custom-epub-default">Apply Personal Style Settings in ePub</label>
           </form>
         </div>

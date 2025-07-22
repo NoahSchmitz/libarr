@@ -68,8 +68,10 @@ function determineSpread() {
         //console.log("Landscape!");
         rendition.spread("auto", 0);
         divider.style.display = "block";
-        if (custom_epub_default != "true") {
+        if (custom_epub_default != "True") {
             viewer.style.backgroundImage = "var(--background-split-page)";
+        } else {
+            viewer.style.backgroundImage = "none"
         }
     } else {
         //console.log("Portrait!");
@@ -80,9 +82,11 @@ function determineSpread() {
         } else {
             rendition.spread("auto", 0);
             divider.style.display = "block";
-            if (custom_epub_default != "true") {
+            if (custom_epub_default != "True") {
                 viewer.style.backgroundImage = "var(--background-split-page)";
-            }
+            } else {
+            viewer.style.backgroundImage = "none"
+        }
         }
     }
 }
@@ -93,13 +97,13 @@ function refreshViewer(expandedAudio) {
     if (expandedAudio) {
         shrinkHeightBy = 76;
     }
-    determineSpread();
     const w = viewer.clientWidth;
     const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight))) - shrinkHeightBy;
     //console.log(w, " x ", h);
     if (rendition != undefined) {
         rendition.resize(w, h);
     }
+    determineSpread();
 }
 
 const bookFilepath = document.getElementsByName('bookFilepath')[0].content;
@@ -1137,7 +1141,9 @@ if (bookFilepath && bookFilepath !== "None") {
                 if (currentTheme) {
                     rendition.themes.select(currentTheme.replace(' ', '-'));
                 }
-                document.getElementById("viewer").style.backgroundColor = "transparent";
+                document.getElementById("viewer").style.backgroundColor = "rgba(var(--background-color), 1)";;
+                document.getElementById("viewer").style.backgroundImage = "none";
+                document.getElementById("control-row").style.backgroundImage = "none";
             } else {
                 //console.log("Custom epub default not set, using default theme.");
                 rendition.themes.default({
@@ -1150,7 +1156,6 @@ if (bookFilepath && bookFilepath !== "None") {
                         "background-color": "transparent"
                     },
                 });
-                document.getElementById("viewer").style.backgroundImage = "var(--background-split-page)";
             }
         }
         rendition.themes.fontSize("100%");
