@@ -349,13 +349,18 @@ if (bookFilepath && bookFilepath !== "None") {
             } else {
                 const header = document.querySelector("header");
                 const timeRemaining = document.getElementById("time_remaining");
+                const percent_progress = document.getElementById("percent-progress");
                 if (document.getElementById("navigation").style.display === "flex") {
                     //console.log("shown, hiding...");
                     header.style.backgroundColor = "transparent";
                     header.style.boxShadow = "none";
+
                     document.getElementById("navigation").style.display = "none";
+                    
                     timeRemaining.style.alignSelf = "start";
                     timeRemaining.style.opacity = "0.5";
+                    percent_progress.style.alignSelf = "start";
+                    percent_progress.style.opacity = "0.5";
                 } else {
                     //console.log("hidden, showing...");
                     header.style.backgroundColor = "rgba(var(--background-color), .95)"
@@ -367,6 +372,8 @@ if (bookFilepath && bookFilepath !== "None") {
                     } else {
                         timeRemaining.style.opacity = "0";
                     }
+                    percent_progress.style.alignSelf = "unset";
+                    percent_progress.style.opacity = "1.0";
                 }
             }
         });
@@ -901,16 +908,22 @@ if (bookFilepath && bookFilepath !== "None") {
 
             formatTimeRemaining(estimateSecs);
         }
+
+        function update_percent_progress() {
+            document.getElementById('percent-progress').innerHTML = Math.floor(get_percentage_progress(audio, rendition)) + "%";
+        }
+
         // loop to update user progress every 30 seconds in the database
-        const updateInterval = 30000
+        // const updateInterval = 30000
 
         // 3 seconds
-        // const updateInterval = 3000
+        const updateInterval = 3000
 
         setTimeout(function () {
             //console.log("firing intervals after 30 seconds...");
-            setInterval(calculateTimeRemaining, updateInterval)
-            setInterval(update_last_read_position, updateInterval)
+            setInterval(calculateTimeRemaining, updateInterval);
+            setInterval(update_last_read_position, updateInterval);
+            setInterval(update_percent_progress, updateInterval);
         }, updateInterval)
 
         document.addEventListener("visibilitychange", () => {
