@@ -1143,7 +1143,10 @@ if (bookFilepath && bookFilepath !== "None") {
                 }
                 document.getElementById("viewer").style.backgroundColor = "rgba(var(--background-color), 1)";;
                 document.getElementById("viewer").style.backgroundImage = "none";
-                document.getElementById("control-row").style.backgroundImage = "none";
+                const controlRow = document.getElementById("control-row");
+                if (controlRow) {
+                    controlRow.style.backgroundImage = "none";
+                }
             } else {
                 //console.log("Custom epub default not set, using default theme.");
                 rendition.themes.default({
