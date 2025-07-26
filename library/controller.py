@@ -599,7 +599,8 @@ def extract_epub_metadata(book_file):
             isbn = val[:14]
             break
     standard_author_name = get_meta(book_meta.get_metadata('DC', 'creator'))
-    standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
+    if standard_author_name.__contains__(','):
+        standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
     return {
         'title':            get_meta(book_meta.get_metadata('DC', 'title'))[:200],
         'author':           standard_author_name,
@@ -629,14 +630,15 @@ def extract_audio_metadata(book_file):
         except (ValueError, TypeError):
             raw_date = raw_date[:10]  # best guess
     standard_author_name = gettag('\xa9ART')
-    standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
+    if standard_author_name.__contains__(','):
+        standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
     meta = {
         'title':            gettag('\xa9nam') or gettag('\xa9alb'),
         'author':           standard_author_name,
         'isbn':             gettag('----:com.apple.iTunes:ASIN'),
         'publication_date': raw_date or 'Unknown',
         'language':         gettag('\xa9lan'),
-        'description':      gettag('desc', [''])[0],
+        'description':      tags.get('desc', [''])[0],
         'genre':            gettag('\xa9gen'),
     }
     # print("returning audio metadata")

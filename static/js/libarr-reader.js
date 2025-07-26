@@ -1873,6 +1873,7 @@ function processCues(track, rendition) {
                     }
                 } catch (error) {
                     console.log("Eror with cfi <> timestamp: ", error);
+                    rendition.display();
                 }
 
                 if (h_range) {
