@@ -57,6 +57,12 @@ main {
     align-items: end;
     flex-wrap: wrap;
     width: 100%;
+    position: sticky;
+    top: 0rem;
+    background-color: rgba(var(--background-color), .95);
+    z-index: var(--z-floating);
+    padding-left: 1rem;
+    padding-right: 1rem;
 }
 
 #filter-sort-selects {

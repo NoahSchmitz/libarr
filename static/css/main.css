@@ -56,7 +56,7 @@ header {
     justify-content: center;
 
     width: 100%;
-    min-height: 3rem;
+    min-height: 4rem;
     margin: 0;
     padding-bottom: .25rem;
     padding-left: 0;
@@ -64,7 +64,7 @@ header {
     color: var(--text-or-stroke-color);
     background-color: rgba(var(--background-color), .95);
     transition: top 0.3s var(--ease-style);
-    pointer-events: none;
+    pointer-events: auto;
 }
 
 header.player {
@@ -99,8 +99,8 @@ input {
     position: absolute;
     right: 0;
     top: 0;
-    margin-right: .5rem;
-    margin-top: .5rem;
+    margin-right: 5.5rem;
+    margin-top: 1.5rem;
 }
 
 .searchbar {

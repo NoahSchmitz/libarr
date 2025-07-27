@@ -180,13 +180,13 @@ document.addEventListener("DOMContentLoaded", function () {
     // Handles the 'sticky' scrolling of the header, sidebar, and TOC
     const header = document.querySelector('header');
     const toc = document.querySelector('#toc')
+    const libcontrols = document.getElementById('sort-container');
     let lastScrollY = 0;
     let scheduled = false;
 
     window.addEventListener('scroll', () => {
         if (!scheduled) {
             requestAnimationFrame(() => {
-
                 //console.log('last scrollY: ' + lastScrollY)
                 let currentScrollY = window.scrollY;
                 //console.log('current scrollY: ' + currentScrollY)
@@ -204,9 +204,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (toc) {
                         toc.style.top = '0rem';
                     }
+                    if (libcontrols) {
+                        libcontrols.style.backgroundColor = 'rgba(var(--background-color), .95)';   
+                    }
                 } else if (currentScrollY < lastScrollY - SCROLL_HIDE_THRESHOLD) {
                     // Scrolling up
-                    //console.log("Up: " + scrollY)
+                    // console.log("Up: " + scrollY)
                     lastScrollY = currentScrollY;
                     if (header) {
                         header.style.top = '0rem';
@@ -217,6 +220,9 @@ document.addEventListener("DOMContentLoaded", function () {
                     if (toc) {
                         toc.style.top = '3rem';
                     }
+                    setTimeout(function () {
+                        libcontrols.style.backgroundColor = 'rgba(255, 0, 0, 0)';
+                    }, 100_000)
                 }
                 scheduled = false;
             });
