@@ -1217,7 +1217,7 @@ if (bookFilepath && bookFilepath !== "None") {
                     });
 
                     //Enable swipe gesture to flip a page
-                    const HORIZONTAL_FRACTION = 0.005;   // ≥ 0.05 % of element width counts as a swipe
+                    const HORIZONTAL_FRACTION = 0.002;   // ≥ 0.05 % of element width counts as a swipe
                     const MAX_OFF_AXIS_FRACTION = 0.07; // ≤ 7% of element height (rejects diagonal)
                     let start;
                     let end;
