@@ -2,7 +2,6 @@ import { downloadAudio } from './downloadManager.js';
 import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken } from './utils.js';
 // epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
-// ugh more globals lol
 var playing = false;
 let rendition;
 var currentEOP = undefined;
@@ -186,7 +185,7 @@ if (bookFilepath && bookFilepath !== "None") {
         // Render book to veiwer div
         //console.log("▶︎ spine length ➞", book.spine.spineItems.length);
         //console.log("▶︎ spine hrefs  ➞", book.spine.spineItems.map(i => i.href));
-        //console.log("▶︎ saved ➞", saved, typeof saved);
+        console.log("▶︎ saved ➞", saved, typeof saved);
         rendition = book.renderTo("viewer", {
             width: "100%",
             height: "100%",
@@ -436,8 +435,8 @@ if (bookFilepath && bookFilepath !== "None") {
             return;
         }
         const bookmarkButton = document.getElementById("bookmark-page");
-        var notBookmarked = document.getElementById("not-bookmarked");
-        var isBookmarked = document.getElementById('is-bookmarked');
+        const notBookmarked = document.getElementById("not-bookmarked");
+        const isBookmarked = document.getElementById('is-bookmarked');
         function pageIsBookmarked() {
             // Bookmarked
             isBookmarked.style.display = "block";
@@ -799,7 +798,6 @@ if (bookFilepath && bookFilepath !== "None") {
 
             const total_progress = Math.max(epub_progress, audio_progress)
             return total_progress
-
         }
 
         async function update_last_read_position() {
@@ -914,10 +912,10 @@ if (bookFilepath && bookFilepath !== "None") {
         }
 
         // loop to update user progress every 30 seconds in the database
-        // const updateInterval = 30000
+        const updateInterval = 30000
 
         // 3 seconds
-        const updateInterval = 3000
+        // const updateInterval = 3000
 
         setTimeout(function () {
             //console.log("firing intervals after 30 seconds...");
@@ -928,21 +926,19 @@ if (bookFilepath && bookFilepath !== "None") {
 
         document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "hidden") {
-                calculateTimeRemaining()
+                calculateTimeRemaining();
                 update_last_read_position();
             }
         });
 
         // Fallback handler – in case visibilitychange isn’t supported or doesn’t fire
         window.addEventListener("pagehide", () => {
-            calculateTimeRemaining()
+            calculateTimeRemaining();
             update_last_read_position();
         });
 
         // END RENDITION HANDLERS
-        const displayPromise = saved
-            ? rendition.display(saved)
-            : rendition.display();
+        const displayPromise = saved ? rendition.display(saved) : rendition.display();
 
         displayPromise.then(() => {
             // now the book is rendered, so apply fonts, etc
@@ -1228,18 +1224,18 @@ if (bookFilepath && bookFilepath !== "None") {
 
                     el.addEventListener('touchstart', (event) => {
                         start = event.changedTouches[0];
-                        //console.log('Touch Event Start');
+                        console.log('Touch Event Start');
                     });
                     el.addEventListener('touchend', (event) => {
-                        // console.log("Audio? ", audio, ", playing? ", playing);
+                        console.log("Audio? ", audio, ", playing? ", playing);
                         // If no audio element, or audio is not playing, disable swiping
                         if (!audio || !playing) {
-                            //console.log('Touch Event End');
+                            console.log('Touch Event End');
                             end = event.changedTouches[0];
                             const bound = el.getBoundingClientRect();
                             const hr = (end.screenX - start.screenX) / bound.width;
                             const vr = Math.abs((end.screenY - start.screenY) / bound.height);
-                            // console.log(`hr: ${hr}, vr: ${vr}`);
+                            console.log(`hr: ${hr}, vr: ${vr}`);
                             // a horizontal delta larger than .025 with less than .07 vertical delta
                             if (hr > HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return rendition.prev();
                             if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return rendition.next();
