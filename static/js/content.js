@@ -410,6 +410,9 @@ document.addEventListener("DOMContentLoaded", function () {
             } else
                 if (Array.from(selectedIds).length > 0) {
                     if (Array.from(selectedIds).length === 2) {
+                        if (document.getElementById("merge-btn")) {
+                            document.getElementById("merge-btn").remove();
+                        }
                         const mergeBtn = document.createElement('button');
                         mergeBtn.type = 'button';
                         mergeBtn.id = 'merge-btn';
@@ -439,10 +442,9 @@ document.addEventListener("DOMContentLoaded", function () {
                                 }
                             }).then(data => {
                                 console.log('Server response:', data);
-                            })
-                                .catch(err => {
-                                    console.error('Fetch error:', err);
-                                });
+                            }).catch(err => {
+                                console.error('Fetch error:', err);
+                            });
                         });
                         document.querySelector("#modal-multi-form > div.buttons").insertBefore(mergeBtn, document.querySelector("#modal-multi-form > div.buttons").children[2]);
                     } else {
