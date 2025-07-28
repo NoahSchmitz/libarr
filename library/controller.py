@@ -488,7 +488,7 @@ def upload_and_save_book(book_file):
     """
     Upload file and save new book object:
     Args:
-        book_file (epub, m4b): new book to be added
+        book_file (epub, m4b/audio, zip): new book to be added
     Returns:
     """
 
@@ -496,8 +496,7 @@ def upload_and_save_book(book_file):
     medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz' : 'comic', '.cbr' : 'comic'}
     file_medium = medium_map.get(ext)
     if not file_medium:
-        print("Unknown medium; JSON or VTT? ", slugify(os.path.basename(book_filename)))
-        # default_storage.save(f"{slugify(os.path.basename(book_filename))}{ext}", book_file)
+        # print("Unknown medium; JSON or VTT? ", slugify(os.path.basename(book_filename)))
         library = models.Book.objects.all()
         for book in library:
             path = ""
@@ -507,11 +506,9 @@ def upload_and_save_book(book_file):
                 path, _ = os.path.splitext(os.path.basename(book.audio_filefield.name.lower()))
             # print("PATH: ", path, "FILE: ", f"{slugify(os.path.basename(book_filename))}")
             if os.path.basename(path) == f"{slugify(os.path.basename(book_filename))}":
-                print("Match!!!")
+                print("Found Title Match for ")
                 if book.medium in ('ebook', 'both'):
                     source_name = book.text_filefield.name
-                else:  # audiobook only
-                    source_name = book.audio_filefield.name
                 base, _   = os.path.splitext(source_name)
                 new_filename = f"{base}{ext}"
                 print("saving w/ new name ", new_filename)
