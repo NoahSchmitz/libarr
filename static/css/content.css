@@ -235,16 +235,24 @@ input[type='file'].cover-upload-input::before {
     }
 }
 
-.cache[data-state="caching"] { opacity: 0.8; }
-.cache[data-state="cached"]  { opacity: 1; cursor: default; }
+.cache[data-state="caching"] {
+    opacity: 0.8;
+}
+
+.cache[data-state="cached"] {
+    opacity: 1;
+    cursor: default;
+}
 
 .badge-offline {
-  display: inline-block;
-  margin-left: .5rem;
-  padding: .1rem .4rem;
-  font-size: .75rem;
-  border-radius: .25rem;
-  background: #e6ffe6; /* light green */
-  border: 1px solid #8ad18a;
-  color: #145214;
+    display: inline-flex;
+    padding: .1rem .4rem;
+    border-radius: var(--border-radius);
+    background: #e6ffe6;
+    /* light green */
+    border: 1px solid #8ad18a;
+    color: #145214;
+    align-items: center;
+    text-align: center;
+    font-size: .85rem;
 }

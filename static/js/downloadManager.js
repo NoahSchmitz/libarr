@@ -60,7 +60,7 @@ function putMeta(db, meta) {
 }
 
 // Delete all chunks + meta for a URL (used if server ignores Range on resume)
-async function clearFile(db, url) {
+export async function clearFile(db, url) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(['chunks', 'files'], 'readwrite');
     const chunks = tx.objectStore('chunks');

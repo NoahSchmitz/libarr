@@ -6,7 +6,7 @@
  */
 
 import { showToast, closeAnyModal, keyFor } from './utils.js';
-import { downloadAudio, openAudioDB, getMeta } from './downloadManager.js';
+import { downloadAudio, openAudioDB, getMeta, clearFile } from './downloadManager.js';
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
     var currentlySelectedToDeleteCount = 0;
@@ -631,6 +631,14 @@ document.addEventListener("DOMContentLoaded", function () {
         return { bytesTotal: undefined, mime: 'audio/mpeg', acceptsRange: false };
     }
 
+    async function removeCached(url) {
+        const key = keyFor(url);
+        const db = await openAudioDB();
+        await clearFile(db, key); // the helper you already have
+        // Update UI
+        document.querySelectorAll(`.cache[data-url="${url}"], .cache[data-url="${key}"]`).forEach(markUncached);
+    }
+
     const cacheButtons = document.querySelectorAll('.cache');
     cacheButtons.forEach(button => {
         button.addEventListener('click', async function (e) {
@@ -670,6 +678,15 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    const removeCacheButtons = document.querySelectorAll('.removecache');
+    removeCacheButtons.forEach(button => {
+        button.addEventListener('click', async function (e) {
+            const url = button.dataset.url;
+            removeCached(url);
+            markUncached(button);
+        });
+    });
+
     // ---------- UI helpers ----------
     function markCaching(btn, pct) {
         btn.dataset.state = 'caching';
@@ -679,10 +696,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function markCached(btn) {
         // console.log("Cached!");
+        const bookId = btn.id.split('-')[1];
+        const removeCacheBtn = document.getElementById(`removecache-${bookId}`);
         btn.dataset.state = 'cached';
         btn.disabled = true;
         btn.textContent = 'Cached';
         btn.style.display = "none";
+        removeCacheBtn.style.display = "block";
         // Add/ensure a visible badge on the parent card
         // const card = btn.closest('.book-card') || btn.parentElement;
         // if (card && !card.querySelector('.badge-offline')) {
