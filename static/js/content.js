@@ -5,7 +5,8 @@
  * It includes functionality for drag-and-drop file uploads, and chunked file uploads
  */
 
-import { showToast, closeAnyModal } from './utils.js';
+import { showToast, closeAnyModal, keyFor } from './utils.js';
+import { downloadAudio, openAudioDB, getMeta } from './downloadManager.js';
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
     var currentlySelectedToDeleteCount = 0;
@@ -613,6 +614,135 @@ document.addEventListener("DOMContentLoaded", function () {
             let modal = document.getElementById('modal-' + this.id.split('-')[1]);
             modal.style.display = 'none';
             document.getElementById("download-modal-" + bookId).style.display = 'block';
+        });
+    });
+
+    async function getRemoteMediaInfo(url, { withCredentials = false } = {}) {
+        const fetchInit = withCredentials ? { credentials: 'include' } : {};
+        try {
+            const h = await probeWithHEAD(url, fetchInit);
+            if (h.bytesTotal) return h;
+        } catch { }
+        try {
+            const r = await probeWithRangeGET(url, fetchInit);
+            if (r.bytesTotal) return r;
+            return r; // may still have mime + acceptsRange even without total
+        } catch { }
+        return { bytesTotal: undefined, mime: 'audio/mpeg', acceptsRange: false };
+    }
+
+    const cacheButtons = document.querySelectorAll('.cache');
+    cacheButtons.forEach(button => {
+        button.addEventListener('click', async function (e) {
+            const btn = this;
+            const bookId = btn.id.split('-')[1];
+            console.log("Cache button clicked for book ID:", bookId);
+
+            const modal = document.getElementById('modal-' + bookId);
+            // if (modal) modal.style.display = 'none';
+
+            const url = btn.dataset.url;
+            btn.disabled = true;
+
+            try {
+                // 1) Probe size & mime
+                const { bytesTotal, mime } = await getRemoteMediaInfo(url);
+
+                // 2) check quota before starting
+                let est, available = Infinity;
+                if (navigator.storage && navigator.storage.estimate) {
+                    est = await navigator.storage.estimate();
+                    available = est.quota - est.usage;
+                }
+                if (Number.isFinite(bytesTotal) && available < bytesTotal) {
+                    throw new Error('Not enough storage available to cache this file.');
+                }
+
+                await downloadAudio(url, mime, bytesTotal);
+
+                console.log('Cached for offline:', url);
+                markCached(btn);
+            } catch (err) {
+                console.error('Cache failed:', err);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+    });
+
+    // ---------- UI helpers ----------
+    function markCaching(btn, pct) {
+        btn.dataset.state = 'caching';
+        btn.disabled = true;
+        btn.textContent = `Caching… ${pct}%`;
+    }
+
+    function markCached(btn) {
+        // console.log("Cached!");
+        btn.dataset.state = 'cached';
+        btn.disabled = true;
+        btn.textContent = 'Cached';
+        btn.style.display = "none";
+        // Add/ensure a visible badge on the parent card
+        // const card = btn.closest('.book-card') || btn.parentElement;
+        // if (card && !card.querySelector('.badge-offline')) {
+        const badge = document.createElement('span');
+        badge.className = 'badge-offline';
+        badge.textContent = 'Offline Audio Ready';
+        //     card.appendChild(badge);
+        // }
+        btn.insertAdjacentElement('afterend', badge);
+    }
+
+    function markUncached(btn) {
+        // console.log("NOT Cached!");
+        btn.dataset.state = 'uncached';
+        btn.disabled = false;
+        btn.textContent = 'Cache for offline';
+        const card = btn.closest('.book-card') || btn.parentElement;
+        const b = card && card.querySelector('.badge-offline');
+        if (b) b.remove();
+    }
+
+    // ---------- hydrate on page load ----------
+    async function hydrateCachedBadges() {
+        console.log("restoring badges");
+        const db = await openAudioDB();
+        for (const btn of cacheButtons) {
+            const key = keyFor(btn.dataset.url);
+            try {
+                const meta = await getMeta(db, key);
+                const total = Number.isFinite(meta?.bytesTotal) ? meta.bytesTotal : meta?.bytesDownloaded;
+                if (meta && Number.isFinite(total) && meta.bytesDownloaded >= total) {
+                    markCached(btn);
+                } else {
+                    markUncached(btn);
+                }
+            } catch (e) {
+                console.log("issue determining cache badge... ", e);
+                markUncached(btn);
+            }
+        }
+    }
+    hydrateCachedBadges();
+
+    // ---------- react to live download progress ----------
+    // Your download code dispatches: CustomEvent('audio-download-progress', { detail: { key, url, done, total } })
+    window.addEventListener('audio-download-progress', (e) => {
+        const { key, url, done, total } = e.detail;
+        const pct = total ? Math.floor((done / total) * 100) : undefined;
+
+        // Match either by original url or canonical key (covers legacy/path-only vs absolute)
+        const selector = `.cache[data-url="${url}"], .cache[data-url="${key}"]`;
+        document.querySelectorAll(selector).forEach((btn) => {
+            if (total && done < total) {
+                markCaching(btn, pct);
+            } else if (!total) {
+                // unknown total → show spinner text
+                markCaching(btn, '…');
+            } else {
+                markCached(btn);
+            }
         });
     });
 

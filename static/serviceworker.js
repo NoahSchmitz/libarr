@@ -1,4 +1,3 @@
-
 var staticCacheName = "django-pwa-v" + new Date().getTime();
 var filesToCache = [
   '/offline/',
@@ -71,9 +70,232 @@ self.addEventListener('activate', event => {
   );
 });
 
+/* ================= Audio cache (IndexedDB) ================= */
+const AUDIO_DB = 'libarr_audio_cache';
+const AUDIO_DB_VER = 3;
+const FILES = 'files';
+const CHUNKS = 'chunks';
+
+function openAudioDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(AUDIO_DB, AUDIO_DB_VER);
+    req.onupgradeneeded = e => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains(FILES)) {
+        db.createObjectStore(FILES, { keyPath: 'url' });
+      }
+      if (!db.objectStoreNames.contains(CHUNKS)) {
+        const os = db.createObjectStore(CHUNKS, { keyPath: ['url','offset'] });
+        os.createIndex('by_url_offset', ['url','offset']);
+      } else {
+        const os = req.transaction.objectStore(CHUNKS);
+        if (!os.indexNames.contains('by_url_offset')) {
+          os.createIndex('by_url_offset', ['url','offset']);
+        }
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function getFileMeta(db, url) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(FILES, 'readonly');
+    const r = tx.objectStore(FILES).get(url);
+    r.onsuccess = () => res(r.result || null);
+    r.onerror = () => rej(r.error);
+  });
+}
+
+// Read all chunk records that intersect [start, end] (inclusive).
+function readIntersectingChunks(db, url, start, end) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(CHUNKS, 'readonly');
+    const idx = tx.objectStore(CHUNKS).index('by_url_offset');
+    const range = IDBKeyRange.bound([url, 0], [url, end]); // includes any chunk starting <= end
+
+    const out = [];
+    idx.openCursor(range).onsuccess = e => {
+      const cur = e.target.result;
+      if (!cur) return; // done
+      const rec = cur.value; // { url, offset, data: Uint8Array }
+      const recStart = rec.offset;
+      const recEnd = rec.offset + rec.data.length - 1;
+      // Keep only those overlapping the requested window
+      if (recEnd >= start && recStart <= end) {
+        out.push(rec);
+      }
+      cur.continue();
+    };
+    tx.oncomplete = () => resolve(out);
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function parseRangeHeader(h, total) {
+  if (!h) return null;
+  // If there are commas, it's a multi-range request. We don't implement multipart/byteranges.
+  if (h.includes(',')) return { multi: true, total };
+  const m = /^bytes=(\d*)-(\d*)$/i.exec(h.trim());
+  if (!m) return null;
+  let [ , s, e ] = m;
+  let start, end;
+  if (s === '' && e === '') return null;
+  if (s === '') {                    // suffix range: bytes=-N
+    const suffix = parseInt(e, 10);
+    if (!Number.isFinite(suffix)) return null;
+    end = total - 1; start = Math.max(0, total - suffix);
+  } else {
+    start = parseInt(s, 10);
+    end = e ? parseInt(e, 10) : (total - 1); // open-ended range
+  }
+  if (!(Number.isFinite(start) && Number.isFinite(end))) return null;
+  if (start < 0 || end < start) return null;
+  if (start >= total) return { unsatisfiable: true, total };
+  return { start, end: Math.min(end, total - 1), total };
+}
+
+function commonAudioHeaders(meta, len) {
+  const h = {
+    'Accept-Ranges': 'bytes',
+    'Content-Type': meta?.mime || 'audio/mpeg',
+  };
+  if (Number.isFinite(len)) h['Content-Length'] = String(len);
+  return h;
+}
+
+// Stream a byte window [start, end] from IDB chunks (no copying entire file).
+async function streamRangeFromIDB(db, url, start, end) {
+  const chunks = await readIntersectingChunks(db, url, start, end);
+  // Sort by offset (defensive)
+  chunks.sort((a, b) => a.offset - b.offset);
+
+  // Optional: verify continuous coverage
+  let pos = start;
+  for (const c of chunks) {
+    const cStart = c.offset;
+    const cEnd = c.offset + c.data.length - 1;
+    if (cEnd < pos) continue;
+    if (cStart > pos) {
+      // gap -> caller can decide to fall back to network
+      return { stream: null, covered: [start, pos - 1] };
+    }
+    pos = Math.min(cEnd + 1, end + 1);
+    if (pos > end) break;
+  }
+  if (pos <= end) {
+    return { stream: null, covered: [start, pos - 1] };
+  }
+
+  const stream = new ReadableStream({
+    start(controller) {
+      for (const c of chunks) {
+        const cStart = c.offset;
+        const cEnd = c.offset + c.data.length - 1;
+        if (cEnd < start || cStart > end) continue;
+        const s = Math.max(0, start - cStart);
+        const e = Math.min(c.data.length, end - cStart + 1);
+        controller.enqueue(c.data.subarray(s, e));
+      }
+      controller.close();
+    }
+  });
+  return { stream, covered: [start, end] };
+}
+
+async function handleAudioRequest(req) {
+  const db = await openAudioDB();
+
+  const u = new URL(req.url);
+  const keyFull = u.href;          // normalized absolute
+  const keyPath = u.pathname;      // legacy path-only
+
+  let meta = await getFileMeta(db, keyFull);
+  if (!meta) meta = await getFileMeta(db, keyPath);
+  if (!meta) {
+    // not cached → try network (or 503 if offline, your choice)
+    try { return await fetch(req); }
+    catch { return new Response('offline', { status: 503 }); }
+  }
+
+  // Use the exact key the record was stored with for chunk lookups:
+  const storageKey = meta.url || keyFull;
+
+  const total = Number.isFinite(meta.bytesTotal) ? meta.bytesTotal : meta.bytesDownloaded;
+  const fullyCached = Number.isFinite(total) && meta.bytesDownloaded >= total;
+
+
+  // HEAD support
+  if (req.method === 'HEAD') {
+    return new Response(null, { status: 200, headers: commonAudioHeaders(meta, meta.bytesTotal) });
+  }
+
+  const rh = req.headers.get('Range');
+  if (!rh) {
+    const { stream } = await streamRangeFromIDB(db, storageKey, start, end);
+    if (!stream) {
+      // Shouldn't happen for fully cached files; be defensive:
+      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${meta.bytesTotal}` } });
+    }
+    return new Response(stream, { status: 200, headers: commonAudioHeaders(meta, meta.bytesTotal) });
+  }
+
+  // Range request
+  const r = parseRangeHeader(rh, meta.bytesTotal);
+  // Multi-range or invalid -> 416 so browser retries with a simpler range
+  if (!r || r.multi) {
+    return new Response(null, {
+      status: 416,
+      headers: { 'Content-Range': `bytes */${meta.bytesTotal}` }
+    });
+  }
+  if (r.unsatisfiable) {
+    return new Response(null, {
+      status: 416,
+      headers: { 'Content-Range': `bytes */${meta.bytesTotal}` }
+    });
+  }
+
+  const { start, end } = r;
+  const { stream, covered } = await streamRangeFromIDB(db, storageKey, start, end);
+  if (!stream) {
+    // A gap would be unexpected if fully cached; respond 416 instead of fetch(req)
+    return new Response(null, {
+      status: 416,
+      headers: { 'Content-Range': `bytes */${meta.bytesTotal}` }
+    });
+  }
+
+  const len = covered[1] - covered[0] + 1; // inclusive end per RFC 7233
+  return new Response(stream, {
+      status: 206,
+      headers: {
+        ...commonAudioHeaders(meta, len),
+        'Content-Range': `bytes ${covered[0]}-${covered[1]}/${meta.bytesTotal}`
+      }
+    });
+}
+
+// Decide if a request is "audio-like" when destination is missing on some browsers
+function isAudioRequest(req) {
+  // Some browsers report "audio", others "video"; DevTools may say "media"
+  if (req.destination === 'audio' || req.destination === 'video' || req.destination === 'media') return true;
+  const accept = req.headers.get('Accept') || '';
+  if (accept.includes('audio/') || accept.includes('video/')) return true;
+  const p = new URL(req.url).pathname.toLowerCase();
+  return /\.(mp3|m4a|m4b|aac|ogg|opus)$/.test(p);
+}
+
+
 self.addEventListener('fetch', event => {
   const req = event.request;
   const { pathname } = new URL(req.url, self.location);
+
+  if (req.method === 'GET' && isAudioRequest(req)) {
+    event.respondWith(handleAudioRequest(req));
+    return;
+  }
 
   // Handle HTML requests with network-first strategy
   if (req.destination === 'document') {
@@ -97,7 +319,7 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Cache media files
+  // Cache image files
   // if (req.url.endsWith('.png') || req.url.endsWith('.webp') || req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
   if (req.destination === 'image' && !req.url.startsWith('data:image/')) {
     event.respondWith((async () => {
@@ -144,8 +366,7 @@ self.addEventListener('fetch', event => {
   }
 
   // Match GET /locations/<bookId>/  (trailing slash optional)
-  const getMatch = req.method === 'GET'
-    && pathname.match(/^\/locations\/(\d+)\/?$/);
+  const getMatch = req.method === 'GET' && pathname.match(/^\/locations\/(\d+)\/?$/);
 
   // Match POST /locations/<bookId>/   — so we can update the cache, too
   const postMatch = req.method === 'POST'
@@ -157,6 +378,27 @@ self.addEventListener('fetch', event => {
   } else if (postMatch) {
     const [, bookId] = postMatch;
     event.respondWith(storePostAndPassThrough(event, bookId));
+  }
+
+  if (req.url.endsWith('.vtt') || req.url.endsWith('.vtt/')|| req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
+    event.respondWith((async () => {
+      const cache = await caches.open('ebook-cache-v1');
+      const match = await cache.match(req);
+      if (match) return match;
+
+      try {
+        const net = await fetch(req);
+        if (net.status === 200 && req.method === 'GET') {
+          const netClone = net.clone();
+          event.waitUntil(cache.put(req, netClone));  // Cache the cloned response
+        }
+        return net;  // Return the original response
+      } catch (err) {
+        console.error('Error fetching image:', err);
+        return caches.match('/offline/'); // Fallback if fetch fails
+      }
+    })());
+    return;
   }
 
 });
@@ -245,202 +487,3 @@ async function storePostAndPassThrough(event, bookId) {
   // Continue to backend unchanged
   return fetch(event.request);
 }
-
-
-
-// ---------- helpers: open the same DB as the window scope ----------
-// const DB_NAME = 'libarr_audio_cache';
-// const DB_VERSION = 2;
-// function openDB() {
-//   return new Promise((resolve, reject) => {
-//     const req = indexedDB.open(DB_NAME, DB_VERSION);
-//     req.onupgradeneeded = e => {
-//       console.log("Creating or opening DB!");
-//       const db = e.target.result;
-//       // Meta: url -> { bytesTotal, bytesDownloaded, mime, updated }
-//       // create 'files' store if this is a first-time install
-//       if (!db.objectStoreNames.contains('files')) {
-//         db.createObjectStore('files', { keyPath: 'url' });
-//       }
-//       // create 'chunks' store (new in v2)
-//       if (!db.objectStoreNames.contains('chunks')) {
-//         const chunks = db.createObjectStore('chunks', { keyPath: ['url', 'offset'] });
-//         chunks.createIndex('by_offset', 'offset');
-//       }
-//     };
-//     req.onerror = () => reject(req.error);
-//     req.onsuccess = () => resolve(req.result);
-//   });
-// }
-
-// // // ---------- central fetch handler ----------
-// self.addEventListener('fetch', event => {
-//   const { request } = event;
-//   // Only intercept .m4b (and future audio) assets
-//   if (!request.url.endsWith('.m4b')) return;
-//   // Browsers sometimes send range requests as HEAD first → ignore
-//   if (request.method !== 'GET') return;
-//   if (!request.headers.has('Range')) return;
-//   console.log(request.headers.get('Range'));
-//   if (request.headers.get('Range') === 'bytes=0-') {
-//     console.log("First???");
-//     return;
-//   }
-//   console.log("hiiii");
-//   return;
-//   // event.respondWith(streamFromIDBOrNetwork(request));
-// });
-
-
-// /* -----------------------------------------------------------
-//  *  streamFromIDBOrNetwork()
-//  *  ---------------------------------------------------------
-//  *  • Caches each (url, offset) chunk in an IDB object-store.
-//  *  • Streams cached chunks first, then any missing tail bytes.
-//  *  • Guarantees Content-Length == bytes_enqueued.
-//  * --------------------------------------------------------- */
-// async function streamFromIDBOrNetwork(request) {
-//   /* ---------- 0. parse Range header ------------------------------- */
-//   const rangeHeader = request.headers.get('Range') || 'bytes=0-';
-//   const m = /bytes\s*=\s*(\d+)\s*-\s*(\d*)/i.exec(rangeHeader);
-//   const from = +m[1];
-//   let to = m[2] ? +m[2] : undefined;
-
-//   /* ---------- 1. open database & gather cached chunks -------------- */
-//   const db = await openDB();
-//   const files = db.transaction('files', 'readwrite').objectStore('files');
-//   const chunksStore = db.transaction('chunks').objectStore('chunks');
-
-//   const cached = [];
-//   let haveBytes = 0;
-//   const keyRange = to !== undefined
-//     ? IDBKeyRange.bound([request.url, from], [request.url, to])
-//     : IDBKeyRange.lowerBound([request.url, from]);
-
-//   await new Promise(ok => {
-//     chunksStore.openCursor(keyRange).onsuccess = e => {
-//       const cur = e.target.result;
-//       if (!cur) return ok();
-//       cached.push({ data: cur.value.data });
-//       haveBytes += cur.value.data.byteLength;
-//       cur.continue();
-//     };
-//   });
-
-//   /* ---------- 2. build streaming body ----------------------------- */
-//   const NETWORK_SLICE = 256 * 1024;     // 256 KiB
-//   const IDB_BATCH_BYTES = 8 * 1024 ** 2;  // 8 MiB
-
-//   let nextOffset = from + haveBytes;  // next byte to request from network
-//   let flushOffset = from + haveBytes;  // next offset to write into IDB
-//   const stash = [];                // staged Uint8Arrays
-//   let stashBytes = 0;
-
-//   const body = new ReadableStream({
-//     async pull(ctrl) {
-//       // ─── 1. serve cached data first ───────────────────────────────
-//       while (cached.length && ctrl.desiredSize > 0) {
-//         const chunk = new Uint8Array(cached.shift().data);
-//         ctrl.enqueue(chunk);
-//         stageForFlush(chunk);
-//       }
-
-//       // ─── 2. stream remainder from network with back-pressure ─────
-//       while (needMore() && ctrl.desiredSize > 128 * 1024) {
-//         const end = chooseEnd(nextOffset);
-//         const resp = await fetch(request.url, {
-//           headers: {
-//             Range: `bytes=${nextOffset}-${end}`,
-//             'Accept-Encoding': 'identity'
-//           }
-//         });
-//         if (resp.status !== 206)
-//           throw new Error(`server didn’t honour requested range`);
-
-//         for await (const chunk of resp.body) {
-//           ctrl.enqueue(chunk);
-//           stageForFlush(chunk);
-
-//           if (stashBytes >= IDB_BATCH_BYTES)
-//             await flushStash();
-
-//           if (ctrl.desiredSize <= 0) break;  // respect back-pressure
-//         }
-//         nextOffset = end + 1;
-//       }
-
-//       // ─── 3. finished? flush final batch and close ─────────────────
-//       if (!needMore()) {
-//         await flushStash();
-//         ctrl.close();
-//       }
-//     },
-//     cancel() { /* reader closed early  → we can abort fetches if wanted */ }
-//   });
-
-//   /* ---------- helper fns ------------------------------------------ */
-//   function needMore() {
-//     return to === undefined ? true : haveBytes < (to - from + 1);
-//   }
-//   function chooseEnd(start) {
-//     return to !== undefined ? Math.min(start + NETWORK_SLICE - 1, to)
-//       : start + NETWORK_SLICE - 1;
-//   }
-//   function stageForFlush(chunk) {
-//     stash.push(chunk);
-//     stashBytes += chunk.byteLength;
-//     haveBytes += chunk.byteLength;
-//   }
-//   async function flushStash() {
-//     if (!stashBytes) return;
-//     const tx = db.transaction('chunks', 'readwrite', { durability: 'relaxed' });
-//     const os = tx.objectStore('chunks');
-//     for (const chunk of stash) {
-//       os.put({ url: request.url, offset: flushOffset, data: chunk });
-//       flushOffset += chunk.byteLength;
-//     }
-//     await new Promise((res, rej) => {
-//       tx.oncomplete = () => res();
-//       tx.onerror = tx.onabort = () =>
-//         rej(tx.error || new Error('IDB transaction failed'));
-//     });
-
-//     stash.length = stashBytes = 0;    // reset
-//   }
-
-//   /* ---------- 3. compute headers ---------------------------------- */
-//   let totalBytes = await getTotalBytes(db, request.url);
-//   if (totalBytes == null) {
-//     totalBytes = await fetchContentLength(request.url);
-//     // remember it so we don’t probe next time
-//     // files.put({ url: request.url, bytesTotal: totalBytes });
-//   }
-//   if (to === undefined) to = totalBytes - 1;
-
-//   const contentLen = to - from + 1;
-
-//   return new Response(body, {
-//     status: 206,
-//     headers: {
-//       'Content-Type': 'audio/mp4',
-//       'Accept-Ranges': 'bytes',
-//       'Content-Range': `bytes ${from}-${to}/${totalBytes}`,
-//       'Content-Length': String(contentLen)
-//     }
-//   });
-// }
-
-// // --- helpers ---------------------------------------------------------------
-// function getTotalBytes(db, url) {
-//   return new Promise(r => {
-//     db.transaction('files').objectStore('files').get(url).onsuccess =
-//       e => r(e.target.result?.bytesTotal || null);
-//   });
-// }
-// async function fetchContentLength(url) {
-//   // const head = await fetch(url, { method: 'HEAD' });
-//   // return parseInt(head.headers.get('Content-Length'), 10);
-//   const probe = await fetch(url, { headers: { Range: 'bytes=0-0' } });
-//   const total = +/\/(\d+)$/.exec(probe.headers.get('Content-Range'))[1];
-//   return total;
-// }

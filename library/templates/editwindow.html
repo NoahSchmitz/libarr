@@ -129,7 +129,8 @@
         {% if user_perms.is_superuser or user_perms.can_delete_books %}
           <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
         {% endif %}
-        <button type="button" class="download" id="download-{{ book.bookId }}">Download</button>
+        <button type="button" class="download" id="download-{{ book.bookId }}">Download Files</button>
+        <button type="button" class="cache" id="cache-{{ book.bookId }}" data-url="{% if book.audio_filefield %}{{ book.audio_filefield.url }}{% endif %}">Offline Audio Cache</button>
         <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
         {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
           <button type="submit">Save</button>

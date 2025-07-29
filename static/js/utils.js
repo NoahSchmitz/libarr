@@ -97,3 +97,9 @@ export function getCSRFToken() {
     }
     return cookieValue;
 }
+
+export function keyFor(u, origin = self?.location?.origin || window.location.origin) {
+  const url = new URL(u, origin);
+  url.hash = '';
+  return url.href;            // always full absolute URL
+}
