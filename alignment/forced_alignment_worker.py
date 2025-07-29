@@ -16,6 +16,8 @@ import magic
 import zipfile
 import json
 import shutil
+import tempfile
+import re
 from alignment.forced_alignment import ForcedAlignment
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
@@ -24,6 +26,8 @@ from django.core.files import File
 use_align = settings.USE_ALIGN
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
+from pathlib import Path
+from django.utils.text import slugify
 
 job_queue = Queue(path=MEDIA_ROOT+"/job queue",
                   tempdir=MEDIA_ROOT+"/job queue")
@@ -101,13 +105,6 @@ def job_queue_worker():
                 finished_job.status = 'completed'
                 finished_job.save()
             server_restart_count = 0
-
-# where to keep our cache
-CACHE_FILE = os.path.join(
-    MEDIA_ROOT,
-    ".cache",
-    "ffmpeg_supported_inputs.json"
-)
 
 def compute_supported_inputs() -> set[str]:
     """get_ffmpeg_supported_inputs - returns a set file extentions that ffmpeg accepts as inputs
@@ -192,6 +189,14 @@ def ffmpeg_mtime() -> int:
     """Return the last‐modified time of the ffmpeg binary, as a simple cache‐busting key."""
     ffmpeg_path = shutil.which("ffmpeg")
     return int(os.path.getmtime(ffmpeg_path)) if ffmpeg_path else 0
+
+
+# where to keep our cache
+CACHE_FILE = os.path.join(
+    MEDIA_ROOT,
+    ".cache",
+    "ffmpeg_supported_inputs.json"
+)
 
 def get_ffmpeg_supported_inputs() -> set[str]:
     # 1) Try reading the cache
@@ -349,6 +354,206 @@ def clear_all_comic_caches():
     for book_id in iter_comic_book_ids():
         clear_comic_cache(book_id)
 
+def delete_storage_folder(folder_path):
+    """
+    Delete everything under `folder_path` in the default storage, then
+    remove the empty folder itself (if backed by a local filesystem).
+    
+    :param folder_path: relative path (no leading slash) to the "directory" in storage
+    """
+    # Immediate children
+    try:
+        dirs, files = default_storage.listdir(folder_path)
+    except NotImplementedError:
+        # some custom storages don’t support listdir()
+        dirs, files = [], []
+
+    # Delete files in this folder
+    for filename in files:
+        file_path = os.path.join(folder_path, filename)
+        if default_storage.exists(file_path):
+            default_storage.delete(file_path)
+
+    # Recurse into sub‑folders
+    for dirname in dirs:
+        subfolder = os.path.join(folder_path, dirname)
+        delete_storage_folder(subfolder)
+
+    # Remove the folder itself if we’re on FileSystemStorage
+    #    (S3 / cloud‑storages treat "folders" as prefixes; nothing to remove)
+    if hasattr(default_storage, 'path'):
+        abs_path = default_storage.path(folder_path)
+        if os.path.isdir(abs_path):
+            try:
+                os.rmdir(abs_path)
+            except OSError:
+                # directory not empty or other error
+                pass
+
+# natural sort key: split into digit and non-digit runs
+_nat_re = re.compile(r'(\d+)')
+def natural_key(s: str):
+    return [int(t) if t.isdigit() else t for t in _nat_re.split(s)]
+
+def zip_merge(zip_archive):
+    with zipfile.ZipFile(zip_archive) as zf:
+        # Names in the ZIP (skip directory entries); sorted for stability
+        all_names = [n for n in zf.namelist() if not n.endswith('/')]
+        all_names.sort()
+
+        folder_stem = Path(zf.filename).stem
+        rel_dir = os.path.join("temp", folder_stem)  # path relative to storage
+        abs_dir = Path(default_storage.path(rel_dir))
+        abs_dir.mkdir(parents=True, exist_ok=True)
+
+        # Extract and record absolute paths in the intended order
+        input_paths = []
+        for arcname in all_names:
+            stem, ext = os.path.splitext(arcname)
+            rel_name = os.path.join(rel_dir, slugify(stem) + ext.lower())
+            default_storage.save(rel_name, ContentFile(zf.read(arcname)))
+            input_paths.append(Path(default_storage.path(rel_name)))
+
+    # Natural sort as a safety net (should handle 1 vs 10, 00a vs 00b, etc.)
+    input_paths.sort(key=lambda p: natural_key(p.name))
+
+    # Sane output name in the same directory
+    out_ext = input_paths[0].suffix if input_paths else ".mp3"
+    out_path = abs_dir / f"{slugify(folder_stem)}_merged{out_ext}"
+
+    # Lossless concat using your helper
+    concat_audio_copy([str(p) for p in input_paths], str(out_path))
+    move_file(str(out_path), os.path.basename(str(out_path)))
+    # default_storage.delete(zf.filename)
+    delete_storage_folder(rel_dir)
+
+def _ffconcat_escape(p: Path) -> str:
+    s = p.as_posix()
+    return s.replace("\\", "\\\\").replace("'", "\\'")
+
+def _ffprobe_duration_ms(path: Path, ffprobe="ffprobe") -> int:
+    """Return duration in milliseconds using ffprobe. Raises if not found."""
+    out = subprocess.check_output([
+        ffprobe, "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1",
+        str(path)
+    ], text=True).strip()
+    dur_s = float(out)
+    return int(round(dur_s * 1000))
+
+def _default_chapter_title(p: Path, index: int) -> str:
+    # "01 The Bride.mp3" -> "01 The Bride"
+    name = p.stem
+    return f"{index:02d} – {name}"
+
+def concat_audio_copy(
+    inputs,
+    output,
+    ffmpeg="ffmpeg",
+    ffprobe="ffprobe",
+    default_ext=".mp3",
+    chapter_titles=None,   # list[str] same length as inputs (optional)
+):
+    """
+    Concatenate audio losslessly via the concat demuxer, copy ALL tags & cover
+    from the first input, and add chapters (one per file by default).
+
+    - inputs: list of file paths in the desired order
+    - output: path to final file; if no extension given, inferred from inputs or default_ext.
+    - chapter_titles: optional list of titles (len == len(inputs)). Default: file stem names.
+    """
+    inputs = [Path(p).resolve() for p in inputs]
+    if not inputs:
+        raise ValueError("No inputs provided.")
+
+    # Decide output extension
+    out = Path(output)
+    if out.suffix == "":
+        exts = {p.suffix.lower() for p in inputs if p.suffix}
+        out = out.with_suffix(next(iter(exts)) if len(exts) == 1 else default_ext)
+    out = out.resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    # Build concat list file
+    with tempfile.NamedTemporaryFile("w", delete=False, suffix=".txt", encoding="utf-8") as flist:
+        # header is optional
+        flist.write("ffconcat version 1.0\n")
+        for p in inputs:
+            if not p.exists():
+                raise FileNotFoundError(p)
+            flist.write(f"file '{_ffconcat_escape(p)}'\n")
+        list_path = flist.name
+
+    # Compute durations and create ffmetadata chapters
+    if chapter_titles is not None and len(chapter_titles) != len(inputs):
+        raise ValueError("chapter_titles length must match number of inputs.")
+    titles = chapter_titles or [_default_chapter_title(p, i+1) for i, p in enumerate(inputs)]
+
+    starts = []
+    ends = []
+    acc = 0
+    for p in inputs:
+        dur_ms = _ffprobe_duration_ms(p, ffprobe=ffprobe)
+        starts.append(acc)
+        acc += dur_ms
+        ends.append(acc)
+
+    with tempfile.NamedTemporaryFile("w", delete=False, suffix=".ffmeta", encoding="utf-8") as fmeta:
+        # ffmetadata header
+        fmeta.write(";FFMETADATA1\n")
+        # One chapter per file
+        for i, (st, en, title) in enumerate(zip(starts, ends, titles), start=1):
+            fmeta.write("[CHAPTER]\n")
+            fmeta.write("TIMEBASE=1/1000\n")
+            fmeta.write(f"START={st}\n")
+            fmeta.write(f"END={en}\n")
+            # Escape equal signs/backslashes as needed in ffmetadata values
+            safe_title = title.replace("\\", "\\\\")
+            fmeta.write(f"title={safe_title}\n")
+        meta_path = fmeta.name
+
+    # Build ffmpeg command:
+    #  - Input 0: the concat list
+    #  - Input 1: the first real file (to copy tags and possible cover art)
+    #  - Input 2: the chapter metadata (ffmetadata)
+    cmd = [
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "concat", "-safe", "0", "-i", list_path,
+        "-i", str(inputs[0]),
+        "-f", "ffmetadata", "-i", meta_path,
+        # Map streams:
+        "-map", "0:a",         # concatenated audio
+        "-map", "1:v?",        # copy embedded cover art if present
+        "-c:a", "copy",
+        "-c:v", "copy",
+        # Copy global tags from first file
+        "-map_metadata", "1",
+        # Use chapters from ffmetadata input
+        "-map_chapters", "2",
+    ]
+
+    # Format-specific niceties
+    ext = out.suffix.lower()
+    if ext == ".mp3":
+        # ensure ID3v2.3; also keep cover marked as attached_pic
+        cmd += ["-id3v2_version", "3", "-disposition:v:0", "attached_pic"]
+    elif ext in {".m4a", ".m4b", ".mp4"}:
+        # keep attached_pic disposition for MP4 family too
+        cmd += ["-disposition:v:0", "attached_pic"]
+
+    cmd += [str(out)]
+
+    try:
+        subprocess.run(cmd, check=True)
+        return str(out)
+    finally:
+        for p in (list_path, meta_path):
+            try:
+                os.unlink(p)
+            except FileNotFoundError:
+                pass
+
 def file_conversion_worker():
     valid_audiobook_extensions = get_ffmpeg_supported_inputs()
     clear_all_comic_caches()
@@ -395,17 +600,27 @@ def file_conversion_worker():
                     old_path.startswith("/app/volume/books/.cache/"):
                     continue
                 old_file_root, old_file_ext = os.path.splitext(relpath)
+
                 if old_file_ext.lower() == ".lbrr":
                     print("Attempting lbrr restoration...")
                     with open(old_path, 'rb') as lbrr:
                          restore_lbrr(lbrr)
                     os.remove(old_path)
                     continue
+
+                if old_file_ext.lower() == ".zip":
+                    print("Attempting zip merge...")
+                    with open(old_path, 'rb') as zip_archive:
+                         zip_merge(zip_archive)
+                    os.remove(old_path)
+                    continue
+
                 if old_file_ext.lower() in exclude_extention_from_search:
                     continue
                 if relpath in files_already_in_db or relpath in been_checked:
                     continue
                 been_checked.add(relpath)
+
                 new_file = convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions)
                 been_checked.add(new_file.name)
                 # print("Adding: ", new_file.name, " to the been checked list!")
@@ -416,6 +631,7 @@ def file_conversion_worker():
                     print("file conversion upload error", e)
                 finally:
                     lock.release()
+                    been_checked.remove(relpath)
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)
 
