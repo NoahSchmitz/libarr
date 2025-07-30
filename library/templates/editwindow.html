@@ -101,21 +101,21 @@
                       value="{{ book.bookId }}" />
             </div>
             <div>
-              <label for="text-filefield">Text File Name:</label>
+              <label for="text-filefield-{{ book.bookId }}">Text File Name:</label>
               <input type="text"
-                      id="text-filefield"
+                      id="text-filefield-{{ book.bookId }}"
                       class="modal-filefield"
-                      name="text-filefield"
+                      name="text-filefield-{{ book.bookId }}"
                       placeholder="Text File Field"
                       value="{{ book.text_filefield }}"
                       disabled />
             </div>
             <div>
-              <label for="audio-filefield">Audio File Name:</label>
+              <label for="audio-filefield-{{ book.bookId }}">Audio File Name:</label>
               <input type="text"
-                      id="audio-filefield"
+                      id="audio-filefield-{{ book.bookId }}"
                       class="modal-filefield"
-                      name="audio-filefield"
+                      name="audio-filefield-{{ book.bookId }}"
                       placeholder="Audio File Field"
                       value="{{ book.audio_filefield }}"
                       disabled />
@@ -130,8 +130,8 @@
           <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
         {% endif %}
         <button type="button" class="download" id="download-{{ book.bookId }}">Download Files</button>
-        <button type="button" class="cache" id="cache-{{ book.bookId }}" data-url="{% if book.audio_filefield %}{{ book.audio_filefield.url }}{% endif %}">Offline Audio Cache</button>
-        <button type="button" class="removecache" id="removecache-{{ book.bookId }}" data-url="{% if book.audio_filefield %}{{ book.audio_filefield.url }}{% endif %}" style="display: none">Delete Cached Audio</button>
+        <button type="button" class="cache" id="cache-{{ book.bookId }}">Offline Audio Cache</button>
+        <button type="button" class="removecache" id="removecache-{{ book.bookId }}" style="display: none">Delete Cached Audio</button>
         <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
         {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
           <button type="submit">Save</button>

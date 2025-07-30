@@ -646,15 +646,13 @@ document.addEventListener("DOMContentLoaded", function () {
             const bookId = btn.id.split('-')[1];
             console.log("Cache button clicked for book ID:", bookId);
 
-            const modal = document.getElementById('modal-' + bookId);
-            // if (modal) modal.style.display = 'none';
-
-            const url = btn.dataset.url;
+            const audioUrl = keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value);
+            // console.log(audioUrl);
             btn.disabled = true;
 
             try {
                 // 1) Probe size & mime
-                const { bytesTotal, mime } = await getRemoteMediaInfo(url);
+                const { bytesTotal, mime } = await getRemoteMediaInfo(audioUrl);
 
                 // 2) check quota before starting
                 let est, available = Infinity;
@@ -666,10 +664,42 @@ document.addEventListener("DOMContentLoaded", function () {
                     throw new Error('Not enough storage available to cache this file.');
                 }
 
-                await downloadAudio(url, mime, bytesTotal);
+                await downloadAudio(audioUrl, mime, bytesTotal);
+                
+                const cache = await caches.open('ebook-cache-v1');
+                let ebookUrl = keyFor("books/" + document.getElementById(`text-filefield-${bookId}`).value);
+                try {
+                    const net = await fetch(ebookUrl);
+                    if (net.status === 200) {
+                        console.log("Cached");
+                    }
+                } catch (err) {
+                    console.error('Cache failed:', err);
+                }
 
-                console.log('Cached for offline:', url);
+                let vttUrl = audioUrl.split('.m4b')[0] + '.vtt';
+                try {
+                    const vttNet = await fetch(vttUrl);
+                    if (vttNet.status === 200) {
+                        console.log("Cached");
+                    }
+                } catch (err) {
+                    console.error('Cache failed:', err);
+                }
+
+                let mappingUrl = audioUrl.split('.m4b')[0] + '.json';
+                console.log(mappingUrl);
+                try {
+                    const jsonNet = await fetch(mappingUrl);
+                    if (jsonNet.status === 200) {
+                        console.log("Cached");
+                    }
+                } catch (err) {
+                    console.error('Cache failed:', err);
+                }
+
                 markCached(btn);
+                console.log('Cached for offline:', audioUrl);
             } catch (err) {
                 console.error('Cache failed:', err);
             } finally {
@@ -681,8 +711,10 @@ document.addEventListener("DOMContentLoaded", function () {
     const removeCacheButtons = document.querySelectorAll('.removecache');
     removeCacheButtons.forEach(button => {
         button.addEventListener('click', async function (e) {
-            const url = button.dataset.url;
-            removeCached(url);
+            const url = keyFor(button.dataset.url);
+            console.log(url);
+            await removeCached(url);
+            console.log("Finished Removing Cache");
             markUncached(button);
         });
     });
@@ -703,14 +735,9 @@ document.addEventListener("DOMContentLoaded", function () {
         btn.textContent = 'Cached';
         btn.style.display = "none";
         removeCacheBtn.style.display = "block";
-        // Add/ensure a visible badge on the parent card
-        // const card = btn.closest('.book-card') || btn.parentElement;
-        // if (card && !card.querySelector('.badge-offline')) {
         const badge = document.createElement('span');
         badge.className = 'badge-offline';
         badge.textContent = 'Offline Audio Ready';
-        //     card.appendChild(badge);
-        // }
         btn.insertAdjacentElement('afterend', badge);
     }
 
