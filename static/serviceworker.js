@@ -208,73 +208,69 @@ async function handleAudioRequest(req) {
   const db = await openAudioDB();
 
   const u = new URL(req.url);
-  const keyFull = u.href;          // normalized absolute
-  const keyPath = u.pathname;      // legacy path-only
+  const keyFull = u.href;
+  const keyPath = u.pathname;
 
-  let meta = await getFileMeta(db, keyFull);
-  if (!meta) meta = await getFileMeta(db, keyPath);
+  let meta = await getFileMeta(db, keyFull) || await getFileMeta(db, keyPath);
   if (!meta) {
-    // not cached → try network (or 503 if offline, your choice)
     try { return await fetch(req); }
     catch { return new Response('offline', { status: 503 }); }
   }
 
-  // Use the exact key the record was stored with for chunk lookups:
-  const storageKey = meta.url || keyFull;
+  const storageKey   = meta.url || keyFull;
+  const knownTotal   = Number.isFinite(meta.bytesTotal) ? meta.bytesTotal : null;
+  const fullyCached  = knownTotal != null && meta.bytesDownloaded >= knownTotal;
 
-  const total = Number.isFinite(meta.bytesTotal) ? meta.bytesTotal : meta.bytesDownloaded;
-  const fullyCached = Number.isFinite(total) && meta.bytesDownloaded >= total;
-
-
-  // HEAD support
+  // HEAD: advertise size if known; no Range semantics for HEAD
   if (req.method === 'HEAD') {
-    return new Response(null, { status: 200, headers: commonAudioHeaders(meta, meta.bytesTotal) });
+    return new Response(null, {
+      status: 200,
+      headers: commonAudioHeaders(meta, knownTotal ?? undefined), // only set Content-Length if known
+    });
   }
 
   const rh = req.headers.get('Range');
-  if (!rh) {
-    const { stream } = await streamRangeFromIDB(db, storageKey, start, end);
-    if (!stream) {
-      // Shouldn't happen for fully cached files; be defensive:
-      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${meta.bytesTotal}` } });
-    }
-    return new Response(stream, { status: 200, headers: commonAudioHeaders(meta, meta.bytesTotal) });
-  }
 
-  // Range request
-  const r = parseRangeHeader(rh, meta.bytesTotal);
-  // Multi-range or invalid -> 416 so browser retries with a simpler range
-  if (!r || r.multi) {
-    return new Response(null, {
-      status: 416,
-      headers: { 'Content-Range': `bytes */${meta.bytesTotal}` }
+  // ---- No Range header ----
+  if (!rh) {
+    if (!fullyCached) {
+      // Let the network handle full-body; don’t try to synthesize a length you don’t know
+      return fetch(req);
+    }
+    const start = 0;
+    const end   = knownTotal - 1;       // known because fullyCached
+    const { stream } = await streamRangeFromIDB(db, storageKey, start, end);
+    return new Response(stream, {
+      status: 200,
+      headers: commonAudioHeaders(meta, knownTotal), // set full Content-Length
     });
   }
-  if (r.unsatisfiable) {
+
+  // ---- Range header present ----
+  const r = parseRangeHeader(rh, knownTotal);
+  if (!r || r.multi || r.unsatisfiable) {
     return new Response(null, {
       status: 416,
-      headers: { 'Content-Range': `bytes */${meta.bytesTotal}` }
+      headers: { 'Content-Range': `bytes */${knownTotal ?? '*'}` },
     });
   }
 
   const { start, end } = r;
   const { stream, covered } = await streamRangeFromIDB(db, storageKey, start, end);
+
   if (!stream) {
-    // A gap would be unexpected if fully cached; respond 416 instead of fetch(req)
-    return new Response(null, {
-      status: 416,
-      headers: { 'Content-Range': `bytes */${meta.bytesTotal}` }
-    });
+    // Gap in cache – just proxy the ranged request to the network
+    return fetch(req);
   }
 
-  const len = covered[1] - covered[0] + 1; // inclusive end per RFC 7233
+  const len = covered[1] - covered[0] + 1;
   return new Response(stream, {
-      status: 206,
-      headers: {
-        ...commonAudioHeaders(meta, len),
-        'Content-Range': `bytes ${covered[0]}-${covered[1]}/${meta.bytesTotal}`
-      }
-    });
+    status: 206,
+    headers: {
+      ...commonAudioHeaders(meta, len),
+      'Content-Range': `bytes ${covered[0]}-${covered[1]}/${knownTotal ?? '*'}`,
+    },
+  });
 }
 
 // Decide if a request is "audio-like" when destination is missing on some browsers
