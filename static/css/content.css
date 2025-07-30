@@ -170,6 +170,10 @@ input[type='file'].cover-upload-input::before {
     margin-top: 1rem;
 }
 
+.buttons button {
+    padding: unset;
+}
+
 .download,
 .download-multi {
     margin-right: auto;

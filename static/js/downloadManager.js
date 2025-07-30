@@ -2,7 +2,6 @@ import { keyFor } from './utils.js';
 
 const DB_NAME = 'libarr_audio_cache';
 const DB_VERSION = 3;
-const CHUNK_SIZE = 64 * 1024;       // not used yet, but kept for clarity
 const FLUSH_LIMIT = 1 * 1024 * 1024;
 
 // ------- DB open / schema ---------------------------------------------------

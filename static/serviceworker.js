@@ -376,7 +376,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(storePostAndPassThrough(event, bookId));
   }
 
-  if (req.url.endsWith('.vtt') || req.url.endsWith('.vtt/')|| req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
+  if (req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
     event.respondWith((async () => {
       const cache = await caches.open('ebook-cache-v1');
       const match = await cache.match(req);
