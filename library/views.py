@@ -691,19 +691,6 @@ def serve_comic_page_image(request, book_id, page_index):
 
 @login_required
 def offline_player(request):
-    # display settings (one lookup, with defaults baked in)
-    defaults = {
-        'font_size': 100,
-        'font_family': '',
-        'leading': 1.0,
-        'layout': 'reflowable',
-        'flow': 'paginated',
-        'spread': 'auto',
-        'min_spread_width': 1000,
-        'direction': 'ltr',
-        'synced_word_style': 'no-synced',
-    }
-
     # common context entries
     ctx = {
         'description': (
@@ -715,7 +702,17 @@ def offline_player(request):
         'rounded_corners': determine_corners(request.user),
         'user_perms':      check_user_permissions(request.user),
         'custom_epub_default': determine_epub_default(request.user),
-        'offline': 'offline'
+        'offline': 'offline',
+        'font_size': 100,
+        'font_value': 100,
+        'font_family': '',
+        'leading': 1.0,
+        'layout': 'reflowable',
+        'flow': 'paginated',
+        'spread': 'auto',
+        'min_spread_width': 1000,
+        'direction': 'ltr',
+        'synced_word_style': 'highlight-synced',
     }
     
     return render(request, 'offline-player.html', ctx)
