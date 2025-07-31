@@ -58,11 +58,7 @@
     {% endif %}
     
     {% if ebook != None and ebook %}
-      <link rel="preload"
-      href="{{ ebook.url }}"
-      as="xhr"                    
-      type="application/epub+zip"   
-      crossorigin="use-credentials">
+      <link rel="preload" as="fetch" href="{{ ebook.url }}" type="application/epub+zip" crossorigin /> 
     {% endif %}
 
     <title>{{ title }}</title>

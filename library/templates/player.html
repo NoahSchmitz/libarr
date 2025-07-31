@@ -1,15 +1,9 @@
 {% extends "header.html" %}
 
 {% block content %}
-  <div class="overlay" id="loading-overlay">
-    <div id="loading">Please Wait While The Syncing Loads...</div>
-  </div>
-  <div class="overlay" id="settings-overlay"></div>
-  <meta id="bookFilepath" content="{{ ebook.url }}" />
   <meta id="audioFilepath" content="{{ audiobook.id }}" />
   <meta id="book_id" content="{{ book_id }}" />
   <meta id="audio_location" content="{{ audio_location }}" />
-  <meta id="ebook_location" content="{{ ebook_location }}" />
   <meta id="comic_location" content="{{ comic_location }}" />
   <meta id="custom-epub-default" content="{{ custom_epub_default }}" />
   <meta id="last_read_at" content="{{ last_read_at }}" />
@@ -17,19 +11,20 @@
   <meta id="prev_time_remaining" content="{{ prev_time_remaining }}" />
   <meta id="author" content="{{ author }}" />
 
+  <div class="overlay" id="loading-overlay">Please Wait While The Syncing Loads...</div>
+  <div class="overlay" id="settings-overlay"></div>
+
   <main>
     {% if ebook != None %}
-      <link rel="preload" href="{{ ebook.url }}" type="application/epub+zip" />
       {% include 'epubplayer.html' %}
     {% elif comic != None %}
-      <link rel="preload" href="{{ comic.url }}" type="application/comic+zip" />
       {% include 'comicplayer.html' %}
+    {% comment %} If not text, synced, or comic, its solo audio {% endcomment %}
     {% else %}
       <div>
         {% include 'librarygrid.html' %}
       </div>
     {% endif %}
-
     {% if audiobook != None  and audiobook != '' %}
       {% include 'audioplayer.html' %}
     {% endif %}
