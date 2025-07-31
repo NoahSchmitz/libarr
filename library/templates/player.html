@@ -5,17 +5,17 @@
     <div id="loading">Please Wait While The Syncing Loads...</div>
   </div>
   <div class="overlay" id="settings-overlay"></div>
-  <meta name="bookFilepath" content="{{ ebook.url }}" />
-  <meta name="audioFilepath" content="{{ audiobook.name }}" />
-  <meta name="book_id" content="{{ book_id }}" />
-  <meta name="audio_location" content="{{ audio_location }}" />
-  <meta name="ebook_location" content="{{ ebook_location }}" />
+  <meta id="bookFilepath" content="{{ ebook.url }}" />
+  <meta id="audioFilepath" content="{{ audiobook.id }}" />
+  <meta id="book_id" content="{{ book_id }}" />
+  <meta id="audio_location" content="{{ audio_location }}" />
+  <meta id="ebook_location" content="{{ ebook_location }}" />
   <meta id="comic_location" content="{{ comic_location }}" />
-  <meta name="custom-epub-default" content="{{ custom_epub_default }}" />
-  <meta name="last_read_at" content="{{ last_read_at }}" />
-  <meta name="progress_percentage" content="{{ progress_percentage }}" />
-  <meta name="time_remaining" content="{{ time_remaining }}" />
-  <meta name="author" content="{{ author }}" />
+  <meta id="custom-epub-default" content="{{ custom_epub_default }}" />
+  <meta id="last_read_at" content="{{ last_read_at }}" />
+  <meta id="progress_percentage" content="{{ progress_percentage }}" />
+  <meta id="prev_time_remaining" content="{{ prev_time_remaining }}" />
+  <meta id="author" content="{{ author }}" />
 
   <main>
     {% if ebook != None %}

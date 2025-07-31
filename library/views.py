@@ -589,7 +589,7 @@ def player(request, book_id):
             'ebook_location': last.text_location,
             'progress_percentage': last.progress_percentage,
             'last_read_at': str(last.last_read_at),
-            'time_remaining': last.time_remaining,
+            'prev_time_remaining': last.time_remaining,
         })
 
         ctx["leftpage"]       = reverse("serve_comic_page_image", args=(book_id, int(last.comic_location)))

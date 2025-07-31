@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.documentElement.style.setProperty('--default-font', uiFont);
     }
 
-    let rounded_corners = document.getElementsByName('rounded_corners')[0].content;
+    let rounded_corners = document.getElementsByName('rounded_corners').content;
     if (rounded_corners) {
         if (rounded_corners === 'True') {
             document.documentElement.style.setProperty('--optional-radius', '1rem');

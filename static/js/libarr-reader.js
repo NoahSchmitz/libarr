@@ -1,15 +1,15 @@
 import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken } from './utils.js';
 // epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
-var playing = false;
+let playing = false;
 let rendition;
-var currentEOP = undefined;
-var currentBOP = undefined;
-var cuesProcessed = false;
+let currentEOP = undefined;
+let currentBOP = undefined;
+let cuesProcessed = false;
 const audio = document.getElementById("audio-player");
-
-const ebookLocationCFI = document.getElementsByName('ebook_location')[0].content;
+const ebookLocationCFI = document.getElementById('ebook_location').content;
 const raw = (ebookLocationCFI && ebookLocationCFI !== "None") ? ebookLocationCFI : 0;
+
 // Normalize it:
 const hasValidCFI = typeof raw === "string"
     && raw.length > 0
@@ -31,7 +31,7 @@ function formatTimeRemaining(time_remaining) {
         time_remaining_p_tag.innerHTML = `< 5 mins remaining`;
     }
 }
-const time_remaining_on_pageload = document.getElementsByName("time_remaining")[0].content;
+const time_remaining_on_pageload = document.getElementById("prev_time_remaining").content;
 if (time_remaining_on_pageload && time_remaining_on_pageload != "-1" && time_remaining_on_pageload != "None") {
     formatTimeRemaining(time_remaining_on_pageload)
 }
@@ -61,7 +61,7 @@ const minSpreadWidthInput = document.getElementById("minSpreadWidth");
 function determineSpread() {
     const viewer = document.getElementById("viewer");
     const divider = document.getElementById("divider");
-    const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+    const custom_epub_default = document.getElementById('custom-epub-default').content;
     if (window.innerWidth > window.innerHeight) {
         //console.log("Landscape!");
         rendition.spread("auto", 0);
@@ -104,7 +104,7 @@ function refreshViewer(expandedAudio) {
     determineSpread();
 }
 
-const bookFilepath = document.getElementsByName('bookFilepath')[0].content;
+const bookFilepath = document.getElementById('bookFilepath').content;
 if (bookFilepath && bookFilepath !== "None") {
     console.log("Loading epub from:", bookFilepath);
     const book = ePub(bookFilepath);
@@ -121,14 +121,14 @@ if (bookFilepath && bookFilepath !== "None") {
         }
     });
 
-    const audioFilepath = document.getElementsByName('audioFilepath')[0].content;
+    const audioFilepath = document.getElementById('audioFilepath').content;
     if (audioFilepath) {
         var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
     }
 
     // When the book is ready, setup, display, and define navigation gui and buttons
     book.ready.then(() => {
-        const bookId = document.getElementsByName('book_id')[0].content;
+        const bookId = document.getElementById('book_id').content;
         async function fetchOrGenerateLocations(bookId) {
             var locations = undefined
             // Make the GET request
@@ -223,7 +223,7 @@ if (bookFilepath && bookFilepath !== "None") {
         document.getElementById("donewsettings").addEventListener('click', async () => {
             closeModal();
             const payload = collectDisplaySettings();
-            const bookId = document.getElementsByName('book_id')[0].content;
+            const bookId = document.getElementById('book_id').content;
             const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
             console.log(bookId)
             try {
@@ -393,7 +393,7 @@ if (bookFilepath && bookFilepath !== "None") {
 
 
         function removeTitleLocation(bookmark_type, cfiRange) {
-            const bookId = document.getElementsByName('book_id')[0].content;
+            const bookId = document.getElementById('book_id').content;
             var data = new FormData();
             data.append('csrfmiddlewaretoken', getCSRFToken());
             data.append('text_location', cfiRange);
@@ -468,7 +468,7 @@ if (bookFilepath && bookFilepath !== "None") {
             data.append('audio_location', 0);
             data.append('progress_percentage', 0);
             data.append('comic_location', 0);
-            const bookId = document.getElementsByName('book_id')[0].content;
+            const bookId = document.getElementById('book_id').content;
             navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
         }
 
@@ -866,12 +866,12 @@ if (bookFilepath && bookFilepath !== "None") {
             let curr_progress_percentage = get_percentage_progress(audio, rendition);
 
             last_read_data.append('progress_percentage', curr_progress_percentage);
-            last_read_data.append('time_remaining', isFinite(document.getElementsByName("time_remaining")[0].content) ? document.getElementsByName("time_remaining")[0].content : -1)
+            last_read_data.append('time_remaining', isFinite(document.getElementById("time_remaining").content) ? document.getElementById("time_remaining").content : -1)
             last_read_data.append('last_read_at', new Date().toISOString());
 
             try {
                 //send http request to update database
-                navigator.sendBeacon(`/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
+                navigator.sendBeacon(`/progress/${document.getElementById('book_id').content}/`, last_read_data);
             } catch (error) {
                 console.log("Error sending progress update: ", error);
             }
@@ -1142,7 +1142,7 @@ if (bookFilepath && bookFilepath !== "None") {
 
         const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : "Modern-Light";
         // Now that the view manager exists, these methods work:
-        const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+        const custom_epub_default = document.getElementById('custom-epub-default').content;
         if (custom_epub_default) {
             if (custom_epub_default === 'True') {
                 //console.log("Custom epub default set, using custom theme.");
@@ -1322,7 +1322,7 @@ if (audio) {
     // -- MEDIA SESSION API CONFIG ---
     if ('mediaSession' in navigator) {
         let title = document.querySelector('title').textContent;
-        const author = document.getElementsByName('author')[0].content;
+        const author = document.getElementById('author').content;
         let imgsrc = document.getElementById("player-bar-poster").src;
         // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -1373,7 +1373,7 @@ if (audio) {
 
     // ---Audio Playback---
 
-    const audioSrcUrl = document.getElementsByName('audio-src-url')[0].content;
+    const audioSrcUrl = document.getElementById('audio-src-url').content;
     console.log("Loading audio from:", audioSrcUrl);
     audio.src = audioSrcUrl;
 
@@ -1381,7 +1381,7 @@ if (audio) {
         const loadingOverlay = document.getElementById("loading-overlay");
         loadingOverlay.style.display = 'block';
 
-        const vttUrlPath = document.getElementsByName('vtt-src-url')[0].content;
+        const vttUrlPath = document.getElementById('vtt-src-url').content;
 
         const trackElement = document.createElement('track');
         trackElement.id = 'textTrack';
@@ -1459,9 +1459,9 @@ if (audio) {
         const pause = document.getElementById("pause");
 
         // ——— 1) Grab raw strings ———
-        const audioLocationElem = document.getElementsByName('audio_location')[0];
+        const audioLocationElem = document.getElementById('audio_location');
         const audioLocationStr = audioLocationElem ? audioLocationElem.content : null;
-        const bookIdElem = document.getElementsByName('book_id')[0];
+        const bookIdElem = document.getElementById('book_id');
         const bookId = bookIdElem ? bookIdElem.content : null;
 
         // ——— 2) Parse saved vs. server times ———
@@ -1975,7 +1975,7 @@ function formatTime(seconds) {
 function saveAudioProgress() {
     if (audio) {
         const currentTime = audio.currentTime;
-        const bookId = document.getElementsByName('book_id')[0].content;
+        const bookId = document.getElementById('book_id').content;
         localStorage.setItem(bookId, currentTime);
         //console.log(`Saved progress for ${bookId}: ${currentTime}`);
     }
