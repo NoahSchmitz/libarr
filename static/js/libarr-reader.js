@@ -1,4 +1,3 @@
-import { downloadAudio } from './downloadManager.js';
 import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken } from './utils.js';
 // epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 

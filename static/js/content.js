@@ -696,7 +696,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         throw new Error('Not enough storage available to cache this file.');
                     }
 
-                    await downloadAudio(audioUrl, mime, bytesTotal);
+                    await downloadAudio(audioUrl, mime, bytesTotal, bookId);
 
                     let vttUrl = audioUrl.split('.m4b')[0] + '.vtt';
                     try {
@@ -818,23 +818,20 @@ document.addEventListener("DOMContentLoaded", function () {
     hydrateCachedBadges();
 
     // ---------- react to live download progress ----------
-    // Your download code dispatches: CustomEvent('audio-download-progress', { detail: { key, url, done, total } })
     window.addEventListener('audio-download-progress', (e) => {
-        const { key, url, done, total } = e.detail;
+        const { key, url, done, total, bookId } = e.detail;
         const pct = total ? Math.floor((done / total) * 100) : undefined;
+        // console.log("Percent: ", pct);
 
-        // Match either by original url or canonical key (covers legacy/path-only vs absolute)
-        const selector = `.cache[data-url="${url}"], .cache[data-url="${key}"]`;
-        document.querySelectorAll(selector).forEach((btn) => {
-            if (total && done < total) {
-                markCaching(btn, pct);
-            } else if (!total) {
-                // unknown total → show spinner text
-                markCaching(btn, '…');
-            } else {
-                markCached(btn);
-            }
-        });
+        let btn = document.getElementById("cache-"+bookId);
+        if (total && done < total) {
+            markCaching(btn, pct);
+        } else if (!total) {
+            // unknown total → show spinner text
+            markCaching(btn, '…');
+        } else {
+            markCached(btn);
+        }
     });
 
     const downloadMultiple = document.getElementById('download-multi');

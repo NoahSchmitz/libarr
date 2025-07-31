@@ -125,7 +125,7 @@ function parseContentRange(cr) {
 }
 
 // ------- public API: download(url, mime, totalBytes?) -----------------------
-export async function downloadAudio(url, mime, bytesTotal) {
+export async function downloadAudio(url, mime, bytesTotal, bookId) {
   const key = keyFor(url);                 // canonical absolute href used as DB key
   const db  = await openAudioDB();
 
@@ -208,7 +208,7 @@ export async function downloadAudio(url, mime, bytesTotal) {
       const toFlush = buffer.splice(0);
       await putChunks(db, key, toFlush);
       bufferedBytes = 0;
-      postProgress(key, Math.min(offset, bytesTotal ?? offset), bytesTotal ?? undefined);
+      postProgress(key, Math.min(offset, bytesTotal ?? offset), bytesTotal ?? undefined, bookId);
     }
   }
 
@@ -232,13 +232,13 @@ export async function downloadAudio(url, mime, bytesTotal) {
     await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
   }
 
-  postProgress(key, bytesTotal ?? offset, bytesTotal ?? offset);
+  postProgress(key, bytesTotal ?? offset, bytesTotal ?? offset, bookId);
 }
 
 
 // Custom event so UI can show progress
-function postProgress(url, done, total) {
+function postProgress(url, done, total, bookId) {
   self.dispatchEvent(new CustomEvent('audio-download-progress', {
-    detail: { url, done, total }
+    detail: { url, done, total, bookId }
   }));
 }
