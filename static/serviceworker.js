@@ -377,16 +377,25 @@ self.addEventListener('fetch', event => {
   }
 
   if (req.url.endsWith('.vtt') || req.url.endsWith('.vtt/') || req.url.endsWith('.json/') || req.url.endsWith('.json') || req.url.endsWith('.epub/') || req.url.endsWith('.epub')) {
+    if (req.url.endsWith('manifest.json')) {
+      return;
+    }
+    console.log("checking cahe...");
     event.respondWith((async () => {
       const cache = await caches.open('ebook-cache-v1');
       const match = await cache.match(req);
-      if (match) return match;
+      if (match) {
+        console.log("Returning cached copy!");
+        return match;
+      }
 
       try {
+        console.log("Fetching from net...");
         const net = await fetch(req);
         if (net.status === 200 && req.method === 'GET') {
           const netClone = net.clone();
           event.waitUntil(cache.put(req, netClone));  // Cache the cloned response
+          console.log("Cached: ", req.url);
         }
         return net;  // Return the original response
       } catch (err) {
