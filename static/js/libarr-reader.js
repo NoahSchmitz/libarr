@@ -7,8 +7,8 @@ let currentEOP = undefined;
 let currentBOP = undefined;
 let cuesProcessed = false;
 const audio = document.getElementById("audio-player");
-const ebookLocationCFI = document.getElementById('ebook_location').content;
-const raw = (ebookLocationCFI && ebookLocationCFI !== "None") ? ebookLocationCFI : 0;
+const ebookLocationCFI = document.getElementById('ebook_location')?.content ?? 'None';
+const raw = (ebookLocationCFI && ebookLocationCFI !== 'None') ? ebookLocationCFI : 0;
 
 // Normalize it:
 const hasValidCFI = typeof raw === "string"
@@ -104,8 +104,8 @@ function refreshViewer(expandedAudio) {
     determineSpread();
 }
 
-const bookFilepath = document.getElementById('bookFilepath').content;
-if (bookFilepath && bookFilepath !== "None") {
+const bookFilepath = document.getElementById('bookFilepath')?.content ?? 'None';
+if (bookFilepath && bookFilepath !== 'None') {
     console.log("Loading epub from:", bookFilepath);
     const book = ePub(bookFilepath);
 

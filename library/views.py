@@ -555,7 +555,9 @@ def player(request, book_id):
         ctx['ebook'] = book.text_filefield
         
     if has_audio:
-        ctx['audiobook']     = book.audio_filefield
+        ctx['audiobook'] = book.audio_filefield
+    
+    if has_audio and has_text:
         # build .vtt URL by swapping extension
         base = book.audio_filefield.url.rsplit('.', 1)[0]
         ctx['vtt'] = f"{base}.vtt"
