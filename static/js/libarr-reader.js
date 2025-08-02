@@ -650,7 +650,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                 this.addEventListener('click', function (e) {
                     //console.log("highlight clicked", e.target);
                     e.preventDefault();
-                    showPopup(e.target.getBoundingClientRect().right, e.target.getBoundingClientRect().top, "clickedhighlight", cfiRange);
+                    showPopup(e.target.getBoundingClientRect().left, e.target.getBoundingClientRect().top, "clickedhighlight", cfiRange);
                 });
 
             });
@@ -730,16 +730,13 @@ if (bookFilepath && bookFilepath !== 'None') {
             document.getElementById("definition-details").innerHTML = '<summary style="display: none"></summary>';
             if (selectedText.trim().length > 1) {
                 updateButtons(selectedText, cfiRange);
-                // Subtract 85px to place *above* word, not bellow
-                adjustPopupPlacement(x + 25, y - 25);
+                // Subtract px to place above selection
+                adjustPopupPlacement(x, y - 55);
             }
         }
 
         rendition.on("selected", function (cfiRange, contents, e) {
             setTimeout(() => {
-                document.querySelector('iframe').contentWindow.document.oncontextmenu = function () {
-                    return false;
-                };
                 // Get the Selection object from the iframe's window
                 const selection = contents.window.getSelection();
 
@@ -762,7 +759,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                     const { left, right, top, bottom } = getRect(range, contents.document.defaultView.frameElement)
                     //console.log(left, right, top, bottom);
 
-                    showPopup(right, top, selectedText, cfiRange);
+                    showPopup(left, top, selectedText, cfiRange);
                 }
             }, 10);
         });
@@ -1125,7 +1122,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                     if (annotation.textContent.trim().indexOf("H-") === 0) {
                         rendition.annotations.highlight(cfi, {}, function (e) {
                             //console.log("Re-highlighted", e.target);
-                            showPopup(e.target.getBoundingClientRect().right, e.target.getBoundingClientRect().top, "clickedhighlight", cfi);
+                            showPopup(e.target.getBoundingClientRect().left, e.target.getBoundingClientRect().top, "clickedhighlight", cfi);
                         });
                     }
                 }
@@ -1199,6 +1196,14 @@ if (bookFilepath && bookFilepath !== 'None') {
 
         if (rendition != undefined) {
             rendition.hooks.content.register(function (contents) {
+
+                // This prevents mobile pop-up menus
+                document.querySelector('iframe').contentWindow.document.oncontextmenu = function (event) {
+                    event.preventDefault();
+                    return false;
+                };
+
+
                 // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
                 const el = contents.document.documentElement;
                 if (el) {
