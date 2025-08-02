@@ -31,6 +31,7 @@ function formatTimeRemaining(time_remaining) {
         time_remaining_p_tag.innerHTML = `< 5 mins remaining`;
     }
 }
+
 const time_remaining_on_pageload = document.getElementById("prev_time_remaining").content;
 if (time_remaining_on_pageload && time_remaining_on_pageload != "-1" && time_remaining_on_pageload != "None") {
     formatTimeRemaining(time_remaining_on_pageload)
@@ -109,9 +110,9 @@ if (bookFilepath && bookFilepath !== 'None') {
     console.log("Loading epub from:", bookFilepath);
     const book = ePub(bookFilepath);
 
-    document.querySelector("body").style.overflow = "clip";
+    // document.querySelector("body").style.overflow = "clip";
 
-    console.log("Document loaded, setting up event listeners...");
+    // console.log("Document loaded, setting up event listeners...");
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
         //console.log("Clicked on body: ", e.target);
         // Hide the popup if it is currently displayed
@@ -133,24 +134,21 @@ if (bookFilepath && bookFilepath !== 'None') {
             var locations = undefined
             // Make the GET request
             fetch(`/locations/${bookId}/`, {
-                method: 'GET',  // Specify the request method as GET
+                method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
                     'X-CSRFToken': getCSRFToken()
                 },
-            })
-                .then(response => {
+            }).then(response => {
                     if (!response.ok) {
                         throw new Error('Network response was not ok');
                     } else if (response.status == 204) {
-                        return
+                        return;
                     } else if (response.status == 200) {
                         return response.json();  // Parse the JSON response
                     }
-
-                })
-                .then(data => {
-                    locations = data
+                }).then(data => {
+                    locations = data;
                     if (locations) {
                         book.locations.load(locations)
                     } else {
@@ -199,11 +197,6 @@ if (bookFilepath && bookFilepath !== 'None') {
             rendition.themes.register(theme, "/static/css/injected.css");
         });
 
-
-
-        var inputElement = document.getElementById("input");
-        // TODO load saved settings on page-load (besides font)
-
         // Function to collect current control values
         function collectDisplaySettings() {
             return {
@@ -225,7 +218,7 @@ if (bookFilepath && bookFilepath !== 'None') {
             const payload = collectDisplaySettings();
             const bookId = document.getElementById('book_id').content;
             const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-            console.log(bookId)
+            // console.log(bookId)
             try {
                 const response = await fetch(`/player/display-settings/${bookId}/`, {
                     method: 'POST',
@@ -259,8 +252,8 @@ if (bookFilepath && bookFilepath !== 'None') {
             settingsOverlay.style.display = 'block';
             modal.style.display = 'flex';
         });
-        const textSearchResults = document.getElementById("search-results");
 
+        const textSearchResults = document.getElementById("search-results");
         settingsOverlay.addEventListener('click', closeModal);
         function closeModal() {
             settingsOverlay.style.display = 'none';
@@ -375,6 +368,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                 }
             }
         });
+
         function bookmark(selectedText, cfiRange) {
             // Get the selected text and add it as a bookmark option
             book.getRange(cfiRange).then(function (range) {
@@ -390,7 +384,6 @@ if (bookFilepath && bookFilepath !== 'None') {
             });
             hidePopup();
         }
-
 
         function removeTitleLocation(bookmark_type, cfiRange) {
             const bookId = document.getElementById('book_id').content;
@@ -433,6 +426,7 @@ if (bookFilepath && bookFilepath !== 'None') {
             });
             return;
         }
+
         const bookmarkButton = document.getElementById("bookmark-page");
         const notBookmarked = document.getElementById("not-bookmarked");
         const isBookmarked = document.getElementById('is-bookmarked');
@@ -477,12 +471,10 @@ if (bookFilepath && bookFilepath !== 'None') {
             //console.log('RELOCATED: ', location);
             var toc = document.getElementById("toc");
             toc.selectedIndex = 0;
-            // function updateEndOfPage(location) {
             currentEOP = location.end.cfi;
             currentBOP = location.start.cfi;
             //console.log('New EOP: ' + currentEOP.toString());
-            // }
-            // updateEndOfPage(location);
+
             var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
             var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
 
@@ -658,7 +650,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                 this.addEventListener('click', function (e) {
                     //console.log("highlight clicked", e.target);
                     e.preventDefault();
-                    showPopup(e.target.getBoundingClientRect().left, e.target.getBoundingClientRect().bottom, "clickedhighlight", cfiRange);
+                    showPopup(e.target.getBoundingClientRect().right, e.target.getBoundingClientRect().top, "clickedhighlight", cfiRange);
                 });
 
             });
@@ -739,7 +731,7 @@ if (bookFilepath && bookFilepath !== 'None') {
             if (selectedText.trim().length > 1) {
                 updateButtons(selectedText, cfiRange);
                 // Subtract 85px to place *above* word, not bellow
-                adjustPopupPlacement(x, y - 85);
+                adjustPopupPlacement(x + 25, y - 25);
             }
         }
 
@@ -770,7 +762,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                     const { left, right, top, bottom } = getRect(range, contents.document.defaultView.frameElement)
                     //console.log(left, right, top, bottom);
 
-                    showPopup(left, bottom, selectedText, cfiRange);
+                    showPopup(right, top, selectedText, cfiRange);
                 }
             }, 10);
         });
@@ -1133,7 +1125,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                     if (annotation.textContent.trim().indexOf("H-") === 0) {
                         rendition.annotations.highlight(cfi, {}, function (e) {
                             //console.log("Re-highlighted", e.target);
-                            showPopup(e.target.getBoundingClientRect().left, e.target.getBoundingClientRect().bottom, "clickedhighlight", cfi);
+                            showPopup(e.target.getBoundingClientRect().right, e.target.getBoundingClientRect().top, "clickedhighlight", cfi);
                         });
                     }
                 }
