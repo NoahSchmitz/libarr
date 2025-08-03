@@ -35,6 +35,13 @@ export function adjustPopupPlacement(x, y) {
         finalY -= (popupBounds.bottom - viewerBounds.bottom);
         if (finalY < 0) finalY = 0;
     }
+    // if it overflows top edge
+    if (popupBounds.top < viewerBounds.top) {
+        finalY -= (popupBounds.top - viewerBounds.top);
+        if (finalY < 0) finalY = 0;
+    }
+    // console.log(popupBounds.top, " - ", viewerBounds.top);
+    
 
     popup.style.left = finalX + 'px';
     popup.style.top = finalY + 'px';

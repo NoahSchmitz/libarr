@@ -75,6 +75,10 @@ header.player #navigation {
     display: none;
 }
 
+header.player #toggle-sidebar {
+    padding-right: 2rem;
+}
+
 header nav {
     display: flex;
     flex-direction: row;
