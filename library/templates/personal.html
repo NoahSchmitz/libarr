@@ -108,7 +108,7 @@
             <label for="custom-epub-default">Apply Personal Style Settings in ePub</label>
           </form>
         </div>
-        <h2>Audiobook</h2>
+        {% comment %} <h2>Audiobook</h2>
         <div class="settings-form">
           <label for="playback_speed">Playback Speed</label>
           <input type="range"
@@ -119,7 +119,7 @@
                  class="slider"
                  id="playback_speed" />
           <!-- Add JS to display slider value (1.0x, 0.5x, 2.0x, etc.) -->
-        </div>
+        </div> {% endcomment %}
       </div>
     </main>
     <link rel="stylesheet" type="text/css" href="/static/css/settings.css" />

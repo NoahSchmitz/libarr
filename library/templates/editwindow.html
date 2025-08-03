@@ -23,10 +23,10 @@
             {% endif %}
           </div>
           <div class="modal-column">
-            <label for="publisher">Publisher:</label>
+            {% comment %} <label for="publisher">Publisher:</label>
             {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
               <input type="text" name="publisher" placeholder="NOTE: NOT IMPLEMENTED" />
-            {% endif %}
+            {% endif %} {% endcomment %}
             <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
             {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
               <input type="date" name="pub-date" placeholder="{{ book.publication_date }}" />
