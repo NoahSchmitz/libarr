@@ -64,7 +64,7 @@ header {
     color: var(--text-or-stroke-color);
     background-color: rgba(var(--background-color), .95);
     transition: top 0.3s var(--ease-style);
-    pointer-events: auto;
+    pointer-events: none;
 }
 
 header.player {
@@ -345,6 +345,7 @@ main {
         min-height: 3rem;
         min-width: 2.8rem;
         padding-left: 0;
+        padding-right: 0;
     }
 }
 
@@ -481,6 +482,10 @@ button:disabled {
     display: none;
     z-index: var(--z-overlay);
     /* so it’s on top of the main page */
+
+    align-content: center;
+    text-align: center;
+    font-size: 7rem;
 }
 
 /* The modal container */

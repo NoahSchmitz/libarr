@@ -539,18 +539,13 @@ input[type="number" i] {
     justify-self: end;
 }
 
-/* --played: % already heard            (#0d6efd)
-   --buffered: % in RAM (stream)        (#9adcfb)
-   --cached:   % fully offline          (#198754)
-   Fallback track (#dee2e6) for “not yet downloaded” */
+/* --cached:   % fully offline*/
 .media-scrubber {
   width: 100%;
   background:
     linear-gradient(to right,
       /* red 0 calc(var(--cached) * 1%), */
-      lightblue 0 calc(var(--buffered) * 1%));
-      /* #0d6efd 0 calc(var(--played)  * 1%), */
-      /* #dee2e6 0 100%); */
+      rgb(128, 128, 128) 0 calc(var(--buffered) * 1%));
   height: 6px;            /* hide default track */
   appearance: none;       /* WebKit */
   position: absolute;

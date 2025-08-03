@@ -9,13 +9,19 @@ let cuesProcessed = false;
 const audio = document.getElementById("audio-player");
 const ebookLocationCFI = document.getElementById('ebook_location')?.content ?? 'None';
 const raw = (ebookLocationCFI && ebookLocationCFI !== 'None') ? ebookLocationCFI : 0;
-
 // Normalize it:
 const hasValidCFI = typeof raw === "string"
     && raw.length > 0
     && raw !== "null"
     && raw !== "None";
 const saved = hasValidCFI ? raw : 0;
+
+const bookFilepath = document.getElementById('bookFilepath')?.content ?? 'None';
+const audioFilepath = document.getElementById('audio-src-url')?.content ?? 'None';
+if ((audioFilepath && audioFilepath !== 'None') && (bookFilepath && bookFilepath !== 'None')) {
+    var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
+    console.log(mapping);
+}
 
 function formatTimeRemaining(time_remaining) {
     const time_remaining_p_tag = document.getElementById("time_remaining")
@@ -84,8 +90,8 @@ function determineSpread() {
             if (custom_epub_default != "True") {
                 viewer.style.backgroundImage = "var(--background-split-page)";
             } else {
-            viewer.style.backgroundImage = "none"
-        }
+                viewer.style.backgroundImage = "none"
+            }
         }
     }
 }
@@ -105,12 +111,9 @@ function refreshViewer(expandedAudio) {
     determineSpread();
 }
 
-const bookFilepath = document.getElementById('bookFilepath')?.content ?? 'None';
 if (bookFilepath && bookFilepath !== 'None') {
-    console.log("Loading epub from:", bookFilepath);
+    // console.log("Loading epub from:", bookFilepath);
     const book = ePub(bookFilepath);
-
-    // document.querySelector("body").style.overflow = "clip";
 
     // console.log("Document loaded, setting up event listeners...");
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
@@ -121,11 +124,6 @@ if (bookFilepath && bookFilepath !== 'None') {
             hidePopup();
         }
     });
-
-    const audioFilepath = document.getElementById('audioFilepath').content;
-    if (audioFilepath) {
-        var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
-    }
 
     // When the book is ready, setup, display, and define navigation gui and buttons
     book.ready.then(() => {
@@ -140,34 +138,34 @@ if (bookFilepath && bookFilepath !== 'None') {
                     'X-CSRFToken': getCSRFToken()
                 },
             }).then(response => {
-                    if (!response.ok) {
-                        throw new Error('Network response was not ok');
-                    } else if (response.status == 204) {
-                        return;
-                    } else if (response.status == 200) {
-                        return response.json();  // Parse the JSON response
-                    }
-                }).then(data => {
-                    locations = data;
-                    if (locations) {
-                        book.locations.load(locations)
-                    } else {
-                        book.locations.generate(1600).then(locations => {
-                            fetch(`/locations/${bookId}/`, {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRFToken': getCSRFToken(),
-                                },
-                                body: book.locations.save() // Convert the data to JSON
-                            }).then(response => {
-                                if (!response.ok) {
-                                    throw new Error('Network response was not oaky')
-                                }
-                            })
+                if (!response.ok) {
+                    throw new Error('Network response was not ok');
+                } else if (response.status == 204) {
+                    return;
+                } else if (response.status == 200) {
+                    return response.json();  // Parse the JSON response
+                }
+            }).then(data => {
+                locations = data;
+                if (locations) {
+                    book.locations.load(locations)
+                } else {
+                    book.locations.generate(1600).then(locations => {
+                        fetch(`/locations/${bookId}/`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRFToken': getCSRFToken(),
+                            },
+                            body: book.locations.save() // Convert the data to JSON
+                        }).then(response => {
+                            if (!response.ok) {
+                                throw new Error('Network response was not oaky')
+                            }
                         })
-                    }
-                })
+                    })
+                }
+            })
                 .catch(error => {
                     console.error('Error fetching or sending locations:', error);
                 });
@@ -244,7 +242,6 @@ if (bookFilepath && bookFilepath !== 'None') {
             }
         });
 
-
         let settingsBtn = document.getElementById("ebook-settings-btn");
         let modal = document.getElementById("modal");
         const settingsOverlay = document.getElementById("settings-overlay")
@@ -298,6 +295,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                 textSearchResults.style.display = "block";
             })
         })
+
         function doSearch(q) {
             return Promise.all(
                 book.spine.spineItems.map(item => item.load(book.load.bind(book)).then(item.find.bind(item, q)).finally(item.unload.bind(item)))
@@ -325,6 +323,38 @@ if (bookFilepath && bookFilepath !== 'None') {
             }
         };
 
+        function showHeader() {
+            const header = document.querySelector("header");
+            const timeRemaining = document.getElementById("time_remaining");
+            const percent_progress = document.getElementById("percent-progress");
+            header.style.backgroundColor = "rgba(var(--background-color), .95)"
+            header.style.boxShadow = "var(--custom-drop-shadow)";
+            document.getElementById("navigation").style.display = "flex";
+            if (getDeviceType() === "desktop") {
+                timeRemaining.style.alignSelf = "unset";
+                timeRemaining.style.opacity = "1.0";
+            } else {
+                timeRemaining.style.opacity = "0";
+            }
+            percent_progress.style.alignSelf = "unset";
+            percent_progress.style.opacity = "1.0";
+        }
+
+        function hideHeader() {
+            const timeRemaining = document.getElementById("time_remaining");
+            const percent_progress = document.getElementById("percent-progress");
+            const header = document.querySelector("header");
+            header.style.backgroundColor = "transparent";
+            header.style.boxShadow = "none";
+
+            document.getElementById("navigation").style.display = "none";
+
+            timeRemaining.style.alignSelf = "start";
+            timeRemaining.style.opacity = "0.5";
+            percent_progress.style.alignSelf = "start";
+            percent_progress.style.opacity = "0.5";
+        }
+
         // -- HIDE/SHOW EPUB HEADER/NAV &/or POPUP ---
         rendition.on("keyup", keyListener);
         document.addEventListener("keyup", keyListener, false);
@@ -338,33 +368,15 @@ if (bookFilepath && bookFilepath !== 'None') {
                 //console.log("Hiding popup on click");
                 hidePopup();
             } else {
-                const header = document.querySelector("header");
-                const timeRemaining = document.getElementById("time_remaining");
-                const percent_progress = document.getElementById("percent-progress");
                 if (document.getElementById("navigation").style.display === "flex") {
                     //console.log("shown, hiding...");
-                    header.style.backgroundColor = "transparent";
-                    header.style.boxShadow = "none";
-
-                    document.getElementById("navigation").style.display = "none";
-                    
-                    timeRemaining.style.alignSelf = "start";
-                    timeRemaining.style.opacity = "0.5";
-                    percent_progress.style.alignSelf = "start";
-                    percent_progress.style.opacity = "0.5";
+                    hideHeader();
                 } else {
-                    //console.log("hidden, showing...");
-                    header.style.backgroundColor = "rgba(var(--background-color), .95)"
-                    header.style.boxShadow = "var(--custom-drop-shadow)";
-                    document.getElementById("navigation").style.display = "flex";
-                    if (getDeviceType() === "desktop") {
-                        timeRemaining.style.alignSelf = "unset";
-                        timeRemaining.style.opacity = "1.0";
-                    } else {
-                        timeRemaining.style.opacity = "0";
+                    console.log(selection);
+                    if (selection.isCollapsed) {
+                        //console.log("hidden, showing...")
+                        showHeader();
                     }
-                    percent_progress.style.alignSelf = "unset";
-                    percent_progress.style.opacity = "1.0";
                 }
             }
         });
@@ -916,6 +928,7 @@ if (bookFilepath && bookFilepath !== 'None') {
             if (document.visibilityState === "hidden") {
                 calculateTimeRemaining();
                 update_last_read_position();
+                update_percent_progress();
             }
         });
 
@@ -923,6 +936,7 @@ if (bookFilepath && bookFilepath !== 'None') {
         window.addEventListener("pagehide", () => {
             calculateTimeRemaining();
             update_last_read_position();
+            update_percent_progress();
         });
 
         // END RENDITION HANDLERS
@@ -1273,7 +1287,6 @@ if (bookFilepath && bookFilepath !== 'None') {
                 if (trackElement && trackElement.readyState === 2) { // 2 = LOADED
                     console.log("Track Already Loaded!");
                     processCues(trackElement.track, rendition);
-                    loadingOverlay.style.display = 'none';
                 } else if (trackElement && trackElement.readyState === 3) {
                     loadingOverlay.style.display = 'none';
                     console.log("VTT failed to load...");
@@ -1283,7 +1296,6 @@ if (bookFilepath && bookFilepath !== 'None') {
                     trackElement.addEventListener('load', () => {
                         console.log("waiting for the track...");
                         processCues(trackElement.track, rendition);
-                        loadingOverlay.style.display = 'none';
                     });
                 }
             } catch (error) {
@@ -1421,35 +1433,34 @@ if (audio) {
         scrubber.style.setProperty(name, pct.toFixed(2));
     }
 
-    /* ① Played ----------------------------------------------------------------*/
+    /* Played ----------------------------------------------------------------*/
     audio.addEventListener('timeupdate', () => {
         setCSSVar('--played', (audio.currentTime / audio.duration) * 100);
     });
 
-    /* ② Buffered (RAM) --------------------------------------------------------*/
+    /* Buffered (RAM) --------------------------------------------------------*/
     audio.addEventListener('progress', () => {
-        if (audio.buffered.length) {
-            const end = audio.buffered.end(audio.buffered.length - 1); // seconds
-            setCSSVar('--buffered', (end / audio.duration) * 100);
+        const buffered = audio.buffered;
+        const len = buffered.length;
+        if (!len || !isFinite(audio.duration) || audio.duration === 0) return;
+
+        let end;
+        try {
+            end = buffered.end(len - 1);
+        } catch (e) {
+            // In the rare case it changed between reading length and calling end, bail out
+            return;
         }
+
+        setCSSVar('--buffered', Math.max(0, Math.min(100, (end / audio.duration) * 100)));
     });
 
-    /* ③ Cached (offline) ------------------------------------------------------*/
-    window.addEventListener('audio-download-progress', e => {
-        const { done, total } = e.detail;          // dispatched by downloadManager
-        setCSSVar('--cached', (done / total) * 100);
-    });
+    /* Cached (offline) ------------------------------------------------------*/
+    // window.addEventListener('audio-download-progress', e => {
+    //     const { done, total } = e.detail;          // dispatched by downloadManager
+    //     setCSSVar('--cached', (done / total) * 100);
+    // });
 
-    /* ④ Persist after reload --------------------------------------------------*/
-    // (async () => {
-    //     const db = await openDB();                  // same helper as SW
-    //     const meta = await db.transaction('files')
-    //         .objectStore('files')
-    //         .get(audio.src);
-    //     if (meta?.bytesTotal) {
-    //         setCSSVar('--cached', (meta.bytesDownloaded / meta.bytesTotal) * 100);
-    //     }
-    // })();
 
     audio.onloadedmetadata = function () {
         const play = document.getElementById("play");
@@ -1663,7 +1674,7 @@ if (audio) {
 
                 showToast(`Sleep timer started for ${minutes} minutes.`);
                 console.log("starting timer");
-                
+
                 let minutesRemaining = minutes;
                 setInterval(() => {
                     minutesRemaining = minutesRemaining - .25;
@@ -1821,6 +1832,7 @@ if (audio) {
 }
 
 function processCues(track, rendition) {
+    const loadingOverlay = document.getElementById("loading-overlay");
     if (track && rendition) {
         //console.log('vtt track Ready');
         // var cues = track.cues;
@@ -1846,9 +1858,6 @@ function processCues(track, rendition) {
             }
             const activeCue = track.activeCues[0];
             if (activeCue) {
-                //let cur_cfi_prefix = (rendition.currentLocation().start.cfi).split('!')[0];
-                //console.log("Prefix: ", cur_cfi_prefix);
-                //const h_range = cur_cfi_prefix + "!" + activeCue.text + ")";
                 const h_range = activeCue.text;
                 var EpubCFI = new ePub.CFI();
                 // console.log("Range: ", h_range);
@@ -1891,6 +1900,7 @@ function processCues(track, rendition) {
     }
     console.log('Done Proccessing Cues...');
     cuesProcessed = true;
+    loadingOverlay.style.display = 'none';
 }
 
 function CfiFromTimestamp(textTrack, currentTime) {
@@ -1940,7 +1950,7 @@ function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
 }
 
 async function fetchAudioMapping(filename) {
-    const url = `/books/${filename}`;
+    const url = filename;
     try {
         const response = await fetch(url, {
             credentials: 'include',   // match the <link> preload
