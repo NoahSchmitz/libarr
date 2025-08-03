@@ -7,7 +7,7 @@ let pagesDisplayed = 2;
 let pageIndex = 0;
 
 document.addEventListener("DOMContentLoaded", function () {
-    const bookId = document.getElementsByName('book_id')[0].content;
+    const bookId = document.getElementById('book_id').content;
 
     if (document.getElementById('comic_location').content) {
         console.log("Prior location found: ", parseInt(document.getElementById('comic_location').content));
@@ -146,7 +146,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 
     // Now that the view manager exists, these methods work:
-    const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+    const custom_epub_default = document.getElementById('custom-epub-default').content;
     if (custom_epub_default) {
         if (custom_epub_default === 'True') {
             document.getElementById("viewer").style.backgroundColor = "transparent";
@@ -398,7 +398,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function removeTitleLocation(bookmark_type, page) {
         console.log("removing bkmrk from backend");
-        const bookId = document.getElementsByName('book_id')[0].content;
+        const bookId = document.getElementById('book_id').content;
         var data = new FormData();
         data.append('csrfmiddlewaretoken', getCSRFToken());
         data.append('comic_location', pageIndex);
@@ -441,11 +441,11 @@ document.addEventListener("DOMContentLoaded", function () {
         last_read_data.append('comic_location', pageIndex);
         last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
         last_read_data.append('progress_percentage', ((pageIndex / TOTAL_PAGES) * 100));
-        last_read_data.append('time_remaining', isFinite(document.getElementsByName("time_remaining")[0].content) ? document.getElementsByName("time_remaining")[0].content : -1)
+        last_read_data.append('time_remaining', isFinite(document.getElementById("time_remaining").content) ? document.getElementById("time_remaining").content : -1)
         last_read_data.append('last_read_at', new Date().toISOString());
         try {
             //send http request to update database
-            const bookId = document.getElementsByName('book_id')[0].content;
+            const bookId = document.getElementById('book_id').content;
             // console.log("book id: ", bookId)
             navigator.sendBeacon(`/progress/${bookId}/`, last_read_data);
         } catch (error) {
@@ -463,7 +463,7 @@ document.addEventListener("DOMContentLoaded", function () {
         data.append('location_text_snippet', displayText)
         data.append('bookmark_type', bookmark_type);
         data.append('progress_percentage', (pageIndex / TOTAL_PAGES));
-        const bookId = document.getElementsByName('book_id')[0].content;
+        const bookId = document.getElementById('book_id').content;
         navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
     }
 

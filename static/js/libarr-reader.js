@@ -20,7 +20,7 @@ const bookFilepath = document.getElementById('bookFilepath')?.content ?? 'None';
 const audioFilepath = document.getElementById('audio-src-url')?.content ?? 'None';
 if ((audioFilepath && audioFilepath !== 'None') && (bookFilepath && bookFilepath !== 'None')) {
     var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
-    console.log(mapping);
+    // console.log(mapping);
 }
 
 function formatTimeRemaining(time_remaining) {
@@ -180,7 +180,7 @@ if (bookFilepath && bookFilepath !== 'None') {
         // Render book to veiwer div
         //console.log("▶︎ spine length ➞", book.spine.spineItems.length);
         //console.log("▶︎ spine hrefs  ➞", book.spine.spineItems.map(i => i.href));
-        console.log("▶︎ saved ➞", saved, typeof saved);
+        // console.log("▶︎ saved ➞", saved, typeof saved);
         rendition = book.renderTo("viewer", {
             width: "100%",
             height: "100%",
@@ -372,7 +372,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                     //console.log("shown, hiding...");
                     hideHeader();
                 } else {
-                    console.log(selection);
+                    // console.log(selection);
                     if (selection.isCollapsed) {
                         //console.log("hidden, showing...")
                         showHeader();
@@ -850,11 +850,11 @@ if (bookFilepath && bookFilepath !== 'None') {
                     } else {
                         console.log("Invalid CFI string from audio timestamp:", audioTimestampToCFI);
                     }
-                    console.log("Setting last read location from audio");
+                    // console.log("Setting last read location from audio");
                     last_read_data.append('audio_location', timestamp);
                 } else {
                     // Book not loaded, using audio
-                    console.log("Setting last read location from audio");
+                    // console.log("Setting last read location from audio");
                     last_read_data.append('audio_location', timestamp);
                 }
 
@@ -951,7 +951,7 @@ if (bookFilepath && bookFilepath !== 'None') {
             // Layout selection
             function setLayout(layoutStyle) {
                 try {
-                    console.log(layoutStyle)
+                    // console.log(layoutStyle)
                     if (layoutStyle === "pre-paginated") {
                         // Pre-paginated (fixed) layout
                         rendition.layout({ layoutStyle: "pre-paginated" });
@@ -1040,11 +1040,11 @@ if (bookFilepath && bookFilepath !== 'None') {
                 let value = Math.trunc(fontSize.value) + '%';
                 rendition.themes.fontSize(value);
                 fontValue.value = Math.trunc(fontSize.value);
-                console.log("Setting font size to: ", value);
+                // console.log("Setting font size to: ", value);
                 fontSize.addEventListener("input", function () {
                     let value = Math.trunc(fontSize.value) + '%';
                     rendition.themes.fontSize(value);
-                    console.log("Setting font size to: ", value);
+                    // console.log("Setting font size to: ", value);
                     fontValue.value = Math.trunc(fontSize.value);
                 });
             }
@@ -1053,7 +1053,7 @@ if (bookFilepath && bookFilepath !== 'None') {
             if (fontSelect) {
                 rendition.themes.font(fontSelect.value);
                 fontSelect.addEventListener('change', function () {
-                    console.log("changing font!");
+                    // console.log("changing font!");
                     rendition.themes.font(fontSelect.value);
                     //console.log(fontSize.value);
                     //console.log(fontValue.value);
@@ -1077,18 +1077,18 @@ if (bookFilepath && bookFilepath !== 'None') {
             try {
                 if (rendition) {
                     await rendition.destroy(); // Detach and clean up the rendition
-                    console.log("Rendition destroyed.");
+                    // console.log("Rendition destroyed.");
                 }
                 if (book) {
                     await book.destroy(); // Clean up the book instance
-                    console.log("Book destroyed.");
+                    // console.log("Book destroyed.");
                 }
 
                 // Clear the container
                 const container = document.getElementById("viewer");
                 if (container) {
                     container.innerHTML = "";
-                    console.log("Viewer container cleared.");
+                    // console.log("Viewer container cleared.");
                 }
             } catch (error) {
                 console.error("Error while unloading the book:", error);
@@ -1098,7 +1098,7 @@ if (bookFilepath && bookFilepath !== 'None') {
     }).then(() => {
         // One the navigation is loaded, make TOC
         book.loaded.navigation.then(function (toc) {
-            console.log("Making TOC...");
+            // console.log("Making TOC...");
             var $select = document.getElementById("toc");
             var docfrag = document.createDocumentFragment();
 
@@ -1234,19 +1234,19 @@ if (bookFilepath && bookFilepath !== 'None') {
 
                     el.addEventListener('touchstart', (event) => {
                         start = event.changedTouches[0];
-                        console.log('Touch Event Start');
+                        // console.log('Touch Event Start');
                     });
                     el.addEventListener('touchend', (event) => {
-                        console.log("Audio? ", audio, ", playing? ", playing);
+                        // console.log("Audio? ", audio, ", playing? ", playing);
                         // If no audio element, or audio is not playing, disable swiping
                         if (!audio || !playing) {
-                            console.log('Touch Event End');
+                            // console.log('Touch Event End');
                             end = event.changedTouches[0];
                             const bound = el.getBoundingClientRect();
                             const hr = (end.screenX - start.screenX) / bound.width;
                             const vr = Math.abs((end.screenY - start.screenY) / bound.height);
-                            console.log(`hr: ${hr}, vr: ${vr}`);
-                            // a horizontal delta larger than .025 with less than .07 vertical delta
+                            // console.log(`hr: ${hr}, vr: ${vr}`);
+                            // a horizontal delta larger than .002 with less than .07 vertical delta
                             if (hr > HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return rendition.prev();
                             if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return rendition.next();
                         }
@@ -1262,13 +1262,13 @@ if (bookFilepath && bookFilepath !== 'None') {
             var cfi = selectedOption.value;
             if (cfi && cfi !== "Bookmarks") {
                 rendition.display(cfi).then(function () {
-                    console.log(selectedOption.textContent);
+                    // console.log(selectedOption.textContent);
                 });
             }
         });
 
         window.addEventListener("resize", () => {
-            console.log("Window Resizing...");
+            // console.log("Window Resizing...");
             setTimeout(() => {
                 let audioSpacer = false;
                 if (audio) {
@@ -1282,10 +1282,10 @@ if (bookFilepath && bookFilepath !== 'None') {
             try {
                 const loadingOverlay = document.getElementById("loading-overlay");
                 const trackElement = document.getElementById('textTrack');
-                console.log("Rendition loaded, awaiting audio/vtt");
+                // console.log("Rendition loaded, awaiting audio/vtt");
                 // Check if the track is already loaded
                 if (trackElement && trackElement.readyState === 2) { // 2 = LOADED
-                    console.log("Track Already Loaded!");
+                    // console.log("Track Already Loaded!");
                     processCues(trackElement.track, rendition);
                 } else if (trackElement && trackElement.readyState === 3) {
                     loadingOverlay.style.display = 'none';
@@ -1383,7 +1383,7 @@ if (audio) {
     // ---Audio Playback---
 
     const audioSrcUrl = document.getElementById('audio-src-url').content;
-    console.log("Loading audio from:", audioSrcUrl);
+    // console.log("Loading audio from:", audioSrcUrl);
     audio.src = audioSrcUrl;
 
     if (bookFilepath && bookFilepath !== "None") {
@@ -1404,14 +1404,14 @@ if (audio) {
         audio.appendChild(trackElement);
         // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element.
         if (trackElement) {
-            console.log("found text track element");
+            // console.log("found text track element");
             trackElement.track.mode = "hidden";
         }
     }
 
-    audio.addEventListener('loadedmetadata', () => {
-        console.log('Duration:', audio.duration);
-    });
+    // audio.addEventListener('loadedmetadata', () => {
+    //     console.log('Duration:', audio.duration);
+    // });
 
     audio.addEventListener('canplaythrough', () => {
         console.log('Enough buffered to play through without interruption');
@@ -1466,13 +1466,13 @@ if (audio) {
         const play = document.getElementById("play");
         const pause = document.getElementById("pause");
 
-        // ——— 1) Grab raw strings ———
+        // ——— Grab raw strings ———
         const audioLocationElem = document.getElementById('audio_location');
         const audioLocationStr = audioLocationElem ? audioLocationElem.content : null;
         const bookIdElem = document.getElementById('book_id');
         const bookId = bookIdElem ? bookIdElem.content : null;
 
-        // ——— 2) Parse saved vs. server times ———
+        // ——— Parse saved vs. server times ———
         const savedTimeStr = bookId ? localStorage.getItem(bookId) : null;
         const localTime = savedTimeStr !== null ? parseFloat(savedTimeStr) : NaN;
         const serverTime = audioLocationStr !== null ? parseFloat(audioLocationStr) : NaN;
@@ -1480,39 +1480,38 @@ if (audio) {
         const hasLocal = Number.isFinite(localTime);
         const hasServer = Number.isFinite(serverTime);
 
-        // ——— 3) Pick the “best” timestamp ———
+        // ——— Pick the “best” timestamp ———
         let resumeTimeStamp;
         if (hasLocal && hasServer) {
             if (localTime > serverTime) {
-                console.log('✔️ Local ahead of server');
+                // console.log('✔️ Local ahead of server');
                 resumeTimeStamp = localTime;
             } else if (serverTime > localTime) {
-                console.log('✔️ Server ahead of local');
+                // console.log('✔️ Server ahead of local');
                 resumeTimeStamp = serverTime;
                 localStorage.setItem(bookId, serverTime);
             } else {
-                console.log('✔️ Local & server in sync');
+                // console.log('✔️ Local & server in sync');
                 resumeTimeStamp = serverTime;
             }
         } else if (hasLocal) {
-            console.log('✔️ Only local available');
+            // console.log('✔️ Only local available');
             resumeTimeStamp = localTime;
         } else if (hasServer) {
-            console.log('✔️ Only server available');
+            // console.log('✔️ Only server available');
             resumeTimeStamp = serverTime;
             localStorage.setItem(bookId, serverTime);
         } else {
-            console.log('⚠️ No valid progress found, defaulting to 0');
+            // console.log('⚠️ No valid progress found, defaulting to 0');
             resumeTimeStamp = 0;
         }
 
-        // ——— 4) Clamp into [0, duration] & apply ———
+        // ——— Clamp into [0, duration] & apply ———
         resumeTimeStamp = Math.min(Math.max(resumeTimeStamp, 0), audio.duration);
         audio.currentTime = resumeTimeStamp;
-        console.log('▶️ Resuming at', resumeTimeStamp, 'seconds');
+        // console.log('▶️ Resuming at', resumeTimeStamp, 'seconds');
 
         play.addEventListener('click', async (e) => {
-            console.log("Hello There");
             e.preventDefault();
             play.style.display = "none";
             pause.style.display = "block";
@@ -1673,17 +1672,17 @@ if (audio) {
                 clearPreviousTimer();
 
                 showToast(`Sleep timer started for ${minutes} minutes.`);
-                console.log("starting timer");
+                // console.log("starting timer");
 
                 let minutesRemaining = minutes;
                 setInterval(() => {
                     minutesRemaining = minutesRemaining - .25;
                     timerValue.textContent = minutesRemaining + " min";
-                    console.log(minutesRemaining);
+                    // console.log(minutesRemaining);
                 }, (15 * 1000));
 
                 timer = setTimeout(() => {
-                    console.log("Timer is up, fading...");
+                    // console.log("Timer is up, fading...");
                     sleepTimerRunning = false;
                     fadeOutAudio();
                 }, milliseconds);
@@ -1754,24 +1753,24 @@ if (audio) {
 
         // Handle progress bar clicks
         progressContainer.addEventListener('mousedown', (e) => {
-            console.log("progress CONTAINER click");
+            // console.log("progress CONTAINER click");
             updateAudioProgressAndBar(e);
         });
 
 
         progressBar.onmousedown = function (event) {
-            console.log("progress bar end tab clicked");
+            // console.log("progress bar end tab clicked");
             event.preventDefault(); // prevent selection start (browser action)
 
             let currentEdge = progressBar.getBoundingClientRect().right;
-            console.log("Right Edge at click: ", currentEdge);
-            console.log("CLicked event x: ", event.clientX);
+            // console.log("Right Edge at click: ", currentEdge);
+            // console.log("CLicked event x: ", event.clientX);
 
             document.addEventListener('mousemove', onMouseMove);
             document.addEventListener('mouseup', onMouseUp);
 
             function onMouseMove(e) {
-                console.log("progressbar drag, x:", e.clientX);
+                // console.log("progressbar drag, x:", e.clientX);
                 // Why does caliling te updateAudioProgressAndBar not give us smooth scrubbing but pasting it here does??
                 let delta = e.clientX - currentEdge;
                 const rect = progressContainer.getBoundingClientRect();
@@ -1898,7 +1897,7 @@ function processCues(track, rendition) {
             }
         });
     }
-    console.log('Done Proccessing Cues...');
+    // console.log('Done Proccessing Cues...');
     cuesProcessed = true;
     loadingOverlay.style.display = 'none';
 }
