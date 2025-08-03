@@ -399,6 +399,24 @@ document.addEventListener("DOMContentLoaded", function () {
     let selectionMode = false;
     var selectedIds = new Set();
 
+    function handleSelectionToggle() {
+        selectionMode = !selectionMode;
+        grid.classList.toggle('selection-mode', selectionMode);
+        toggleBtn.classList.toggle('active', selectionMode);
+        toggleBtn.classList.toggle('cancel');
+        selectAll.classList.toggle('active', selectionMode);
+        selectAll.innerText = "Select All";
+        multiEditBtn.classList.toggle('active');
+        // clear previous selections when turning mode off
+        if (!selectionMode) {
+            selectedIds.clear();
+            tiles.forEach(t => {
+                t.classList.remove('selected');
+                t.querySelector('.select-checkbox').checked = false;
+            });
+        }
+    }
+
     if (toggleBtn && toggleBtn != null) {
         // toggle selection mode on/off
         toggleBtn.addEventListener('click', () => {
@@ -457,25 +475,6 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
         });
 
-
-        function handleSelectionToggle() {
-            selectionMode = !selectionMode;
-            grid.classList.toggle('selection-mode', selectionMode);
-            toggleBtn.classList.toggle('active', selectionMode);
-            toggleBtn.classList.toggle('cancel');
-            selectAll.classList.toggle('active', selectionMode);
-            selectAll.innerText = "Select All";
-            multiEditBtn.classList.toggle('active');
-            // clear previous selections when turning mode off
-            if (!selectionMode) {
-                selectedIds.clear();
-                tiles.forEach(t => {
-                    t.classList.remove('selected');
-                    t.querySelector('.select-checkbox').checked = false;
-                });
-            }
-        }
-
         function selectTile(tile) {
             if (multiEditBtn.disabled) {
                 multiEditBtn.disabled = false;
@@ -492,8 +491,12 @@ document.addEventListener("DOMContentLoaded", function () {
             Array.from(selectedIds).forEach(id => {
                 selectedTitles = selectedTitles + document.getElementById(`title-${id}`).getAttribute("placeholder") + `, `;
             });
-
+            selectedTitles = Array.from(selectedIds).length + " Titles Selected: " + selectedTitles;
+            if (selectedTitles.length > 500) {
+                selectedTitles = selectedTitles.substring(0, 500) + '...';
+            }
             document.getElementById("multi-modal-titles-selected").innerText = selectedTitles;
+
             if (Array.from(selectedIds).length === 0) {
                 multiEditBtn.disabled = true;
             }
@@ -501,7 +504,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
         selectAll.addEventListener('click', () => {
             selectAll.classList.toggle('cancel');
-            console.log("Selected: ", Array.from(selectedIds).length, " - Tile Count: ", tiles.length);
+            console.log("Selected: ", Array.from(document.getElementById('library-grid').querySelectorAll('.rounded-rectangle')).filter(el => window.getComputedStyle(el).display !== 'none').length);
+
             if (Array.from(selectedIds).length === 0) {
                 selectAll.innerText = "Select None";
             } else if (Array.from(selectedIds).length === tiles.length) {
@@ -509,8 +513,10 @@ document.addEventListener("DOMContentLoaded", function () {
             } else {
                 selectAll.innerText = "Select Inverse";
             }
+            
+            let selectedTiles = Array.from(grid.querySelectorAll('.rounded-rectangle')).filter(el => window.getComputedStyle(el).display !== 'none');
 
-            tiles.forEach(tile => {
+            selectedTiles.forEach(tile => {
                 selectTile(tile);
             });
         });
@@ -549,6 +555,22 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
     }
+
+    const mediaSelect = document.getElementById('media-select');
+    mediaSelect.addEventListener('change', () => {
+        if (!selectionMode) {
+            return;
+        }
+        handleSelectionToggle();
+    });
+
+    const favsBtn = document.getElementById('favsBtn');
+    favsBtn.addEventListener('click', () => {
+        if (!selectionMode) {
+            return;
+        }
+        handleSelectionToggle();
+    });
 
     // --- END BOOK MULTI-SELECTION--- ///
 
