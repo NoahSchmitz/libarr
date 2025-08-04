@@ -1,3 +1,5 @@
+import { getDeviceType  } from './utils.js';
+
 /**
  * main.js
  * This script handles the dynamic behavior of the sidebar, theme settings, image loading,
@@ -7,24 +9,6 @@
 
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
-    // Helper: determine device type by window width
-    function getDeviceType() {
-        const PHONE_MAX = 720;
-        const TABLET_MAX = 850;
-        const LARGE_TABLET = 1200;
-        // const LARGE_TABLET
-        const width = window.innerWidth;
-        if (width < PHONE_MAX) {
-            return "phone";
-        } else if (width < TABLET_MAX) {
-            return "tablet";
-        } else if (width < LARGE_TABLET) {
-            return "largeTablet";
-        } else {
-            return "desktop";
-        }
-    }
-
     var sidebarPinnedOpen = false;
     document.querySelector("body").style.overflowX = "hidden";
     document.querySelector("body").style.overflowY = "auto";
@@ -44,7 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.documentElement.style.setProperty('--default-font', uiFont);
     }
 
-    let rounded_corners = document.getElementsByName('rounded_corners')[0].content;
+    let rounded_corners = document.getElementsByName('rounded_corners').content;
     if (rounded_corners) {
         if (rounded_corners === 'True') {
             document.documentElement.style.setProperty('--optional-radius', '1rem');
@@ -62,7 +46,9 @@ document.addEventListener("DOMContentLoaded", function () {
         entries.forEach(e => {
             if (e.isIntersecting && !e.target.classList.contains("preloaded-img")) {
                 const img = e.target;
-                img.src = img.dataset.src;
+                if (img.dataset.src != "None") {
+                    img.src = img.dataset.src;   
+                }
                 img.onload = () => img.removeAttribute('data-src');
                 obs.unobserve(img);
             }
@@ -200,7 +186,6 @@ document.addEventListener("DOMContentLoaded", function () {
     window.addEventListener('scroll', () => {
         if (!scheduled) {
             requestAnimationFrame(() => {
-
                 //console.log('last scrollY: ' + lastScrollY)
                 let currentScrollY = window.scrollY;
                 //console.log('current scrollY: ' + currentScrollY)
@@ -220,7 +205,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                 } else if (currentScrollY < lastScrollY - SCROLL_HIDE_THRESHOLD) {
                     // Scrolling up
-                    //console.log("Up: " + scrollY)
+                    // console.log("Up: " + scrollY)
                     lastScrollY = currentScrollY;
                     if (header) {
                         header.style.top = '0rem';

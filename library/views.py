@@ -4,6 +4,8 @@ from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
 from django.utils.http import url_has_allowed_host_and_scheme, http_date
 from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse, HttpResponseBadRequest
+from sympy import true
+from alignment import forced_alignment, forced_alignment_worker
 from libarr import models
 from libarr.models import Book
 from libarr.models import BookDisplaySettings
@@ -11,7 +13,7 @@ from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS
 from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, fetch_user_permitted_books_with_progress, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
-    can_access_content_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
+    can_access_jobs_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
@@ -30,6 +32,8 @@ import datetime
 import zipfile
 from pathlib import Path
 from django.db.models import Max
+import rarfile
+from django.urls import reverse
 
 lock = Lock()
 
@@ -46,7 +50,7 @@ def index(request):
 
     # Get the most recent reads
     recently_read = (books.filter(title_locations__user=request.user,
-                     title_locations__bookmark_type='last_read_position').order_by('-title_locations__last_read_at')[:20])
+                     title_locations__bookmark_type='last_read_position').distinct().order_by('-title_locations__last_read_at')[:20])
     convert_last_read_at_to_hours(recently_read)
 
     # Reverse the order of recently added books (Show last added first)
@@ -121,6 +125,18 @@ def determine_corners(user):
         return True
 
 
+def determine_page_quant(user, book):
+    user_settings = None
+    try:
+        user_settings = models.BookDisplaySettings.objects.get_or_create(user=user, book=book)
+        return user_settings[0].force_single_page_comic
+    except Exception as e:
+        # Log error but still return the template
+        print(f'Error fetching user settings: {str(e)}')
+        # Set default values if there's an error
+        return False
+
+
 def determine_epub_default(user):
     user_settings = None
     try:
@@ -151,7 +167,7 @@ def display_settings(request, book_id):
 
     # Lookup the ebook version of the specified bookId
     try:
-        book = Book.objects.get(bookId=book_id, text_filefield__isnull=False, )
+        book = Book.objects.get(bookId=book_id)
     except Book.DoesNotExist:
         return HttpResponseBadRequest("No Ebook found for the given book_id")
 
@@ -165,7 +181,7 @@ def display_settings(request, book_id):
     updatable = [
         'font_size', 'font_family', 'leading', 'layout',
         'flow', 'spread', 'min_spread_width', 'direction',
-        'synced_word_style'
+        'synced_word_style', 'force_single_page_comic', 'favourite',
     ]
 
     # Only overwrite fields if a non-null value is provided
@@ -174,7 +190,7 @@ def display_settings(request, book_id):
             setattr(settings_obj, field, data[field])
 
     settings_obj.save()
-
+    print(settings_obj.force_single_page_comic)
     return JsonResponse({
         'status': 'ok',
         'created': created
@@ -204,6 +220,11 @@ def cover_upload(request, bookId):
 def library(request):
 
     books = fetch_user_permitted_books_with_progress(request.user)
+    favourites = BookDisplaySettings.objects.filter(user=request.user)
+    fav_ids = { f.book for f in favourites if f.favourite }
+    for book in books:
+        book.is_favourite = book in fav_ids
+
     convert_last_read_at_to_hours(books)
     context = {
         'library': books,
@@ -216,6 +237,39 @@ def library(request):
         'rounded_corners': determine_corners(request.user),
     }
     return render(request, 'library.html', context)
+
+
+# from django.http       import JsonResponse
+# from django.contrib.auth.decorators import login_required
+from django.views.decorators.http    import require_GET
+
+from .templatetags.media_version import version_file
+from django.utils.text import Truncator
+
+@login_required
+@require_GET
+def api_library(request):
+    # 1) grab exactly the same “books” list your template is using
+    books = fetch_user_permitted_books_with_progress(request.user)
+    convert_last_read_at_to_hours(books)
+
+    # 2) serialize it into the shape our JS expects
+    payload = []
+    for book in books:
+
+        payload.append({
+            'bookId':              book.bookId,
+            'title':               book.title,
+            'truncated_title':     Truncator(book.title).chars(13),
+            'author':              book.author,
+            'cover_url':           version_file(book.cover_url),
+            'medium':              book.medium,
+            'last_read_hours_ago': book.last_read_hours_ago,
+            'progress_percentage': book.progress_percentage,
+        })
+
+    return JsonResponse(payload, safe=False)
+
 
 
 @login_required
@@ -342,10 +396,14 @@ def users(request):
 
 
 @login_required
-@user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
+# @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def content(request):
 
     books = fetch_user_permitted_books_with_progress(request.user)
+    favourites = BookDisplaySettings.objects.filter(user=request.user)
+    fav_ids = { f.book for f in favourites if f.favourite }
+    for book in books:
+        book.is_favourite = book in fav_ids
     convert_last_read_at_to_hours(books)
 
     context = {
@@ -377,6 +435,7 @@ def content(request):
 
             if book_was_deleted:
                 print('Success! Book deleted')
+                return HttpResponse(status=200)
             else:
                 print('Book Failed to delete!')
         except Exception as e:
@@ -447,9 +506,10 @@ def player(request, book_id):
 
     has_text  = bool(book.text_filefield)
     has_audio = bool(book.audio_filefield)
+    has_comic = bool(book.comic_filefield)
 
     # if someone somehow got here with neither…
-    if not (has_text or has_audio):
+    if not (has_text or has_audio or has_comic):
         raise Http404
 
     # display settings (one lookup, with defaults baked in)
@@ -462,14 +522,15 @@ def player(request, book_id):
         'spread': 'auto',
         'min_spread_width': 1000,
         'direction': 'ltr',
-        'synced_word_style': 'no-synced'
+        'synced_word_style': 'no-synced',
+        'force_single_page_comic': False,
     }
     disp, _ = BookDisplaySettings.objects.get_or_create(user=request.user, book=book)
     display_settings = {
         k: getattr(disp, k, default)
         for k, default in defaults.items()
     }
-
+    print(display_settings)
     # common context entries
     ctx = {
         'book_id':     book_id,
@@ -491,12 +552,33 @@ def player(request, book_id):
 
     # URLs for the template
     if has_text:
-        ctx['ebook'] = book.text_filefield.url
+        ctx['ebook'] = book.text_filefield
+        
     if has_audio:
-        ctx['audiobook']     = book.audio_filefield
+        ctx['audiobook'] = book.audio_filefield
+    
+    if has_audio and has_text:
         # build .vtt URL by swapping extension
         base = book.audio_filefield.url.rsplit('.', 1)[0]
         ctx['vtt'] = f"{base}.vtt"
+        ctx['audiomapping'] = base + '.json'
+
+    if has_comic:
+        print("Opening Comic!")
+        total_pages = len(_get_sorted_pages(book))
+        if book.comic_filefield and book.comic_filefield.path:
+            page_urls = [
+                reverse("serve_comic_page_image", args=(book_id, i))
+                for i in range(total_pages)
+            ]
+        else:
+            return Http404()
+
+        ctx["page_urls"]      = page_urls
+        ctx['pagecount'] = total_pages
+        ctx['comic'] = True
+        # print("locked single: ", determine_page_quant(request.user, book))
+        ctx['force_single_page_comic'] = determine_page_quant(request.user, book)
 
     # bookmarks & last-read
     loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
@@ -504,12 +586,19 @@ def player(request, book_id):
     last = loc_qs.filter(bookmark_type='last_read_position').first()
     if last:
         ctx.update({
+            'comic_location': str(last.comic_location),
             'audio_location': str(last.audio_location),
             'ebook_location': last.text_location,
             'progress_percentage': last.progress_percentage,
             'last_read_at': str(last.last_read_at),
-            'time_remaining': last.time_remaining,
+            'prev_time_remaining': last.time_remaining,
         })
+
+        ctx["leftpage"]       = reverse("serve_comic_page_image", args=(book_id, int(last.comic_location)))
+        ctx["rightpage"]      = reverse("serve_comic_page_image", args=(book_id, int(last.comic_location) + 1))
+    else:
+        ctx["leftpage"]       = reverse("serve_comic_page_image", args=(book_id, 0))
+        ctx["rightpage"]      = reverse("serve_comic_page_image", args=(book_id, 1))
 
     # for audio-only users, send them to the library instead
     if has_audio and not has_text:
@@ -519,22 +608,91 @@ def player(request, book_id):
 
     return render(request, 'player.html', ctx)
 
+# Base directory for all comic caches
+COMIC_CACHE_ROOT = os.path.join(settings.MEDIA_ROOT, '.cache', 'comics')
+
+def _get_cache_dir(path: str) -> str:
+    """
+    Compute a unique cache‐dir for this file based on its mtime and size
+    so that if the file changes on disk we’ll re‐extract.
+    """
+    stat = os.stat(path)
+    key = f"{stat.st_mtime:.0f}-{stat.st_size}-{hashlib.md5(path.encode()).hexdigest()[:8]}"
+    return os.path.join(COMIC_CACHE_ROOT, key)
+
+def _ensure_extracted(path: str, cache_dir: str) -> None:
+    """
+    If cache_dir doesn’t exist, extract the archive there.
+    """
+    if os.path.isdir(cache_dir):
+        return
+
+    os.makedirs(cache_dir, exist_ok=True)
+    lower = path.lower()
+    if lower.endswith('.cbz'):
+        with zipfile.ZipFile(path, 'r') as zf:
+            for member in zf.namelist():
+                # skip directories
+                if member.endswith('/'):
+                    continue
+                zf.extract(member, cache_dir)
+    elif lower.endswith('.cbr'):
+        try:
+            with rarfile.RarFile(path, 'r') as rf:
+                for member in rf.namelist():
+                    if member.endswith('/'):
+                        continue
+                    rf.extract(member, cache_dir)
+        except rarfile.BadRarFile:
+            raise Http404("Invalid RAR archive")
+    else:
+        raise Http404("Not a CBZ/CBR")
+
+def _get_sorted_pages(book):
+    """
+    Returns list of (name, bytes) for each page, extracting
+    once into .cache/comics/ and then re‑using that on subsequent calls.
+    """
+    src_path = book.comic_filefield.path
+    cache_dir = _get_cache_dir(src_path)
+
+    # 1) extract if needed
+    _ensure_extracted(src_path, cache_dir)
+
+    # 2) walk the cache_dir and read out each file
+    pages = []
+    for root, _, files in os.walk(cache_dir):
+        for fname in files:
+            rel = os.path.relpath(os.path.join(root, fname), cache_dir)
+            with open(os.path.join(root, fname), 'rb') as f:
+                pages.append((rel, f.read()))
+
+    # 3) sort by filename (case‑insensitive)
+    return sorted(pages, key=lambda x: x[0].lower())
+
+@login_required
+def serve_comic_pages_info(request, book_id, page_index):
+    book = get_object_or_404(Book, bookId=book_id)
+    pages = _get_sorted_pages(book)
+    # build two URLs (relative is fine)
+    left_url  = reverse("serve_comic_page_image", args=(book_id, page_index))
+    right_url = reverse("serve_comic_page_image", args=(book_id, page_index + 1))
+    return JsonResponse({"leftpage": left_url, "rightpage": right_url})
+
+@login_required
+def serve_comic_page_image(request, book_id, page_index):
+    book = get_object_or_404(Book, bookId=book_id)
+    pages = _get_sorted_pages(book)
+    try:
+        filename, blob = pages[page_index]
+    except IndexError:
+        raise Http404("Page out of range")
+    # guess mime (jpeg, png, etc)
+    mime, _ = mimetypes.guess_type(filename)
+    return HttpResponse(blob, content_type=mime or "application/octet-stream")
 
 @login_required
 def offline_player(request):
-    # display settings (one lookup, with defaults baked in)
-    defaults = {
-        'font_size': 100,
-        'font_family': '',
-        'leading': 1.0,
-        'layout': 'reflowable',
-        'flow': 'paginated',
-        'spread': 'auto',
-        'min_spread_width': 1000,
-        'direction': 'ltr',
-        'synced_word_style': 'no-synced',
-    }
-
     # common context entries
     ctx = {
         'description': (
@@ -546,7 +704,17 @@ def offline_player(request):
         'rounded_corners': determine_corners(request.user),
         'user_perms':      check_user_permissions(request.user),
         'custom_epub_default': determine_epub_default(request.user),
-        'offline': 'offline'
+        'offline': 'offline',
+        'font_size': 100,
+        'font_value': 100,
+        'font_family': '',
+        'leading': 1.0,
+        'layout': 'reflowable',
+        'flow': 'paginated',
+        'spread': 'auto',
+        'min_spread_width': 1000,
+        'direction': 'ltr',
+        'synced_word_style': 'highlight-synced',
     }
     
     return render(request, 'offline-player.html', ctx)
@@ -740,6 +908,7 @@ def serve_lbrr(request, filename):
     return resp
 
 def restore_lbrr(lbrr):
+    # print("Restoring from lbrr archive!")
     zf = zipfile.ZipFile(lbrr)
     entries   = json.loads(zf.read("metadata.json").decode("utf-8"))
     all_names = zf.namelist()
@@ -768,7 +937,7 @@ def restore_lbrr(lbrr):
 
         tf = pick(entry.get("text_filefield"))
         af = pick(entry.get("audio_filefield"))
-
+        # print("Building!!")
         # Build without saving
         book = Book(
             bookId           = next_id,
@@ -780,6 +949,8 @@ def restore_lbrr(lbrr):
             description      = entry["description"],
             publisher        = entry["publisher"],
         )
+        from django.utils.text import slugify
+        forced_alignment_worker.move_file(f"{entry["bookId"]}-cover.webp", f"{slugify(entry["author"])}/{slugify(entry["title"])}/{next_id}-cover.webp")
 
         # Assign filefields before the one save()
         if tf:
@@ -791,6 +962,7 @@ def restore_lbrr(lbrr):
         book.save()
 
     print(f"Imported {len(entries)} book(s) successfully!")
+    return True
 
 @login_required
 def update_last_read_progress(request, book_id):
@@ -824,6 +996,7 @@ def new_bookmark(request, book_id):
         new_last_read_bookmark = models.TitleLocation(
             audio_location=bookmark_data['audio_location'],
             text_location=bookmark_data['text_location'],
+            comic_location=bookmark_data['comic_location'],
             location_text_snippet=bookmark_data['location_text_snippet'],
             user=bookmark_data['user'],
             book=bookmark_data['book'],
@@ -835,7 +1008,7 @@ def new_bookmark(request, book_id):
 
         return HttpResponse(status=200)
     except Exception as e:
-        print("failed to save last position: ", e)
+        print("failed to save last bookmark: ", e)
         return HttpResponse(status=500)
 
 
@@ -846,9 +1019,15 @@ def delete_bookmark(request, book_id):
     try:
         bookmark_data = request.POST.dict()
         # Try to get the bookmark for the current user with the given book_id.
-        bookmark = models.TitleLocation.objects.get(
+        print(bookmark_data)
+        if bookmark_data['comic_location'] != "":
+          bookmarks = models.TitleLocation.objects.get(
+              user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], comic_location=bookmark_data['comic_location'])
+        else:
+            bookmarks = models.TitleLocation.objects.get(
             user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], text_location=bookmark_data['text_location'])
-        bookmark.delete()
+        for bookmark in bookmarks:
+            bookmark.delete()
         return HttpResponse(status=200)
     except models.TitleLocation.DoesNotExist:
         # Return 404 if no such bookmark exists.
@@ -966,29 +1145,52 @@ def toggle_registrations(request):
     else:
         registration_toggle.save()
         return HttpResponse(status=200)
-
+    
 
 def handle_file_upload(request):
-    """
-    """
-    print("Uploading??? ", len(request.FILES.getlist('books')))
-    # getlist() will return a list even if only one file was sent
-    for book_file in request.FILES.getlist('books'):
-        filename     = book_file.name
-        print(filename, " Uploaded!")
-        file_root, file_ext = os.path.splitext(filename)
-        print(file_ext.lower())
-        if file_ext.lower() == ".lbrr":
-            print("Attempting lbrr restoration...")
-            restore_lbrr(book_file)
-        else:
-            default_storage.save(filename, ContentFile(book_file.read()))
+    from uuid import uuid4
+    # 1. Get POST data safely
+    file_chunk = request.FILES.get("file")
+    if file_chunk is None:
+        return HttpResponseBadRequest("No file part in upload.")
+    filename   = request.POST.get('filename')
+    existing   = request.POST.get('existingPath')
+    is_last    = request.POST.get('end') == '1'
 
-    return HttpResponse(status=200)
+    # 2. Ensure temp dir
+    temp_dir = os.path.join(settings.MEDIA_ROOT, 'temp')
+    os.makedirs(temp_dir, exist_ok=True)
 
+    # 3. Decide temp name
+    if existing in (None, 'null', ''):
+        temp_name = f"{uuid4().hex}_{filename}"
+    else:
+        temp_name = existing 
+
+    temp_path = os.path.join(temp_dir, temp_name)
+
+    # 4. Append chunk
+    with open(temp_path, 'ab') as dest:
+        for chunk in file_chunk.chunks():
+            dest.write(chunk)
+
+    # 5. If last chunk, finalize
+    if is_last:
+        with open(temp_path, "rb") as f:
+            data = f.read()
+
+        if default_storage.exists(filename):
+            default_storage.delete(filename)
+
+        default_storage.save(filename, ContentFile(data))
+        os.remove(temp_path)
+        return JsonResponse({"success": True})
+
+    # 6. Otherwise, just return the temp_name for the next slice
+    return JsonResponse({'existingPath': temp_name})
 
 @login_required
-@user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
+# @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
 def download_books(request):
     context = {
         'title': 'Download Books - Libarr',
@@ -1000,6 +1202,7 @@ def download_books(request):
 
 
 @login_required
+@user_passes_test(can_access_jobs_page, login_url="/", redirect_field_name=None)
 def jobs(request):
     # Initialize the queue
     all_jobs = models.Job.objects.all()
@@ -1044,3 +1247,51 @@ def merge_pair(request):
     if book_a_id_int is not None and book_b_id_int is not None:
         attempt_merge_pair(book_a_id_int, book_b_id_int)
     return JsonResponse({}, status=200)
+
+import mimetypes, os, re
+from wsgiref.util import FileWrapper
+from django.http import Http404, StreamingHttpResponse
+
+_RANGE_RE = re.compile(r"bytes=(\d+)-(\d*)$")
+
+def media_range_serve(request, path):
+    full = os.path.join(settings.MEDIA_ROOT, path)
+    if not os.path.exists(full):
+        raise Http404()
+
+    size = os.path.getsize(full)
+    ctype, _ = mimetypes.guess_type(full, strict=False)
+    ctype = ctype or "application/octet-stream"
+
+    # ─── No Range → send whole file ───
+    header = request.headers.get("Range")
+    if header is None:
+        return StreamingHttpResponse(
+            FileWrapper(open(full, "rb")),
+            content_type=ctype,
+            headers={"Content-Length": str(size), "Accept-Ranges": "bytes"},
+        )
+
+    m = _MATCH = _RANGE_RE.match(header.strip())
+    if not m:
+        # malformed -> fall back to full file
+        return media_range_serve(request, path)
+
+    start = int(m.group(1))
+    end   = int(m.group(2) or size - 1)
+    end   = min(end, size - 1)
+    length = end - start + 1
+
+    fileobj = open(full, "rb")
+    fileobj.seek(start)
+
+    resp = StreamingHttpResponse(
+        FileWrapper(fileobj),
+        status=206,
+        content_type=ctype,
+    )
+    resp["Content-Length"] = str(length)
+    resp["Content-Range"]  = f"bytes {start}-{end}/{size}"
+    resp["Accept-Ranges"]  = "bytes"
+    resp["Content-Type"]   = "audio/mp4"
+    return resp

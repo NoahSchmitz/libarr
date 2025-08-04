@@ -20,6 +20,7 @@ import mimetypes
 from torch import Use
 
 mimetypes.add_type('application/javascript', '.js', True)
+mimetypes.add_type("audio/mp4", ".m4b", strict=True)
 
 load_dotenv()
 

@@ -25,6 +25,9 @@ services:
     command: >
       bash -c "python manage.py migrate && python manage.py collectstatic --no-input && gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
 
+    # If you have a higher end GPU like a quadro or something with a *lot* of VRAM, GPU acceleration will be faster than using CPU+RAM
+    # The total amount of memory required to sync a title is dependant on the size of the audio file. If you are exceeding the amount of RAM/VRAM you have availible
+    # the system may freeze or crash. You can alleviate this by allowing Libarr to re-encode uploaded audio files to a lower bitrate. 
     # deploy:
     #   resources:
     #     reservations:
@@ -34,6 +37,7 @@ services:
     #           capabilities: [gpu]
 
     volumes:
+    # This maps local machine <-> docker container. You may pick any folder on your local machine, this is provided as an example.
       - /opt/appdata/libarr:/app/volume:rw
     expose:
       - 8000
@@ -73,16 +77,19 @@ services:
     restart: always
     networks:
       - net
-    labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.libarr.rule=Host(`app.libarr.org`)"
-      - "traefik.http.routers.libarr.entrypoints=https"
-      - "traefik.http.routers.libarr.tls.certresolver=myresolver"
-# cloudflared:
-#   image: cloudflare/cloudflared:latest
-#   command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TOKEN}
-#   restart: always
+    # If you prefer to use a reverse proxy like Traefik, you can remove the cloudflare container and use a configuration along these lines
+    # labels:
+    #   - "traefik.enable=true"
+    #   - "traefik.http.routers.libarr.rule=Host(`app.libarr.org`)"
+    #   - "traefik.http.routers.libarr.entrypoints=https"
+    #   - "traefik.http.routers.libarr.tls.certresolver=myresolver"
 
+cloudflared:
+  image: cloudflare/cloudflared:latest
+  command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TOKEN}
+  restart: always
+
+# This could also be mapped to a specific folder, as is done for config/media files above.
 volumes:
   mariadb_volume:
 

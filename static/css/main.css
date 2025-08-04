@@ -67,6 +67,18 @@ header {
     pointer-events: none;
 }
 
+header.player {
+    background-color: transparent;
+}
+
+header.player #navigation {
+    display: none;
+}
+
+header.player #toggle-sidebar {
+    padding-right: 2rem;
+}
+
 header nav {
     display: flex;
     flex-direction: row;
@@ -91,7 +103,7 @@ input {
     position: absolute;
     right: 0;
     top: 0;
-    margin-right: .5rem;
+    margin-right: 12vw;
     margin-top: .5rem;
 }
 
@@ -196,7 +208,7 @@ main {
     flex-direction: column;
     width: 100%;
     height: 100%;
-    padding-top: 4rem;
+    padding-top: 3.5rem;
 }
 
 .rounded-rectangle {
@@ -232,12 +244,8 @@ main {
     filter: blur(0em);
     box-shadow: var(--custom-drop-shadow);
 
-    min-height: 10rem;
-    max-width: 8rem;
-    max-height: 12rem;
-
     width: 107px;
-    height: 140px;
+    height: 160px;
     object-fit: cover;
 
     position: relative;
@@ -341,6 +349,7 @@ main {
         min-height: 3rem;
         min-width: 2.8rem;
         padding-left: 0;
+        padding-right: 0;
     }
 }
 
@@ -477,6 +486,10 @@ button:disabled {
     display: none;
     z-index: var(--z-overlay);
     /* so it’s on top of the main page */
+
+    align-content: center;
+    text-align: center;
+    font-size: 7rem;
 }
 
 /* The modal container */
@@ -613,4 +626,31 @@ select:focus {
 .minimal-scrollbar::-webkit-scrollbar {
     display: none;
     /* Hides scrollbar in WebKit browsers (Chrome, Safari)  */
+}
+
+.toast {
+    z-index: var(--z-floating);
+    position: fixed;
+    bottom: 1.75rem;
+    left: 75%;
+    transform: translateX(-50%);
+    background-color: rgba(var(--background-color), 1.0);
+    color: var(--text-or-stroke-color);
+    padding: 10px 20px;
+    border-radius: 5px;
+    font-size: 1rem;
+    opacity: 0;
+    transition: opacity 0.5s var(--ease-style), transform 0.5s var(--ease-style);
+    pointer-events: none;
+    border: 1px solid var(--text-or-stroke-color);
+    box-shadow: var(--custom-drop-shadow)
+}
+
+.toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+.toast.hidden {
+    transform: translateX(-50%) translateY(20px);
 }

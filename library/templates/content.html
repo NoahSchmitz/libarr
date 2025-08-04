@@ -3,10 +3,10 @@
   <div class="overlay" id="overlay"></div>
   <main>
     <h2>Content</h2>
-    <h3>Recently uploaded files may still be proccesing for compatibility or alignment, you can see status in <a href="/jobs">Jobs</a>, or check back later!</h3>
-    <output>{{ error_message }}</output>
-    {% if user_perms.is_superuser or user_perms.can_add_books %}
-      <form action="{% url 'handle_file_upload' %}" id="async-form" method="post" enctype="multipart/form-data">
+    {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+      <h3>Recently uploaded files may still be proccesing for compatibility or alignment, you can see status in <a href="/jobs">Jobs</a>, or check back later!</h3>
+      <output>{{ error_message }}</output>
+      <form action="/upload/" id="async-form" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <label for="books" class="drop-container" id="dropcontainer">
           <span id="drop-title">Click or Drop files here</span>
@@ -14,17 +14,19 @@
         </label>
         <button id="content_upload" title="content_upload" type="submit">Upload Selected Files</button>
       </form>
+      <h3>Click on any library book below to edit it's Metadata.</h3>
     {% endif %}
     <div id="book-settings-content">
-      <h3>Click on any library book below to edit it's Metadata.</h3>
       {% include 'librarygrid.html' %}
     </div>
   </main>
   <div id="editwindow">
     {% include 'editwindow.html' %}
   </div>
+  <div id="toast" class="toast hidden"></div>
   <link rel="stylesheet" type="text/css" href="/static/css/settings.css" />
   <link rel="stylesheet" type="text/css" href="/static/css/content.css" />
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
   <script type="module" src="../static/js/content.js"></script>
+  <script type="module" src="../static/js/utils.js"></script>
 {% endblock %}

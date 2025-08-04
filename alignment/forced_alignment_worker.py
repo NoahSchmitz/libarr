@@ -1,3 +1,4 @@
+import hashlib
 import libarr
 from libarr.models import Job
 from libarr.models import Book
@@ -13,6 +14,10 @@ import uuid
 import numpy as np
 import magic
 import zipfile
+import json
+import shutil
+import tempfile
+import re
 from alignment.forced_alignment import ForcedAlignment
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
@@ -21,6 +26,8 @@ from django.core.files import File
 use_align = settings.USE_ALIGN
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
+from pathlib import Path
+from django.utils.text import slugify
 
 job_queue = Queue(path=MEDIA_ROOT+"/job queue",
                   tempdir=MEDIA_ROOT+"/job queue")
@@ -99,8 +106,7 @@ def job_queue_worker():
                 finished_job.save()
             server_restart_count = 0
 
-
-def get_ffmpeg_supported_inputs() -> set:
+def compute_supported_inputs() -> set[str]:
     """get_ffmpeg_supported_inputs - returns a set file extentions that ffmpeg accepts as inputs
         Returns:
             A set of strings. E.g. {".mp3",".m4a",".mov"}
@@ -179,6 +185,51 @@ def get_ffmpeg_supported_inputs() -> set:
 
     return supported_input_extentions
 
+def ffmpeg_mtime() -> int:
+    """Return the last‐modified time of the ffmpeg binary, as a simple cache‐busting key."""
+    ffmpeg_path = shutil.which("ffmpeg")
+    return int(os.path.getmtime(ffmpeg_path)) if ffmpeg_path else 0
+
+
+# where to keep our cache
+CACHE_FILE = os.path.join(
+    MEDIA_ROOT,
+    ".cache",
+    "ffmpeg_supported_inputs.json"
+)
+
+def get_ffmpeg_supported_inputs() -> set[str]:
+    # 1) Try reading the cache
+    if os.path.exists(CACHE_FILE):
+        try:
+            with open(CACHE_FILE, "r") as f:
+                payload = json.load(f)
+            if payload.get("ffmpeg_mtime") == ffmpeg_mtime():
+                return set(payload["extensions"])
+        except (OSError, ValueError, KeyError):
+            # unreadable or malformed → ignore and rebuild
+            pass
+
+    # 2) Cache miss (or invalid) → recompute
+    exts = compute_supported_inputs()
+
+    # ensure cache directory exists
+    cache_dir = os.path.dirname(CACHE_FILE)
+    os.makedirs(cache_dir, exist_ok=True)
+
+    # write fresh cache
+    try:
+        with open(CACHE_FILE, "w") as f:
+            json.dump({
+                "ffmpeg_mtime": ffmpeg_mtime(),
+                "extensions": sorted(exts)
+            }, f)
+    except OSError:
+        # if writing fails (e.g. no permissions), just skip caching
+        pass
+
+    return exts
+
 
 def identify_file_type(file: File, valid_audiobook_extensions):
     file_root, file_ext = os.path.splitext(file.name)
@@ -220,7 +271,7 @@ def identify_file_type(file: File, valid_audiobook_extensions):
         print("File is a audiobook")
     elif file_ext in valid_ebook_extensions:
         file_type = 'ebook'
-    elif file_ext in valid_audiobook_extensions:
+    elif file_ext in valid_audiobook_extensions and file_ext != ".vtt":
         print(file_ext, " is a supported audio format!")
         file_type = 'audiobook'
     return file_type
@@ -237,9 +288,11 @@ def is_epub(file_content):
 
 def move_file(old_path, new_path):
     # print("Old Path: ", old_path)
-    print("New Path", new_path)
+    # print("New Path", new_path)
     if not default_storage.exists(old_path):
         raise FileNotFoundError(f"{old_path} does not exist")
+    if old_path == new_path:
+        return
     # print("opening file")
     # 1) open the old file
     with default_storage.open(old_path, 'rb') as f:
@@ -252,17 +305,268 @@ def move_file(old_path, new_path):
     default_storage.delete(old_path)
 
 
+def clear_comic_cache(book_id: int) -> None:
+    """
+    Delete any cached-extraction dirs for the comic file on Book(pk=book_id).
+    Safe‑no‑op if the book or cache dir doesn’t exist.
+    """
+    try:
+        book = Book.objects.get(pk=book_id)
+    except Book.DoesNotExist:
+        return
+
+    if not book.comic_filefield or not book.comic_filefield.path:
+        print("???")
+        return
+
+    # compute the same hash suffix we used when extracting
+    src_path = book.comic_filefield.path
+    path_hash = hashlib.md5(src_path.encode()).hexdigest()[:8]
+    
+    COMIC_CACHE_ROOT = os.path.join(settings.MEDIA_ROOT, '.cache', 'comics')
+    if not os.path.isdir(COMIC_CACHE_ROOT):
+        return
+
+    # remove any subdirectory ending in "-<path_hash>"
+    for dirname in os.listdir(COMIC_CACHE_ROOT):
+        if dirname.endswith(f"-{path_hash}"):
+            full = os.path.join(COMIC_CACHE_ROOT, dirname)
+            try:
+                shutil.rmtree(full)
+            except OSError:
+                # log if you like, but don’t blow up on a missing/locked file
+                pass
+
+def iter_comic_book_ids():
+    """
+    Yield every Book PK that has a comic_filefield set.
+    """
+    # if you want to only include books with a file:
+    qs = Book.objects.exclude(comic_filefield__exact="")
+    for pk in qs.values_list("pk", flat=True).iterator():
+        yield pk
+
+def clear_all_comic_caches():
+    """
+    Clear cache for every comic in the database.
+    """
+    print("Clearing Comic Cache...")
+    for book_id in iter_comic_book_ids():
+        clear_comic_cache(book_id)
+
+def delete_storage_folder(folder_path):
+    """
+    Delete everything under `folder_path` in the default storage, then
+    remove the empty folder itself (if backed by a local filesystem).
+    
+    :param folder_path: relative path (no leading slash) to the "directory" in storage
+    """
+    # Immediate children
+    try:
+        dirs, files = default_storage.listdir(folder_path)
+    except NotImplementedError:
+        # some custom storages don’t support listdir()
+        dirs, files = [], []
+
+    # Delete files in this folder
+    for filename in files:
+        file_path = os.path.join(folder_path, filename)
+        if default_storage.exists(file_path):
+            default_storage.delete(file_path)
+
+    # Recurse into sub‑folders
+    for dirname in dirs:
+        subfolder = os.path.join(folder_path, dirname)
+        delete_storage_folder(subfolder)
+
+    # Remove the folder itself if we’re on FileSystemStorage
+    #    (S3 / cloud‑storages treat "folders" as prefixes; nothing to remove)
+    if hasattr(default_storage, 'path'):
+        abs_path = default_storage.path(folder_path)
+        if os.path.isdir(abs_path):
+            try:
+                os.rmdir(abs_path)
+            except OSError:
+                # directory not empty or other error
+                pass
+
+# natural sort key: split into digit and non-digit runs
+_nat_re = re.compile(r'(\d+)')
+def natural_key(s: str):
+    return [int(t) if t.isdigit() else t for t in _nat_re.split(s)]
+
+def zip_merge(zip_archive):
+    with zipfile.ZipFile(zip_archive) as zf:
+        # Names in the ZIP (skip directory entries); sorted for stability
+        all_names = [n for n in zf.namelist() if not n.endswith('/')]
+        all_names.sort()
+
+        folder_stem = Path(zf.filename).stem
+        rel_dir = os.path.join("temp", folder_stem)  # path relative to storage
+        abs_dir = Path(default_storage.path(rel_dir))
+        abs_dir.mkdir(parents=True, exist_ok=True)
+
+        # Extract and record absolute paths in the intended order
+        input_paths = []
+        for arcname in all_names:
+            stem, ext = os.path.splitext(arcname)
+            rel_name = os.path.join(rel_dir, slugify(stem) + ext.lower())
+            default_storage.save(rel_name, ContentFile(zf.read(arcname)))
+            input_paths.append(Path(default_storage.path(rel_name)))
+
+    # Natural sort as a safety net (should handle 1 vs 10, 00a vs 00b, etc.)
+    input_paths.sort(key=lambda p: natural_key(p.name))
+
+    # Sane output name in the same directory
+    out_ext = input_paths[0].suffix if input_paths else ".mp3"
+    out_path = abs_dir / f"{slugify(folder_stem)}_merged{out_ext}"
+
+    # Lossless concat using your helper
+    concat_audio_copy([str(p) for p in input_paths], str(out_path))
+    move_file(str(out_path), os.path.basename(str(out_path)))
+    # default_storage.delete(zf.filename)
+    delete_storage_folder(rel_dir)
+
+def _ffconcat_escape(p: Path) -> str:
+    s = p.as_posix()
+    return s.replace("\\", "\\\\").replace("'", "\\'")
+
+def _ffprobe_duration_ms(path: Path, ffprobe="ffprobe") -> int:
+    """Return duration in milliseconds using ffprobe. Raises if not found."""
+    out = subprocess.check_output([
+        ffprobe, "-v", "error",
+        "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1",
+        str(path)
+    ], text=True).strip()
+    dur_s = float(out)
+    return int(round(dur_s * 1000))
+
+def _default_chapter_title(p: Path, index: int) -> str:
+    # "01 The Bride.mp3" -> "01 The Bride"
+    name = p.stem
+    return f"{index:02d} – {name}"
+
+def concat_audio_copy(
+    inputs,
+    output,
+    ffmpeg="ffmpeg",
+    ffprobe="ffprobe",
+    default_ext=".mp3",
+    chapter_titles=None,   # list[str] same length as inputs (optional)
+):
+    """
+    Concatenate audio losslessly via the concat demuxer, copy ALL tags & cover
+    from the first input, and add chapters (one per file by default).
+
+    - inputs: list of file paths in the desired order
+    - output: path to final file; if no extension given, inferred from inputs or default_ext.
+    - chapter_titles: optional list of titles (len == len(inputs)). Default: file stem names.
+    """
+    inputs = [Path(p).resolve() for p in inputs]
+    if not inputs:
+        raise ValueError("No inputs provided.")
+
+    # Decide output extension
+    out = Path(output)
+    if out.suffix == "":
+        exts = {p.suffix.lower() for p in inputs if p.suffix}
+        out = out.with_suffix(next(iter(exts)) if len(exts) == 1 else default_ext)
+    out = out.resolve()
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    # Build concat list file
+    with tempfile.NamedTemporaryFile("w", delete=False, suffix=".txt", encoding="utf-8") as flist:
+        # header is optional
+        flist.write("ffconcat version 1.0\n")
+        for p in inputs:
+            if not p.exists():
+                raise FileNotFoundError(p)
+            flist.write(f"file '{_ffconcat_escape(p)}'\n")
+        list_path = flist.name
+
+    # Compute durations and create ffmetadata chapters
+    if chapter_titles is not None and len(chapter_titles) != len(inputs):
+        raise ValueError("chapter_titles length must match number of inputs.")
+    titles = chapter_titles or [_default_chapter_title(p, i+1) for i, p in enumerate(inputs)]
+
+    starts = []
+    ends = []
+    acc = 0
+    for p in inputs:
+        dur_ms = _ffprobe_duration_ms(p, ffprobe=ffprobe)
+        starts.append(acc)
+        acc += dur_ms
+        ends.append(acc)
+
+    with tempfile.NamedTemporaryFile("w", delete=False, suffix=".ffmeta", encoding="utf-8") as fmeta:
+        # ffmetadata header
+        fmeta.write(";FFMETADATA1\n")
+        # One chapter per file
+        for i, (st, en, title) in enumerate(zip(starts, ends, titles), start=1):
+            fmeta.write("[CHAPTER]\n")
+            fmeta.write("TIMEBASE=1/1000\n")
+            fmeta.write(f"START={st}\n")
+            fmeta.write(f"END={en}\n")
+            # Escape equal signs/backslashes as needed in ffmetadata values
+            safe_title = title.replace("\\", "\\\\")
+            fmeta.write(f"title={safe_title}\n")
+        meta_path = fmeta.name
+
+    # Build ffmpeg command:
+    #  - Input 0: the concat list
+    #  - Input 1: the first real file (to copy tags and possible cover art)
+    #  - Input 2: the chapter metadata (ffmetadata)
+    cmd = [
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "concat", "-safe", "0", "-i", list_path,
+        "-i", str(inputs[0]),
+        "-f", "ffmetadata", "-i", meta_path,
+        # Map streams:
+        "-map", "0:a",         # concatenated audio
+        "-map", "1:v?",        # copy embedded cover art if present
+        "-c:a", "copy",
+        "-c:v", "copy",
+        # Copy global tags from first file
+        "-map_metadata", "1",
+        # Use chapters from ffmetadata input
+        "-map_chapters", "2",
+    ]
+
+    # Format-specific niceties
+    ext = out.suffix.lower()
+    if ext == ".mp3":
+        # ensure ID3v2.3; also keep cover marked as attached_pic
+        cmd += ["-id3v2_version", "3", "-disposition:v:0", "attached_pic"]
+    elif ext in {".m4a", ".m4b", ".mp4"}:
+        # keep attached_pic disposition for MP4 family too
+        cmd += ["-disposition:v:0", "attached_pic"]
+
+    cmd += [str(out)]
+
+    try:
+        subprocess.run(cmd, check=True)
+        return str(out)
+    finally:
+        for p in (list_path, meta_path):
+            try:
+                os.unlink(p)
+            except FileNotFoundError:
+                pass
+
 def file_conversion_worker():
     valid_audiobook_extensions = get_ffmpeg_supported_inputs()
+    clear_all_comic_caches()
     '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media, or not yet added media.
     If there is, it converts it to supported media and deletes the old copy'''
     from library.controller import upload_and_save_book
     from library.views import lock
+    from library.views import restore_lbrr
     print("file conversion worker started")
     possible_image_extentions_for_covers = {".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".jfi", ".gif", ".png", ".jp2", ".j2k", ".jpf", ".jpm", ".jpg2", ".j2c", ".jpc", ".jpx", ".mj2",
                                             ".webp", ".heif", ".heifs", ".heic", ".heics", ".avci", ".avcs", ".hif", ".avif", ".jxl", ".tif", ".tiff", ".bmp", ".dip", ".pbm", ".pgm", ".ppm", ".pnm", "bpg", ".svg", ".svgz"}
-    other_extentions = {"", ".cache", ".json",
-                        ".vtt", ".old", ".npy"}
+    other_extentions = {"", ".cache",  ".old", ".npy"}
+    # ".json", ".vtt",
     exclude_extention_from_search = other_extentions.union(possible_image_extentions_for_covers)
 
     been_checked = set()
@@ -274,7 +578,7 @@ def file_conversion_worker():
             text_files = list(Book.objects.values_list('text_filefield', flat=True))
             files_already_in_db = audio_files + text_files
 
-            # helper to yield (relpath, fullpath) for every file, one-level deep
+            # helper to yield (relpath, fullpath) for every file, one-level deep 
             def iter_media_files(root):
                 for name in os.listdir(root):
                     full = os.path.join(root, name)
@@ -288,7 +592,29 @@ def file_conversion_worker():
                         yield name, full
 
             for relpath, old_path in iter_media_files(directory):
+                if old_path.startswith( "/workspaces/libarr/volume/books/temp/") or \
+                    old_path.startswith("/workspaces/libarr/volume/books/locations/") or \
+                    old_path.startswith("/workspaces/libarr/volume/books/.cache/") or \
+                    old_path.startswith("/app/volume/books/locations/") or \
+                    old_path.startswith("/app/volume/books/temp/") or \
+                    old_path.startswith("/app/volume/books/.cache/"):
+                    continue
                 old_file_root, old_file_ext = os.path.splitext(relpath)
+
+                if old_file_ext.lower() == ".lbrr":
+                    print("Attempting lbrr restoration...")
+                    with open(old_path, 'rb') as lbrr:
+                         restore_lbrr(lbrr)
+                    os.remove(old_path)
+                    continue
+
+                if old_file_ext.lower() == ".zip":
+                    print("Attempting zip merge...")
+                    with open(old_path, 'rb') as zip_archive:
+                         zip_merge(zip_archive)
+                    os.remove(old_path)
+                    continue
+
                 if old_file_ext.lower() in exclude_extention_from_search:
                     continue
                 if relpath in files_already_in_db or relpath in been_checked:
@@ -304,14 +630,8 @@ def file_conversion_worker():
                 except Exception as e:
                     print("file conversion upload error", e)
                 finally:
-                    if old_file_ext == ".m4b":
-                        try:
-                            print("Copying Alignment Data...")
-                            move_file(get_json_path(old_path).split('/')[-1], get_json_path(new_path))
-                            move_file(get_vtt_path(old_path).split('/')[-1], get_vtt_path(new_path))
-                        except Exception as e:
-                            print('An exception occurred:', e)
                     lock.release()
+                    been_checked.remove(relpath)
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)
 
@@ -334,18 +654,20 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
         print("Found File: ", old_path, "With filetype: ", file_type)
         
         if file_type == 'comic':
-            new_path = temp_epub
-            subprocess.run([
-                "ebook-convert",
-                old_path,               # e.g. "/path/to/comic.cbr"
-                new_path,               # e.g. "/path/to/output.epub"
-                "--dont-grayscale",     # keep full colour :contentReference
-                "--colors", "128",      # limit to a 128-colour PNG palette
-                "--comic-image-size", "1200x1800",  # max dimensions before embedding
-                "--keep-aspect-ratio",  # don’t stretch or crop pages
-                "--dont-normalize",     # skip contrast normalization
-                "--dont-sharpen"        # skip sharpening
-            ], check=True)
+            new_path = old_path
+
+            # new_path = temp_epub
+            # subprocess.run([
+            #     "ebook-convert",
+            #     old_path,               # e.g. "/path/to/comic.cbr"
+            #     new_path,               # e.g. "/path/to/output.epub"
+            #     "--dont-grayscale",     # keep full colour :contentReference
+            #     "--colors", "128",      # limit to a 128-colour PNG palette
+            #     "--comic-image-size", "1200x1800",  # max dimensions before embedding
+            #     "--keep-aspect-ratio",  # don’t stretch or crop pages
+            #     "--dont-normalize",     # skip contrast normalization
+            #     "--dont-sharpen"        # skip sharpening
+            # ], check=True)
         elif file_type == 'ebook':
             new_path = temp_epub
             subprocess.run([
@@ -395,7 +717,24 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
                 new_path = old_path
         else:
             print("Unkown filetype, check file validity and extension!")
-            return None  # skip entry if cannot be converted
+            new_path = old_path
+            with open(new_path, 'rb') as f:
+                data = f.read()
+
+                # 2) Wrap it in a BytesIO so it's still “open” and seekable
+                buffer = io.BytesIO(data)
+                buffer.seek(0)
+
+                # 3) Return a Django File object pointing at that buffer
+                new_name = os.path.basename(new_path)
+                file_object = File(buffer, name=new_name)
+                # always remove the original, once
+                os.remove(old_path)
+                # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
+                if new_path != old_path and os.path.exists(new_path):
+                    os.remove(new_path)
+                return file_object # skip conversion and return original entry if cannot be converted
+            
     if os.path.exists(new_path):
         with open(new_path, 'rb') as f:
             data = f.read()
@@ -691,18 +1030,45 @@ def link_books(metadata: dict, new_book_id: int):
     update_fields = []
     
     if metadata.get("medium") == "audiobook":
-        print("Setting Audiofield on extant book")
-        already_extant_book.audio_filefield.name = metadata.get("filepath")
+        print("Setting Audiofield on extant ebook")
+        # Copy audiofile into dir, match extant format name
+        base = already_extant_book.text_filefield.name.rsplit('.', 1)[0]
+        new_audio_name = f"{base}.m4b"
+
+        move_file(metadata["filepath"], new_audio_name)
+        already_extant_book.audio_filefield.name = new_audio_name
+
+        old_json_path = get_json_path(metadata["filepath"])
+        old_vtt_path  = get_vtt_path(metadata["filepath"])
+        new_json_path = f"{base}.json"
+        new_vtt_path  = f"{base}.vtt"
+        move_file(old_json_path, new_json_path)
+        move_file(old_vtt_path, new_vtt_path)
+        
+        Book.objects.filter(bookId=metadata["bookId"]).delete()
+        cover_path = os.path.join(os.path.dirname(already_extant_book.audio_filefield.name),f"{metadata['bookId']}-cover.webp",)
+        print(cover_path)
+        if default_storage.exists(cover_path):
+            default_storage.delete(cover_path)
+            base, _ = os.path.splitext(metadata["filepath"])
+            for suffix in ('_emissions.cache', '_waveformsize.cache'):
+                path = base + suffix
+                if default_storage.exists(path):
+                    default_storage.delete(path)
+
         update_fields.append('audio_filefield')
 
     elif metadata.get("medium") == "ebook":
-        print("Setting textfield on extant book")
-        already_extant_book.text_filefield.name = metadata.get("filepath")
+        print("Setting textfield on extant audiobook")
+        # Copy ebook file into dir, match extant audio format name
+        base = already_extant_book.audio_filefield.name.rsplit('.', 1)[0]
+        new_text_name = f"{base}.epub"
+        move_file(metadata["filepath"], new_text_name)
+        already_extant_book.text_filefield.name = new_text_name
         update_fields.append('text_filefield')
 
-    # fields on the Book model → keys in your metadata dict
-    FIELDS = [
-        'title',
+    # the other fields that should only replace an "Unknown" value
+    OTHER_FIELDS = [
         'author',
         'isbn',
         'publication_date',
@@ -711,24 +1077,26 @@ def link_books(metadata: dict, new_book_id: int):
         'publisher',
     ]
 
-    for field in FIELDS:
-        value = metadata.get(field)
-        # only write non-Unknown values
-        if value and value != "Unknown":
-            # special-case title if you still need that underscore logic:
-            if field == 'title':
-                current = getattr(already_extant_book, 'title', '')
-                # only override Unknown *or* the old underscore case
-                if (current == "Unknown"
-                        or ('_' in current and '_' not in value)):
-                    setattr(already_extant_book, 'title', value)
-                    update_fields.append('title')
-            else:
-                setattr(already_extant_book, field, value)
-                update_fields.append(field)
+    # Handle title, with underscore logic:
+    current_title = already_extant_book.title
+    new_title = metadata.get('title')
 
-    # if anything actually changed, do a save 
-    # (passing update_fields makes Django emit a smaller UPDATE SQL)
+    if new_title and new_title != "Unknown":
+        # override only if current is "Unknown" OR has '_' while new_title does not
+        if (current_title == "Unknown" or
+            ("_" in current_title and "_" not in new_title)):
+            already_extant_book.title = new_title
+            update_fields.append('title')
+
+    # Handle other fields: only if current == "Unknown"
+    for field in OTHER_FIELDS:
+        current = getattr(already_extant_book, field, None)
+        new_val = metadata.get(field)
+        if current == "Unknown" and new_val and new_val != "Unknown":
+            setattr(already_extant_book, field, new_val)
+            update_fields.append(field)
+
+    # Persist only the changed columns in query
     if update_fields:
         already_extant_book.save(update_fields=update_fields)
 

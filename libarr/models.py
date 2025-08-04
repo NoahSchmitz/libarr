@@ -5,6 +5,7 @@ from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 import os
 import requests
+import hashlib
 from libarr.settings import MEDIA_ROOT
 from django.conf import settings
 from django.utils.translation import gettext_lazy as _
@@ -50,6 +51,7 @@ class Book(models.Model):
     language         = models.CharField(max_length=255, null=True, blank=True)
     text_filefield   = models.FileField(max_length=255, null=True, blank=True)
     audio_filefield  = models.FileField(max_length=255, null=True, blank=True)
+    comic_filefield  = models.FileField(max_length=255, null=True, blank=True)
     description      = models.TextField(null=True, blank=True)
     publisher        = models.CharField(max_length=255, null=True, blank=True)
 
@@ -64,7 +66,7 @@ class Book(models.Model):
         constraints = [
             # Ensure at least one of text or audio is present
             CheckConstraint(
-                check=(Q(text_filefield__isnull=False) | Q(audio_filefield__isnull=False)),
+                check=(Q(text_filefield__isnull=False) | Q(audio_filefield__isnull=False) | Q(comic_filefield__isnull=False)),
                 name='at_least_one_filefield'
             ),
         ]
@@ -79,11 +81,13 @@ class Book(models.Model):
         (Re‐derives the same logic you used in your signal.)
         """
         # pick the right FileField
-        filefield = (
-            self.text_filefield
-            if self.medium == "ebook"
-            else self.audio_filefield
-        )
+        if self.medium in ("ebook", "both"):
+            filefield = self.text_filefield
+        elif self.medium == "comic":
+            filefield = self.comic_filefield
+        else:
+            filefield = self.audio_filefield
+
         # e.g. "Tolstoy/War and Peace/War and Peace.epub"
         rel_book_path = filefield.name or ""
         folder = os.path.dirname(rel_book_path)
@@ -111,29 +115,24 @@ class Book(models.Model):
         """
         has_text  = bool(self.text_filefield)
         has_audio = bool(self.audio_filefield)
+        has_comic = bool(self.comic_filefield)
         if has_text and has_audio:
             return 'both'
         if has_text:
             return 'ebook'
         if has_audio:
             return 'audiobook'
+        if has_comic:
+            return 'comic'
         return 'none'
 
     def delete(self, *args, **kwargs):
         # Remove associated files before deleting model
         has_audio = self.audio_filefield and self.audio_filefield.name
-        has_text = self.text_filefield and self.text_filefield.name
+        has_text =  self.text_filefield and self.text_filefield.name
+        has_comic = self.comic_filefield and self.comic_filefield.name
         text_path = ""
         audio_path = ""
-        if has_text:
-            text_path = self.text_filefield.path
-            if os.path.isfile(text_path):
-                os.remove(text_path)
-
-        if has_audio:
-            audio_path = self.audio_filefield.path
-            if os.path.isfile(audio_path):
-                os.remove(audio_path)
 
         cover_rel_path = self._cover_rel_path
         if default_storage.exists(cover_rel_path):
@@ -154,6 +153,15 @@ class Book(models.Model):
                     os.remove(path)
 
         if has_text:
+            text_path = self.text_filefield.path
+            if os.path.isfile(text_path):
+                os.remove(text_path)
+        if has_audio:
+            audio_path = self.audio_filefield.path
+            if os.path.isfile(audio_path):
+                os.remove(audio_path)
+
+        if has_text:
             folder = os.path.dirname(text_path)
             if os.path.isdir(folder) and not os.listdir(folder):
                 os.rmdir(folder)
@@ -161,6 +169,11 @@ class Book(models.Model):
             folder = os.path.dirname(audio_path)
             if os.path.isdir(folder) and not os.listdir(folder):
                 os.rmdir(folder)
+
+        if has_comic:
+            comic_path = self.comic_filefield.path
+            if os.path.isfile(comic_path):
+                os.remove(comic_path)
 
 
         # Remove any related TitleLocation records
@@ -178,11 +191,14 @@ def ensure_cover(sender, instance, created, **kwargs):
     if not data:
         return
 
-    filefield = (
-        instance.text_filefield
-        if instance.medium == "ebook" or instance.medium == "both"
-        else instance.audio_filefield
-    )
+
+    if instance.medium in ("ebook", "both"):
+        filefield = instance.text_filefield
+    elif instance.medium == "comic":
+        filefield = instance.comic_filefield
+    else:
+        filefield = instance.audio_filefield
+
 
     # e.g. "Tolstoy/War and Peace/War and Peace.epub"
     rel_book_path = filefield.name
@@ -194,13 +210,12 @@ def ensure_cover(sender, instance, created, **kwargs):
     # final path: "Tolstoy/War and Peace/123–cover.webp"
     rel_path = os.path.join(folder, cover_name)
 
-    # If there's already a file there, delete it so we overwrite cleanly
+    # If there's already a file there, we are done
     if default_storage.exists(rel_path):
-        default_storage.delete(rel_path)
+        return
 
-    # Save the new bytes under that exact name
+    # Save the new bytes under that same name
     default_storage.save(rel_path, ContentFile(data))
-    # (optional) log for debugging
     print(f"✔️ Cached cover for Book {instance.bookId} at {rel_path}")
 
 @receiver(post_save, sender=Book)
@@ -217,10 +232,12 @@ def apply_default_group_access(sender, instance, created, **kwargs):
 
 class TitleLocation(models.Model):
     # Timestamp
-    audio_location = models.FloatField(null=True)
+    audio_location = models.FloatField(null=True, blank=True)
     # CFI string eg. "book.epub#epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"
     # https://idpf.org/epub/linking/cfi/
-    text_location = models.CharField(max_length=255, null=True)
+    text_location = models.CharField(max_length=255, null=True, blank=True)
+    # Page/image number
+    comic_location = models.IntegerField(null=True, blank=True, default=0)
     location_text_snippet = models.CharField(max_length=255, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='title_locations')
@@ -228,7 +245,7 @@ class TitleLocation(models.Model):
     last_read_at = models.DateTimeField(auto_now=True)
     bookmark_type = models.CharField(
         max_length=18,
-                choices=[('bookmark', 'cfi'), ('highlight', 'cfi'), ('last_read_position', 'last_read_position')]
+                choices=[('bookmark', 'bookmark'), ('highlight', 'cfi'), ('last_read_position', 'last_read_position')]
     )
     time_remaining = models.IntegerField(null=False, default=-1)
 
@@ -375,10 +392,12 @@ class BookDisplaySettings(models.Model):
     synced_word_style = models.CharField(
         max_length=20,
         choices=SyncedWordStyle.choices,
-        default=SyncedWordStyle.NONE
+        default=SyncedWordStyle.HIGHLIGHT
     )
+    force_single_page_comic = models.BooleanField(default=False)
     updated = models.DateTimeField(auto_now=True)
     created = models.DateTimeField(auto_now_add=True)
+    favourite = models.BooleanField(default=False)
 
     class Meta:
         unique_together = ('user', 'book')

@@ -2,52 +2,64 @@
 {% for book in library %}
   <div class="modal" id="modal-{{ book.bookId }}">
     <h2>Edit: {{ book.title }}</h2>
-    <form action=""
-          class="metadata-form"
-          id="modal-single-title-form-{{ book.bookId }}"
-          method="put">
+    {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+    <form action="" class="metadata-form" id="modal-single-title-form-{{ book.bookId }}" method="put">
       {% csrf_token %}
+      {% endif %}
       <div class="edit-top-row">
         <div class="top-row-left">
           <div class="modal-column">
             <label for="title">Title: {{ book.title }}</label>
-            <input type="text" id="title-{{ book.bookId }}" name="title" placeholder="{{ book.title }}" />
+            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+              <input type="text" id="title-{{ book.bookId }}" name="title" placeholder="{{ book.title }}" />
+            {% endif %}
             <label for="author">Author: {{ book.author }}</label>
-            <input type="text" id="author-{{ book.bookId }}" name="author" placeholder="{{ book.author }}" />
+            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+              <input type="text" id="author-{{ book.bookId }}" name="author" placeholder="{{ book.author }}" />
+            {% endif %}
             <label for="isbn">ISBN: {{ book.isbn }}</label>
-            <input type="text" id="isbn-{{ book.bookId }}" name="isbn" placeholder="{{ book.isbn }}" />
+            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+              <input type="text" id="isbn-{{ book.bookId }}" name="isbn" placeholder="{{ book.isbn }}" />
+            {% endif %}
           </div>
           <div class="modal-column">
-            <label for="publisher">Publisher:</label>
-            <input type="text"
-                    name="publisher"
-                    placeholder="NOTE: NOT IMPLEMENTED" />
+            {% comment %} <label for="publisher">Publisher:</label>
+            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+              <input type="text" name="publisher" placeholder="NOTE: NOT IMPLEMENTED" />
+            {% endif %} {% endcomment %}
             <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
-            <input type="date"
-                    name="pub-date"
-                    placeholder="{{ book.publication_date }}" />
+            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+              <input type="date" name="pub-date" placeholder="{{ book.publication_date }}" />
+            {% endif %}
             <label for="language">Language:</label>
-            <input type="text"
-                    name="language"
-                    placeholder="{{ book.language }}" />
+            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+              <input type="text" name="language" placeholder="{{ book.language }}" />
+            {% endif %}
           </div>
         </div>
         <img id="edit-cover-{{ book.bookId }}"
-              class="edit-cover"
-              src="{{ book.cover_url|version_file }}" />
+          {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+            class="edit-cover cover"
+          {% else %}
+            class="cover"
+          {% endif %}
+            src="{{ book.cover_url|version_file }}" 
+        />
       </div>
-      <div id="cover-images-{{ book.bookId }}" class="cover-images clickable">
-        <input type="hidden"
-                id="selectedImage-{{ book.bookId }}"
-                name="selectedImage-{{ book.bookId }}" />
-        <label type="hidden" for="cover-upload-{{ book.bookId }}"></label>
-        <input type="file"
-                class="cover-upload-input"
-                id="cover-upload-{{ book.bookId }}"
-                name="cover-upload-{{ book.bookId }}"
-                accept="image/*" />
-        <div class="no-covers-found">No Alternate Covers Found Online</div>
-      </div>
+      {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+        <div id="cover-images-{{ book.bookId }}" class="cover-images clickable">
+          <input type="hidden"
+                  id="selectedImage-{{ book.bookId }}"
+                  name="selectedImage-{{ book.bookId }}" />
+          <label type="hidden" for="cover-upload-{{ book.bookId }}"></label>
+          <input type="file"
+                  class="cover-upload-input"
+                  id="cover-upload-{{ book.bookId }}"
+                  name="cover-upload-{{ book.bookId }}"
+                  accept="image/*" />
+          <div class="no-covers-found">No Alternate Covers Found Online</div>
+        </div>
+      {% endif %}
       {% if user_perms.is_superuser %}
         <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
         <div class="permissions-boxes">
@@ -63,7 +75,6 @@
             </label>
           {% endfor %}
         </div>
-      {% endif %}
       <details class="advanced-toggle">
         <summary>Show Advanced</summary>
         <div class="advanced-content">
@@ -90,39 +101,46 @@
                       value="{{ book.bookId }}" />
             </div>
             <div>
-              <label for="text-filefield">Text File Name:</label>
+              <label for="text-filefield-{{ book.bookId }}">Text File Name:</label>
               <input type="text"
-                      id="text-filefield"
+                      id="text-filefield-{{ book.bookId }}"
                       class="modal-filefield"
-                      name="text-filefield"
+                      name="text-filefield-{{ book.bookId }}"
                       placeholder="Text File Field"
                       value="{{ book.text_filefield }}"
                       disabled />
             </div>
             <div>
-              <label for="audio-filefield">Audio File Name:</label>
+              <label for="audio-filefield-{{ book.bookId }}">Audio File Name:</label>
               <input type="text"
-                      id="audio-filefield"
+                      id="audio-filefield-{{ book.bookId }}"
                       class="modal-filefield"
-                      name="audio-filefield"
+                      name="audio-filefield-{{ book.bookId }}"
                       placeholder="Audio File Field"
                       value="{{ book.audio_filefield }}"
                       disabled />
               <div aria-hidden="true" class="ghost-input">someValue</div>
             </div>
           </div>
-        </details>
-        <!-- Buttons -->
-        <div class="buttons">
-          {% if user_perms.is_superuser or user_perms.can_delete_books %}
-            <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
-          {% endif %}
-          <button type="button" class="download" id="download-{{ book.bookId }}">Download</button>
-          <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
+      </details>
+      {% endif %}
+      <!-- Buttons -->
+      <div class="buttons">
+        {% if user_perms.is_superuser or user_perms.can_delete_books %}
+          <button type="button" class="delete" id="delete-{{ book.bookId }}">Delete</button>
+        {% endif %}
+        <button type="button" class="download" id="download-{{ book.bookId }}">Download Files</button>
+        <button type="button" class="cache" id="cache-{{ book.bookId }}">Offline Cache</button>
+        <button type="button" class="removecache" id="removecache-{{ book.bookId }}" style="display: none">Delete Offline Cache</button>
+        <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
+        {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
           <button type="submit">Save</button>
-        </div>
-      </form>
-      <span class="loading-notice" id="loading-{{ book.bookId }}">Updating Metadata...</span>
+        {% endif %}
+      </div>
+    {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+    </form>
+    {% endif %}
+    <span class="loading-notice" id="loading-{{ book.bookId }}">Updating Metadata...</span>
     </div>
     <!-- DOWNLOAD MODAL -->
     <div id="download-modal-{{ book.bookId }}" class="download-modal modal">
@@ -146,10 +164,10 @@
           </a>
         {% endif %}
         {% if book.medium == "both" %}
-          <a href="/synced/{{ book.title|slugify }}.lbrr"
+          <a href="/synced/{{ book.title|slugify|slice:':75' }}-{{ book.bookId }}.lbrr"
               id="synced-download-{{ book.bookId }}"
               class="synced-download"
-              download="{{ book.title|slugify }}.lbrr">
+              download="{{ book.title|slugify|slice:':75' }}-{{ book.bookId }}.lbrr">
             <button class="button">Synced (.lbrr)</button>
           </a>
         {% endif %}
@@ -160,7 +178,7 @@
 <!-- Multi Title Logic -->
 <div class="modal" id="modal-multi">
   <h2>Edit: <span id="multi-modal-titles-selected">(Multiple Titles Selected)</span></h2>
-  <form action="" class="metadata-form" id="modal-multi-form" method="put">
+  <form class="metadata-form" id="modal-multi-form" method="put">
     {% csrf_token %}
     <div class="edit-top-row">
       <div id="top-row-left">
@@ -250,11 +268,13 @@
     </a>
   </div>
 </div>
-<div id="confirm-modal" class="modal">
-  <h2>Are You Sure?</h2>
-  <div id="confirm-deny">
-    <button id="cancel-delete">Cancel</button>
-    <button class="delete" id="delete-confirm">DELETE</button>
+{% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+  <div id="confirm-modal" class="modal">
+    <h2>Are You Sure?</h2>
+    <div id="confirm-deny">
+      <button id="cancel-delete">Cancel</button>
+      <button class="delete" id="delete-confirm">DELETE</button>
+    </div>
+    <span class="loading-notice" id="loading-delete">Deleting...</span>
   </div>
-  <span class="loading-notice" id="loading-delete">Deleting...</span>
-</div>
+{% endif %}

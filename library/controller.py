@@ -1,4 +1,5 @@
 from math import floor
+import zipfile
 from django.core.files.storage import default_storage
 from django.core.files.base import File
 from django.shortcuts import get_object_or_404
@@ -28,6 +29,7 @@ from libarr.models import Book
 from django.core.files.base import ContentFile
 from dateutil import parser as date_parser
 from django.utils.text import slugify
+import rarfile
 
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
@@ -486,22 +488,50 @@ def upload_and_save_book(book_file):
     """
     Upload file and save new book object:
     Args:
-        book_file (epub, m4b): new book to be added
+        book_file (epub, m4b/audio, zip): new book to be added
     Returns:
     """
 
-    _, ext = os.path.splitext(book_file.name.lower())
-    medium_map = {'.epub': 'ebook', '.m4b': 'audiobook'}
+    book_filename, ext = os.path.splitext(book_file.name.lower())
+    medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz' : 'comic', '.cbr' : 'comic'}
     file_medium = medium_map.get(ext)
     if not file_medium:
-        print("Unknown medium; defaulting metadata")
-        extracted = {}
+        # print("Unknown medium; JSON or VTT? ", slugify(os.path.basename(book_filename)))
+        library = models.Book.objects.all()
+        for book in library:
+            path = ""
+            if book.medium in ('ebook', 'both'):
+                path, _ = os.path.splitext(os.path.basename(book.text_filefield.name.lower()))
+            else:
+                path, _ = os.path.splitext(os.path.basename(book.audio_filefield.name.lower()))
+            # print("PATH: ", path, "FILE: ", f"{slugify(os.path.basename(book_filename))}")
+            if os.path.basename(path) == f"{slugify(os.path.basename(book_filename))}":
+                print("Found Title Match for ")
+                if book.medium in ('ebook', 'both'):
+                    source_name = book.text_filefield.name
+                base, _   = os.path.splitext(source_name)
+                new_filename = f"{base}{ext}"
+                print("saving w/ new name ", new_filename)
+                # 2) save it to the new location
+                default_storage.save(new_filename, book_file)
+                # print("Delete old one")
+                # 3) delete the old one
+                default_storage.delete(book_file.name)
+                return
+        return
+    
     else:
         try:
             if file_medium == 'ebook':
-                extracted = _extract_epub_metadata(book_file)
+                extracted = extract_epub_metadata(book_file)
+            elif file_medium == 'audiobook':
+                extracted = extract_audio_metadata(book_file)
+                if extracted == None:
+                  return
+            elif file_medium == 'comic':
+                extracted = {'title' : re.sub(r'[^A-Za-z0-9]+', ' ', book_filename).title().strip(),}
             else:
-                extracted = _extract_audio_metadata(book_file)
+                extracted = {}    
         except Exception as e:
             print(f"Metadata extraction failed for {file_medium}: {e}")
             extracted = {}
@@ -517,8 +547,8 @@ def upload_and_save_book(book_file):
         except Exception as e:
             print("Exception while updating metadata:", e)
 
-    author = slugify(metadata["author"])
-    title  = slugify(metadata["title"])
+    author = slugify(metadata["author"][:75])
+    title  = slugify(metadata["title"][:75])
     filename = f"{title}{ext}"
     print(author, " - ", title, " - ", filename)
     
@@ -547,7 +577,7 @@ def _default_metadata():
     }
 
 
-def _extract_epub_metadata(book_file):
+def extract_epub_metadata(book_file):
     """Read an EPUB, pull the same keys out of its DC metadata."""
     def get_meta(list_of_tuples):
         return list_of_tuples[0][0] if list_of_tuples and list_of_tuples[0] else "Unknown"
@@ -565,10 +595,12 @@ def _extract_epub_metadata(book_file):
         if val and validate_isbn(val[:14]):
             isbn = val[:14]
             break
-
+    standard_author_name = get_meta(book_meta.get_metadata('DC', 'creator'))
+    if standard_author_name.__contains__(','):
+        standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
     return {
         'title':            get_meta(book_meta.get_metadata('DC', 'title'))[:200],
-        'author':           get_meta(book_meta.get_metadata('DC', 'creator')),
+        'author':           standard_author_name,
         'isbn':             isbn,
         'publication_date': get_meta(book_meta.get_metadata('DC', 'date'))[:10],
         'language':         get_meta(book_meta.get_metadata('DC', 'language')),
@@ -576,12 +608,13 @@ def _extract_epub_metadata(book_file):
     }
 
 
-def _extract_audio_metadata(book_file):
+def extract_audio_metadata(book_file):
     """Read an MP4-based audiobook, pull tags."""
     try:
       audio = MP4(book_file)
     except MutagenError as e:
       print('A Mutagen exception occurred: ', e)
+      return None
     
     tags = audio.tags or {}
     # helper to pick first element or Unknown
@@ -593,10 +626,12 @@ def _extract_audio_metadata(book_file):
             raw_date = date_parser.parse(raw_date).date().isoformat()
         except (ValueError, TypeError):
             raw_date = raw_date[:10]  # best guess
-
+    standard_author_name = gettag('\xa9ART')
+    if standard_author_name.__contains__(','):
+        standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
     meta = {
         'title':            gettag('\xa9nam') or gettag('\xa9alb'),
-        'author':           gettag('\xa9ART'),
+        'author':           standard_author_name,
         'isbn':             gettag('----:com.apple.iTunes:ASIN'),
         'publication_date': raw_date or 'Unknown',
         'language':         gettag('\xa9lan'),
@@ -665,25 +700,24 @@ def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
             base = default_storage.path(audiobook.audio_filefield.name)
             ForcedAlignment.write_string_to_file(vtt_text, forced_alignment_worker.get_vtt_path(base))
             ForcedAlignment.write_string_to_file(json_text, forced_alignment_worker.get_json_path(base))
-    else:
-        pass
+        else:
+            print(f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found!")
+            return
     metadata_dict = {}
-    ebook_meta = ebook._meta
-    for field in ebook_meta.concrete_fields:
-        val = getattr(ebook, field.name)
+    audiobook_meta = audiobook._meta
+    for field in audiobook_meta.concrete_fields:
+        val = getattr(audiobook, field.name)
         if isinstance(field, FileField):
             # for FileFields, return the filename
-            metadata_dict['filepath'] = val.name if val and hasattr(val, "name") else metadata_dict['filepath']
+            if val and getattr(val, "name", ""):
+                metadata_dict.setdefault("filepath", val.name)
+            print(val.name)
         else:
             metadata_dict[field.name] = val
-    metadata_dict['medium'] = ebook.medium
+    metadata_dict['medium'] = audiobook.medium
     print(metadata_dict)
-    forced_alignment_worker.link_books(metadata_dict, audiobook.bookId)
+    forced_alignment_worker.link_books(metadata_dict, ebook.bookId)
 
-    ebook.text_filefield.name = ""
-    ebook.save()
-
-    delete_book(ebook.bookId)
     print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
 
 
@@ -711,6 +745,8 @@ def save_as_new_title(metadata):
         new_book.text_filefield = metadata['filepath']
     elif metadata.get("medium") == "audiobook":
         new_book.audio_filefield = metadata['filepath']
+    elif metadata.get("medium") == "comic":
+        new_book.comic_filefield = metadata['filepath']
     # print("updated metadata.. saving...")
     new_book.save()
     return
@@ -958,7 +994,7 @@ def fetch_cover_data(bookId):
             return data, mime
 
     # try EPUB
-    if book.medium == "ebook":
+    if book.medium == "ebook" or book.medium == "both":
         try:
             meta = epub.read_epub(book.text_filefield.path)
             img = extract_cover(meta, bookId)
@@ -992,6 +1028,37 @@ def fetch_cover_data(bookId):
         if converted_cover is not None:
             return converted_cover, mime
         return bytes(cover), mime
+        # try EPUB
+    if book.medium == "comic":
+        try:
+            if book.comic_filefield and book.comic_filefield.path:
+                if book.comic_filefield.name.endswith('.cbz'):
+                    zf = zipfile.ZipFile(book.comic_filefield.path)
+                    all_names = zf.namelist()
+                    all_names.sort()
+                    # extract into storage
+                    for name in all_names:
+                        if name.endswith('/'):
+                            continue
+                        if len(zf.read(name)) > 0:
+                            img = zf.read(name)
+                            return img, "image/jpeg"
+                elif book.comic_filefield.name.endswith('.cbr'):
+                    try:
+                        rf = rarfile.RarFile(book.comic_filefield.path)
+                    except rarfile.BadRarFile:
+                        raise ValueError(f"{book.comic_filefield.path!r} is not a valid RAR archive")
+                    all_names = rf.namelist()
+                    all_names.sort()
+                    for name in all_names:
+                        if name.endswith('/'):
+                            continue
+                        if len(rf.read(name)) > 0:
+                            img = rf.read(name)
+                            return img, "image/jpeg"
+        except:
+            pass
+
 
     # fallback
     return get_online_cover(book), "image/webp"
@@ -1332,6 +1399,7 @@ def update_or_create_last_read_bookmark(data):
             new_last_read_bookmark = models.TitleLocation(
                 audio_location=data['audio_location'],
                 text_location=data['text_location'],
+                comic_location=data['comic_location'],
                 user=data['user'],
                 book=data['book'],
                 bookmark_type='last_read_position',
@@ -1344,6 +1412,7 @@ def update_or_create_last_read_bookmark(data):
             old_last_read_bookmark = existing_last_read_bookmark[0]
             old_last_read_bookmark.audio_location = data['audio_location']
             old_last_read_bookmark.text_location = data['text_location']
+            old_last_read_bookmark.comic_location = data['comic_location']
             old_last_read_bookmark.progress_percentage = progress_percent
             old_last_read_bookmark.time_remaining = time_remain
             old_last_read_bookmark.save()
@@ -1540,7 +1609,7 @@ def edit_user_roles(perms_data):
         return err_message
 
 
-def can_access_content_page(user):
+def can_access_jobs_page(user):
     return user.has_perm('libarr.add_book') or user.has_perm('libarr.delete_book') or user.is_superuser
 
 

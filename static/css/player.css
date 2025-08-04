@@ -1,3 +1,11 @@
+body {
+    overflow: clip;
+}
+
+main {
+    padding-top: 0 !important;
+}
+
 .epub-view {
     width: 100%;
 }
@@ -207,6 +215,12 @@ audio {
     cursor: grabbing;
 }
 
+/* #buffer-bar {
+    position: absolute;
+    height: 100%;
+    background-color: red;
+} */
+
 #progress-time {
     display: flex;
     justify-content: space-between;
@@ -254,32 +268,18 @@ audio {
     }
 }
 
-.toast {
-    z-index: var(--z-floating);
+#percent-progress {
     position: fixed;
-    bottom: 1.75rem;
-    left: 75%;
-    transform: translateX(-50%);
-    background-color: rgba(var(--background-color), 1.0);
+    right: 3.5rem;
+    align-self: start;
+    margin-top: 0;
+    padding: 0;
+    padding-top: .75rem;
     color: var(--text-or-stroke-color);
-    padding: 10px 20px;
-    border-radius: 5px;
-    font-size: 1rem;
-    opacity: 0;
-    transition: opacity 0.5s var(--ease-style), transform 0.5s var(--ease-style);
-    pointer-events: none;
-    border: 1px solid var(--text-or-stroke-color);
-    box-shadow: var(--custom-drop-shadow)
+    opacity: 0.5;
+    font-size: .75rem;
 }
 
-.toast.show {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
-}
-
-.toast.hidden {
-    transform: translateX(-50%) translateY(20px);
-}
 
 #time_remaining {
     position: fixed;
@@ -343,7 +343,7 @@ audio {
     gap: 10vw;
 }
 
-#epub-player-and-controls {
+.player-and-controls {
     width: 100%;
     display: flex;
     height: 100%;
@@ -450,9 +450,6 @@ audio {
 
 #definition {
     padding: .25rem;
-}
-
-#definition-details {
     display: none;
 }
 
@@ -537,4 +534,22 @@ input[type="number" i] {
 #donewsettings {
     display: flex;
     justify-self: end;
+}
+
+/* --cached:   % fully offline*/
+.media-scrubber {
+  width: 100%;
+  background:
+    linear-gradient(to right,
+      /* red 0 calc(var(--cached) * 1%), */
+      rgb(128, 128, 128) 0 calc(var(--buffered) * 1%));
+  height: 6px;            /* hide default track */
+  appearance: none;       /* WebKit */
+  position: absolute;
+}
+
+#sleep-timer-button {
+    max-height: 3rem;
+    max-width: 3rem;
+    padding: 0.1rem;
 }
