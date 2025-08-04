@@ -2,6 +2,7 @@ import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken } fr
 // epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
 let playing = false;
+let sleepTimerRunning = false;
 let rendition;
 let currentEOP = undefined;
 let currentBOP = undefined;
@@ -109,6 +110,50 @@ function refreshViewer(expandedAudio) {
         rendition.resize(w, h);
     }
     determineSpread();
+}
+
+function playAudio() {
+    const play = document.getElementById("play");
+    const pause = document.getElementById("pause");
+    play.style.display = "none";
+    pause.style.display = "block";
+    playing = true;
+    audio.play().catch(err => console.error('play() failed', err))
+    const next = document.getElementById("next");
+    const prev = document.getElementById("prev");
+    if (prev) {
+        prev.style.opacity = 0.0;
+        prev.style.pointerEvents = "none";
+    }
+    if (next) {
+        next.style.opacity = 0.0;
+        next.style.pointerEvents = "none";
+    }
+}
+
+function pauseAudio() {
+    const play = document.getElementById("play");
+    const pause = document.getElementById("pause");
+    audio.pause();
+    pause.style.display = "none";
+    play.style.display = "block";
+    playing = false;
+    if (sleepTimerRunning) {
+        showToast("Ending Sleep Timer");
+        //console.log("Ending Sleep Timer");
+        clearPreviousTimer();
+        sleepTimerRunning = false;
+    }
+    const next = document.getElementById("next");
+    const prev = document.getElementById("prev");
+    if (prev) {
+        prev.style.opacity = .2;
+        prev.style.pointerEvents = "visible";
+    }
+    if (next) {
+        next.style.opacity = .2;
+        next.style.pointerEvents = "visible";
+    }
 }
 
 if (bookFilepath && bookFilepath !== 'None') {
@@ -315,11 +360,24 @@ if (bookFilepath && bookFilepath !== 'None') {
         var keyListener = function (e) {
             // Left Key
             if ((e.keyCode || e.which) == 37) {
-                book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+                if (!playing) {
+                    book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();   
+                }
             }
             // Right Key
             if ((e.keyCode || e.which) == 39) {
-                book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+                if (!playing) {
+                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();    
+                }
+            }
+            if (e.key == " " || e.code == "Space" || e.keyCode == 32) {
+                if (audio) {
+                    if (playing) {
+                        pauseAudio();
+                    } else {
+                        playAudio();
+                    }
+                }
             }
         };
 
@@ -1170,6 +1228,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                         "background-color": "transparent"
                     },
                 });
+                rendition.themes.override('background-color', 'transparent', true);
             }
         }
         rendition.themes.fontSize("100%");
@@ -1327,59 +1386,6 @@ if (bookFilepath && bookFilepath !== 'None') {
 }
 
 if (audio) {
-
-    // -- MEDIA SESSION API CONFIG ---
-    if ('mediaSession' in navigator) {
-        let title = document.querySelector('title').textContent;
-        const author = document.getElementById('author').content;
-        let imgsrc = document.getElementById("player-bar-poster").src;
-        // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
-        navigator.mediaSession.metadata = new MediaMetadata({
-            title: title ? title : "",
-            artist: author,
-            // album: 'Greatest Hits',
-            artwork: [
-                { src: imgsrc, sizes: '107x160', type: 'image/png' },
-                // We should get higher resolution options for this, also something wide, and/or square in addition to poster shaped
-            ]
-        });
-
-        // 2. Wire up action handlers for play/pause/seek/etc.
-        navigator.mediaSession.setActionHandler('play', () => {
-            audio.play();
-            navigator.mediaSession.playbackState = "playing";
-        });
-        navigator.mediaSession.setActionHandler('pause', () => {
-            audio.pause();
-            navigator.mediaSession.playbackState = "paused";
-        });
-        navigator.mediaSession.setActionHandler('stop', () => {
-            audio.pause();
-            audio.currentTime = 0;
-            // navigator.mediaSession.playbackState = "none";
-        });
-        navigator.mediaSession.setActionHandler('seekbackward', details => {
-            rewind();
-        });
-        navigator.mediaSession.setActionHandler('seekforward', details => {
-            fastforward();
-        });
-        navigator.mediaSession.setActionHandler('seekto', details => {
-            if (details.fastSeek && 'fastSeek' in audio) {
-                audio.fastSeek(details.seekTime);
-            } else {
-                audio.currentTime = details.seekTime;
-            }
-        });
-
-        function updateState() {
-            navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
-        }
-        audio.addEventListener('play', updateState);
-        audio.addEventListener('pause', updateState);
-    }
-    // -- END MEDIA SESSION API CONFIG ---
-
     // ---Audio Playback---
 
     const audioSrcUrl = document.getElementById('audio-src-url').content;
@@ -1461,7 +1467,6 @@ if (audio) {
     //     setCSSVar('--cached', (done / total) * 100);
     // });
 
-
     audio.onloadedmetadata = function () {
         const play = document.getElementById("play");
         const pause = document.getElementById("pause");
@@ -1513,44 +1518,12 @@ if (audio) {
 
         play.addEventListener('click', async (e) => {
             e.preventDefault();
-            play.style.display = "none";
-            pause.style.display = "block";
-            playing = true;
-            audio.play().catch(err => console.error('play() failed', err))
-            const next = document.getElementById("next");
-            const prev = document.getElementById("prev");
-            if (prev) {
-                prev.style.opacity = 0.0;
-                prev.style.pointerEvents = "none";
-            }
-            if (next) {
-                next.style.opacity = 0.0;
-                next.style.pointerEvents = "none";
-            }
+            playAudio();
         }, false);
 
         pause.addEventListener("click", function (e) {
             e.preventDefault();
-            audio.pause();
-            pause.style.display = "none";
-            play.style.display = "block";
-            playing = false;
-            if (sleepTimerRunning) {
-                showToast("Ending Sleep Timer");
-                //console.log("Ending Sleep Timer");
-                clearPreviousTimer();
-                sleepTimerRunning = false;
-            }
-            const next = document.getElementById("next");
-            const prev = document.getElementById("prev");
-            if (prev) {
-                prev.style.opacity = .2;
-                prev.style.pointerEvents = "visible";
-            }
-            if (next) {
-                next.style.opacity = .2;
-                next.style.pointerEvents = "visible";
-            }
+            pauseAudio();
         }, false);
 
         // Fast Forward and Rewind functionality
@@ -1660,8 +1633,6 @@ if (audio) {
         sleepTimerButton.addEventListener('input', () => {
             timerValue.textContent = sleepTimerButton.value + " min";
         });
-
-        var sleepTimerRunning = false;
 
         sleepTimerButton.addEventListener('click', () => {
             sleepTimerRunning = true;
@@ -1826,7 +1797,73 @@ if (audio) {
             currentTimeDisplay.textContent = formatTime(audio.currentTime);
         }
 
+
+        document.addEventListener('keyup', event => {
+            if (event.code === 'Space') {
+                console.log('Space pressed');
+                if (playing) {
+                    pauseAudio();
+                } else {
+                    playAudio();
+                }
+            }
+        });
+
     }
+
+    // -- MEDIA SESSION API CONFIG ---
+    if ('mediaSession' in navigator) {
+        let title = document.querySelector('title').textContent;
+        const author = document.getElementById('author').content;
+        let imgsrc = document.getElementById("player-bar-poster").src;
+        // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: title ? title : "",
+            artist: author,
+            // album: 'Greatest Hits',
+            artwork: [
+                { src: imgsrc, sizes: '107x160', type: 'image/png' },
+                // We should get higher resolution options for this, also something wide, and/or square in addition to poster shaped
+            ]
+        });
+
+        // 2. Wire up action handlers for play/pause/seek/etc.
+        navigator.mediaSession.setActionHandler('play', () => {
+            playAudio();
+            navigator.mediaSession.playbackState = "playing";
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+            pauseAudio();
+            navigator.mediaSession.playbackState = "paused";
+        });
+        navigator.mediaSession.setActionHandler('stop', () => {
+            pauseAudio();
+            audio.currentTime = 0;
+            // navigator.mediaSession.playbackState = "none";
+        });
+        navigator.mediaSession.setActionHandler('seekbackward', details => {
+            rewind();
+        });
+        navigator.mediaSession.setActionHandler('seekforward', details => {
+            fastforward();
+        });
+        navigator.mediaSession.setActionHandler('seekto', details => {
+            if (details.fastSeek && 'fastSeek' in audio) {
+                audio.fastSeek(details.seekTime);
+            } else {
+                audio.currentTime = details.seekTime;
+            }
+        });
+
+        function updateState() {
+            navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+        }
+        audio.addEventListener('play', updateState);
+        audio.addEventListener('pause', updateState);
+    }
+    // -- END MEDIA SESSION API CONFIG ---
+
+
     audio.load();
 }
 
