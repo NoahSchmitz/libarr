@@ -133,6 +133,8 @@ document.addEventListener('DOMContentLoaded', () => {
             el.style.order = idx; // update flex order visually
         });
     }
+    // Initialize sort by title
+    sort(false, sortBy.value);
 
     Array.from(document.getElementsByClassName('empty-heart')).forEach(heart => {
         heart.addEventListener('click', (e) => {
