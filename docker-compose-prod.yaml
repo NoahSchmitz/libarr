@@ -77,17 +77,17 @@ services:
     restart: always
     networks:
       - net
-    # If you prefer to use a reverse proxy like Traefik, you can remove the cloudflare container and use a configuration along these lines
-    # labels:
-    #   - "traefik.enable=true"
-    #   - "traefik.http.routers.libarr.rule=Host(`app.libarr.org`)"
-    #   - "traefik.http.routers.libarr.entrypoints=https"
-    #   - "traefik.http.routers.libarr.tls.certresolver=myresolver"
+    # If you prefer to use a reverse proxy like Traefik, you can remove the cloudflare container and use a configuration along these
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.libarr.rule=Host(`app.libarr.org`)"
+      - "traefik.http.routers.libarr.entrypoints=https"
+      - "traefik.http.routers.libarr.tls.certresolver=myresolver"
 
-cloudflared:
-  image: cloudflare/cloudflared:latest
-  command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TOKEN}
-  restart: always
+# cloudflared:
+#   image: cloudflare/cloudflared:latest
+#   command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TOKEN}
+#   restart: always
 
 # This could also be mapped to a specific folder, as is done for config/media files above.
 volumes:
