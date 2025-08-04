@@ -1,0 +1,42 @@
+<meta id="pagecount" content="{{ pagecount }}" />
+
+<script>
+  // an array of strings: ["/api/comic-page/10/0", "/api/comic-page/10/1", …]
+  const PAGE_URLS = {{ page_urls|safe }};
+</script>
+
+<div class="player-and-controls">
+  <a id="prev" class="unselectable arrow" href="#prev">‹</a>
+  <div id="reader-row">
+    <div id="divider"></div>
+    <div id="viewer" class="spreads">
+      <img alt="Left Page" class="left-page unselectable" id="{{ name }}" src="{{ leftpage }}" />
+      <img alt="Right Page" class="right-page unselectable" id="{{ name }}" src="{{ rightpage }}" /> 
+    </div>
+  </div>
+  <a id="next" class="unselectable arrow" href="#next">›</a>
+</div>
+
+<div id="textPopup">
+  <div id="popup-buttons">
+
+    <button id="toggleSinglePage">
+      <svg xmlns="http://www.w3.org/2000/svg" height="2rem" fill="currentColor" viewBox="0 0 512 512">
+        <path d="M 48 432 L 48 160 L 48 432 L 48 160 L 232 160 L 232 160 L 232 432 L 232 432 L 48 432 L 48 432 Z M 280 432 L 280 160 L 280 432 L 280 160 L 464 160 L 464 160 L 464 432 L 464 432 L 280 432 L 280 432 Z M 48 32 L 0 32 L 48 32 L 0 32 L 0 80 L 0 80 L 0 432 L 0 432 L 0 480 L 0 480 L 48 480 L 512 480 L 512 432 L 512 432 L 512 80 L 512 80 L 512 32 L 512 32 L 464 32 L 48 32 Z" />
+      </svg>
+    </button>
+    
+    <button id="copyBtn">
+      <svg xmlns="http://www.w3.org/2000/svg" height="2rem" fill="currentColor" viewBox="0 0 512 512">
+        <path d="M 432 336 L 208 336 L 432 336 L 208 336 L 208 48 L 208 48 L 364 48 L 364 48 L 432 116 L 432 116 L 432 336 L 432 336 Z M 480 96 L 384 0 L 480 96 L 384 0 L 208 0 L 160 0 L 160 48 L 160 48 L 160 336 L 160 336 L 160 384 L 160 384 L 208 384 L 480 384 L 480 336 L 480 336 L 480 96 L 480 96 Z M 80 128 L 32 128 L 80 128 L 32 128 L 32 176 L 32 176 L 32 464 L 32 464 L 32 512 L 32 512 L 80 512 L 352 512 L 352 464 L 352 464 L 352 416 L 352 416 L 304 416 L 304 416 L 304 464 L 304 464 L 80 464 L 80 464 L 80 176 L 80 176 L 128 176 L 128 176 L 128 128 L 128 128 L 80 128 L 80 128 Z" />
+      </svg>
+    </button>
+    
+  </div>
+</div>
+
+<div id="comic-settings">
+  {% include 'comicsettingsmodal.html' %}
+</div>
+<script type="module" src="/static/js/comics.js"></script>
+<link rel="stylesheet" type="text/css" href="/static/css/comics.css" />

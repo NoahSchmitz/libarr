@@ -1,0 +1,102 @@
+.centermain {
+    display: flex;
+    justify-content: center;
+    position: relative;
+    height: 100%;
+    width: 100%;
+    background-color: rgba(var(--background-color), 1.0);
+}
+
+.library-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 1rem;
+    padding-left: 1rem;
+    height: 19rem;
+    flex-wrap: nowrap;
+    overflow-x: scroll;
+    overflow-y: hidden;
+    padding-bottom: 5rem;
+    margin-bottom: -2rem;
+    margin-top: -2rem;
+}
+
+.library-row:last-of-type {
+    padding-bottom: 4rem;
+}
+
+.nav-arrows {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    z-index: var(--z-nav-arrows);
+    /* Above the fade wrapper, below the header */
+    background-color: rgba(var(--background-color), 1);
+    gap: 10rem;
+    padding-top: 9rem;
+}
+
+#left-nav,
+#right-nav {
+    display: flex;
+    align-items: flex-start;
+}
+
+#homepage-library-grid {
+    width: 100%;
+    max-width: 75vw;
+    align-self: center;
+
+    z-index: var(--z-main-content);
+}
+
+#left-nav::after {
+    content: "";
+    position: absolute;
+    top: 2rem;
+    bottom: 0;
+    left: 8.5vw;
+    width: 35px;
+    height: calc(100% - 3rem);
+    pointer-events: none;
+    z-index: var(--z-layered-on-main);
+    background: linear-gradient(to right, rgba(var(--background-color), 1), transparent);
+}
+
+#right-nav::after {
+    content: "";
+    position: absolute;
+    top: 2rem;
+    bottom: 0;
+    right: 8.5vw;
+    width: 35px;
+    height: calc(100% - 3rem);
+    pointer-events: none;
+    z-index: var(--z-layered-on-main);
+    background: linear-gradient(to left, rgba(var(--background-color), 1), transparent);
+}
+
+main {
+    max-width: 80vw;
+}
+
+.nav-arrows .arrow {
+    opacity: 0.50;
+    cursor: pointer;
+    z-index: var(--z-layered-on-main);
+    color: var(--secondary-color);
+    text-shadow:
+        -1px -1px 0 var(--text-or-stroke-color),
+        1px -1px 0 var(--text-or-stroke-color),
+        -1px 1px 0 var(--text-or-stroke-color),
+        1px 1px 0 var(--text-or-stroke-color);
+    align-items: center;
+}
+
+h2 {
+    padding-left: 1rem;
+}
+
+h2:first-of-type {
+    margin-top: 1rem;
+}

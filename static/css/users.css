@@ -1,0 +1,35 @@
+
+.settings-block h2 {
+    margin-bottom: .5rem;
+}
+#select-role {
+    width: 100%;
+}
+
+#users-parent {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    flex-direction: row;
+}
+
+th,
+td {
+    border-right: 1px solid var(--text-or-stroke-color);
+    text-align: left;
+    border-bottom: 1px solid var(--text-or-stroke-color);
+}
+
+table {
+    width: 100%;
+    color: var(--text-or-stroke-color);
+}
+
+.hidden_new_group_name_input {
+    display: none;
+}
+
+.visible_new_group_name_input {
+    display: inline;
+    margin: 1rem 0;
+}

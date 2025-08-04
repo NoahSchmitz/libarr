@@ -1,0 +1,42 @@
+{% extends "header.html" %}
+{% block content %}
+  <main>
+    <h2>Job Queue</h2>
+    <output>{{ error_message }}</output>
+    <div class="settings-block">
+      <table class="job-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Job Type</th>
+            <th>Created At</th>
+            <th>Status</th>
+            {% comment %} <th>Progress</th> {% endcomment %}
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for job in jobs %}
+            <tr class="job-item{{ job.id }}">
+              <td>{{ job.id }}</td>
+              <td class="job-type">
+                <div class="scrollable minimal-scrollbar">{{ job.function }}: {{ job.arguments }}</div>
+              </td>
+              <td>
+                <div class="scrollable minimal-scrollbar">{{ job.created_at }}</div>
+              </td>
+              <td>{{ job.status }}</td>
+              {% comment %} <td>{{ job.progress }}%</td> {% endcomment %}
+              <td>
+                <button class="clear-job delete" data-job-id="{{ job.id }}">Clear</button>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+  <link rel="stylesheet" type="text/css" href="/static/css/settings.css" />
+  <link rel="stylesheet" type="text/css" href="/static/css/jobs.css" />
+  <script type="module" src="/static/js/jobs.js"></script>
+{% endblock content %}

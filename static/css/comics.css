@@ -1,0 +1,17 @@
+#viewer {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-around;
+    align-items: center;
+    overflow: hidden;
+}
+
+#viewer img {
+    width: 48%;
+    max-height: fit-content;
+}
+
+#viewer img.single {
+    width: 100%;
+    max-height: fit-content;
+}

@@ -1,0 +1,170 @@
+main {
+    width: 100%;
+    max-width: 85vw;
+    align-self: center;
+}
+
+@media screen and (max-width: 650px) {
+    main {
+        max-width: 100vw;
+    }
+}
+
+.settings-form select {
+    min-width: 5rem;
+    max-width: 10rem;
+    border: 1px solid var(--text-or-stroke-color);
+    background-color: var(--background-color);
+    border-radius: var(--optional-radius);
+}
+
+.settings-form {
+    margin-bottom: 1rem;
+}
+
+.settings-block {
+    display: flex;
+    flex-direction: column;
+    flex: 2;
+    border-radius: var(--optional-radius);
+    background-color: var(--secondary-color);
+    /* min-width: fit-content; */
+    max-width: 90vw;
+    padding: 1rem;
+    margin: 1rem;
+}
+
+.settings-form input {
+    margin-top: 0.25rem;
+}
+
+/* Checkbox styles containers*/
+.container {
+    display: flex;
+    position: relative;
+    padding-left: 2rem;
+    margin-bottom: 1rem;
+    cursor: pointer;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+    user-select: none;
+}
+
+/* Hide the browser's default checkbox */
+.container input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+}
+
+/* Create a custom checkbox */
+.checkmark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 1rem;
+    width: 1rem;
+
+    border: 1px solid var(--text-or-stroke-color);
+    background-color: rgba(var(--background-color), 1.0);
+}
+
+/* On mouse-over, add a grey background color */
+.container:hover input~.checkmark {
+    scale: 1.1;
+}
+
+/* Create the checkmark/indicator (hidden when not checked) */
+.checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+}
+
+/* Show the checkmark when checked */
+.container input:checked~.checkmark:after {
+    display: block;
+}
+
+/* Style the checkmark/indicator */
+.container .checkmark:after {
+    left: .25rem;
+    top: 0.1rem;
+    width: .25rem;
+    height: .5rem;
+    border: solid var(--text-or-stroke-color);
+    border-width: 0 3px 3px 0;
+    -webkit-transform: rotate(33deg);
+    -ms-transform: rotate(33deg);
+    transform: rotate(33deg);
+}
+
+.roles-container {
+    margin-left: 1.5rem;
+}
+
+.block-right {
+    flex: 1;
+}
+
+.block-right button.delete {
+    display: unset;
+    margin-left: 1rem;
+    margin-bottom: 1rem;
+}
+
+.block-right button.delete-hidden {
+    display: none
+}
+
+.block-right button.new-role {
+    margin-right: auto;
+    margin-bottom: 1rem;
+    margin-left: 1rem;
+}
+
+.block-right button.new-role-hidden {
+    display: none;
+}
+
+.block-right button.edit-role {
+    margin-right: auto;
+    margin-bottom: 1rem;
+}
+
+.block-right button.edit-role-hidden {
+    display: none;
+}
+
+.role-btns {
+    display: flex;
+    margin-right: 1rem;
+    gap: .5rem;
+}
+
+input[type="text" i] {
+    cursor: text;
+}
+
+input, select {
+    cursor: pointer;
+    border: 1px solid var(--text-or-stroke-color);
+}
+
+/* https://stackoverflow.com/questions/6843412/force-line-break-in-html-table-cell */
+table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+table td {
+    word-wrap: break-word;         /* All browsers since IE 5.5+ */
+    overflow-wrap: break-word;     /* Renamed property in CSS3 draft spec */
+}
+
+td .delete {
+    padding: 0.25rem;
+}

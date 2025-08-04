@@ -1,0 +1,21 @@
+{% extends "header.html" %}
+
+{% block content %}
+  <div class="overlay" id="loading-overlay">
+    <div id="loading">Please Wait While The Syncing Loads...</div>
+  </div>
+  <div class="overlay" id="overlay"></div>
+
+  <main>
+      {% include 'epubplayer.html' %}
+      {% include 'audioplayer.html' %}
+    <div id="toast" class="toast hidden">Sleep timer started!</div>
+  </main>
+
+  {% include 'offline-file-modal.html' %}
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
+  <script type="module" src="/static/js/epub.min.js"></script>
+  <script type="module" src="/static/js/offline-reader.js"></script>
+  <link rel="stylesheet" type="text/css" href="/static/css/player.css" />
+{% endblock content %}

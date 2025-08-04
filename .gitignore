@@ -8,3 +8,5 @@ autotester
 books/*
 volume/*
 *.env
+.vscode/settings.json
+libarr.code-workspace

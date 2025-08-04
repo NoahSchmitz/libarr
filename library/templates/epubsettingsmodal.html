@@ -1,58 +1,164 @@
-<!-- The dimmed overlay -->
-<div class="overlay" id="overlay"></div>
 <div class="modal" id="modal">
-  <h2>Book Display Settings</h2>
-  <div id="settings-list"></div>
-  <div id="font-size-controls">
-    <div class="two-rem-icon" id="font-size-btn">
-      <svg xmlns="http://www.w3.org/2000/svg" width="2rem" height="2rem" viewBox="0 0 24 24">
-        <path fill="currentColor" d="m22 6l-3-4l-3 4h2v4h-2l3 4l3-4h-2V6zM9.307 4l-6 16h2.137l1.875-5h6.363l1.875 5h2.137l-6-16H9.307zm-1.239 9L10.5 6.515L12.932 13H8.068z" />
-      </svg>
+  <div class="player-modal-content">
+    <div id="book-display-settings" class="modal-column">
+      <h2>Book Display Settings</h2>
+      <div id="font-size-controls" class="box custom-select">
+        <div class="two-rem-icon" id="font-size-btn">
+          <svg xmlns="http://www.w3.org/2000/svg"
+               width="2rem"
+               height="2rem"
+               viewBox="0 0 24 24">
+            <path fill="currentColor" d="m22 6l-3-4l-3 4h2v4h-2l3 4l3-4h-2V6zM9.307 4l-6 16h2.137l1.875-5h6.363l1.875 5h2.137l-6-16H9.307zm-1.239 9L10.5 6.515L12.932 13H8.068z" />
+          </svg>
+        </div>
+        <input type="number"
+               min="25"
+               max="300"
+               step="5"
+               id="font-value"
+               value="{{ font_size }}" />
+        <p>%</p>
+        <input type="range"
+               name="font-size"
+               id="font-size"
+               min="25"
+               max="300"
+               step="5"
+               value="{{ font_size }}" />
+      </div>
+      <div id="font-family-controls" class="box custom-select">
+        <div class="two-rem-icon">
+          <svg xmlns="http://www.w3.org/2000/svg"
+               width="2rem"
+               height="2rem"
+               viewBox="0 0 1200 1200">
+            <path fill="currentColor" d="M335.151 763.202h435.208L552.753 199.336L335.147 763.202M.004 1192.852v-84.182h104.038L526.542 7.148h133.42l423.294 1101.521H1200v84.182H768.761v-84.182h131.834l-99.271-260.488H302.581l-99.272 260.488h130.244v84.182H0" />
+          </svg>
+        </div>
+        <select name="font-fam" id="font-fam">
+          <option value="" {% if font_family == '' %}selected{% endif %}>Default</option>
+          <option value="Libre Baskerville"
+                  {% if font_family == 'Libre Baskerville' %}selected{% endif %}>Libre Baskerville</option>
+          <option value="EB Garamond"
+                  {% if font_family == 'EB Garamond' %}selected{% endif %}>EB Garamond</option>
+          <option value="Zilla Slab"
+                  {% if font_family == 'Zilla Slab' %}selected{% endif %}>Zilla Slab</option>
+          <option value="Inter" {% if font_family == 'Inter' %}selected{% endif %}>Inter</option>
+          <option value="Roboto Slab"
+                  {% if font_family == 'Roboto Slab' %}selected{% endif %}>Roboto Slab</option>
+          <option value="Arial" {% if font_family == 'Arial' %}selected{% endif %}>Arial</option>
+        </select>
+      </div>
+      <div id="leading-controls" class="box custom-select">
+        <div class="two-rem-icon">
+          <svg xmlns="http://www.w3.org/2000/svg"
+               width="2rem"
+               height="2rem"
+               viewBox="0 0 440 384">
+            <path fill="currentColor" d="M96 85v214h53l-74 74l-75-74h53V85H0l75-74l74 74H96zm85-42h256v42H181V43zm0 298v-42h256v42H181zm0-128v-42h256v42H181z" />
+          </svg>
+        </div>
+        <select name="leading" id="leading">
+          <option value="" {% if leading|stringformat:"g" == "" %}selected{% endif %}>Default</option>
+          <option value="1" {% if leading == 1 %}selected{% endif %}>1</option>
+          <option value="1.15" {% if leading == 1.15 %}selected{% endif %}>1.15</option>
+          <option value="1.5" {% if leading == 1.5 %}selected{% endif %}>1.5</option>
+          <option value="2" {% if leading == 2 %}selected{% endif %}>2</option>
+        </select>
+      </div>
+      <div class="box custom-select">
+        <label for="layout">Layout:</label>
+        <select name="layout" id="layout">
+          <option value="reflowable" {% if layout == 'reflowable' %}selected{% endif %}>reflowable</option>
+          <option value="pre-paginated"
+                  {% if layout == 'pre-paginated' %}selected{% endif %}>pre-paginated</option>
+        </select>
+      </div>
+      <div class="box custom-select">
+        <label for="flow">Flow:</label>
+        <select name="flow" id="flow">
+          <option value="paginated" {% if flow == 'paginated' %}selected{% endif %}>paginated</option>
+          <option value="scrolled" {% if flow == 'scrolled' %}selected{% endif %}>scrolled</option>
+          {% comment %} <option value="scrolled-doc" {% if flow == 'scrolled-doc' %}selected{% endif %}>scrolled-doc</option> {% endcomment %}
+        </select>
+      </div>
+      <div class="box custom-select">
+        <label for="spread">Spread:</label>
+        <select name="spread" id="spread">
+          {% comment %} <option value="none" {% if spread == 'none' %}selected{% endif %}>None</option>
+          <option value="auto" {% if spread == 'auto' %}selected{% endif %}>Auto</option>
+          <option value="always" {% if spread == 'always' %}selected{% endif %}>Always</option> {% endcomment %}
+          <option value="auto" selected>Auto</option>
+        </select>
+      </div>
+      <div class="box custom-select">
+        <label for="minSpreadWidth">Minimum width for auto spread:</label>
+        <input type="number"
+               id="minSpreadWidth"
+               min="0"
+               max="9999"
+               value="{{ min_spread_width }}" />
+        <label for="minSpreadWidth">px</label>
+      </div>
+      <div class="box custom-select">
+        <label for="direction">Direction:</label>
+        <select name="direction" id="direction">
+          <option value="ltr" {% if direction == 'ltr' %}selected{% endif %}>ltr</option>
+          <option value="rtl" {% if direction == 'rtl' %}selected{% endif %}>rtl</option>
+        </select>
+      </div>
+      <div id="sync-word-style">
+        <div>
+          <input type="radio"
+                 id="highlight-synced"
+                 name="synced-word"
+                 value="highlight-synced"
+                 {% if synced_word_style == 'highlight-synced' %}checked{% endif %} />
+          <label for="highlight-synced">Highlight Synced Word</label>
+        </div>
+        <div>
+          <input type="radio"
+                 id="underline-synced"
+                 name="synced-word"
+                 value="underline-synced"
+                 {% if synced_word_style == 'underline-synced' %}checked{% endif %} />
+          <label for="underline-synced">Underline Synced Word</label>
+        </div>
+        <div>
+          <input type="radio"
+                 id="no-synced"
+                 name="synced-word"
+                 value="no-synced"
+                 {% if synced_word_style == 'no-synced' %}checked{% endif %} />
+          <label for="no-synced">No Synced Word Indicator</label>
+        </div>
+      </div>
     </div>
-    <input type="number" min="25" max="300" step="5" value="100" id="font-value" />
-    <p>%</p>
-    <input type="range" name="font-size" id="font-size" min="25" max="300" step="5" value="100" />
-  </div>
-  <div id="font-size-controls">
-    <div class="two-rem-icon" id="font-size-btn">
-      <svg xmlns="http://www.w3.org/2000/svg" width="2rem" height="2rem" viewBox="0 0 1200 1200">
-        <path fill="currentColor" d="M335.151 763.202h435.208L552.753 199.336L335.147 763.202M.004 1192.852v-84.182h104.038L526.542 7.148h133.42l423.294 1101.521H1200v84.182H768.761v-84.182h131.834l-99.271-260.488H302.581l-99.272 260.488h130.244v84.182H0" />
-      </svg>
+    <div class="modal-column">
+      <div class="flexible-width" id="text-search-container">
+        <form id="text-search-form"
+              class="pointer-important"
+              action="/books/{{ book_id }}/search/"
+              method="post">
+          <div class="searchbar" id="outer-text-search">
+            <input id="text-search-bar"
+                type="text"
+                placeholder="Search"
+                name="search_input" />
+            <button id="search-button" title="search-button" type="submit">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+                <path d="M 368 208 Q 368 165 347 128 L 347 128 L 347 128 Q 325 91 288 69 Q 250 48 208 48 Q 166 48 128 69 Q 91 91 69 128 Q 48 165 48 208 Q 48 251 69 288 Q 91 325 128 347 Q 166 368 208 368 Q 250 368 288 347 Q 325 325 347 288 Q 368 251 368 208 L 368 208 Z M 337 371 Q 283 415 208 416 Q 120 414 61 355 Q 2 296 0 208 Q 2 120 61 61 Q 120 2 208 0 Q 296 2 355 61 Q 414 120 416 208 Q 415 283 371 337 L 495 461 L 495 461 L 512 478 L 512 478 L 478 512 L 478 512 L 461 495 L 461 495 L 337 371 L 337 371 Z" />
+              </svg>
+            </button>
+          </div>
+          {% csrf_token %}
+        </form>
+      </div>
+      <h2>Results:</h2>
+      <div id="search-results">{% comment %} Search Results Here {% endcomment %}</div>
     </div>
-    <select name="font-fam" id="font-fam">
-      <option value="">Default</option>
-      <option value="Libre Baskerville">Libre Baskerville</option>
-      <option value="EB Garamond">EB Garamond</option>
-      <option value="Zilla Slab">Zilla Slab</option>
-      <option value="Inter">Inter</option>
-      <option value="Roboto Slab">Roboto Slab</option>
-      <option value="Arial">Arial</option>
-    </select>
   </div>
-  <div id="font-size-controls">
-    <div class="two-rem-icon" id="font-size-btn">
-      <svg xmlns="http://www.w3.org/2000/svg" width="2rem" height="2rem" viewBox="0 0 440 384">
-        <path fill="currentColor" d="M96 85v214h53l-74 74l-75-74h53V85H0l75-74l74 74H96zm85-42h256v42H181V43zm0 298v-42h256v42H181zm0-128v-42h256v42H181z"/>
-      </svg>
-    </div>
-    <select name="leading" id="leading">
-      <option value="">Default</option>
-      <option value="1">1</option>
-      <option value="1.15">1.15</option>
-      <option value="1.5">1.5</option>
-      <option value="2">2</option>
-    </select>
-  </div>
-  <!-- Buttons -->
   <div class="buttons">
-    <button type="button" class="cancel" id="donewsettings">Done</button>
-  </div>
-</div>
-
-<div id="confirm-modal" class="modal">
-  <h2>Are You Sure?</h2>
-  <div id="confirm-deny">
-    <button id="cancel-delete">Cancel</button>
-    <button class="delete" id="delete-confirm">DELETE</button>
+    <button type="submit" id="donewsettings">Save</button>
   </div>
 </div>

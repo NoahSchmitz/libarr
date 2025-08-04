@@ -1,0 +1,48 @@
+main {
+    max-width: 90%;
+}
+
+.job-table th,
+.job-table td {
+    border: 1px solid var(--text-or-stroke-color);
+    border-top: none;
+    border-left: none;
+    text-align: left;
+    color: var(--text-or-stroke-color);
+}
+
+.job-table {
+    table-layout: auto;
+    width: auto;
+    max-width: 100%;
+}
+
+/* 1st, 4th & 5th columns: just wide enough for their headers */
+.job-table th:nth-child(1),
+.job-table td:nth-child(1),
+.job-table th:nth-child(4),
+.job-table td:nth-child(4),
+.job-table th:nth-child(5),
+.job-table td:nth-child(5) {
+    width: 1%;
+}
+
+/* 2nd (Job-Type) column: fill remaining space */
+.job-table th:nth-child(2),
+.job-table td:nth-child(2) {
+    max-width: 4rem;
+}
+
+.job-table th:nth-child(3),
+.job-table td:nth-child(3) {
+    max-width: .25rem;
+}
+
+/* keep our scrollable wrapper in Job-Type working */
+.scrollable {
+    display: inline-block;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+}
