@@ -372,7 +372,8 @@ document.addEventListener("DOMContentLoaded", function () {
             books.forEach((book, i) => {
                 // only add if id not in DOM
                 if (!document.getElementById(book.bookId)) {
-                    console.log("FOUND NEW BOOK!!");
+                    // console.log("FOUND NEW BOOK!!");
+                    // console.log("BUILD MODAL — book was:", book);
                     container.insertAdjacentHTML('beforeend', buildBookHTML(book, i));
                     container.insertAdjacentHTML('beforeend', buildModalHTML(book));
                 }

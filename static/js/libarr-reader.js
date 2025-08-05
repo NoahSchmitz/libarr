@@ -106,7 +106,7 @@ function refreshViewer(expandedAudio) {
     const w = viewer.clientWidth;
     const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight))) - shrinkHeightBy;
     //console.log(w, " x ", h);
-    if (rendition != undefined) {
+    if (rendition && rendition != undefined) {
         rendition.resize(w, h);
     }
     determineSpread();
