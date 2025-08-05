@@ -112,6 +112,65 @@ function refreshViewer(expandedAudio) {
     determineSpread();
 }
 
+// Sleep Timer
+
+const sleepTimerButton = document.getElementById('sleep-timer-button');
+const timerValue = document.getElementById('timer-value');
+const timerInput = document.getElementById('sleep-timer-duration');
+
+let timer;
+let fadeInterval;
+let secondsInterval;
+
+timerInput.addEventListener('input', () => {
+    timerValue.textContent = timerInput.value + " min";
+});
+
+function clearPreviousTimer() {
+    clearInterval(timer);
+    clearInterval(fadeInterval);
+    clearInterval(secondsInterval);
+}
+
+sleepTimerButton.addEventListener('click', () => {
+    sleepTimerRunning = true;
+    if (!playing) {
+        playAudio();
+    }
+    const minutes = parseInt(timerInput.value, 10);
+    const milliseconds = minutes * 60 * 1000;
+
+    clearPreviousTimer();
+
+    showToast(`Sleep timer started for ${minutes} minutes.`);
+    // console.log("starting timer");
+
+    let secondsRemaining = minutes * 60;
+
+    secondsInterval = setInterval(() => {
+        if (secondsRemaining <= 0) {
+            clearInterval(secondsInterval);
+            timerValue.textContent = "0:00";
+            return;
+        }
+
+        secondsRemaining--;
+
+        const mins = Math.floor(secondsRemaining / 60);
+        const secs = secondsRemaining % 60;
+        // pad single-digit seconds with a leading zero
+        const formatted = `${mins}:${secs.toString().padStart(2, "0")}`;
+
+        timerValue.textContent = formatted;
+    }, 1000);
+
+    timer = setTimeout(() => {
+        // console.log("Timer is up, fading...");
+        sleepTimerRunning = false;
+        fadeOutAudio();
+    }, milliseconds);
+});
+
 function playAudio() {
     const play = document.getElementById("play");
     const pause = document.getElementById("pause");
@@ -137,6 +196,7 @@ function pauseAudio() {
     audio.pause();
     pause.style.display = "none";
     play.style.display = "block";
+    timerValue.textContent = timerInput.value + " min";
     playing = false;
     if (sleepTimerRunning) {
         showToast("Ending Sleep Timer");
@@ -154,6 +214,25 @@ function pauseAudio() {
         next.style.opacity = .2;
         next.style.pointerEvents = "visible";
     }
+}
+
+function fadeOutAudio() {
+    const fadeDuration = 5000; // Fade out over 5 seconds
+    const fadeSteps = 50; // Number of steps in the fade-out
+    const fadeStepTime = fadeDuration / fadeSteps;
+    const initialVolume = audio.volume;
+    const volumeStep = initialVolume / fadeSteps;
+
+    fadeInterval = setInterval(() => {
+        if (audio.volume > 0) {
+            audio.volume = Math.max(0, audio.volume - volumeStep);
+        } else {
+            // Stop playback and clear fade interval when volume reaches 0
+            pauseAudio();
+            clearInterval(fadeInterval);
+            audio.volume = initialVolume; // Reset volume for future
+        }
+    }, fadeStepTime);
 }
 
 if (bookFilepath && bookFilepath !== 'None') {
@@ -361,13 +440,13 @@ if (bookFilepath && bookFilepath !== 'None') {
             // Left Key
             if ((e.keyCode || e.which) == 37) {
                 if (!playing) {
-                    book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();   
+                    book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
                 }
             }
             // Right Key
             if ((e.keyCode || e.which) == 39) {
                 if (!playing) {
-                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();    
+                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
                 }
             }
             if (e.key == " " || e.code == "Space" || e.keyCode == 32) {
@@ -1415,10 +1494,6 @@ if (audio) {
         }
     }
 
-    // audio.addEventListener('loadedmetadata', () => {
-    //     console.log('Duration:', audio.duration);
-    // });
-
     audio.addEventListener('canplaythrough', () => {
         console.log('Enough buffered to play through without interruption');
         const loadingOverlay = document.getElementById("loading-overlay");
@@ -1621,73 +1696,6 @@ if (audio) {
 
         expandAudio.addEventListener("click", expand);
 
-
-        // Sleep Timer
-
-        const sleepTimerButton = document.getElementById('sleep-timer-duration');
-        const timerValue = document.getElementById('timer-value');
-
-        let timer;
-        let fadeInterval;
-
-        sleepTimerButton.addEventListener('input', () => {
-            timerValue.textContent = sleepTimerButton.value + " min";
-        });
-
-        sleepTimerButton.addEventListener('click', () => {
-            sleepTimerRunning = true;
-            if (playing) {
-                const minutes = parseInt(sleepTimerButton.value, 10);
-                const milliseconds = minutes * 60 * 1000;
-
-                clearPreviousTimer();
-
-                showToast(`Sleep timer started for ${minutes} minutes.`);
-                // console.log("starting timer");
-
-                let minutesRemaining = minutes;
-                setInterval(() => {
-                    minutesRemaining = minutesRemaining - .25;
-                    timerValue.textContent = minutesRemaining + " min";
-                    // console.log(minutesRemaining);
-                }, (15 * 1000));
-
-                timer = setTimeout(() => {
-                    // console.log("Timer is up, fading...");
-                    sleepTimerRunning = false;
-                    fadeOutAudio();
-                }, milliseconds);
-            }
-            else {
-                showToast("Resume Playback to Start Timer");
-                //console.log("Resume Playback to Start Timer");
-            }
-        });
-
-        function clearPreviousTimer() {
-            clearInterval(timer);
-            clearInterval(fadeInterval);
-        }
-
-        function fadeOutAudio() {
-            const fadeDuration = 5000; // Fade out over 5 seconds
-            const fadeSteps = 50; // Number of steps in the fade-out
-            const fadeStepTime = fadeDuration / fadeSteps;
-            const initialVolume = audio.volume;
-            const volumeStep = initialVolume / fadeSteps;
-
-            fadeInterval = setInterval(() => {
-                if (audio.volume > 0) {
-                    audio.volume = Math.max(0, audio.volume - volumeStep);
-                } else {
-                    // Stop playback and clear fade interval when volume reaches 0
-                    audio.pause();
-                    clearInterval(fadeInterval);
-                    audio.volume = initialVolume; // Reset volume for future
-                }
-            }, fadeStepTime);
-        }
-
         let moreMenu = document.getElementById('more-menu');
 
         moreMenu.addEventListener('click', function () {
@@ -1867,6 +1875,9 @@ if (audio) {
     audio.load();
 }
 
+// Save progress every 5 seconds
+setInterval(saveAudioProgress, 5000);
+
 function processCues(track, rendition) {
     const loadingOverlay = document.getElementById("loading-overlay");
     if (track && rendition) {
@@ -1876,7 +1887,6 @@ function processCues(track, rendition) {
 
         var old_word_highlights = [];
         track.addEventListener('cuechange', () => {
-
             //console.log('New Cue: ');
             old_word_highlights.forEach(h_range => {
                 // Remove prev highlighted CFIs
@@ -2023,6 +2033,3 @@ function saveAudioProgress() {
         //console.log(`Saved progress for ${bookId}: ${currentTime}`);
     }
 }
-
-// Save progress every 5 seconds
-setInterval(saveAudioProgress, 5000);
