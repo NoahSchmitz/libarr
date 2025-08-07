@@ -7,6 +7,8 @@ let rendition;
 let currentEOP = undefined;
 let currentBOP = undefined;
 let cuesProcessed = false;
+let audioLoaded = false;
+let loaded = false;
 const audio = document.getElementById("audio-player");
 const ebookLocationCFI = document.getElementById('ebook_location')?.content ?? 'None';
 const raw = (ebookLocationCFI && ebookLocationCFI !== 'None') ? ebookLocationCFI : 0;
@@ -1427,6 +1429,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                     processCues(trackElement.track, rendition);
                 } else if (trackElement && trackElement.readyState === 3) {
                     loadingOverlay.style.display = 'none';
+                    showToast("Syncing failed to load...");
                     console.log("VTT failed to load...");
                 } else if (trackElement) {
                     console.log("Awaiting VTT load event...");
@@ -1495,9 +1498,12 @@ if (audio) {
     }
 
     audio.addEventListener('canplaythrough', () => {
-        console.log('Enough buffered to play through without interruption');
         const loadingOverlay = document.getElementById("loading-overlay");
-        loadingOverlay.style.display = 'none';
+        console.log('Enough buffered to play through without interruption');
+        audioLoaded = true;
+        if (cuesProcessed) {
+            loadingOverlay.style.display = 'none';
+        }
     });
 
     audio.addEventListener('error', (e) => {
@@ -1946,7 +1952,9 @@ function processCues(track, rendition) {
     }
     // console.log('Done Proccessing Cues...');
     cuesProcessed = true;
-    loadingOverlay.style.display = 'none';
+    if (audioLoaded) {
+        loadingOverlay.style.display = 'none';   
+    }
 }
 
 function CfiFromTimestamp(textTrack, currentTime) {

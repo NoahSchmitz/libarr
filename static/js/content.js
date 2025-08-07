@@ -328,7 +328,7 @@ document.addEventListener("DOMContentLoaded", function () {
               </a>`
                 : ''}
         ${['audiobook', 'both'].includes(book.medium)
-                ? `<a href="${book.audio_filefield.url}"
+                ? `<a href="${book.audio_filefield.url || ""}"
                  download="${book.audio_filefield}">
                 <button>Audio (.m4b)</button>
               </a>`
