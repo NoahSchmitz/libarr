@@ -225,3 +225,9 @@ menu li ul li a {
 #sidebar-wrapper:focus-within #sidebar-content {
   opacity: 1 !important;
 }
+
+#ibarr {
+    margin-left: -.25rem;
+    align-self: self-end;
+    padding-bottom: .5rem;
+}
