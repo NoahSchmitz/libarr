@@ -34,7 +34,8 @@ class ForcedAlignment:
     #                                      - https://pytorch.org/audio/stable/tutorials/forced_alignment_for_multilingual_data_tutorial.html
     #                    January  20, 2025 - https://pytorch.org/audio/stable/tutorials/speech_recognition_pipeline_tutorial.html
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # use GPU if available
+    # device = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # use GPU if available
+    device = torch.device("cpu")
     model = bundle.get_model(with_star=False).to(device)             # use pretrained model from MMS_FA
     model = bundle.get_model(with_star=False).to(device)             # use pretrained model from MMS_FA
     tokenizer = bundle.get_tokenizer()

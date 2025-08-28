@@ -95,52 +95,52 @@ def determine_row_order(context, user, recently_read, recently_added, recent_rel
     return context
 
 
-def fix_missing_metadata(metadata):
-    """
-    Fixes missing metadata fields by identifying and handling 'Unknown' values.
+# def fix_missing_metadata(metadata):
+#     """
+#     Fixes missing metadata fields by identifying and handling 'Unknown' values.
 
-    Parameters:
-        metadata (dict): A dictionary containing book metadata.
+#     Parameters:
+#         metadata (dict): A dictionary containing book metadata.
 
-    Returns:
-        dict: The updated metadata dictionary.
-    """
-    # If local metadata is complete, return
-    if update_metadata(metadata, None, None):
-        # print(f'Local Metadata is complete, skipping online sources...')
-        return
-    all_validated = True
-    try:
-        # print(f'identifier is: {metadata.get('identifier')}, Sanatizing to: {sanitize_isbn(metadata.get('identifier'))}')
-        metadata['identifier'] = sanitize_isbn(metadata.get('identifier'))
-        # Check if we have a "valid" ISBN, If so update missing data
-        # This assumes there will be a single (or no) response from the api for the provided ISBN (Which should be the case AKAIK)
-        if validate_isbn(metadata["isbn"]):
-            all_validated = fix_with_isbn(metadata, all_validated)
-            # If there are no Unknown values, return metadata
-            # TODO: It may be nice to try validating local metadata rather than take it as fact
-            # - Maybe search title & author and ensure there is at least one result from api's, if not, assume bad local metadata
-            if all_validated:
-                return metadata
-        # If there is missing metadata after attempting ISBN lookup, use title instead
-        if metadata.get('title') != "Unknown":
-            all_validated = fix_with_title(metadata, all_validated)
-        else:
-            # print(f'Invalid Title {metadata.get('title')} provided, trying with filename: {metadata['filepath'].name}')
-            all_validated = fix_with_filename(metadata, all_validated)
-        if all_validated:
-            return metadata
-        else:
-            # print(f'Filename: "{metadata['filepath'].name}" does not contain title, trying solely text based search')
-            all_validated = fix_with_text(metadata, all_validated)
-            if all_validated:
-                return metadata
-            else:
-                # TODO: Maybe prompt/ask the user for manual input on remaining missing items?
-                return metadata
-    except Exception as e:
-        print("Error while fixing metadata:", e)
-        return metadata or {}
+#     Returns:
+#         dict: The updated metadata dictionary.
+#     """
+#     # If local metadata is complete, return
+#     if update_ebook_metadata(metadata, None, None):
+#         # print(f'Local Metadata is complete, skipping online sources...')
+#         return
+#     all_validated = True
+#     try:
+#         # print(f'identifier is: {metadata.get('identifier')}, Sanatizing to: {sanitize_isbn(metadata.get('identifier'))}')
+#         metadata['identifier'] = sanitize_isbn(metadata.get('identifier'))
+#         # Check if we have a "valid" ISBN, If so update missing data
+#         # This assumes there will be a single (or no) response from the api for the provided ISBN (Which should be the case AKAIK)
+#         if validate_isbn(metadata["isbn"]):
+#             all_validated = fix_with_isbn(metadata, all_validated)
+#             # If there are no Unknown values, return metadata
+#             # TODO: It may be nice to try validating local metadata rather than take it as fact
+#             # - Maybe search title & author and ensure there is at least one result from api's, if not, assume bad local metadata
+#             if all_validated:
+#                 return metadata
+#         # If there is missing metadata after attempting ISBN lookup, use title instead
+#         if metadata.get('title') != "Unknown":
+#             all_validated = fix_with_title(metadata, all_validated)
+#         else:
+#             # print(f'Invalid Title {metadata.get('title')} provided, trying with filename: {metadata['filepath'].name}')
+#             all_validated = fix_with_filename(metadata, all_validated)
+#         if all_validated:
+#             return metadata
+#         else:
+#             # print(f'Filename: "{metadata['filepath'].name}" does not contain title, trying solely text based search')
+#             all_validated = fix_with_text(metadata, all_validated)
+#             if all_validated:
+#                 return metadata
+#             else:
+#                 # TODO: Maybe prompt/ask the user for manual input on remaining missing items?
+#                 return metadata
+#     except Exception as e:
+#         print("Error while fixing metadata:", e)
+#         return metadata or {}
 
 
 google = True  # Assuming we want to use Google API too
@@ -166,7 +166,7 @@ def fix_with_isbn(metadata, all_validated):
             fetched_metadata_ol = {}
 
     # Update metadata using fetched data
-    all_validated = update_metadata(
+    all_validated = update_ebook_metadata(
         metadata, fetched_metadata_ol, fetched_metadata_google)
     if all_validated:
         return all_validated
@@ -180,7 +180,7 @@ def fix_with_isbn(metadata, all_validated):
             fetched_metadata_google = {}
 
     # Update metadata using fetched data
-    all_validated = update_metadata(
+    all_validated = update_ebook_metadata(
         metadata, fetched_metadata_ol, fetched_metadata_google)
 
     return all_validated
@@ -199,7 +199,7 @@ def fix_with_title(metadata, all_validated):
         f'intitle:{metadata["title"]}') if google else {}
 
     # Update metadata using fetched data
-    all_validated = update_metadata(
+    all_validated = update_ebook_metadata(
         metadata, fetched_metadata_ol, fetched_metadata_google)
     return all_validated
 
@@ -224,7 +224,7 @@ def fix_with_filename(metadata, all_validated):
         f'intitle:{query}') if google else {}
 
     # Update metadata using fetched data
-    all_validated = update_metadata(
+    all_validated = update_ebook_metadata(
         metadata, fetched_metadata_ol, fetched_metadata_google)
 
     return all_validated
@@ -244,13 +244,13 @@ def fix_with_text(metadata, all_validated):
     fetched_metadata_google = google_books_api_query(query) if google else {}
 
     # Update metadata using fetched data
-    all_validated = update_metadata(metadata, None, fetched_metadata_google)
+    all_validated = update_ebook_metadata(metadata, None, fetched_metadata_google)
 
     return all_validated
 
 
-def update_metadata(metadata, fetched_metadata_ol, fetched_metadata_google):
-    # print("In update_metadata")
+def update_ebook_metadata(metadata, fetched_metadata_ol, fetched_metadata_google):
+    # print("In update_ebook_metadata")
     fetched_metadata_ol = fetched_metadata_ol or {}
     fetched_metadata_google = fetched_metadata_google or {}
     all_validated = True
@@ -276,7 +276,6 @@ def update_metadata(metadata, fetched_metadata_ol, fetched_metadata_google):
             print(f'Saving Local File Metadata: {metadata_type}: {value}')
 
     return all_validated
-
 
 def fetch_from_google_metadata(metadata_type, google_data):
     if 'items' in google_data and google_data['items']:
@@ -467,6 +466,27 @@ def get_middle_sentences(epub_path, sentence_count=5):
         return ''
 
 
+def update_comic_metadata(metadata):
+    fetched_metadata_comic_vine = {}
+    all_validated = True
+
+    for metadata_type, value in metadata.items():
+        print(metadata_type," - ", value)
+        if value == "Unknown":
+            new_value = "Unknown"
+            # update
+
+            if new_value != "Unknown":
+                metadata[metadata_type] = new_value
+                print(f'Updated {metadata_type} from API: {metadata[metadata_type]}')
+            else:
+                print(f'Missing {metadata_type} and could not update from any available data sources.')
+                all_validated = False
+        else:
+            print(f'Saving Local File Metadata: {metadata_type}: {value}')
+
+    return all_validated
+
 def is_django_generated_suffix(file_name):
     # Regex pattern to match Django's random suffix (e.g., '_gd8dsa7d9')
     pattern = r'_[a-zA-Z0-9]{7,}$'
@@ -543,7 +563,7 @@ def upload_and_save_book(book_file):
     if file_medium == 'ebook':
         # print("Updating ebook meatadata...")
         try:
-            update_metadata(metadata, None, None)
+            update_ebook_metadata(metadata, None, None)
         except Exception as e:
             print("Exception while updating metadata:", e)
 
