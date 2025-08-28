@@ -18,6 +18,7 @@ services:
     command: sleep infinity
 
     network_mode: host
+    # This is no longer be needed, as the cuda line has been commented out in forced_alignment.py 
     # deploy:
     #   resources:
     #     reservations:

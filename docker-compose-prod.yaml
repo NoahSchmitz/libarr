@@ -25,9 +25,7 @@ services:
     command: >
       bash -c "python manage.py migrate && python manage.py collectstatic --no-input && gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
 
-    # If you have a higher end GPU like a quadro or something with a *lot* of VRAM, GPU acceleration will be faster than using CPU+RAM
-    # The total amount of memory required to sync a title is dependant on the size of the audio file. If you are exceeding the amount of RAM/VRAM you have availible
-    # the system may freeze or crash. You can alleviate this by allowing Libarr to re-encode uploaded audio files to a lower bitrate. 
+    # This is no longer be needed, as the cuda line has been commented out in forced_alignment.py
     # deploy:
     #   resources:
     #     reservations:

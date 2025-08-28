@@ -35,6 +35,7 @@ class ForcedAlignment:
     #                    January  20, 2025 - https://pytorch.org/audio/stable/tutorials/speech_recognition_pipeline_tutorial.html
 
     # device = torch.device("cuda" if torch.cuda.is_available() else "cpu")  # use GPU if available
+    # Removed this for licensing concerns around Big Green's proprietary libraries. Also added +cpu to torch/torchaudio versions in requirements.txt
     device = torch.device("cpu")
     model = bundle.get_model(with_star=False).to(device)             # use pretrained model from MMS_FA
     model = bundle.get_model(with_star=False).to(device)             # use pretrained model from MMS_FA
