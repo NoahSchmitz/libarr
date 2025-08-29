@@ -2,10 +2,9 @@ from django.contrib.auth.models import User, Group
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
-from django.utils.http import url_has_allowed_host_and_scheme, http_date
-from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse, HttpResponseBadRequest
-from sympy import true
-from alignment import forced_alignment, forced_alignment_worker
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.http import Http404, HttpResponse, Http404, JsonResponse, StreamingHttpResponse, HttpResponseBadRequest
+from alignment import forced_alignment_worker
 from libarr import models
 from libarr.models import Book
 from libarr.models import BookDisplaySettings
@@ -24,7 +23,6 @@ import hashlib
 import json
 import string
 import zipstream
-from math import floor
 from django.core.exceptions import PermissionDenied
 from threading import Lock
 from django.conf import settings
@@ -36,9 +34,6 @@ import rarfile
 from django.urls import reverse
 
 lock = Lock()
-
-# Create your views here.
-
 
 @login_required
 def index(request):

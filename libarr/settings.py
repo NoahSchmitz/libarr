@@ -11,17 +11,12 @@ https://docs.djangoproject.com/en/5.1/ref/settings/
 """
 
 from pathlib import Path
-
 #Dockerization imports - required for '... runserver' to still work, as well as the container to recongize 'os.environ...'
 from dotenv import load_dotenv
 import os
 import mimetypes
-
-from torch import Use
-
 mimetypes.add_type('application/javascript', '.js', True)
 mimetypes.add_type("audio/mp4", ".m4b", strict=True)
-
 load_dotenv()
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -38,11 +33,10 @@ SECRET_KEY = os.getenv('DJANGO_SECRET_KEY')
 val = os.getenv('DEBUG', 'False').strip().lower()
 DEBUG = val in ('1', 'true', 'yes', 'on')
 print("Running in DEBUG MODE: ", DEBUG)
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
-
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', "").split(',')
 
 MEDIA_ROOT = os.path.join(BASE_DIR / "volume/books/")
@@ -51,8 +45,11 @@ MEDIA_URL = "/books/"
 DATA_UPLOAD_MAX_NUMBER_FILES = 2000
 DEFAULT_ALLOWED_GROUPS = os.getenv('DEFAULT_ALLOWED_GROUPS', "Basic Reader,").split(',')
 
-# Application definition
+USE_GOOGLE_BOOKS_API = os.getenv('USE_GOOGLE_BOOKS_API', True)
+USE_OPEN_LIBRARY_API = os.getenv('USE_OPEN_LIBRARY_API', True)
+GOOGLE_BOOKS_API_KEY = os.getenv("GOOGLE_BOOKS_API_KEY")
 
+# Application definition
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',

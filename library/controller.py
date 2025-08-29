@@ -1,7 +1,6 @@
 from math import floor
 import zipfile
 from django.core.files.storage import default_storage
-from django.shortcuts import get_object_or_404
 from django.http import JsonResponse
 from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q, FileField
 from django.db.models.functions import Coalesce
@@ -29,6 +28,7 @@ from dateutil import parser as date_parser
 from django.utils.text import slugify
 import rarfile
 
+# v----- HOMESCREEN CUSTOMIZATION -----v
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
     user_settings, created = models.PersonalSettings.objects.get_or_create(
@@ -93,6 +93,84 @@ def determine_row_order(context, user, recently_read, recently_added, recent_rel
     return context
 
 
+def update_theme(theme, user):
+    try:
+        pass
+        # user.theme = theme;
+        # user.save()
+
+    except Exception as e:
+        return False
+# ^----- HOMESCREEN CUSTOMIZATION -----^
+
+
+def extract_audio_metadata(book_file):
+    """Read an MP4-based audiobook, pull tags."""
+    try:
+        audio = MP4(book_file)
+    except MutagenError as e:
+        print('A Mutagen exception occurred: ', e)
+        return None
+
+    tags = audio.tags or {}
+    # helper to pick first element or Unknown
+    def gettag(key): return tags.get(key, ['Unknown'])[0]
+
+    raw_date = gettag('\xa9day')[:10]
+    if raw_date:
+        try:
+            raw_date = date_parser.parse(raw_date).date().isoformat()
+        except (ValueError, TypeError):
+            raw_date = raw_date[:10]  # best guess
+    standard_author_name = gettag('\xa9ART')
+    if standard_author_name.__contains__(','):
+        standard_author_name = standard_author_name.split(
+            ',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
+    meta = {
+        'title':            gettag('\xa9nam') or gettag('\xa9alb'),
+        'author':           standard_author_name,
+        'isbn':             gettag('----:com.apple.iTunes:ASIN'),
+        'publication_date': raw_date or 'Unknown',
+        'language':         gettag('\xa9lan'),
+        'description':      tags.get('desc', [''])[0],
+        'genre':            gettag('\xa9gen'),
+    }
+    # print("returning audio metadata")
+    return meta
+
+# v----- EBOOK METADATA UPDATING/RETRIEVAL -----v
+def extract_epub_metadata(book_file):
+    """Read an EPUB, pull the same keys out of its DC metadata."""
+    def get_meta(list_of_tuples):
+        return list_of_tuples[0][0] if list_of_tuples and list_of_tuples[0] else "Unknown"
+
+    try:
+        book_file.seek(0)
+    except (AttributeError, io.UnsupportedOperation):
+        pass
+
+    book_meta = epub.read_epub(book_file)
+    # try to find a valid ISBN
+    isbn = "Unknown"
+    for ident in book_meta.get_metadata('DC', 'identifier') or []:
+        val = ident[0] if ident and ident[0] else None
+        if val and validate_isbn(val[:14]):
+            isbn = val[:14]
+            break
+    standard_author_name = get_meta(book_meta.get_metadata('DC', 'creator'))
+    if standard_author_name.__contains__(','):
+        standard_author_name = standard_author_name.split(
+            ',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
+    return {
+        'title':            get_meta(book_meta.get_metadata('DC', 'title'))[:200],
+        'author':           standard_author_name,
+        'isbn':             isbn,
+        'publication_date': get_meta(book_meta.get_metadata('DC', 'date'))[:10],
+        'language':         get_meta(book_meta.get_metadata('DC', 'language')),
+        # description & genre aren’t standard in EPUB
+    }
+
+
 def fix_missing_ebook_metadata(metadata):
     """
     Fixes missing metadata fields by identifying and handling 'Unknown' values.
@@ -111,8 +189,8 @@ def fix_missing_ebook_metadata(metadata):
     try:
         print(f'identifier is: {metadata.get('isbn')}')
         # print(f'identifier is: {metadata.get('identifier')}, Sanatizing to: {sanitize_isbn(metadata.get('identifier'))}')
-        if metadata.get('identifier') :
-          pass
+        if metadata.get('identifier'):
+            pass
         metadata['isbn'] = sanitize_isbn(metadata.get('isbn'))
         # Check if we have a "valid" ISBN, If so update missing data
         # This assumes there will be a single (or no) response from the api for the provided ISBN (Which should be the case AKAIK)
@@ -144,11 +222,6 @@ def fix_missing_ebook_metadata(metadata):
         return metadata or {}
 
 
-google = True  # Assuming we want to use Google API too
-ol_api = True
-api_key = os.getenv("GOOGLE_BOOKS_API_KEY")
-
-
 def fix_with_isbn(metadata, all_validated):
     print("trying to fix w/ ISBN")
     # print(f'Using Google API: {google}, Using OL API: {ol_api}')
@@ -161,7 +234,7 @@ def fix_with_isbn(metadata, all_validated):
     fetched_metadata_google = {}
 
     # Fetch metadata from Open Library
-    if ol_api:
+    if settings.USE_OPEN_LIBRARY_API:
         fetched_metadata_ol = openlibrary_api_query(metadata)
         if fetched_metadata_ol.get('title') == "Unknown":
             # print("Open Library did not return data for this ISBN.")
@@ -174,7 +247,7 @@ def fix_with_isbn(metadata, all_validated):
         return all_validated
 
     # Fetch metadata from Google Books API
-    if google:
+    if settings.USE_GOOGLE_BOOKS_API:
         fetched_metadata_google = google_books_api_query(
             f'isbn:{sanitize_isbn(metadata["isbn"])}')
         if not fetched_metadata_google.get('items'):
@@ -188,6 +261,7 @@ def fix_with_isbn(metadata, all_validated):
     return all_validated
 
 
+
 def fix_with_title(metadata, all_validated):
     print(f'Invalid ISBN provided, trying with Title: {metadata.get("title")}...')
 
@@ -196,9 +270,9 @@ def fix_with_title(metadata, all_validated):
         return all_validated
 
     # Fetch metadata from Open Library and Google Books APIs using the title
-    fetched_metadata_ol = openlibrary_api_query(metadata) if ol_api else {}
+    fetched_metadata_ol = openlibrary_api_query(metadata) if settings.USE_OPEN_LIBRARY_API else {}
     fetched_metadata_google = google_books_api_query(
-        f'intitle:{metadata["title"]}') if google else {}
+        f'intitle:{metadata["title"]}') if settings.USE_GOOGLE_BOOKS_API else {}
 
     # Update metadata using fetched data
     all_validated = update_ebook_metadata(
@@ -222,9 +296,9 @@ def fix_with_filename(metadata, all_validated):
     # print(f'Using filename-derived query: "{query}"')
 
     # Fetch metadata from Open Library and Google Books APIs using the filename-derived query
-    fetched_metadata_ol = openlibrary_api_query(metadata) if ol_api else {}
+    fetched_metadata_ol = openlibrary_api_query(metadata) if settings.USE_OPEN_LIBRARY_API else {}
     fetched_metadata_google = google_books_api_query(
-        f'intitle:{query}') if google else {}
+        f'intitle:{query}') if settings.USE_GOOGLE_BOOKS_API else {}
 
     # Update metadata using fetched data
     all_validated = update_ebook_metadata(
@@ -244,7 +318,7 @@ def fix_with_text(metadata, all_validated):
     # Fetch metadata from Open Library and Google Books APIs using extracted text
     # TODO: Figure this out lmao
     # fetched_metadata_ol = openlibrary_api_query(metadata) if ol_api else {}
-    fetched_metadata_google = google_books_api_query(query) if google else {}
+    fetched_metadata_google = google_books_api_query(query) if settings.USE_GOOGLE_BOOKS_API else {}
 
     # Update metadata using fetched data
     all_validated = update_ebook_metadata(metadata, None, fetched_metadata_google)
@@ -394,7 +468,7 @@ def google_books_api_query(query):
     api_url = 'https://www.googleapis.com/books/v1/volumes'
     params = {
         'q': query,
-        'key': api_key
+        'key': settings.GOOGLE_BOOKS_API_KEY
     }
     try:
         print("Trying to make request to Google Books API...")
@@ -469,8 +543,9 @@ def get_middle_sentences(epub_path, sentence_count=5):
         print("ERROR WITH TEXT EXTRACTION")
         print(e)
         return ''
+# ^----- EBOOK METADATA UPDATING/RETRIEVAL -----^
 
-
+# v----- COMIC METADATA UPDATING/RETRIEVAL -----v
 def fix_missing_comic_metadata(metadata):
     # If local metadata is complete, return
     if update_comic_metadata(metadata, None):
@@ -479,19 +554,18 @@ def fix_missing_comic_metadata(metadata):
     all_validated = True
 
 
-
 def update_comic_metadata(metadata, fetched_metadata_comic_vine):
     fetched_metadata_comic_vine = fetched_metadata_comic_vine or {}
     all_validated = True
     for metadata_type, value in metadata.items():
-        print(metadata_type," - ", value)
+        print(metadata_type, " - ", value)
         if value == "Unknown":
             new_value = "Unknown"
             if fetched_metadata_comic_vine:
-              new_value = fetched_metadata_comic_vine.get(metadata_type, "Unknown")
+                new_value = fetched_metadata_comic_vine.get(metadata_type, "Unknown")
             if new_value == "Unknown" and fetched_metadata_comic_vine:
                 new_value = fetch_from_comic_vine_metadata(metadata_type, fetched_metadata_comic_vine)
-                
+
             if new_value != "Unknown":
                 metadata[metadata_type] = new_value
                 print(f'Updated {metadata_type} from API: {metadata[metadata_type]}')
@@ -522,8 +596,9 @@ def fetch_from_comic_vine_metadata(metadata_type, comic_data):
     else:
         print(f'No data found in Google Books API for {metadata_type}.')
     return "Unknown"
+# ^----- COMIC METADATA UPDATING/RETRIEVAL -----^
 
-
+# v----- UTILS -----v
 def is_django_generated_suffix(file_name):
     # Regex pattern to match Django's random suffix (e.g., '_gd8dsa7d9')
     pattern = r'_[a-zA-Z0-9]{7,}$'
@@ -541,90 +616,7 @@ def sanitize_text(text):
     return text
 
 
-def upload_and_save_book(book_file):
-    """
-    Upload file and save new book object:
-    Args:
-        book_file (epub, m4b/audio, zip): new book to be added
-    Returns:
-    """
-
-    book_filename, ext = os.path.splitext(book_file.name.lower())
-    medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz' : 'comic', '.cbr' : 'comic'}
-    file_medium = medium_map.get(ext)
-    if not file_medium:
-        # print("Unknown medium; JSON or VTT? ", slugify(os.path.basename(book_filename)))
-        library = models.Book.objects.all()
-        for book in library:
-            path = ""
-            if book.medium in ('ebook', 'both'):
-                path, _ = os.path.splitext(os.path.basename(book.text_filefield.name.lower()))
-            else:
-                path, _ = os.path.splitext(os.path.basename(book.audio_filefield.name.lower()))
-            # print("PATH: ", path, "FILE: ", f"{slugify(os.path.basename(book_filename))}")
-            if os.path.basename(path) == f"{slugify(os.path.basename(book_filename))}":
-                print("Found Title Match for ")
-                if book.medium in ('ebook', 'both'):
-                    source_name = book.text_filefield.name
-                base, _   = os.path.splitext(source_name)
-                new_filename = f"{base}{ext}"
-                print("saving w/ new name ", new_filename)
-                # 2) save it to the new location
-                default_storage.save(new_filename, book_file)
-                # print("Delete old one")
-                # 3) delete the old one
-                default_storage.delete(book_file.name)
-                return
-        return
-    
-    else:
-        try:
-            if file_medium == 'ebook':
-                extracted = extract_epub_metadata(book_file)
-            elif file_medium == 'audiobook':
-                extracted = extract_audio_metadata(book_file)
-                if extracted == None:
-                  return
-            elif file_medium == 'comic':
-                extracted = {'title' : re.sub(r'[^A-Za-z0-9]+', ' ', book_filename).title().strip(),}
-            else:
-                extracted = {}    
-        except Exception as e:
-            print(f"Metadata extraction failed for {file_medium}: {e}")
-            extracted = {}
-
-    metadata = {**_default_metadata(), **extracted}
-    metadata['medium'] = file_medium or 'unknown'
-    metadata['new_book_id'] = get_book_id(None)
-
-    if file_medium == 'ebook' or 'both':
-        # print("Updating ebook meatadata...")
-        try:
-            metadata = fix_missing_ebook_metadata(metadata)
-            # update_ebook_metadata(metadata, None, None)
-        except Exception as e:
-            print("Exception while updating metadata:", e)
-    elif file_medium == 'comic':
-        metadata = fix_missing_comic_metadata(metadata)
-
-    author = slugify(metadata["author"][:75])
-    title  = slugify(metadata["title"][:75])
-    filename = f"{title}{ext}"
-    print(author, " - ", title, " - ", filename)
-    
-    rel_path = os.path.join(author, title, filename)
-    default_storage.save(rel_path, book_file)
-
-    metadata['filepath'] = rel_path
-    # 5) Enqueue alignment or save
-    if settings.USE_ALIGN == "True":
-        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge, (metadata, models.Book.objects, default_storage, Max,))
-    else:
-        save_as_new_title(metadata)
-    return rel_path
-
-
-def _default_metadata():
+def default_metadata():
     """All the relevant keys, defaulting to 'Unknown' (or empty)."""
     return {
         'title':            'Unknown',
@@ -637,259 +629,24 @@ def _default_metadata():
     }
 
 
-def extract_epub_metadata(book_file):
-    """Read an EPUB, pull the same keys out of its DC metadata."""
-    def get_meta(list_of_tuples):
-        return list_of_tuples[0][0] if list_of_tuples and list_of_tuples[0] else "Unknown"
-
-    try:
-        book_file.seek(0)
-    except (AttributeError, io.UnsupportedOperation):
-        pass
-
-    book_meta = epub.read_epub(book_file)
-    # try to find a valid ISBN
-    isbn = "Unknown"
-    for ident in book_meta.get_metadata('DC', 'identifier') or []:
-        val = ident[0] if ident and ident[0] else None
-        if val and validate_isbn(val[:14]):
-            isbn = val[:14]
-            break
-    standard_author_name = get_meta(book_meta.get_metadata('DC', 'creator'))
-    if standard_author_name.__contains__(','):
-        standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
-    return {
-        'title':            get_meta(book_meta.get_metadata('DC', 'title'))[:200],
-        'author':           standard_author_name,
-        'isbn':             isbn,
-        'publication_date': get_meta(book_meta.get_metadata('DC', 'date'))[:10],
-        'language':         get_meta(book_meta.get_metadata('DC', 'language')),
-        # description & genre aren’t standard in EPUB
-    }
-
-
-def extract_audio_metadata(book_file):
-    """Read an MP4-based audiobook, pull tags."""
-    try:
-      audio = MP4(book_file)
-    except MutagenError as e:
-      print('A Mutagen exception occurred: ', e)
-      return None
-    
-    tags = audio.tags or {}
-    # helper to pick first element or Unknown
-    def gettag(key): return tags.get(key, ['Unknown'])[0]
-
-    raw_date = gettag('\xa9day')[:10]
-    if raw_date:
-        try:
-            raw_date = date_parser.parse(raw_date).date().isoformat()
-        except (ValueError, TypeError):
-            raw_date = raw_date[:10]  # best guess
-    standard_author_name = gettag('\xa9ART')
-    if standard_author_name.__contains__(','):
-        standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
-    meta = {
-        'title':            gettag('\xa9nam') or gettag('\xa9alb'),
-        'author':           standard_author_name,
-        'isbn':             gettag('----:com.apple.iTunes:ASIN'),
-        'publication_date': raw_date or 'Unknown',
-        'language':         gettag('\xa9lan'),
-        'description':      tags.get('desc', [''])[0],
-        'genre':            gettag('\xa9gen'),
-    }
-    # print("returning audio metadata")
-    return meta
-
-
-def should_skip_vtt(audiobook_path: str) -> bool:
-    """Return True if a VTT file already exists for the audiobook."""
-    vtt_path = forced_alignment_worker.get_vtt_path(audiobook_path)
-    if os.path.exists(vtt_path):
-        print(f"Skipping alignment; VTT already exists: {vtt_path}")
-        return True
-    return False
-
-
-def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
+def prioritize(book):
     """
-    Specific matching: compare exactly two Book instances.
-    """
-    # There should only ever be one, nevertheless, grab the "first"
-    book_a = models.Book.objects.filter(bookId=book_a_id).order_by('id').first()
-    book_b = models.Book.objects.filter(bookId=book_b_id).order_by('id').first()
-    # Medium check
-    if book_a.medium == book_b.medium:
-        print("Skipping same-medium pair.")
-        return
-
-    if set([book_a.medium, book_b.medium]) != {"ebook", "audiobook"}:
-        print(f"Invalid mediums: {book_a.medium}, {book_b.medium}")
-        return
-
-    diff = forced_alignment_worker.calculate_difference(
-        book_a.title, book_b.title,
-        book_a.author, book_b.author
-    )
-    # This is User initiated, lets take thier word for it, 
-    # At some point, I would like to add a "Are you sure" dialog
-    # if it exceeds the edit distance max 
-    # if diff > settings.EDIT_DISTANCE:
-    #     print(f"Edit distance {diff} exceeds tolerance.")
-    #     return
-
-    # Assign paths
-    ebook, audiobook = (
-        (book_a, book_b)
-        if book_a.medium == 'ebook' else
-        (book_b, book_a)
-    )
-    ebook_path = default_storage.path(ebook.text_filefield.name)
-    audiobook_path = default_storage.path(audiobook.audio_filefield.name)
-
-    if not (os.path.isfile(ebook_path) and os.path.isfile(audiobook_path)):
-        return
-
-    # Skip if VTT already generated
-    if not should_skip_vtt(audiobook_path):
-        cfis = ForcedAlignment.build_all_cfis(ebook_path)
-        score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(audiobook_path, cfis)
-        print(f"Alignment confidence: {score}")
-
-        if score >= ForcedAlignment.confidence_match_threshold:
-            base = default_storage.path(audiobook.audio_filefield.name)
-            ForcedAlignment.write_string_to_file(vtt_text, forced_alignment_worker.get_vtt_path(base))
-            ForcedAlignment.write_string_to_file(json_text, forced_alignment_worker.get_json_path(base))
-        else:
-            print(f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found!")
-            return
-    metadata_dict = {}
-    audiobook_meta = audiobook._meta
-    for field in audiobook_meta.concrete_fields:
-        val = getattr(audiobook, field.name)
-        if isinstance(field, FileField):
-            # for FileFields, return the filename
-            if val and getattr(val, "name", ""):
-                metadata_dict.setdefault("filepath", val.name)
-            print(val.name)
-        else:
-            metadata_dict[field.name] = val
-    metadata_dict['medium'] = audiobook.medium
-    print(metadata_dict)
-    forced_alignment_worker.link_books(metadata_dict, ebook.bookId)
-
-    print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
-
-
-def save_as_new_title(metadata):
-    new_book = Book(
-        bookId=metadata.get("new_book_id"),
-        title="",
-        author="",
-        isbn='',
-        publication_date='1',
-        language='',
-    )
-    # new_book.save()
-    new_book.title = metadata.get("title",     new_book.title)
-    # print("title set")
-    new_book.author = metadata.get("author",   new_book.author)
-    # print("Author set")
-    new_book.isbn = metadata.get("isbn", new_book.isbn)
-    # print("ISBN set")
-    new_book.publication_date = metadata.get("publication_date", new_book.publication_date)
-    # print("Pub Date set")
-    new_book.language = metadata.get("language", new_book.language)
-    # print("Lang set")
-    if metadata.get("medium") == "ebook":
-        new_book.text_filefield = metadata['filepath']
-    elif metadata.get("medium") == "audiobook":
-        new_book.audio_filefield = metadata['filepath']
-    elif metadata.get("medium") == "comic":
-        new_book.comic_filefield = metadata['filepath']
-    # print("updated metadata.. saving...")
-    new_book.save()
-    return
-
-
-def get_book_id(saved_book: Book) -> int:
-    """
-    Returns a ID number unique to Libarr instance
-    - Implementation looks for exact matches
+    Prioritize Google Books api results by ratings or ratingsCount, first result is often "low quality" 
+    eg, someone selling low quality public domain ebook copy, unrelated Fan Fic/Sequels, etc.
     Args:
-        saved_book : book object with metadata contining a valid title and author
+        book (JSON book info): book information to use in prioritizing a collection
     Returns:
-        int ID that is one higher than any previous ID if media doesn't already have an ID in another format, else returns format of ID 
+        priority score: Having a lot of ratings is twice as important as having a high rating, having neither is 0 (lowest possible)
     """
-    """
-    Look for an exact (diff == 0) title/author match in the opposite medium.
-    If found, unlink any previous pairing and link to this bookId.
-    Otherwise, return a new bookId (max + 1).
-    """
-    if saved_book is not None:
-
-        title_to_match = saved_book.title.strip()
-        author_to_match = (saved_book.author or "").strip()
-
-        # Search candidates (exclude the “null” placeholder bookId=1)
-        for candidate in Book.objects.exclude(bookId=1):
-            # 1) Skip same-medium books
-            if candidate.medium == saved_book.medium:
-                continue
-
-            # 2) Compute diff
-            diff = float(forced_alignment_worker.calculate_difference(
-                title_to_match, candidate.title,
-                author_to_match, candidate.author or ""
-            ))
-            if diff != 0:
-                continue
-
-            # 3) Exact match: handle any existing link, then link new one
-            if candidate.medium == "both":
-                forced_alignment_worker.unlink_book(
-                    candidate.bookId,
-                    Book.objects,
-                    Max
-                )
-
-            forced_alignment_worker.link_books(saved_book, candidate.bookId, Book.objects)
-            return candidate.bookId
-
-    # No exact match → generate next ID
-    max_id = Book.objects.aggregate(max_id=Max('bookId'))['max_id'] or 1  # ??? 0?
-    next_id = max_id + 1
-
-    # Clean up any orphaned files before returning the new slot
-    book_id_prep_cleaup(next_id)
-    return next_id
-
-
-def book_id_prep_cleaup(bookId):
-    """
-    Cleans up erroneous leftover files from previous failed uploads/deletions and/or user error.
-    Args:
-        bookId (int): The bookId for which to clean up cached files.
-    """
-    # Cleanup prior cover images?
-    locations_filepath = default_storage.path(
-        f'locations/{bookId}_locations.json')
-    if os.path.isfile(locations_filepath):
-        os.remove(locations_filepath)
-
-    # To check for these, we will need to either include the bookId in the filename, or pass in other information to identify the book
-    # json_chap_file = self.audio_filefield.path.split('.')[0] + '.json'
-    # if os.path.isfile(json_chap_file):
-    #     os.remove(json_chap_file)
-    # vtt_file = self.audio_filefield.path.split('.')[0] + '.vtt'
-    # if os.path.isfile(vtt_file):
-    #     os.remove(vtt_file)
-    # emissions_file = self.audio_filefield.path.split('.')[0] + '_emissions.cache'
-    # if os.path.isfile(emissions_file):
-    #     os.remove(emissions_file)
-    # waveform_file = self.audio_filefield.path.split('.')[0] + '_waveformsize.cache'
-    # if os.path.isfile(waveform_file):
-    #     os.remove(waveform_file)
+    volume_info = book.get('volumeInfo', {})
+    # Default values for missing keys, 0
+    average_rating = volume_info.get('averageRating', 0)
+    ratings_count = volume_info.get('ratingsCount', 0)
+    # Having a lot of ratings is twice as important as having a high rating, having neither is 0 (lowest possible)
+    # Assumptions:
+    #   - The  "correct" book is *most commonly* going to be the most commonly known, and thus have the most reviews
+    #   - The "correct" book is *more likely* to have high user reviews (compared to knock offs/copycats/plagerism, etc.)
+    return (ratings_count * 2, average_rating)
 
 
 def sanitize_isbn(isbn):
@@ -990,6 +747,59 @@ def validate_isbn(isbn):
     return False
 
 
+def update_or_create_last_read_bookmark(data):
+    """
+    Takes data from most recent position of current book being read, and either creates a bookmark at the last read position
+    if reading for the first time, or updates the existing mark.
+    Args:
+        data: Dict containing all relevant information for bookmark
+    Returns:
+        True if successfully updated/created, False otherwise
+    """
+    try:
+        existing_last_read_bookmark = models.TitleLocation.objects.filter(
+            user_id=data['user'].id).filter(book=data['book']).filter(bookmark_type="last_read_position")
+        progress_percent = int(float(data['progress_percentage'] or 0))
+        time_remain = int(float(data['time_remaining'] or 0))
+        if len(existing_last_read_bookmark) == 0:
+            new_last_read_bookmark = models.TitleLocation(
+                audio_location=data['audio_location'],
+                text_location=data['text_location'],
+                comic_location=data['comic_location'],
+                user=data['user'],
+                book=data['book'],
+                bookmark_type='last_read_position',
+                progress_percentage=progress_percent,
+                time_remaining=time_remain
+            )
+            new_last_read_bookmark.save()
+            # print("successfully saved")
+        else:
+            old_last_read_bookmark = existing_last_read_bookmark[0]
+            old_last_read_bookmark.audio_location = data['audio_location']
+            old_last_read_bookmark.text_location = data['text_location']
+            old_last_read_bookmark.comic_location = data['comic_location']
+            old_last_read_bookmark.progress_percentage = progress_percent
+            old_last_read_bookmark.time_remaining = time_remain
+            old_last_read_bookmark.save()
+        return True
+    except Exception as e:
+        print("Error updating or creating bookmark: ", e)
+        return False
+
+
+def convert_last_read_at_to_hours(books):
+    for book in books:
+        if book.last_read_hours_ago:
+            book.last_read_hours_ago = book.last_read_hours_ago.total_seconds() * -1
+            if book.last_read_hours_ago < 3600:
+                # need a non falsey value for the template to render correctly
+                book.last_read_hours_ago = -1
+            else:
+                book.last_read_hours_ago = floor(
+                    int(book.last_read_hours_ago) / 3600)
+
+
 def delete_book(bookId):
     try:
         book_to_delete = models.Book.objects.filter(bookId=bookId)
@@ -1003,38 +813,293 @@ def delete_book(bookId):
     except Exception as e:
         print(e)
         return False
+# ^----- UTILS -----^
 
-# Updates the user's theme
-
-
-def update_theme(theme, user):
-    try:
-        pass
-        # user.theme = theme;
-        # user.save()
-
-    except Exception as e:
-        return False
-
-
-def prioritize(book):
+# v----- UPLOAD PROCCESSING -----v
+def upload_and_save_book(book_file):
     """
-    Prioritize Google Books api results by ratings or ratingsCount, first result is often "low quality" 
-    eg, someone selling low quality public domain ebook copy, unrelated Fan Fic/Sequels, etc.
+    Upload file and save new book object:
     Args:
-        book (JSON book info): book information to use in prioritizing a collection
+        book_file (epub, m4b/audio, zip): new book to be added
     Returns:
-        priority score: Having a lot of ratings is twice as important as having a high rating, having neither is 0 (lowest possible)
     """
-    volume_info = book.get('volumeInfo', {})
-    # Default values for missing keys, 0
-    average_rating = volume_info.get('averageRating', 0)
-    ratings_count = volume_info.get('ratingsCount', 0)
-    # Having a lot of ratings is twice as important as having a high rating, having neither is 0 (lowest possible)
-    # Assumptions:
-    #   - The  "correct" book is *most commonly* going to be the most commonly known, and thus have the most reviews
-    #   - The "correct" book is *more likely* to have high user reviews (compared to knock offs/copycats/plagerism, etc.)
-    return (ratings_count * 2, average_rating)
+
+    book_filename, ext = os.path.splitext(book_file.name.lower())
+    medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz': 'comic', '.cbr': 'comic'}
+    file_medium = medium_map.get(ext)
+    if not file_medium:
+        # print("Unknown medium; JSON or VTT? ", slugify(os.path.basename(book_filename)))
+        library = models.Book.objects.all()
+        for book in library:
+            path = ""
+            if book.medium in ('ebook', 'both'):
+                path, _ = os.path.splitext(os.path.basename(book.text_filefield.name.lower()))
+            else:
+                path, _ = os.path.splitext(os.path.basename(book.audio_filefield.name.lower()))
+            # print("PATH: ", path, "FILE: ", f"{slugify(os.path.basename(book_filename))}")
+            if os.path.basename(path) == f"{slugify(os.path.basename(book_filename))}":
+                print("Found Title Match for ")
+                if book.medium in ('ebook', 'both'):
+                    source_name = book.text_filefield.name
+                base, _ = os.path.splitext(source_name)
+                new_filename = f"{base}{ext}"
+                print("saving w/ new name ", new_filename)
+                # 2) save it to the new location
+                default_storage.save(new_filename, book_file)
+                # print("Delete old one")
+                # 3) delete the old one
+                default_storage.delete(book_file.name)
+                return
+        return
+
+    else:
+        try:
+            if file_medium == 'ebook':
+                extracted = extract_epub_metadata(book_file)
+            elif file_medium == 'audiobook':
+                extracted = extract_audio_metadata(book_file)
+                if extracted == None:
+                    return
+            elif file_medium == 'comic':
+                extracted = {'title': re.sub(r'[^A-Za-z0-9]+', ' ', book_filename).title().strip(), }
+            else:
+                extracted = {}
+        except Exception as e:
+            print(f"Metadata extraction failed for {file_medium}: {e}")
+            extracted = {}
+
+    metadata = {**default_metadata(), **extracted}
+    metadata['medium'] = file_medium or 'unknown'
+    metadata['new_book_id'] = get_book_id(None)
+
+    if file_medium == 'ebook' or 'both':
+        # print("Updating ebook meatadata...")
+        try:
+            metadata = fix_missing_ebook_metadata(metadata)
+            # update_ebook_metadata(metadata, None, None)
+        except Exception as e:
+            print("Exception while updating metadata:", e)
+    elif file_medium == 'comic':
+        metadata = fix_missing_comic_metadata(metadata)
+
+    author = slugify(metadata["author"][:75])
+    title = slugify(metadata["title"][:75])
+    filename = f"{title}{ext}"
+    print(author, " - ", title, " - ", filename)
+
+    rel_path = os.path.join(author, title, filename)
+    default_storage.save(rel_path, book_file)
+
+    metadata['filepath'] = rel_path
+    # 5) Enqueue alignment or save
+    if settings.USE_ALIGN == "True":
+        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge, (metadata, models.Book.objects, default_storage, Max,))
+    else:
+        save_as_new_title(metadata)
+    return rel_path
+
+
+def should_skip_vtt(audiobook_path: str) -> bool:
+    """Return True if a VTT file already exists for the audiobook."""
+    vtt_path = forced_alignment_worker.get_vtt_path(audiobook_path)
+    if os.path.exists(vtt_path):
+        print(f"Skipping alignment; VTT already exists: {vtt_path}")
+        return True
+    return False
+
+
+def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
+    """
+    Specific matching: compare exactly two Book instances.
+    """
+    # There should only ever be one, nevertheless, grab the "first"
+    book_a = models.Book.objects.filter(
+        bookId=book_a_id).order_by('id').first()
+    book_b = models.Book.objects.filter(
+        bookId=book_b_id).order_by('id').first()
+    # Medium check
+    if book_a.medium == book_b.medium:
+        print("Skipping same-medium pair.")
+        return
+
+    if set([book_a.medium, book_b.medium]) != {"ebook", "audiobook"}:
+        print(f"Invalid mediums: {book_a.medium}, {book_b.medium}")
+        return
+
+    diff = forced_alignment_worker.calculate_difference(
+        book_a.title, book_b.title,
+        book_a.author, book_b.author
+    )
+    # This is User initiated, lets take thier word for it,
+    # At some point, I would like to add a "Are you sure" dialog
+    # if it exceeds the edit distance max
+    # if diff > settings.EDIT_DISTANCE:
+    #     print(f"Edit distance {diff} exceeds tolerance.")
+    #     return
+
+    # Assign paths
+    ebook, audiobook = (
+        (book_a, book_b)
+        if book_a.medium == 'ebook' else
+        (book_b, book_a)
+    )
+    ebook_path = default_storage.path(ebook.text_filefield.name)
+    audiobook_path = default_storage.path(audiobook.audio_filefield.name)
+
+    if not (os.path.isfile(ebook_path) and os.path.isfile(audiobook_path)):
+        return
+
+    # Skip if VTT already generated
+    if not should_skip_vtt(audiobook_path):
+        cfis = ForcedAlignment.build_all_cfis(ebook_path)
+        score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(
+            audiobook_path, cfis)
+        print(f"Alignment confidence: {score}")
+
+        if score >= ForcedAlignment.confidence_match_threshold:
+            base = default_storage.path(audiobook.audio_filefield.name)
+            ForcedAlignment.write_string_to_file(
+                vtt_text, forced_alignment_worker.get_vtt_path(base))
+            ForcedAlignment.write_string_to_file(
+                json_text, forced_alignment_worker.get_json_path(base))
+        else:
+            print(
+                f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found!")
+            return
+    metadata_dict = {}
+    audiobook_meta = audiobook._meta
+    for field in audiobook_meta.concrete_fields:
+        val = getattr(audiobook, field.name)
+        if isinstance(field, FileField):
+            # for FileFields, return the filename
+            if val and getattr(val, "name", ""):
+                metadata_dict.setdefault("filepath", val.name)
+            print(val.name)
+        else:
+            metadata_dict[field.name] = val
+    metadata_dict['medium'] = audiobook.medium
+    print(metadata_dict)
+    forced_alignment_worker.link_books(metadata_dict, ebook.bookId)
+
+    print(
+        f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
+
+
+def save_as_new_title(metadata):
+    new_book = Book(
+        bookId=metadata.get("new_book_id"),
+        title="",
+        author="",
+        isbn='',
+        publication_date='1',
+        language='',
+    )
+    # new_book.save()
+    new_book.title = metadata.get("title",     new_book.title)
+    # print("title set")
+    new_book.author = metadata.get("author",   new_book.author)
+    # print("Author set")
+    new_book.isbn = metadata.get("isbn", new_book.isbn)
+    # print("ISBN set")
+    new_book.publication_date = metadata.get(
+        "publication_date", new_book.publication_date)
+    # print("Pub Date set")
+    new_book.language = metadata.get("language", new_book.language)
+    # print("Lang set")
+    if metadata.get("medium") == "ebook":
+        new_book.text_filefield = metadata['filepath']
+    elif metadata.get("medium") == "audiobook":
+        new_book.audio_filefield = metadata['filepath']
+    elif metadata.get("medium") == "comic":
+        new_book.comic_filefield = metadata['filepath']
+    # print("updated metadata.. saving...")
+    new_book.save()
+    return
+
+
+def get_book_id(saved_book: Book) -> int:
+    """
+    Returns a ID number unique to Libarr instance
+    - Implementation looks for exact matches
+    Args:
+        saved_book : book object with metadata contining a valid title and author
+    Returns:
+        int ID that is one higher than any previous ID if media doesn't already have an ID in another format, else returns format of ID 
+    """
+    """
+    Look for an exact (diff == 0) title/author match in the opposite medium.
+    If found, unlink any previous pairing and link to this bookId.
+    Otherwise, return a new bookId (max + 1).
+    """
+    if saved_book is not None:
+
+        title_to_match = saved_book.title.strip()
+        author_to_match = (saved_book.author or "").strip()
+
+        # Search candidates (exclude the “null” placeholder bookId=1)
+        for candidate in Book.objects.exclude(bookId=1):
+            # 1) Skip same-medium books
+            if candidate.medium == saved_book.medium:
+                continue
+
+            # 2) Compute diff
+            diff = float(forced_alignment_worker.calculate_difference(
+                title_to_match, candidate.title,
+                author_to_match, candidate.author or ""
+            ))
+            if diff != 0:
+                continue
+
+            # 3) Exact match: handle any existing link, then link new one
+            if candidate.medium == "both":
+                forced_alignment_worker.unlink_book(
+                    candidate.bookId,
+                    Book.objects,
+                    Max
+                )
+
+            forced_alignment_worker.link_books(
+                saved_book, candidate.bookId, Book.objects)
+            return candidate.bookId
+
+    # No exact match → generate next ID
+    max_id = Book.objects.aggregate(max_id=Max('bookId'))[
+        'max_id'] or 1  # ??? 0?
+    next_id = max_id + 1
+
+    # Clean up any orphaned files before returning the new slot
+    book_id_prep_cleaup(next_id)
+    return next_id
+
+
+def book_id_prep_cleaup(bookId):
+    """
+    Cleans up erroneous leftover files from previous failed uploads/deletions and/or user error.
+    Args:
+        bookId (int): The bookId for which to clean up cached files.
+    """
+    # Cleanup prior cover images?
+    locations_filepath = default_storage.path(
+        f'locations/{bookId}_locations.json')
+    if os.path.isfile(locations_filepath):
+        os.remove(locations_filepath)
+
+    # To check for these, we will need to either include the bookId in the filename, or pass in other information to identify the book
+    # json_chap_file = self.audio_filefield.path.split('.')[0] + '.json'
+    # if os.path.isfile(json_chap_file):
+    #     os.remove(json_chap_file)
+    # vtt_file = self.audio_filefield.path.split('.')[0] + '.vtt'
+    # if os.path.isfile(vtt_file):
+    #     os.remove(vtt_file)
+    # emissions_file = self.audio_filefield.path.split('.')[0] + '_emissions.cache'
+    # if os.path.isfile(emissions_file):
+    #     os.remove(emissions_file)
+    # waveform_file = self.audio_filefield.path.split('.')[0] + '_waveformsize.cache'
+    # if os.path.isfile(waveform_file):
+    #     os.remove(waveform_file)
+# ^----- UPLOAD PROCCESSING -----^
+
+# v----- COVER IMAGES -----v
 
 
 def fetch_cover_data(bookId):
@@ -1047,7 +1112,7 @@ def fetch_cover_data(bookId):
     book = Book.objects.filter(bookId=bookId).first()
     if not book:
         return None, None
-    
+
     for ext, mime in [("jpeg", "image/jpeg"), ("webp", "image/webp")]:
         rel = os.path.basename(book._cover_rel_path)
         if default_storage.exists(rel):
@@ -1069,7 +1134,7 @@ def fetch_cover_data(bookId):
         print("Is Audiobook, looking for cover...")
         try:
             audio = MP4(book.audio_filefield.path)
-            tags  = audio.tags or {}
+            tags = audio.tags or {}
         except (MutagenError, FileNotFoundError):
             return None, None
 
@@ -1108,7 +1173,8 @@ def fetch_cover_data(bookId):
                     try:
                         rf = rarfile.RarFile(book.comic_filefield.path)
                     except rarfile.BadRarFile:
-                        raise ValueError(f"{book.comic_filefield.path!r} is not a valid RAR archive")
+                        raise ValueError(
+                            f"{book.comic_filefield.path!r} is not a valid RAR archive")
                     all_names = rf.namelist()
                     all_names.sort()
                     for name in all_names:
@@ -1119,7 +1185,6 @@ def fetch_cover_data(bookId):
                             return img, "image/jpeg"
         except:
             pass
-
 
     # fallback
     return get_online_cover(book), "image/webp"
@@ -1210,7 +1275,7 @@ def get_cover_options(bookId):
     title = saved_book.title
     author = saved_book.author
     data = {}
-    
+
     # Try with ISBN, most "certain"
     if validate_isbn(isbn):
         print(f'ISBN: {isbn} validated, looking for cover...')
@@ -1236,7 +1301,7 @@ def get_cover_options(bookId):
                         cover_urls['images'].append(image_url)
             if len(cover_urls) > 0:
                 return JsonResponse(cover_urls)
-    
+
     #  Try with Title + Author
     print("Looking with title for cover...")
     query = f'intitle:{title}+inauthor:{author}'
@@ -1322,6 +1387,40 @@ def get_online_cover(saved_book):
                 return title_cover_response
         except Exception as e:
             print("Error fetching cover from Google Books API:", e)
+    return None
+
+
+def select_best_cover(data):
+    """
+    Sorts list of potential covers based on prioritize function, returns "top" result
+    Args:
+        data (List of 'items' containing JSON book info): potential book matches for cover
+    Returns:
+        cover/None: Returns cover if  good match found, else, returns None
+    """
+    if 'items' in data and data['items']:
+        # Sort items by prioritize function (descending order)
+        sorted_books = sorted(data['items'], key=prioritize, reverse=True)
+        # print("Selecting best availible cover from: ", len(sorted_books), " options...")
+
+        # Pick the best match
+        best_book_info = sorted_books[0].get('volumeInfo', {})
+        if 'imageLinks' in best_book_info:
+            # Use the highest resolution image available
+            image_url = best_book_info['imageLinks'].get('extraLarge') or \
+                best_book_info['imageLinks'].get('large') or \
+                best_book_info['imageLinks'].get('medium') or \
+                best_book_info['imageLinks'].get('thumbnail')
+            if image_url:
+                image_response = requests.get(image_url)
+                if image_response.status_code == 200:
+                    try:
+                        converted_cover = convert_to_webp_with_imagemagick(
+                            image_response.content, 107, 160)
+                    except Exception as e:
+                        print('An exception occurred while caching cover...', e)
+                    if converted_cover is not None:
+                        return converted_cover
     return None
 
 
@@ -1425,82 +1524,9 @@ def cache_image_from_binary(binary_content: bytes, bookId: str):
             print(f"Could not save WebP image: {e}")
     except Exception as e:
         print("Could not cache image:", e)
+# ^----- COVER IMAGES -----^
 
-
-def select_best_cover(data):
-    """
-    Sorts list of potential covers based on prioritize function, returns "top" result
-    Args:
-        data (List of 'items' containing JSON book info): potential book matches for cover
-    Returns:
-        cover/None: Returns cover if  good match found, else, returns None
-    """
-    if 'items' in data and data['items']:
-        # Sort items by prioritize function (descending order)
-        sorted_books = sorted(data['items'], key=prioritize, reverse=True)
-        # print("Selecting best availible cover from: ", len(sorted_books), " options...")
-
-        # Pick the best match
-        best_book_info = sorted_books[0].get('volumeInfo', {})
-        if 'imageLinks' in best_book_info:
-            # Use the highest resolution image available
-            image_url = best_book_info['imageLinks'].get('extraLarge') or \
-                best_book_info['imageLinks'].get('large') or \
-                best_book_info['imageLinks'].get('medium') or \
-                best_book_info['imageLinks'].get('thumbnail')
-            if image_url:
-                image_response = requests.get(image_url)
-                if image_response.status_code == 200:
-                    try:
-                        converted_cover = convert_to_webp_with_imagemagick(image_response.content, 107, 160)
-                    except Exception as e:
-                        print('An exception occurred while caching cover...', e)
-                    if converted_cover is not None:
-                        return converted_cover
-    return None
-
-
-def update_or_create_last_read_bookmark(data):
-    """
-    Takes data from most recent position of current book being read, and either creates a bookmark at the last read position
-    if reading for the first time, or updates the existing mark.
-    Args:
-        data: Dict containing all relevant information for bookmark
-    Returns:
-        True if successfully updated/created, False otherwise
-    """
-    try:
-        existing_last_read_bookmark = models.TitleLocation.objects.filter(
-            user_id=data['user'].id).filter(book=data['book']).filter(bookmark_type="last_read_position")
-        progress_percent = int(float(data['progress_percentage'] or 0))
-        time_remain = int(float(data['time_remaining'] or 0))
-        if len(existing_last_read_bookmark) == 0:
-            new_last_read_bookmark = models.TitleLocation(
-                audio_location=data['audio_location'],
-                text_location=data['text_location'],
-                comic_location=data['comic_location'],
-                user=data['user'],
-                book=data['book'],
-                bookmark_type='last_read_position',
-                progress_percentage=progress_percent,
-                time_remaining=time_remain
-            )
-            new_last_read_bookmark.save()
-            # print("successfully saved")
-        else:
-            old_last_read_bookmark = existing_last_read_bookmark[0]
-            old_last_read_bookmark.audio_location = data['audio_location']
-            old_last_read_bookmark.text_location = data['text_location']
-            old_last_read_bookmark.comic_location = data['comic_location']
-            old_last_read_bookmark.progress_percentage = progress_percent
-            old_last_read_bookmark.time_remaining = time_remain
-            old_last_read_bookmark.save()
-        return True
-    except Exception as e:
-        print("Error updating or creating bookmark: ", e)
-        return False
-
-
+# v----- USERS/PERMISSIONS -----v
 def fetch_user_permitted_books_with_progress(user, search_string=None):
     # permissions
     if user.is_superuser:
@@ -1555,18 +1581,6 @@ def fetch_user_permitted_books_with_progress(user, search_string=None):
     )
 
     return qs
-
-
-def convert_last_read_at_to_hours(books):
-    for book in books:
-        if book.last_read_hours_ago:
-            book.last_read_hours_ago = book.last_read_hours_ago.total_seconds() * -1
-            if book.last_read_hours_ago < 3600:
-                # need a non falsey value for the template to render correctly
-                book.last_read_hours_ago = -1
-            else:
-                book.last_read_hours_ago = floor(
-                    int(book.last_read_hours_ago) / 3600)
 
 
 def check_user_permissions(user):
@@ -1724,3 +1738,4 @@ def can_access_book(user, book_id):
             return False
 
     return True
+# ^----- USERS/PERMISSIONS -----^
