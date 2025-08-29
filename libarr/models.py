@@ -43,17 +43,30 @@ class PersonalSettings(models.Model):
         app_label = 'libarr'
         
 class Book(models.Model):
+    # Required
     bookId           = models.IntegerField(null=False, blank=False)
     title            = models.CharField(max_length=255)
+
+    # Minimum one required
+    text_filefield   = models.FileField(max_length=255, null=True, blank=True)
+    audio_filefield  = models.FileField(max_length=255, null=True, blank=True)
+    comic_filefield  = models.FileField(max_length=255, null=True, blank=True)
+    
+    # Common, optional
     author           = models.CharField(max_length=255, null=True, blank=True)
     isbn             = models.CharField(max_length=50)
     publication_date = models.CharField(max_length=50, null=True, blank=True)
     language         = models.CharField(max_length=255, null=True, blank=True)
-    text_filefield   = models.FileField(max_length=255, null=True, blank=True)
-    audio_filefield  = models.FileField(max_length=255, null=True, blank=True)
-    comic_filefield  = models.FileField(max_length=255, null=True, blank=True)
     description      = models.TextField(null=True, blank=True)
     publisher        = models.CharField(max_length=255, null=True, blank=True)
+    series           = models.CharField(max_length=255, null=True, blank=True)
+
+    # Eg. "A Study in Scarlet", the first Sherlock Holmes book, would be '1', and the second in the series "The Sign of Four ", '2'
+    # For a comic this refers to the Issue Number, the position in (that release of) that comic series
+    index_in_series  = models.IntegerField(null=True, blank=True)
+
+
+    # Comic specific
 
     allowed_groups = models.ManyToManyField(
         Group,
@@ -64,7 +77,7 @@ class Book(models.Model):
     class Meta:
         db_table = 'books'
         constraints = [
-            # Ensure at least one of text or audio is present
+            # Ensure at least one of text, audio, or comic is present
             CheckConstraint(
                 check=(Q(text_filefield__isnull=False) | Q(audio_filefield__isnull=False) | Q(comic_filefield__isnull=False)),
                 name='at_least_one_filefield'
@@ -110,8 +123,9 @@ class Book(models.Model):
         Determine availability based on which file fields are populated:
             - 'ebook' if only text exists
             - 'audiobook' if only audio exists
-            - 'both' if both exist
-            - 'none' if neither exist (unlikely under constraint)
+            - 'both' if both text and audio exist
+            - 'comic' if comic/manga/graphic novel
+            - 'none' if none exist (unlikely under constraint)
         """
         has_text  = bool(self.text_filefield)
         has_audio = bool(self.audio_filefield)

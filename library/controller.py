@@ -1,14 +1,13 @@
 from math import floor
 import zipfile
 from django.core.files.storage import default_storage
-from django.core.files.base import File
 from django.shortcuts import get_object_or_404
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse
 from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q, FileField
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
-from mutagen.mp4 import MP4, MP4Info, MutagenError, MP4Cover
+from mutagen.mp4 import MP4, MutagenError, MP4Cover
 from ebooklib import epub
 from alignment.forced_alignment import ForcedAlignment
 from libarr import models, settings
@@ -20,7 +19,6 @@ import io
 from bs4 import BeautifulSoup
 from datetime import datetime
 from django.contrib.contenttypes.models import ContentType
-import sys
 from PIL import Image
 import subprocess
 from alignment import forced_alignment_worker
@@ -95,52 +93,55 @@ def determine_row_order(context, user, recently_read, recently_added, recent_rel
     return context
 
 
-# def fix_missing_metadata(metadata):
-#     """
-#     Fixes missing metadata fields by identifying and handling 'Unknown' values.
+def fix_missing_ebook_metadata(metadata):
+    """
+    Fixes missing metadata fields by identifying and handling 'Unknown' values.
 
-#     Parameters:
-#         metadata (dict): A dictionary containing book metadata.
+    Parameters:
+        metadata (dict): A dictionary containing book metadata.
 
-#     Returns:
-#         dict: The updated metadata dictionary.
-#     """
-#     # If local metadata is complete, return
-#     if update_ebook_metadata(metadata, None, None):
-#         # print(f'Local Metadata is complete, skipping online sources...')
-#         return
-#     all_validated = True
-#     try:
-#         # print(f'identifier is: {metadata.get('identifier')}, Sanatizing to: {sanitize_isbn(metadata.get('identifier'))}')
-#         metadata['identifier'] = sanitize_isbn(metadata.get('identifier'))
-#         # Check if we have a "valid" ISBN, If so update missing data
-#         # This assumes there will be a single (or no) response from the api for the provided ISBN (Which should be the case AKAIK)
-#         if validate_isbn(metadata["isbn"]):
-#             all_validated = fix_with_isbn(metadata, all_validated)
-#             # If there are no Unknown values, return metadata
-#             # TODO: It may be nice to try validating local metadata rather than take it as fact
-#             # - Maybe search title & author and ensure there is at least one result from api's, if not, assume bad local metadata
-#             if all_validated:
-#                 return metadata
-#         # If there is missing metadata after attempting ISBN lookup, use title instead
-#         if metadata.get('title') != "Unknown":
-#             all_validated = fix_with_title(metadata, all_validated)
-#         else:
-#             # print(f'Invalid Title {metadata.get('title')} provided, trying with filename: {metadata['filepath'].name}')
-#             all_validated = fix_with_filename(metadata, all_validated)
-#         if all_validated:
-#             return metadata
-#         else:
-#             # print(f'Filename: "{metadata['filepath'].name}" does not contain title, trying solely text based search')
-#             all_validated = fix_with_text(metadata, all_validated)
-#             if all_validated:
-#                 return metadata
-#             else:
-#                 # TODO: Maybe prompt/ask the user for manual input on remaining missing items?
-#                 return metadata
-#     except Exception as e:
-#         print("Error while fixing metadata:", e)
-#         return metadata or {}
+    Returns:
+        dict: The updated metadata dictionary.
+    """
+    # If local metadata is complete, return
+    if update_ebook_metadata(metadata, None, None):
+        # print(f'Local Metadata is complete, skipping online sources...')
+        return
+    all_validated = True
+    try:
+        print(f'identifier is: {metadata.get('isbn')}')
+        # print(f'identifier is: {metadata.get('identifier')}, Sanatizing to: {sanitize_isbn(metadata.get('identifier'))}')
+        if metadata.get('identifier') :
+          pass
+        metadata['isbn'] = sanitize_isbn(metadata.get('isbn'))
+        # Check if we have a "valid" ISBN, If so update missing data
+        # This assumes there will be a single (or no) response from the api for the provided ISBN (Which should be the case AKAIK)
+        if validate_isbn(metadata["isbn"]):
+            all_validated = fix_with_isbn(metadata, all_validated)
+            # If there are no Unknown values, return metadata
+            # TODO: It may be nice to try validating local metadata rather than take it as fact
+            # - Maybe search title & author and ensure there is at least one result from api's, if not, assume bad local metadata
+            if all_validated:
+                return metadata
+        # If there is missing metadata after attempting ISBN lookup, use title instead
+        if metadata.get('title') != "Unknown":
+            all_validated = fix_with_title(metadata, all_validated)
+        else:
+            # print(f'Invalid Title {metadata.get('title')} provided, trying with filename: {metadata['filepath'].name}')
+            all_validated = fix_with_filename(metadata, all_validated)
+        if all_validated:
+            return metadata
+        else:
+            # print(f'Filename: "{metadata['filepath'].name}" does not contain title, trying solely text based search')
+            all_validated = fix_with_text(metadata, all_validated)
+            if all_validated:
+                return metadata
+            else:
+                # TODO: Maybe prompt/ask the user for manual input on remaining missing items?
+                return metadata
+    except Exception as e:
+        print("Error while fixing metadata:", e)
+        return metadata or {}
 
 
 google = True  # Assuming we want to use Google API too
@@ -149,6 +150,7 @@ api_key = os.getenv("GOOGLE_BOOKS_API_KEY")
 
 
 def fix_with_isbn(metadata, all_validated):
+    print("trying to fix w/ ISBN")
     # print(f'Using Google API: {google}, Using OL API: {ol_api}')
 
     if metadata.get('identifier') == "Unknown":
@@ -187,7 +189,7 @@ def fix_with_isbn(metadata, all_validated):
 
 
 def fix_with_title(metadata, all_validated):
-    # print(f'Invalid ISBN provided, trying with Title: {metadata.get("title")}...')
+    print(f'Invalid ISBN provided, trying with Title: {metadata.get("title")}...')
 
     if metadata.get("title") == "Unknown":
         print("Error: Title is missing. Cannot proceed without a title.")
@@ -205,6 +207,7 @@ def fix_with_title(metadata, all_validated):
 
 
 def fix_with_filename(metadata, all_validated):
+    # print("trying to fix w/ title")
     filepath = metadata['filepath'].name
     query = filepath.split('.')
     # Remove file extension
@@ -276,6 +279,7 @@ def update_ebook_metadata(metadata, fetched_metadata_ol, fetched_metadata_google
             print(f'Saving Local File Metadata: {metadata_type}: {value}')
 
     return all_validated
+
 
 def fetch_from_google_metadata(metadata_type, google_data):
     if 'items' in google_data and google_data['items']:
@@ -393,10 +397,11 @@ def google_books_api_query(query):
         'key': api_key
     }
     try:
-        # print("Trying to make request to Google Books API...")
+        print("Trying to make request to Google Books API...")
         api_response = requests.get(api_url, params=params, timeout=10)
-        # print(f'Request: {api_response.request.url} received response with status code: {api_response.status_code}')
+        print(f'Request: {api_response.request.url} received response with status code: {api_response.status_code}')
         api_response.raise_for_status()
+        # print("returning json results")
         return api_response.json()
     except requests.exceptions.Timeout:
         print("Request to Google Books API timed out.")
@@ -466,16 +471,27 @@ def get_middle_sentences(epub_path, sentence_count=5):
         return ''
 
 
-def update_comic_metadata(metadata):
-    fetched_metadata_comic_vine = {}
+def fix_missing_comic_metadata(metadata):
+    # If local metadata is complete, return
+    if update_comic_metadata(metadata, None):
+        # print(f'Local Metadata is complete, skipping online sources...')
+        return
     all_validated = True
 
+
+
+def update_comic_metadata(metadata, fetched_metadata_comic_vine):
+    fetched_metadata_comic_vine = fetched_metadata_comic_vine or {}
+    all_validated = True
     for metadata_type, value in metadata.items():
         print(metadata_type," - ", value)
         if value == "Unknown":
             new_value = "Unknown"
-            # update
-
+            if fetched_metadata_comic_vine:
+              new_value = fetched_metadata_comic_vine.get(metadata_type, "Unknown")
+            if new_value == "Unknown" and fetched_metadata_comic_vine:
+                new_value = fetch_from_comic_vine_metadata(metadata_type, fetched_metadata_comic_vine)
+                
             if new_value != "Unknown":
                 metadata[metadata_type] = new_value
                 print(f'Updated {metadata_type} from API: {metadata[metadata_type]}')
@@ -486,6 +502,27 @@ def update_comic_metadata(metadata):
             print(f'Saving Local File Metadata: {metadata_type}: {value}')
 
     return all_validated
+
+
+def fetch_from_comic_vine_metadata(metadata_type, comic_data):
+    if 'items' in comic_data and comic_data['items']:
+        sorted_books = sorted(
+            comic_data['items'], key=prioritize, reverse=True)
+        best_book_info = sorted_books[0].get('volumeInfo', {})
+
+        if metadata_type == "title":
+            return best_book_info.get('title', "Unknown")
+        elif metadata_type == "author":
+            authors = best_book_info.get('authors')
+            return ', '.join(authors) if authors else "Unknown"
+        elif metadata_type == "publication_date":
+            return best_book_info.get('publishedDate', "Unknown")
+        elif metadata_type == "language":
+            return best_book_info.get('language', "Unknown")
+    else:
+        print(f'No data found in Google Books API for {metadata_type}.')
+    return "Unknown"
+
 
 def is_django_generated_suffix(file_name):
     # Regex pattern to match Django's random suffix (e.g., '_gd8dsa7d9')
@@ -560,12 +597,15 @@ def upload_and_save_book(book_file):
     metadata['medium'] = file_medium or 'unknown'
     metadata['new_book_id'] = get_book_id(None)
 
-    if file_medium == 'ebook':
+    if file_medium == 'ebook' or 'both':
         # print("Updating ebook meatadata...")
         try:
-            update_ebook_metadata(metadata, None, None)
+            metadata = fix_missing_ebook_metadata(metadata)
+            # update_ebook_metadata(metadata, None, None)
         except Exception as e:
             print("Exception while updating metadata:", e)
+    elif file_medium == 'comic':
+        metadata = fix_missing_comic_metadata(metadata)
 
     author = slugify(metadata["author"][:75])
     title  = slugify(metadata["title"][:75])
@@ -862,6 +902,7 @@ def sanitize_isbn(isbn):
     Returns:
         str: ISBN without spaces or dashes.
     """
+    # print(f'Sanatizing ISBN: {isbn}')
     return ''.join([char for char in isbn.replace("-", "").replace(" ", "") if char.isdigit()])
 
 
@@ -1169,33 +1210,51 @@ def get_cover_options(bookId):
     title = saved_book.title
     author = saved_book.author
     data = {}
+    
+    # Try with ISBN, most "certain"
     if validate_isbn(isbn):
-        # print(f'ISBN: {isbn} validated, looking for cover...')
+        print(f'ISBN: {isbn} validated, looking for cover...')
         query = f'isbn:{sanitize_isbn(isbn)}'
         data = google_books_api_query(query)
         # print(JsonResponse(data))
-    if 'items' in data and data['items']:
-        # print('Sorting...')
-        # Sort items by prioritize function (descending order)
-        sorted_books = sorted(data['items'], key=prioritize, reverse=True)
-        # print("Returning: ", len(sorted_books), " cover options...")
-        cover_urls = {'images': []}
-        sorted_books[0].get('volumeInfo', {})
-        for title in sorted_books:
-            title_info = title.get('volumeInfo', {})
-            if 'imageLinks' in title_info:
-                # Use the highest resolution image available
-                image_url = title_info['imageLinks'].get('extraLarge') or \
-                    title_info['imageLinks'].get('large') or \
-                    title_info['imageLinks'].get('medium') or \
-                    title_info['imageLinks'].get('thumbnail')
-                if image_url:
-                    cover_urls['images'].append(image_url)
-        if len(cover_urls) > 0:
-            return JsonResponse(cover_urls)
-    # print("Looking with title for cover...")
+        if 'items' in data and data['items']:
+            # print('Sorting...')
+            # Sort items by prioritize function (descending order)
+            sorted_books = sorted(data['items'], key=prioritize, reverse=True)
+            # print("Returning: ", len(sorted_books), " cover options...")
+            cover_urls = {'images': []}
+            sorted_books[0].get('volumeInfo', {})
+            for title in sorted_books:
+                title_info = title.get('volumeInfo', {})
+                if 'imageLinks' in title_info:
+                    # Use the highest resolution image available
+                    image_url = title_info['imageLinks'].get('extraLarge') or \
+                        title_info['imageLinks'].get('large') or \
+                        title_info['imageLinks'].get('medium') or \
+                        title_info['imageLinks'].get('thumbnail')
+                    if image_url:
+                        cover_urls['images'].append(image_url)
+            if len(cover_urls) > 0:
+                return JsonResponse(cover_urls)
+    
+    #  Try with Title + Author
+    print("Looking with title for cover...")
     query = f'intitle:{title}+inauthor:{author}'
     data = google_books_api_query(query)
+    # print(data)
+
+    #  Trying with Title w/o anything after ',' + Author
+    if data['totalItems'] <= 0:
+        print("try modified title + Author")
+        query = f'intitle:{title.split(',')[0]}+inauthor:{author}'
+        data = google_books_api_query(query)
+
+    #  Trying with Title w/o anything after ',' NO AUTHOR
+    if data['totalItems'] <= 0:
+        print("try modified title NO AUTHOR")
+        query = f'intitle:{title.split(',')[0]}'
+        data = google_books_api_query(query)
+
     if 'items' in data and data['items']:
         # print('Sorting...')
         # Sort items by prioritize function (descending order)
@@ -1254,7 +1313,7 @@ def get_online_cover(saved_book):
                     else:
                         print("No ISBN  cover match,")
                 '''
-            # print("Looking with title for cover...")
+            print("Looking with title for cover...")
             query = f'intitle:{title}+inauthor:{author}'
             data = google_books_api_query(query)
             title_cover_response = select_best_cover(data)
