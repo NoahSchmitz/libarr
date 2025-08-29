@@ -230,7 +230,7 @@ def ensure_cover(sender, instance, created, **kwargs):
 
     # Save the new bytes under that same name
     default_storage.save(rel_path, ContentFile(data))
-    print(f"✔️ Cached cover for Book {instance.bookId} at {rel_path}")
+    print(f"Cached cover for Book {instance.bookId} at {rel_path}")
 
 @receiver(post_save, sender=Book)
 def apply_default_group_access(sender, instance, created, **kwargs):

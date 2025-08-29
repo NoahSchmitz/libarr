@@ -114,64 +114,66 @@ function refreshViewer(expandedAudio) {
     determineSpread();
 }
 
-// Sleep Timer
+if (audio) {
+    // Sleep Timer
+    const sleepTimerButton = document.getElementById('sleep-timer-button');
+    const timerValue = document.getElementById('timer-value');
+    const timerInput = document.getElementById('sleep-timer-duration');
 
-const sleepTimerButton = document.getElementById('sleep-timer-button');
-const timerValue = document.getElementById('timer-value');
-const timerInput = document.getElementById('sleep-timer-duration');
+    let timer;
+    let fadeInterval;
+    let secondsInterval;
 
-let timer;
-let fadeInterval;
-let secondsInterval;
+    timerInput.addEventListener('input', () => {
+        timerValue.textContent = timerInput.value + " min";
+    });
 
-timerInput.addEventListener('input', () => {
-    timerValue.textContent = timerInput.value + " min";
-});
-
-function clearPreviousTimer() {
-    clearInterval(timer);
-    clearInterval(fadeInterval);
-    clearInterval(secondsInterval);
-}
-
-sleepTimerButton.addEventListener('click', () => {
-    sleepTimerRunning = true;
-    if (!playing) {
-        playAudio();
+    function clearPreviousTimer() {
+        clearInterval(timer);
+        clearInterval(fadeInterval);
+        clearInterval(secondsInterval);
     }
-    const minutes = parseInt(timerInput.value, 10);
-    const milliseconds = minutes * 60 * 1000;
 
-    clearPreviousTimer();
-
-    showToast(`Sleep timer started for ${minutes} minutes.`);
-    // console.log("starting timer");
-
-    let secondsRemaining = minutes * 60;
-
-    secondsInterval = setInterval(() => {
-        if (secondsRemaining <= 0) {
-            clearInterval(secondsInterval);
-            timerValue.textContent = "0:00";
-            return;
+    sleepTimerButton.addEventListener('click', () => {
+        sleepTimerRunning = true;
+        if (!playing) {
+            playAudio();
         }
+        const minutes = parseInt(timerInput.value, 10);
+        const milliseconds = minutes * 60 * 1000;
 
-        secondsRemaining--;
+        clearPreviousTimer();
 
-        const mins = Math.floor(secondsRemaining / 60);
-        const secs = secondsRemaining % 60;
-        // pad single-digit seconds with a leading zero
-        const formatted = `${mins}:${secs.toString().padStart(2, "0")}`;
+        showToast(`Sleep timer started for ${minutes} minutes.`);
+        // console.log("starting timer");
 
-        timerValue.textContent = formatted;
-    }, 1000);
+        let secondsRemaining = minutes * 60;
 
-    timer = setTimeout(() => {
-        // console.log("Timer is up, fading...");
-        sleepTimerRunning = false;
-        fadeOutAudio();
-    }, milliseconds);
-});
+        secondsInterval = setInterval(() => {
+            if (secondsRemaining <= 0) {
+                clearInterval(secondsInterval);
+                timerValue.textContent = "0:00";
+                return;
+            }
+
+            secondsRemaining--;
+
+            const mins = Math.floor(secondsRemaining / 60);
+            const secs = secondsRemaining % 60;
+            // pad single-digit seconds with a leading zero
+            const formatted = `${mins}:${secs.toString().padStart(2, "0")}`;
+
+            timerValue.textContent = formatted;
+        }, 1000);
+
+        timer = setTimeout(() => {
+            // console.log("Timer is up, fading...");
+            sleepTimerRunning = false;
+            fadeOutAudio();
+        }, milliseconds);
+    });
+
+}
 
 function playAudio() {
     const play = document.getElementById("play");
