@@ -514,6 +514,7 @@ button:disabled {
     transition: opacity 0.3s var(--ease-style), transform 0.3s var(--ease-style);
     flex-direction: column;
     row-gap: 1rem;
+    justify-content: center;
 }
 
 /* Modal heading */
@@ -596,8 +597,6 @@ select:focus {
     flex-direction: column;
     padding-right: .5rem;
     padding-left: .5rem;
-    border-right: 1px solid var(--text-or-stroke-color);
-    min-width: 45%;
 }
 
 .unselectable {

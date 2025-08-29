@@ -89,23 +89,31 @@ input[type='file']::file-selector-button {
     display: none;
 }
 
-.edit-top-row {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-around;
-    gap: .5rem;
+.modal .modal-column label {
+    width: 100%;
+    max-width: unset;
 }
 
-#top-row-left {
+.edit-row {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-evenly;
+    gap: .5rem;
+}
+.top-row-left {
     display: flex;
     flex-wrap: wrap;
-    flex-grow: 1;
+    justify-content: center;
 }
 
 /* each column will try to be at least 250px wide, but shrink/grow as needed */
-#top-row-left .column {
+.top-row-left .column {
     flex: 1 1 250px;
     /* grow/shrink:1, flex-basis:250px */
+}
+
+.edit-modal {
+    overflow-y: scroll;
 }
 
 .no-covers-found {
@@ -167,13 +175,10 @@ input[type='file'].cover-upload-input::before {
     display: flex;
     justify-content: flex-end;
     gap: 10px;
-    margin-top: 1rem;
 }
 
 .buttons button {
-    padding: unset;
-    padding-left: .25rem;
-    padding-right: .25rem;
+    padding: .25rem;
 }
 
 .download,
@@ -188,14 +193,6 @@ input[type='file'].cover-upload-input::before {
 .advanced-toggle summary {
     cursor: pointer;
     font-weight: bold;
-}
-
-.advanced-content {
-    display: flex;
-    flex-direction: column;
-    gap: .25rem;
-    padding: 0;
-    padding-top: 1rem;
 }
 
 .modal-filefield {
@@ -262,4 +259,13 @@ input[type='file'].cover-upload-input::before {
     align-items: center;
     text-align: center;
     font-size: .85rem;
+}
+
+.newId {
+    margin-bottom: .25rem;
+    padding: 8px;
+    border: 1px solid var(--text-or-stroke-color);
+    border-radius: 4px;
+    color: var(--stroke-or-text-color);
+    max-width: 5rem;
 }

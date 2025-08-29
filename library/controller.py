@@ -157,16 +157,24 @@ def extract_epub_metadata(book_file):
         if val and validate_isbn(val[:14]):
             isbn = val[:14]
             break
+
+    # Standardize 'Lastname, Firstname' style names to 'Firstname Lastname'
     standard_author_name = get_meta(book_meta.get_metadata('DC', 'creator'))
     if standard_author_name.__contains__(','):
-        standard_author_name = standard_author_name.split(
-            ',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
+        standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
+    
+    # Check Language value
+    print(get_meta(book_meta.get_metadata('DC', 'language')))
+
+    book_lang = 'Unknown'
+    if get_meta(book_meta.get_metadata('DC', 'language')) == "und":
+        book_lang = "Unknown"
     return {
         'title':            get_meta(book_meta.get_metadata('DC', 'title'))[:200],
         'author':           standard_author_name,
         'isbn':             isbn,
         'publication_date': get_meta(book_meta.get_metadata('DC', 'date'))[:10],
-        'language':         get_meta(book_meta.get_metadata('DC', 'language')),
+        'language':         book_lang,
     }
 
 
@@ -257,7 +265,7 @@ def fix_with_text(metadata, all_validated, book_file):
         print("Error: Could not extract text from the file.")
         return all_validated
 
-    print(f'Using extracted text for metadata lookup: {query}')
+    # print(f'Using extracted text for metadata lookup: {query}')
 
     # Fetch metadata from Open Library and Google Books APIs using extracted text
     # TODO: Figure this out lmao
@@ -273,10 +281,8 @@ def fix_with_text(metadata, all_validated, book_file):
 def fix_missing_ebook_metadata(metadata, book_file):
     """
     Fixes missing metadata fields by identifying and handling 'Unknown' values.
-
     Parameters:
         metadata (dict): A dictionary containing book metadata.
-
     Returns:
         dict: The updated metadata dictionary.
     """
@@ -326,7 +332,7 @@ def update_ebook_metadata(metadata, fetched_metadata_ol, fetched_metadata_google
     fetched_metadata_google = fetched_metadata_google or {}
     all_validated = True
     for metadata_type, value in metadata.items():
-        print(metadata_type," - ", value)
+        print(metadata_type, " - Current: ", value)
         if value == "Unknown":
             if metadata_type == "isbn":
                 continue
@@ -339,9 +345,9 @@ def update_ebook_metadata(metadata, fetched_metadata_ol, fetched_metadata_google
 
             if new_value != "Unknown":
                 metadata[metadata_type] = new_value
-                # print(f'Updated {metadata_type} from API: {metadata[metadata_type]}')
+                print(f'Updated {metadata_type} from API: {metadata[metadata_type]}')
             else:
-                # print(f'Missing {metadata_type} and could not update from any available data sources.')
+                print(f'Missing {metadata_type} and could not update from any available data sources.')
                 # If we don't know the ISBN, we shouldn't pick one at 'random', the only metadata type we can ignore for completeness is id
                 if metadata_type != "isbn":
                     all_validated = False
@@ -868,7 +874,7 @@ def upload_and_save_book(book_file, old_file_root):
     metadata['medium'] = file_medium or 'unknown'
     metadata['new_book_id'] = get_book_id(None)
     metadata['filepath'] = old_file_root
-    
+
     if file_medium == 'ebook' or 'both':
         print("Attempting to update ebook meatadata online...")
         try:

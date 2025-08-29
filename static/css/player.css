@@ -293,6 +293,11 @@ audio {
     font-size: .75rem;
 }
 
+#search-column {
+    min-width: 45%;
+    overflow-y: scroll;
+}
+
 #text-search-container {
     overflow: visible;
     max-height: fit-content;
@@ -306,11 +311,6 @@ audio {
 
 #outer-text-search{
     min-width: 100%
-}
-
-#search-results {
-    overflow-y: scroll;
-    max-height: 75vh;
 }
 
 #search-results a {
@@ -503,6 +503,7 @@ audio {
     display: flex;
     flex-direction: row;
     justify-content: space-between;
+    min-height: 70vh;
 }
 
 #text-search-form {
@@ -525,6 +526,8 @@ audio {
 
 #book-display-settings {
     gap: .5rem;
+    max-width: 45%;
+    overflow-y: scroll;
 }
 
 input[type="number" i] {

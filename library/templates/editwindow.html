@@ -1,37 +1,52 @@
 {% load static %}
 {% for book in library %}
-  <div class="modal" id="modal-{{ book.bookId }}">
+  <div class="modal edit-modal" id="modal-{{ book.bookId }}">
     <h2>Edit: {{ book.title }}</h2>
     {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
     <form action="" class="metadata-form" id="modal-single-title-form-{{ book.bookId }}" method="put">
       {% csrf_token %}
       {% endif %}
-      <div class="edit-top-row">
+      <div class="edit-row">
         <div class="top-row-left">
           <div class="modal-column">
             <label for="title">Title: {{ book.title }}</label>
             {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
               <input type="text" id="title-{{ book.bookId }}" name="title" placeholder="{{ book.title }}" />
             {% endif %}
+            
             <label for="author">Author: {{ book.author }}</label>
             {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
               <input type="text" id="author-{{ book.bookId }}" name="author" placeholder="{{ book.author }}" />
             {% endif %}
-            <label for="isbn">ISBN: {{ book.isbn }}</label>
+            
+            <label for="author">Series: {{ book.series }}</label>
             {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
-              <input type="text" id="isbn-{{ book.bookId }}" name="isbn" placeholder="{{ book.isbn }}" />
+              <input type="text" id="series-{{ book.series }}" name="series" placeholder="{{ book.series }}" />
             {% endif %}
+            
+            <label for="series-index">Series Ordering: {{ book.index_in_series }}</label>
+            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+              <input type="text" id="series-index-{{ book.bookId }}" name="series-index" placeholder="{{ book.index_in_series }}" />
+            {% endif %}
+
           </div>
           <div class="modal-column">
-            {% comment %} <label for="publisher">Publisher:</label>
+            <label for="publisher">Publisher:</label>
             {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
-              <input type="text" name="publisher" placeholder="NOTE: NOT IMPLEMENTED" />
-            {% endif %} {% endcomment %}
+              <input type="text" name="publisher" placeholder="{{ book.publisher}}" />
+            {% endif %}
+            
             <label for="pub-date">Publication Date: {{ book.publication_date }}</label>
             {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
               <input type="date" name="pub-date" placeholder="{{ book.publication_date }}" />
             {% endif %}
-            <label for="language">Language:</label>
+
+            <label for="isbn">ISBN: {{ book.isbn }}</label>
+            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+              <input type="text" id="isbn-{{ book.bookId }}" name="isbn" placeholder="{{ book.isbn }}" />
+            {% endif %}
+
+            <label for="language">Language: {{ book.language }}</label>
             {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
               <input type="text" name="language" placeholder="{{ book.language }}" />
             {% endif %}
@@ -61,67 +76,67 @@
         </div>
       {% endif %}
       {% if user_perms.is_superuser %}
-        <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
-        <div class="permissions-boxes">
-          {% for group in groups %}
-            <label class="container permissions">
-              {{ group.name }}
-              <input type="checkbox"
-                      id="{{ group.name }}-toggle"
-                      name="{{ group.name }}-toggle"
-                      value="{{ group.name }}-toggle"
-                      {% if book.id not in group.banned_books %}checked{% endif %} />
-              <span class="checkmark"></span>
-            </label>
-          {% endfor %}
-        </div>
+
       <details class="advanced-toggle">
         <summary>Show Advanced</summary>
-        <div class="advanced-content">
+        <div class="edit-row">
+          <div class="modal-column">
           <div>
-            <label for="linked-medium">Linked Medium:</label>
-            <input type="checkbox" id="linked-medium" name="linked-medium" value="linked-medium" 
-            {% if book.medium == "both" %} checked {% endif %} />
-            </div>
-            <div>
-              <label for="bookId">Book Id: {{ book.bookId }}</label>
-              <input type="number"
-                      id="bookId"
-                      name="bookId"
-                      placeholder="Book ID"
-                      value="{{ book.bookId }}"
-                      hidden />
-            </div>
-            <div>
-              <label for="newBookId">New Book ID:</label>
-              <input type="number"
-                      id="newBookId"
-                      name="newBookId"
-                      placeholder="New Book ID"
-                      value="{{ book.bookId }}" />
-            </div>
-            <div>
-              <label for="text-filefield-{{ book.bookId }}">Text File Name:</label>
-              <input type="text"
-                      id="text-filefield-{{ book.bookId }}"
-                      class="modal-filefield"
-                      name="text-filefield-{{ book.bookId }}"
-                      placeholder="Text File Field"
-                      value="{{ book.text_filefield }}"
-                      disabled />
-            </div>
-            <div>
-              <label for="audio-filefield-{{ book.bookId }}">Audio File Name:</label>
-              <input type="text"
-                      id="audio-filefield-{{ book.bookId }}"
-                      class="modal-filefield"
-                      name="audio-filefield-{{ book.bookId }}"
-                      placeholder="Audio File Field"
-                      value="{{ book.audio_filefield }}"
-                      disabled />
-              <div aria-hidden="true" class="ghost-input">someValue</div>
-            </div>
+            <label for="bookId">Book Id: {{ book.bookId }}</label>
+            <input type="number"
+                    id="bookId"
+                    name="bookId"
+                    placeholder="Book ID"
+                    value="{{ book.bookId }}"
+                    hidden />
           </div>
+          <div>
+            <label for="newBookId">New Book ID:</label>
+            <input type="number"
+                    class="newId"
+                    id="newBookId"
+                    name="newBookId"
+                    placeholder="New Book ID"
+                    value="{{ book.bookId }}" />
+          </div>
+          <div>
+            <label for="text-filefield-{{ book.bookId }}">Text File Name:</label>
+            <input type="text"
+                    id="text-filefield-{{ book.bookId }}"
+                    class="modal-filefield"
+                    name="text-filefield-{{ book.bookId }}"
+                    placeholder="Text File Field"
+                    value="{{ book.text_filefield }}"
+                    disabled />
+          </div>
+          <div>
+            <label for="audio-filefield-{{ book.bookId }}">Audio File Name:</label>
+            <input type="text"
+                    id="audio-filefield-{{ book.bookId }}"
+                    class="modal-filefield"
+                    name="audio-filefield-{{ book.bookId }}"
+                    placeholder="Audio File Field"
+                    value="{{ book.audio_filefield }}"
+                    disabled />
+            <div aria-hidden="true" class="ghost-input">someValue</div>
+          </div>
+
+          </div>
+          <div class="permissions-boxes modal-column">
+            <h3 for="{{ group.name }}-toggle" class="permissions-title">Content Visible to Roles:</h3>
+            {% for group in groups %}
+              <label class="container permissions">
+                {{ group.name }}
+                <input type="checkbox"
+                        id="{{ group.name }}-toggle"
+                        name="{{ group.name }}-toggle"
+                        value="{{ group.name }}-toggle"
+                        {% if book.id not in group.banned_books %}checked{% endif %} />
+                <span class="checkmark"></span>
+              </label>
+            {% endfor %}
+          </div>
+        </div>
       </details>
       {% endif %}
       <!-- Buttons -->
@@ -176,12 +191,12 @@
   {% endfor %}
 
 <!-- Multi Title Logic -->
-<div class="modal" id="modal-multi">
+<div class="modal edit-modal" id="modal-multi">
   <h2>Edit: <span id="multi-modal-titles-selected">(Multiple Titles Selected)</span></h2>
   <form class="metadata-form" id="modal-multi-form" method="put">
     {% csrf_token %}
-    <div class="edit-top-row">
-      <div id="top-row-left">
+    <div class="edit-row">
+      <div class="top-row-left">
         <div class="modal-column">
           <label for="title">Title:</label>
           <input type="text" id="title" name="title" placeholder="" />
@@ -223,15 +238,7 @@
       <summary>Show Advanced</summary>
       <div class="advanced-content">
         <div>
-          <label for="linked-medium">Linked Medium:</label>
-          <input type="checkbox"
-                  id="linked-medium"
-                  name="linked-medium"
-                  value="linked-medium" />
-        </div>
-        <div>
           <label for="bookId">Book Id:</label>
-        </div>
         <div>
           <label for="newBookId">New Book ID:</label>
           <input type="number"

@@ -243,7 +243,7 @@ document.addEventListener("DOMContentLoaded", function () {
             id="modal-single-title-form-${id}"
             method="put">
         <input type="hidden" name="csrfmiddlewaretoken" value="${window.CSRF_TOKEN}" />
-        <div class="edit-top-row">
+        <div class="edit-row">
           <div class="top-row-left">
             <div class="modal-column">
               <label for="title-${id}">Title:</label>
@@ -972,7 +972,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function openModal(bookId) {
         let modal = document.getElementById('modal-' + bookId);
         overlay.style.display = 'block';
-        modal.style.display = 'block';
+        modal.style.display = 'flex';
     }
 
     function showCoverOptions(bookId) {
