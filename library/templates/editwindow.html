@@ -75,8 +75,16 @@
           <div class="no-covers-found">No Alternate Covers Found Online</div>
         </div>
       {% endif %}
+      <div class="description-section">
+        <label for="title">Description{% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} - <button type="button" id="desc-edit-{{ book.bookId}}">Edit</button>{% endif %}</label>
+        {% comment %} <textarea disabled>
+          {{ book.description }}  
+        </textarea> {% endcomment %}
+        <div contenteditable="true">
+          {{ book.description|safe }}
+        </div>
+      </div>
       {% if user_perms.is_superuser %}
-
       <details class="advanced-toggle">
         <summary>Show Advanced</summary>
         <div class="edit-row">
@@ -188,7 +196,7 @@
         {% endif %}
       </div>
     </div>
-  {% endfor %}
+{% endfor %}
 
 <!-- Multi Title Logic -->
 <div class="modal edit-modal" id="modal-multi">

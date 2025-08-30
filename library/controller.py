@@ -164,17 +164,20 @@ def extract_epub_metadata(book_file):
         standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
     
     # Check Language value
-    print(get_meta(book_meta.get_metadata('DC', 'language')))
-
+    # print(get_meta(book_meta.get_metadata('DC', 'language')))
     book_lang = 'Unknown'
     if get_meta(book_meta.get_metadata('DC', 'language')) == "und":
         book_lang = "Unknown"
+
+    # print("Description: ", get_meta(book_meta.get_metadata('DC', 'description')))
     return {
         'title':            get_meta(book_meta.get_metadata('DC', 'title'))[:200],
         'author':           standard_author_name,
         'isbn':             isbn,
         'publication_date': get_meta(book_meta.get_metadata('DC', 'date'))[:10],
         'language':         book_lang,
+        'description':      get_meta(book_meta.get_metadata('DC', 'description')),
+        'publisher':        get_meta(book_meta.get_metadata('DC', 'publisher')),       
     }
 
 
@@ -874,7 +877,7 @@ def upload_and_save_book(book_file, old_file_root):
     metadata['medium'] = file_medium or 'unknown'
     metadata['new_book_id'] = get_book_id(None)
     metadata['filepath'] = old_file_root
-
+    # print(metadata)
     if file_medium == 'ebook' or 'both':
         print("Attempting to update ebook meatadata online...")
         try:
@@ -995,8 +998,11 @@ def save_as_new_title(metadata):
         isbn='',
         publication_date='1',
         language='',
+        description='',
+        publisher='',
+        series='',
+        index_in_series='',
     )
-    # new_book.save()
     new_book.title = metadata.get("title",     new_book.title)
     # print("title set")
     new_book.author = metadata.get("author",   new_book.author)
@@ -1008,6 +1014,11 @@ def save_as_new_title(metadata):
     # print("Pub Date set")
     new_book.language = metadata.get("language", new_book.language)
     # print("Lang set")
+    new_book.description = metadata.get("description", new_book.description)
+    new_book.publisher = metadata.get("publisher", new_book.publisher)
+    new_book.series = metadata.get("series", new_book.series)
+    new_book.index_in_series = int(metadata.get("index_in_series", new_book.index_in_series) or 0)
+    
     if metadata.get("medium") == "ebook":
         new_book.text_filefield = metadata['filepath']
     elif metadata.get("medium") == "audiobook":

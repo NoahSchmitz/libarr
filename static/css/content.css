@@ -269,3 +269,12 @@ input[type='file'].cover-upload-input::before {
     color: var(--stroke-or-text-color);
     max-width: 5rem;
 }
+
+.description-section {
+    display: flex;
+    flex-direction: column;
+}
+
+.description-section textarea {
+    background-color: var(--background-color);
+}
