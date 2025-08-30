@@ -829,7 +829,7 @@ def upload_and_save_book(book_file, old_file_root):
     """
 
     book_filename, ext = os.path.splitext(book_file.name.lower())
-    print("Starting upload of: ", book_filename)
+    # print("Starting upload of: ", book_filename)
     medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz': 'comic', '.cbr': 'comic'}
     file_medium = medium_map.get(ext)
     if not file_medium:

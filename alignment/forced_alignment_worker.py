@@ -639,7 +639,7 @@ def file_conversion_worker():
 
                 new_file = convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions)
                 been_checked.add(new_file.name)
-                print("Adding converted: ", new_file.name, " to the been checked list!")
+                # print("Adding converted: ", new_file.name, " to the been checked list!")
                 lock.acquire()
                 try:
                     upload_and_save_book(new_file, old_file_root_name)
