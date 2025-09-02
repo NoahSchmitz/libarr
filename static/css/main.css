@@ -514,7 +514,6 @@ button:disabled {
     transition: opacity 0.3s var(--ease-style), transform 0.3s var(--ease-style);
     flex-direction: column;
     row-gap: 1rem;
-    justify-content: center;
 }
 
 /* Modal heading */

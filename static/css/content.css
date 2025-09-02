@@ -113,7 +113,7 @@ input[type='file']::file-selector-button {
 }
 
 .edit-modal {
-    overflow-y: scroll;
+    overflow: auto;
 }
 
 .no-covers-found {
