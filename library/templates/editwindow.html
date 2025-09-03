@@ -84,7 +84,8 @@
               <button type="button" class="desc-done" id="desc-done-{{ book.bookId }}">Done</button>
             {% endif %}
           </label>
-          <div class="edit-description" id="edit-description-{{ book.bookId }}" contenteditable="false">
+          <input type="text" name="description" id="description-{{ book.bookId }}" hidden></input>
+          <div id="edit-description-{{ book.bookId }}" contenteditable="false">
             {{ book.description|safe }}
           </div>
         </div>
@@ -161,13 +162,11 @@
         <button type="button" class="cache" id="cache-{{ book.bookId }}">Offline Cache</button>
         <button type="button" class="removecache" id="removecache-{{ book.bookId }}" style="display: none">Delete Offline Cache</button>
         <button type="button" class="cancel" id="cancel-{{ book.bookId }}">Cancel</button>
-        {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+        {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %}
           <button type="submit">Save</button>
         {% endif %}
       </div>
-    {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
     </form>
-    {% endif %}
     <span class="loading-notice" id="loading-{{ book.bookId }}">Updating Metadata...</span>
     </div>
     <!-- DOWNLOAD MODAL -->
@@ -247,20 +246,6 @@
         {% endfor %}
       </div>
     {% endif %}
-    <details class="advanced-toggle">
-      <summary>Show Advanced</summary>
-      <div class="advanced-content">
-        <div>
-          <label for="bookId">Book Id:</label>
-        <div>
-          <label for="newBookId">New Book ID:</label>
-          <input type="number"
-                  id="newBookId"
-                  name="newBookId"
-                  placeholder="New Book ID" />
-        </div>
-      </div>
-    </details>
     <!-- Buttons -->
     <div class="buttons">
       {% if user_perms.is_superuser or user_perms.can_delete_books %}

@@ -276,3 +276,14 @@ input[type='file'].cover-upload-input::before {
     border-color: none;
     border-width: 2px;
 }
+
+.desc-done {
+    display: none;
+}
+
+.editable-description {
+    background-color: var(--secondary-color);
+    border-color: var(--text-or-stroke-color);
+    border-width: 2px;
+    border-style: dashed;
+}

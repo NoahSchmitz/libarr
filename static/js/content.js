@@ -280,11 +280,6 @@ document.addEventListener("DOMContentLoaded", function () {
         <details class="advanced-toggle">
           <summary>Show Advanced</summary>
           <div class="advanced-content">
-            <label>
-              <input type="checkbox" name="linked-medium"
-                     ${book.medium === 'both' ? 'checked' : ''} />
-              Linked Medium
-            </label>
             <label hidden>
               <input type="number" name="bookId" value="${id}" />
             </label>
@@ -341,25 +336,6 @@ document.addEventListener("DOMContentLoaded", function () {
       </div>
     </div>
   `;
-
-        // ${(document.getElementsByName('superuser')[0].content === "True")
-        //         ? `<h3 class="permissions-title">Content Visible to Roles:</h3>
-        //       <div class="permissions-boxes">
-        //         ${window.GROUPS.map(g =>
-        //             `<label class="container permissions">
-        //              ${esc(g.name)}
-        //              <input type="checkbox"
-        //                     name="${esc(g.name)}-toggle"
-        //                     ${g.banned_books.includes(book.id) ? '' : 'checked'} />
-        //              <span class="checkmark"></span>
-        //            </label>`
-        //         ).join('')}
-        //       </div>`
-        //         : ''}
-
-        // ${(window.USER_PERMS.is_superuser || window.USER_PERMS.can_delete_books)
-        //         ? `<button type="button" class="delete" id="delete-${id}">Delete</button>`
-        //         : ''}
     }
 
     // The main fetch-and-render routine
@@ -641,13 +617,15 @@ document.addEventListener("DOMContentLoaded", function () {
     editDescButtons.forEach(button => {
         button.addEventListener('click', function (e) {
             let bookId = this.id.split('-')[2];
-            console.log("Description Edit button clicked for book ID:", bookId);
+            // console.log("Description Edit button clicked for book ID:", bookId);
+
             const editWindow = document.getElementById(`edit-description-${bookId}`);
             editWindow.contentEditable = true;
-            editWindow.style.backgroundColor = "var(--secondary-color)";
-            editWindow.style.borderColor = "var(--text-or-stroke-color)";
-            editWindow.style.borderWidth = "2px";
-            editWindow.style.borderBlockStyle = "dashed";
+            editWindow.classList.add('editable-description');
+
+            document.getElementById(`desc-done-${bookId}`).style.display = 'inline';
+
+            this.style.display = 'none';
         });
     });
 
@@ -655,12 +633,16 @@ document.addEventListener("DOMContentLoaded", function () {
     doneEditingDescButtons.forEach(button => {
         button.addEventListener('click', function (e) {
             let bookId = this.id.split('-')[2];
-            console.log("Description Done button clicked for book ID:", bookId);
+            // console.log("Description Done button clicked for book ID:", bookId);
             const editWindow = document.getElementById(`edit-description-${bookId}`);
             editWindow.contentEditable = false;
-            editWindow.style.backgroundColor = "var(--primary-color)";
-            editWindow.style.borderColor = "none"
+            editWindow.classList.remove('editable-description');
 
+            document.getElementById(`desc-edit-${bookId}`).style.display = 'inline';
+
+            this.style.display = 'none';
+
+            document.getElementById(`description-${bookId}`).value = editWindow.textContent;
         });
     });
 
@@ -816,8 +798,6 @@ document.addEventListener("DOMContentLoaded", function () {
             markUncached(button);
         });
     });
-
-
 
     // ---------- UI helpers ----------
     function markCaching(btn, pct) {
