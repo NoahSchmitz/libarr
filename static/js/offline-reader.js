@@ -138,7 +138,7 @@ async function doSomethingWith(file) {
   function determineSpread() {
     const viewer = document.getElementById("viewer");
     const divider = document.getElementById("divider");
-    const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+    const custom_epub_default = document.getElementById('custom-epub-default').content;
     if (window.innerWidth > window.innerHeight) {
       //console.log("Landscape!");
       rendition.spread("auto", 0);
@@ -403,20 +403,6 @@ async function doSomethingWith(file) {
           pageIsNotBookmarked();
         }
       });
-
-      // // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
-      // function saveTitleLocation(bookmark_type, cfiRange, displayText) {
-      //   var data = new FormData();
-      //   data.append('csrfmiddlewaretoken', getCSRFToken());
-      //   data.append('text_location', cfiRange);
-      //   data.append('location_text_snippet', displayText)
-      //   data.append('bookmark_type', bookmark_type);
-      //   // Include dummy values for these fields if needed
-      //   data.append('audio_location', 0);
-      //   data.append('progress_percentage', 0);
-      //   // const bookId = document.getElementsByName('book_id')[0].content;
-      //   // navigator.sendBeacon(`/bookmarks${bookId}/`, data);
-      // }
 
       // Hide Next/Prev if at beggining or end
       rendition.on("relocated", function (location) {
@@ -851,12 +837,6 @@ async function doSomethingWith(file) {
         // last_read_data.append('time_remaining', isFinite(document.getElementsByName("time_remaining")[0].content) ? document.getElementsByName("time_remaining")[0].content : -1)
         // last_read_data.append('last_read_at', new Date().toISOString());
 
-        // try {
-        //   //send http request to update database
-        //   navigator.sendBeacon(`/progress/${document.getElementsByName('book_id')[0].content}/`, last_read_data);
-        // } catch (error) {
-        //   console.log("Error sending progress update: ", error);
-        // }
       }
       var track = undefined;
       //   last_read_data.append('text_location', epubLoc);
@@ -1126,7 +1106,7 @@ async function doSomethingWith(file) {
 
       const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : "Modern-Light";
       // Now that the view manager exists, these methods work:
-      const custom_epub_default = document.getElementsByName('custom-epub-default')[0].content;
+      const custom_epub_default = document.getElementById('custom-epub-default').content;
       if (custom_epub_default) {
         if (custom_epub_default === 'True') {
           //console.log("Custom epub default set, using custom theme.");
@@ -1502,9 +1482,9 @@ async function doSomethingWith(file) {
       const pause = document.getElementById("pause");
 
       // ——— 1) Grab raw strings ———
-      const audioLocationElem = document.getElementsByName('audio_location')[0];
+      const audioLocationElem = document.getElementById('audio_location');
       const audioLocationStr = audioLocationElem ? audioLocationElem.content : null;
-      const bookIdElem = document.getElementsByName('book_id')[0];
+      const bookIdElem = document.getElementById('book_id');
       const bookId = bookIdElem ? bookIdElem.content : null;
 
       // ——— 2) Parse saved vs. server times ———
@@ -1546,7 +1526,7 @@ async function doSomethingWith(file) {
       audio.currentTime = resumeTimeStamp;
       console.log('▶️ Resuming at', resumeTimeStamp, 'seconds');
 
-      const audioUrl = document.getElementsByName('audio-src-url')[0].content;
+      const audioUrl = document.getElementById('audio-src-url').content;
       play.addEventListener('click', async (e) => {
         e.preventDefault();
         play.style.display = "none";

@@ -170,7 +170,7 @@ document.addEventListener("DOMContentLoaded", function () {
     customEpubDefault.addEventListener('click', () => updateUserSetting("custom-epub"));
 
     // Rounded Corners Settings
-    var rounded_corners = document.getElementsByName('rounded_corners')[0].content
+    var rounded_corners = document.getElementById('rounded_corners').content
     if (rounded_corners === 'True') {
         round.checked = true;
     } else {

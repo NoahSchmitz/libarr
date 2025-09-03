@@ -67,7 +67,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const delete_button = document.getElementById('delete-role-button')
     const new_role_button = document.getElementById('new-role-button')
     const submit_changes_button = document.getElementById('edit-role-button')
-    const group_dict = JSON.parse(document.getElementsByName('permissions_set')[0].content)
+    const group_dict = JSON.parse(document.getElementById('permissions_set').content)
     const add_content_check = document.getElementById('add_content_check')
     const remove_content_check = document.getElementById('remove_content_check')
     const manage_perms_check = document.getElementById('manage_perms_check')
@@ -143,7 +143,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const registration_toggle = document.getElementById("registration_toggle")
 
     if (registration_toggle != null) {
-        const registrations_are_active = document.getElementsByName('registrations_are_active')[0].content
+        const registrations_are_active = document.getElementById('registrations_are_active').content
         const registration_toggle_form = document.getElementById("registration_toggle_form")
 
         registration_toggle.checked = registrations_are_active == "True"
