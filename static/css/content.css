@@ -273,8 +273,6 @@ input[type='file'].cover-upload-input::before {
 .description-section {
     display: flex;
     flex-direction: column;
-}
-
-.description-section textarea {
-    background-color: var(--background-color);
+    border-color: none;
+    border-width: 2px;
 }

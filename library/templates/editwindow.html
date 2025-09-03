@@ -78,11 +78,13 @@
       <details class="advanced-toggle">
         <summary>Show Description</summary>
         <div class="description-section">
-          <label for="title">Description{% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} - <button type="button" id="desc-edit-{{ book.bookId}}">Edit</button>{% endif %}</label>
-          {% comment %} <textarea disabled>
-            {{ book.description }}  
-          </textarea> {% endcomment %}
-          <div contenteditable="true">
+          <label for="description">Description
+            {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} - 
+              <button type="button" class="desc-edit" id="desc-edit-{{ book.bookId }}">Edit</button>
+              <button type="button" class="desc-done" id="desc-done-{{ book.bookId }}">Done</button>
+            {% endif %}
+          </label>
+          <div class="edit-description" id="edit-description-{{ book.bookId }}" contenteditable="false">
             {{ book.description|safe }}
           </div>
         </div>

@@ -115,7 +115,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-
     // --- END BOOK UPLOADING-- ///
 
     const container = document.getElementById('library-grid');
@@ -391,7 +390,6 @@ document.addEventListener("DOMContentLoaded", function () {
     setInterval(fetchNewBooks, 60_000);
 
     // --- BOOK MULTI-SELECTION--- ///
-
     const grid = document.getElementById('library-grid');
     const toggleBtn = document.getElementById('select-mode-btn');
     const tiles = grid.querySelectorAll('.rounded-rectangle');
@@ -572,11 +570,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         handleSelectionToggle();
     });
-
     // --- END BOOK MULTI-SELECTION--- ///
 
-    // --- METADATA MODALS AND BOOK MANAGEMENT ---
 
+    // --- METADATA MODALS AND BOOK MANAGEMENT ---
     const overlay = document.getElementById('overlay');
     const cancelButtons = document.querySelectorAll('.cancel');
     const deleteButtons = document.querySelectorAll('.delete')
@@ -640,6 +637,33 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    const editDescButtons = document.querySelectorAll('.desc-edit');
+    editDescButtons.forEach(button => {
+        button.addEventListener('click', function (e) {
+            let bookId = this.id.split('-')[2];
+            console.log("Description Edit button clicked for book ID:", bookId);
+            const editWindow = document.getElementById(`edit-description-${bookId}`);
+            editWindow.contentEditable = true;
+            editWindow.style.backgroundColor = "var(--secondary-color)";
+            editWindow.style.borderColor = "var(--text-or-stroke-color)";
+            editWindow.style.borderWidth = "2px";
+            editWindow.style.borderBlockStyle = "dashed";
+        });
+    });
+
+    const doneEditingDescButtons = document.querySelectorAll('.desc-done');
+    doneEditingDescButtons.forEach(button => {
+        button.addEventListener('click', function (e) {
+            let bookId = this.id.split('-')[2];
+            console.log("Description Done button clicked for book ID:", bookId);
+            const editWindow = document.getElementById(`edit-description-${bookId}`);
+            editWindow.contentEditable = false;
+            editWindow.style.backgroundColor = "var(--primary-color)";
+            editWindow.style.borderColor = "none"
+
+        });
+    });
+
     async function getRemoteMediaInfo(url, { withCredentials = false } = {}) {
         const fetchInit = withCredentials ? { credentials: 'include' } : {};
         try {
@@ -691,7 +715,6 @@ document.addEventListener("DOMContentLoaded", function () {
         const b = card && card.querySelector('.badge-offline');
         if (b) b.remove();
     }
-
 
     const cacheButtons = document.querySelectorAll('.cache');
     cacheButtons.forEach(button => {
@@ -793,6 +816,8 @@ document.addEventListener("DOMContentLoaded", function () {
             markUncached(button);
         });
     });
+
+
 
     // ---------- UI helpers ----------
     function markCaching(btn, pct) {
