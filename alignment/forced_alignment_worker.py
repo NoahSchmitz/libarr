@@ -291,6 +291,12 @@ def is_epub(file_content):
 
 
 def move_file(old_path, new_path):
+    copy_file(old_path, new_path)
+    # print("Delete old one")
+    # 3) delete the old one
+    default_storage.delete(old_path)
+
+def copy_file(old_path, new_path):
     # print("Old Path: ", old_path)
     # print("New Path", new_path)
     if not default_storage.exists(old_path):
@@ -304,11 +310,7 @@ def move_file(old_path, new_path):
     # print("saving w/ new name")
     # 2) save it to the new location
     default_storage.save(new_path, ContentFile(data))
-    # print("Delete old one")
-    # 3) delete the old one
-    default_storage.delete(old_path)
-
-
+    
 def clear_comic_cache(book_id: int) -> None:
     """
     Delete any cached-extraction dirs for the comic file on Book(pk=book_id).
@@ -670,6 +672,7 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
         print("Found File: ", old_path, "With filetype: ", file_type)
 
         if file_type == 'comic':
+            copy_file(old_path, os.path.join("temp", os.path.basename(old_path)))
             new_path = old_path
         elif file_type == 'ebook':
             new_path = temp_epub

@@ -27,6 +27,7 @@ from django.core.files.base import ContentFile
 from dateutil import parser as date_parser
 from django.utils.text import slugify
 import rarfile
+import json
 
 # v----- HOMESCREEN CUSTOMIZATION -----v
 def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
@@ -137,6 +138,69 @@ def extract_audio_metadata(book_file):
     }
     # print("returning audio metadata")
     return meta
+
+def extract_comic_metadata(book_file):
+
+    """Read an cbz, pull the same keys out of its metadata."""
+    def get_meta(list_of_tuples):
+        return list_of_tuples[0][0] if list_of_tuples and list_of_tuples[0] else "Unknown"
+
+    file_path = os.path.join("volume", "books", "temp", book_file.name) 
+
+    # print(f"Current Directory: {os.getcwd()}")
+    print(f"Attempting to process file: {file_path}")
+
+    # Check if the file actually exists before running the command
+    if not os.path.exists(file_path):
+        print(f"ERROR: File not found at '{file_path}'")
+    else:
+        try:
+            result = subprocess.run(
+                [
+                    "comictagger",
+                    "-p",         # print tags
+                    "-j",
+                    file_path     # Pass the constructed path directly
+                ],
+                capture_output=True,
+                text=True,
+                # check=True    # This will raise an exception if the command fails (returns non-zero)
+            )
+
+        except subprocess.CalledProcessError as e:
+            # This block will run if check=True and the command fails
+            print(f"ComicTagger failed with return code {e.returncode}")
+            print("--- Error Output (stderr) ---")
+            print(e.stderr)
+
+    # print(result.stdout)
+    comic_md = json.loads(result.stdout)['md']
+    # print(comic_md)
+    print("Series: ", comic_md['series'])
+    print("Done with comictagger")
+
+
+    # Standardize 'Lastname, Firstname' style names to 'Firstname Lastname'
+    # standard_author_name = get_meta(book_meta.get_metadata('DC', 'creator'))
+    # if standard_author_name.__contains__(','):
+    #     standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
+    
+    # # Check Language value
+    # # print(get_meta(book_meta.get_metadata('DC', 'language')))
+    # book_lang = 'Unknown'
+    # if get_meta(book_meta.get_metadata('DC', 'language')) == "und":
+    #     book_lang = "Unknown"
+
+    return {
+        'title':            comic_md["series"][:200],
+        'author':           "",
+        'isbn':             "",
+        'publication_date': comic_md["year"],
+        'language':         comic_md["language"],
+        'description':      comic_md["description"],
+        'publisher':        comic_md["publisher"],
+    }
+
 
 # v----- EBOOK METADATA UPDATING/RETRIEVAL -----v
 def extract_epub_metadata(book_file):
@@ -832,6 +896,7 @@ def upload_and_save_book(book_file, old_file_root):
     # print("Starting upload of: ", book_filename)
     medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz': 'comic', '.cbr': 'comic'}
     file_medium = medium_map.get(ext)
+    print("File medium: ", file_medium)
     if not file_medium:
         print("Unknown medium; JSON or VTT? ", slugify(os.path.basename(book_filename)))
         library = models.Book.objects.all()
@@ -866,7 +931,8 @@ def upload_and_save_book(book_file, old_file_root):
                 if extracted == None:
                     return
             elif file_medium == 'comic':
-                extracted = {'title': re.sub(r'[^A-Za-z0-9]+', ' ', book_filename).title().strip(), }
+                # extracted = {'title': re.sub(r'[^A-Za-z0-9]+', ' ', book_filename).title().strip(), }
+                extracted = extract_comic_metadata(book_file)
             else:
                 extracted = {}
         except Exception as e:
@@ -878,14 +944,15 @@ def upload_and_save_book(book_file, old_file_root):
     metadata['new_book_id'] = get_book_id(None)
     metadata['filepath'] = old_file_root
     # print(metadata)
-    if file_medium == 'ebook' or 'both':
+    print("File Medium: " + file_medium)
+    if file_medium == 'ebook' or file_medium == 'both':
         print("Attempting to update ebook meatadata online...")
         try:
             metadata = fix_missing_ebook_metadata(metadata, book_file)
         except Exception as e:
             print("Exception while updating metadata:", e)
-    elif file_medium == 'comic':
-        metadata = fix_missing_comic_metadata(metadata)
+    # elif file_medium == 'comic':
+        # metadata = fix_missing_comic_metadata(metadata)
 
     author = slugify(metadata["author"][:75])
     title = slugify(metadata["title"][:75])
