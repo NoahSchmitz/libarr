@@ -31,7 +31,7 @@
 
           </div>
           <div class="modal-column">
-            <label for="publisher">Publisher:</label>
+            <label for="publisher">Publisher: {{ book.publisher}}</label>
             {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
               <input type="text" name="publisher" placeholder="{{ book.publisher}}" />
             {% endif %}
@@ -113,27 +113,43 @@
                     placeholder="New Book ID"
                     value="{{ book.bookId }}" />
           </div>
-          <div>
-            <label for="text-filefield-{{ book.bookId }}">Text File Name:</label>
-            <input type="text"
-                    id="text-filefield-{{ book.bookId }}"
-                    class="modal-filefield"
-                    name="text-filefield-{{ book.bookId }}"
-                    placeholder="Text File Field"
-                    value="{{ book.text_filefield }}"
-                    disabled />
-          </div>
-          <div>
-            <label for="audio-filefield-{{ book.bookId }}">Audio File Name:</label>
-            <input type="text"
-                    id="audio-filefield-{{ book.bookId }}"
-                    class="modal-filefield"
-                    name="audio-filefield-{{ book.bookId }}"
-                    placeholder="Audio File Field"
-                    value="{{ book.audio_filefield }}"
-                    disabled />
-            <div aria-hidden="true" class="ghost-input">someValue</div>
-          </div>
+          {% if book.medium == "ebook" or book.medium == "both" %}
+            <div>
+              <label for="text-filefield-{{ book.bookId }}">Text File Name:</label>
+              <input type="text"
+                      id="text-filefield-{{ book.bookId }}"
+                      class="modal-filefield"
+                      name="text-filefield-{{ book.bookId }}"
+                      placeholder="Text File Field"
+                      value="{{ book.text_filefield }}"
+                      disabled />
+            </div>
+          {% endif %}  
+          {% if book.medium == "audio" or book.medium == "both" %}
+            <div>
+              <label for="audio-filefield-{{ book.bookId }}">Audio File Name:</label>
+              <input type="text"
+                      id="audio-filefield-{{ book.bookId }}"
+                      class="modal-filefield"
+                      name="audio-filefield-{{ book.bookId }}"
+                      placeholder="Audio File Field"
+                      value="{{ book.audio_filefield }}"
+                      disabled />
+              <div aria-hidden="true" class="ghost-input">someValue</div>
+            </div>
+          {% endif %}
+          {% if book.medium == "comic" %}
+            <div>
+              <label for="comic-filefield-{{ book.bookId }}">Comic File Name:</label>
+              <input type="text"
+                      id="comic-filefield-{{ book.bookId }}"
+                      class="modal-filefield"
+                      name="comic-filefield-{{ book.bookId }}"
+                      placeholder="Comic File Field"
+                      value="{{ book.comic_filefield }}"
+                      disabled />
+            </div>
+          {% endif %}
 
           </div>
           <div class="permissions-boxes modal-column">

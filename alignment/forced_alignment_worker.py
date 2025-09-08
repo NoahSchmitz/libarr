@@ -594,7 +594,8 @@ def file_conversion_worker():
             directory = MEDIA_ROOT
             audio_files = list(Book.objects.values_list('audio_filefield', flat=True))
             text_files = list(Book.objects.values_list('text_filefield', flat=True))
-            files_already_in_db = audio_files + text_files
+            comic_files = list(Book.objects.values_list('comic_filefield', flat=True))
+            files_already_in_db = audio_files + text_files + comic_files
 
             # helper to yield (relpath, fullpath) for every file, one-level deep
             def iter_media_files(root):

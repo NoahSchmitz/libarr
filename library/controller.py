@@ -2,7 +2,8 @@ from math import floor
 import zipfile
 from django.core.files.storage import default_storage
 from django.http import JsonResponse
-from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, DurationField, CharField, OuterRef, F, Q, FileField
+from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, \
+    DurationField, CharField, OuterRef, F, Q, FileField
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
@@ -30,7 +31,8 @@ import rarfile
 import json
 
 # v----- HOMESCREEN CUSTOMIZATION -----v
-def update_homescreen(recently_read_row, recently_added_row, recent_release_row, library_visible, row_order, user):
+def update_homescreen(recently_read_row, recently_added_row, recent_release_row, \
+                      library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
     user_settings, created = models.PersonalSettings.objects.get_or_create(
         user=user)
@@ -141,15 +143,10 @@ def extract_audio_metadata(book_file):
 
 def extract_comic_metadata(book_file):
 
-    """Read an cbz, pull the same keys out of its metadata."""
-    def get_meta(list_of_tuples):
-        return list_of_tuples[0][0] if list_of_tuples and list_of_tuples[0] else "Unknown"
-
+    """Read an cbz, pull info out of its metadata."""
     file_path = os.path.join("volume", "books", "temp", book_file.name) 
-
     # print(f"Current Directory: {os.getcwd()}")
     print(f"Attempting to process file: {file_path}")
-
     # Check if the file actually exists before running the command
     if not os.path.exists(file_path):
         print(f"ERROR: File not found at '{file_path}'")
@@ -179,26 +176,34 @@ def extract_comic_metadata(book_file):
     print("Series: ", comic_md['series'])
     print("Done with comictagger")
 
+    credits = comic_md["credits"]
+    writers = []
+    for credit in credits:
+        if credit["role"] == "Writer":
+            standard_author_name = credit["person"]
+            # Standardize 'Lastname, Firstname' style names to 'Firstname Lastname'
+            if credit["person"].__contains__(','):
+                standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
+            writers.append(standard_author_name)
+    writers_combined = ','.join(writers)
 
-    # Standardize 'Lastname, Firstname' style names to 'Firstname Lastname'
-    # standard_author_name = get_meta(book_meta.get_metadata('DC', 'creator'))
-    # if standard_author_name.__contains__(','):
-    #     standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
-    
     # # Check Language value
-    # # print(get_meta(book_meta.get_metadata('DC', 'language')))
-    # book_lang = 'Unknown'
-    # if get_meta(book_meta.get_metadata('DC', 'language')) == "und":
-    #     book_lang = "Unknown"
+    book_lang = 'Unknown'
+    if comic_md["language"] == "null":
+        book_lang = "Unknown"
+
+    os.remove(file_path)
 
     return {
         'title':            comic_md["series"][:200],
-        'author':           "",
+        'author':           writers_combined,
         'isbn':             "",
         'publication_date': comic_md["year"],
-        'language':         comic_md["language"],
+        'language':         book_lang,
         'description':      comic_md["description"],
         'publisher':        comic_md["publisher"],
+        'series':           comic_md["series"][:200],
+        'index_in_series':  comic_md["issue"],
     }
 
 
@@ -694,6 +699,9 @@ def default_metadata():
         'language':         'Unknown',
         'description':      '',
         # 'genre':            'Unknown',
+        'publisher':        'Unknown',
+        'series':           'Unknown',
+        'index_in_series':  'Unknown',
     }
 
 
@@ -1244,11 +1252,12 @@ def fetch_cover_data(bookId):
                     all_names.sort()
                     # extract into storage
                     for name in all_names:
-                        if name.endswith('/'):
+                        if name.endswith('/') or name.endswith('.xml'):
                             continue
                         if len(zf.read(name)) > 0:
                             img = zf.read(name)
-                            return img, "image/jpeg"
+                            converted_cover = convert_to_webp_with_imagemagick(img, 107, 160)
+                            return converted_cover, "image/jpeg"
                 elif book.comic_filefield.name.endswith('.cbr'):
                     try:
                         rf = rarfile.RarFile(book.comic_filefield.path)
@@ -1258,11 +1267,12 @@ def fetch_cover_data(bookId):
                     all_names = rf.namelist()
                     all_names.sort()
                     for name in all_names:
-                        if name.endswith('/'):
+                        if name.endswith('/') or name.endswith('.xml'):
                             continue
                         if len(rf.read(name)) > 0:
                             img = rf.read(name)
-                            return img, "image/jpeg"
+                            converted_cover = convert_to_webp_with_imagemagick(img, 107, 160)
+                            return converted_cover, "image/jpeg"
         except:
             pass
 

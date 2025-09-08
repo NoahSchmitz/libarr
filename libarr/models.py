@@ -65,9 +65,6 @@ class Book(models.Model):
     # For a comic this refers to the Issue Number, the position in (that release of) that comic series
     index_in_series  = models.IntegerField(null=True, blank=True)
 
-
-    # Comic specific
-
     allowed_groups = models.ManyToManyField(
         Group,
         through='ContentRestrictions',
@@ -91,7 +88,6 @@ class Book(models.Model):
     def _cover_rel_path(self):
         """
         Build the relative storage path where we saved the cover.
-        (Re‐derives the same logic you used in your signal.)
         """
         # pick the right FileField
         if self.medium in ("ebook", "both"):
