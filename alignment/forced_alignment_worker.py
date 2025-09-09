@@ -22,6 +22,8 @@ import json
 import shutil
 import tempfile
 import re
+import rarfile
+import zipfile
 from alignment.forced_alignment import ForcedAlignment
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
@@ -655,7 +657,7 @@ def file_conversion_worker():
             print("File Conversion Worker Thread Exception:", e)
 
 
-def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_extensions):
+def convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions):
     directory = MEDIA_ROOT
     # chose random strings because it's highly unlikely a user would name their media this.
     temp_epub = directory + \
@@ -673,8 +675,13 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
         print("Found File: ", old_path, "With filetype: ", file_type)
 
         if file_type == 'comic':
-            copy_file(old_path, os.path.join("temp", os.path.basename(old_path)))
-            new_path = old_path
+            old_file_root_name, _ = os.path.splitext(old_path)
+            if old_file_ext == ".cbr":
+                 new_path = convert_cbr_to_cbz(old_path)
+            else: # File is already .cbz
+                # copy_file(old_path, os.path.join("temp", os.path.basename(old_path)))
+                new_path = old_path
+            copy_file(new_path, os.path.join("temp", os.path.basename(new_path)))
         elif file_type == 'ebook':
             new_path = temp_epub
             subprocess.run([
@@ -762,6 +769,56 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
             os.remove(new_path)
         return file_object
 
+def convert_cbr_to_cbz(cbr_filepath):
+    """
+    Extracts a CBR file and compresses its contents into a CBZ file.
+
+    Args:
+        cbr_filepath (str or Path): The path to the source CBR (RAR) file.
+    """
+    source_path = Path(cbr_filepath) # Use Path object for easier manipulation
+
+    if not source_path.is_file():
+        print(f"Error: CBR file not found at '{source_path}'")
+        return None
+    file_stem = source_path.stem # e.g., 'Comic' from 'Comic.cbr'
+    parent_folder = source_path.parent # e.g., '/path/to/'
+    
+    # Create a unique temporary directory
+    temp_path = parent_folder / "temp" / f"{file_stem}_tmp"
+    cbz_path = parent_folder / f"{file_stem}.cbz"
+
+    print(f"Source: {source_path}")
+    print(f"Temporary Dir: {temp_path}")
+    print(f"Target CBZ: {cbz_path}")
+
+    try:
+        temp_path.mkdir(parents=True, exist_ok=True)
+        with rarfile.RarFile(source_path) as rf:
+            rf.extractall(path=temp_path)
+        
+        with zipfile.ZipFile(cbz_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for file in temp_path.rglob('*'):
+                if file.is_file():
+                    # Get the relative path for the archive name
+                    arcname = file.relative_to(temp_path)
+                    zf.write(file, arcname=arcname)
+                    
+    except rarfile.RarUnknownError as e:
+        print(f"Error: Not a valid RAR file or it's corrupted. {e}")
+        return None
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+        return None
+    finally:
+        # Clean up the temporary directory
+        if temp_path.exists():
+            print(f"Cleaning up temporary directory: '{temp_path}'")
+            shutil.rmtree(temp_path)
+            print("Cleanup complete.")
+            
+    print(f"Successfully created '{cbz_path}'")
+    return str(cbz_path)
 
 def watchdog(threads, thread_set_lock):
     '''watchdog - restarts threads that die unexpectedly

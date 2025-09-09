@@ -550,7 +550,7 @@ def player(request, book_id):
 
     if has_comic:
         print("Opening Comic!")
-        total_pages = len(_get_sorted_pages(book))
+        total_pages = len(get_sorted_pages(book))
         if book.comic_filefield and book.comic_filefield.path:
             page_urls = [
                 reverse("serve_comic_page_image", args=(book_id, i))
@@ -596,7 +596,7 @@ def player(request, book_id):
 # Base directory for all comic caches
 COMIC_CACHE_ROOT = os.path.join(settings.MEDIA_ROOT, '.cache', 'comics')
 
-def _get_cache_dir(path: str) -> str:
+def get_cache_dir(path: str) -> str:
     """
     Compute a unique cache‐dir for this file based on its mtime and size
     so that if the file changes on disk we’ll re‐extract.
@@ -605,7 +605,7 @@ def _get_cache_dir(path: str) -> str:
     key = f"{stat.st_mtime:.0f}-{stat.st_size}-{hashlib.md5(path.encode()).hexdigest()[:8]}"
     return os.path.join(COMIC_CACHE_ROOT, key)
 
-def _ensure_extracted(path: str, cache_dir: str) -> None:
+def ensure_extracted(path: str, cache_dir: str) -> None:
     """
     If cache_dir doesn’t exist, extract the archive there.
     """
@@ -633,16 +633,16 @@ def _ensure_extracted(path: str, cache_dir: str) -> None:
     else:
         raise Http404("Not a CBZ/CBR")
 
-def _get_sorted_pages(book):
+def get_sorted_pages(book):
     """
     Returns list of (name, bytes) for each page, extracting
     once into .cache/comics/ and then re‑using that on subsequent calls.
     """
     src_path = book.comic_filefield.path
-    cache_dir = _get_cache_dir(src_path)
+    cache_dir = get_cache_dir(src_path)
 
     # 1) extract if needed
-    _ensure_extracted(src_path, cache_dir)
+    ensure_extracted(src_path, cache_dir)
 
     # 2) walk the cache_dir and read out each file
     pages = []
@@ -658,7 +658,7 @@ def _get_sorted_pages(book):
 @login_required
 def serve_comic_pages_info(request, book_id, page_index):
     book = get_object_or_404(Book, bookId=book_id)
-    pages = _get_sorted_pages(book)
+    pages = get_sorted_pages(book)
     # build two URLs (relative is fine)
     left_url  = reverse("serve_comic_page_image", args=(book_id, page_index))
     right_url = reverse("serve_comic_page_image", args=(book_id, page_index + 1))
@@ -667,7 +667,7 @@ def serve_comic_pages_info(request, book_id, page_index):
 @login_required
 def serve_comic_page_image(request, book_id, page_index):
     book = get_object_or_404(Book, bookId=book_id)
-    pages = _get_sorted_pages(book)
+    pages = get_sorted_pages(book)
     try:
         filename, blob = pages[page_index]
     except IndexError:

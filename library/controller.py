@@ -141,71 +141,6 @@ def extract_audio_metadata(book_file):
     # print("returning audio metadata")
     return meta
 
-def extract_comic_metadata(book_file):
-
-    """Read an cbz, pull info out of its metadata."""
-    file_path = os.path.join("volume", "books", "temp", book_file.name) 
-    # print(f"Current Directory: {os.getcwd()}")
-    print(f"Attempting to process file: {file_path}")
-    # Check if the file actually exists before running the command
-    if not os.path.exists(file_path):
-        print(f"ERROR: File not found at '{file_path}'")
-    else:
-        try:
-            result = subprocess.run(
-                [
-                    "comictagger",
-                    "-p",         # print tags
-                    "-j",
-                    file_path     # Pass the constructed path directly
-                ],
-                capture_output=True,
-                text=True,
-                # check=True    # This will raise an exception if the command fails (returns non-zero)
-            )
-
-        except subprocess.CalledProcessError as e:
-            # This block will run if check=True and the command fails
-            print(f"ComicTagger failed with return code {e.returncode}")
-            print("--- Error Output (stderr) ---")
-            print(e.stderr)
-
-    # print(result.stdout)
-    comic_md = json.loads(result.stdout)['md']
-    # print(comic_md)
-    print("Series: ", comic_md['series'])
-    print("Done with comictagger")
-
-    credits = comic_md["credits"]
-    writers = []
-    for credit in credits:
-        if credit["role"] == "Writer":
-            standard_author_name = credit["person"]
-            # Standardize 'Lastname, Firstname' style names to 'Firstname Lastname'
-            if credit["person"].__contains__(','):
-                standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
-            writers.append(standard_author_name)
-    writers_combined = ','.join(writers)
-
-    # # Check Language value
-    book_lang = 'Unknown'
-    if comic_md["language"] == "null":
-        book_lang = "Unknown"
-
-    os.remove(file_path)
-
-    return {
-        'title':            comic_md["series"][:200],
-        'author':           writers_combined,
-        'isbn':             "",
-        'publication_date': comic_md["year"],
-        'language':         book_lang,
-        'description':      comic_md["description"],
-        'publisher':        comic_md["publisher"],
-        'series':           comic_md["series"][:200],
-        'index_in_series':  comic_md["issue"],
-    }
-
 
 # v----- EBOOK METADATA UPDATING/RETRIEVAL -----v
 def extract_epub_metadata(book_file):
@@ -619,56 +554,98 @@ def get_middle_sentences(book_file, sentence_count=5):
 # ^----- EBOOK METADATA UPDATING/RETRIEVAL -----^
 
 # v----- COMIC METADATA UPDATING/RETRIEVAL -----v
-def fix_missing_comic_metadata(metadata):
-    # If local metadata is complete, return
-    if update_comic_metadata(metadata, None):
-        # print(f'Local Metadata is complete, skipping online sources...')
-        return
-    all_validated = True
-
-
-def update_comic_metadata(metadata, fetched_metadata_comic_vine):
-    fetched_metadata_comic_vine = fetched_metadata_comic_vine or {}
-    all_validated = True
-    for metadata_type, value in metadata.items():
-        print(metadata_type, " - ", value)
-        if value == "Unknown":
-            new_value = "Unknown"
-            if fetched_metadata_comic_vine:
-                new_value = fetched_metadata_comic_vine.get(metadata_type, "Unknown")
-            if new_value == "Unknown" and fetched_metadata_comic_vine:
-                new_value = fetch_from_comic_vine_metadata(metadata_type, fetched_metadata_comic_vine)
-
-            if new_value != "Unknown":
-                metadata[metadata_type] = new_value
-                print(f'Updated {metadata_type} from API: {metadata[metadata_type]}')
-            else:
-                print(f'Missing {metadata_type} and could not update from any available data sources.')
-                all_validated = False
-        else:
-            print(f'Saving Local File Metadata: {metadata_type}: {value}')
-
-    return all_validated
-
-
-def fetch_from_comic_vine_metadata(metadata_type, comic_data):
-    if 'items' in comic_data and comic_data['items']:
-        sorted_books = sorted(
-            comic_data['items'], key=prioritize, reverse=True)
-        best_book_info = sorted_books[0].get('volumeInfo', {})
-
-        if metadata_type == "title":
-            return best_book_info.get('title', "Unknown")
-        elif metadata_type == "author":
-            authors = best_book_info.get('authors')
-            return ', '.join(authors) if authors else "Unknown"
-        elif metadata_type == "publication_date":
-            return best_book_info.get('publishedDate', "Unknown")
-        elif metadata_type == "language":
-            return best_book_info.get('language', "Unknown")
+def obtain_comic_metadata(book_file):
+    """Read an cbz, pull info out of its metadata."""
+    file_path = os.path.join("volume", "books", "temp", book_file.name)
+    print(f"Attempting to process file: {file_path}")
+    # Check if the file actually exists before running the command
+    if not os.path.exists(file_path):
+        print(f"ERROR: File not found at '{file_path}'")
     else:
-        print(f'No data found in Google Books API for {metadata_type}.')
-    return "Unknown"
+        comic_metadata = extract_comic_metadata(file_path) 
+        if comic_metadata == None:
+            comic_metadata = get_online_comic_meta(file_path)
+        return comic_metadata
+
+def get_online_comic_meta(file_path):
+    try:
+        print("looking online...")
+        result = subprocess.run(
+            [
+                "comictagger",
+                "-s",           # save tags
+                "-o",           # Search Online
+                "-f",           # use filename
+                "--tags-write", # Tag type (ComicReader)
+                "cr",
+                file_path     # Pass the constructed path directly
+            ],
+            capture_output=True,
+            text=True,
+        )
+    except subprocess.CalledProcessError as e:
+        print(f"ComicTagger failed with return code {e.returncode}")
+        print(e.stderr)
+    print(result.stderr)
+    return extract_comic_metadata(file_path)
+
+def extract_comic_metadata(file_path):
+    try:
+        result = subprocess.run(
+            [
+                "comictagger",
+                "-p",         # print tags
+                "-j",
+                file_path     # Pass the constructed path directly
+            ],
+            capture_output=True,
+            text=True,
+        )
+
+    except subprocess.CalledProcessError as e:
+        print(f"ComicTagger failed with return code {e.returncode}")
+        print(e.stderr)
+
+    comic_md = json.loads(result.stdout)['md']
+    print(comic_md)
+    if comic_md == None:
+        return None
+    
+    print("Done with comictagger")
+
+    return parse_comic_metadata_json(comic_md, file_path)
+
+def parse_comic_metadata_json(comic_md, file_path):
+    credits = comic_md.get("credits")
+    writers = []
+    for credit in credits:
+        if credit.get("role") == "Writer":
+            standard_author_name = credit.get("person")
+            # Standardize 'Lastname, Firstname' style names to 'Firstname Lastname'
+            if credit.get("person").__contains__(','):
+                standard_author_name = standard_author_name.split(',')[1].strip() + " " + standard_author_name.split(',')[0].strip()
+            writers.append(standard_author_name)
+    writers_combined = ', '.join(writers)
+
+    # # Check Language value
+    book_lang = 'Unknown'
+    if comic_md.get("language") == "null":
+        book_lang = "Unknown"
+
+    os.remove(file_path)
+
+    return {
+        'title':            comic_md.get("series")[:190] + " - " + comic_md.get("issue"),
+        'author':           writers_combined,
+        'isbn':             "",
+        'publication_date': str(comic_md.get("month")) + "/" + str(comic_md.get("day")) + "/" + str(comic_md.get("year")),
+        'language':         book_lang,
+        'description':      comic_md.get("description"),
+        'publisher':        comic_md.get("publisher"),
+        'series':           comic_md.get("series")[:200],
+        'index_in_series':  comic_md.get("issue"),
+    }
+
 # ^----- COMIC METADATA UPDATING/RETRIEVAL -----^
 
 # v----- UTILS -----v
@@ -940,7 +917,7 @@ def upload_and_save_book(book_file, old_file_root):
                     return
             elif file_medium == 'comic':
                 # extracted = {'title': re.sub(r'[^A-Za-z0-9]+', ' ', book_filename).title().strip(), }
-                extracted = extract_comic_metadata(book_file)
+                extracted = obtain_comic_metadata(book_file)
             else:
                 extracted = {}
         except Exception as e:
