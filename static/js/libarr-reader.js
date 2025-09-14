@@ -8,7 +8,7 @@ let currentEOP = undefined;
 let currentBOP = undefined;
 let cuesProcessed = false;
 let audioLoaded = false;
-let audioBarCollapsed = localStorage.getItem('audioBarCollapsed') ? localStorage.getItem('audioBarCollapsed') : false;
+let audioBarState = localStorage.getItem('audioBarState') ? localStorage.getItem('audioBarState') : "expanded";
 const audio = document.getElementById("audio-player");
 const ebookLocationCFI = document.getElementById('ebook_location')?.content ?? 'None';
 const raw = (ebookLocationCFI && ebookLocationCFI !== 'None') ? ebookLocationCFI : 0;
@@ -18,6 +18,10 @@ const hasValidCFI = typeof raw === "string"
     && raw !== "null"
     && raw !== "None";
 const saved = hasValidCFI ? raw : 0;
+// For drift determination
+let location;
+let justResized = false;
+let correcting = false;
 
 const sleepTimerButton = document.getElementById('sleep-timer-button') ? document.getElementById('sleep-timer-button') : undefined;
 const timerValue = document.getElementById('timer-value') ? document.getElementById('timer-value') : undefined;
@@ -104,9 +108,11 @@ function determineSpread() {
 }
 
 function refreshViewer() {
+    console.log("Refreshing viewer...");
+    // console.log("Audiobar state: ", audioBarState);
     const viewer = document.getElementById("viewer");
     let shrinkHeightBy = 0;
-    if (audioBarCollapsed) {
+    if (audioBarState === "expanded") {
         // console.log("audiobar Expanded!");
         shrinkHeightBy = 76;
     } else {
@@ -119,8 +125,8 @@ function refreshViewer() {
         rendition.resize(w, h);
     }
     determineSpread();
+    justResized = true;
 }
-
 
 function playAudio() {
     const play = document.getElementById("play");
@@ -624,26 +630,43 @@ if (bookFilepath && bookFilepath !== 'None') {
             navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
         }
 
-        // Hide Next/Prev if at beggining or end
-        rendition.on("relocated", function (location) {
-            //console.log('RELOCATED: ', location);
+        rendition.on('relocated', () => {
+            // console.log('RELOCATED: ', location);
+            // https://github.com/johnfactotum/epubjs-tips
+            // Acount for drift
+            if (!justResized) {
+                if (!correcting) {
+                    // console.log('real relocation');
+                    location = rendition.currentLocation().start.cfi;
+                } else {
+                    // console.log('corrected');
+                    correcting = false;
+                }
+            } else {
+                // console.log('correcting');
+                justResized = false;
+                correcting = true;
+                rendition.display(location);
+            }
+
+            // Hide Next/Prev if at beggining or end
             var toc = document.getElementById("toc");
             toc.selectedIndex = 0;
-            currentEOP = location.end.cfi;
-            currentBOP = location.start.cfi;
+            currentEOP = rendition.location.end.cfi;
+            currentBOP = rendition.location.start.cfi;
             //console.log('New EOP: ' + currentEOP.toString());
             // console.log('New BOP: ' + currentBOP.toString());
 
             var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
             var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
 
-            if (location.atEnd) {
+            if (rendition.location.atEnd) {
                 next.style.visibility = "hidden";
             } else {
                 next.style.visibility = "visible";
             }
 
-            if (location.atStart) {
+            if (rendition.location.atStart) {
                 prev.style.visibility = "hidden";
             } else {
                 prev.style.visibility = "visible";
@@ -1665,8 +1688,8 @@ if (audio) {
         const playerCenter = document.getElementById("player-center");
 
         function setAudioBarState(collapsedBar) {
-            localStorage.setItem("audioBarCollapsed", collapsedBar);
-            audioBarCollapsed = collapsedBar;
+            localStorage.setItem("audioBarState", collapsedBar);
+            audioBarState = collapsedBar;
         }
 
         function collapse() {
@@ -1680,11 +1703,12 @@ if (audio) {
             expandAudio.style.display = "block";
             barDropShadow.style.boxShadow = "unset";
             poster.style.display = "none";
-            setAudioBarState(false);
+            setAudioBarState("collapsed");
             refreshViewer();
         }
 
         function expand() {
+            // console.log("Expanding auidiobar...");
             expandAudio.style.display = "none";
             collapseAudio.style.display = "block";
             progressBackgroundWrapper.style.display = "flex";
@@ -1694,7 +1718,8 @@ if (audio) {
             barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.1)";
             barDropShadow.style.backdropFilter = "blur(5px)";
             barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
-            setAudioBarState(true);
+            // console.log("Setting state...");
+            setAudioBarState("expanded");
             refreshViewer();
         }
 
@@ -1917,16 +1942,18 @@ function processCues(track, rendition) {
                 // console.log("EOP: ", currentEOP);
                 // If current EOP is before the currently highlighted/playing range, then display the new range
                 try {
-                    if (EpubCFI.compare(currentEOP, h_range) !== 1) {
-                        rendition.display(h_range);
-                    }
-                    // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
-                    if (EpubCFI.compare(h_range, currentBOP) !== 1) {
-                        rendition.display(h_range);
+                    if (EpubCFI && EpubCFI != undefined) {
+                        if (EpubCFI.compare(currentEOP, h_range) !== 1) {
+                            rendition.display(h_range);
+                        }
+                        // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
+                        if (EpubCFI.compare(h_range, currentBOP) !== 1) {
+                            rendition.display(h_range);
+                        }
                     }
                 } catch (error) {
                     console.log("Eror with cfi <> timestamp: ", error);
-                    rendition.display();
+                    rendition.display(saved) ? rendition.display(saved) : rendition.display();
                 }
 
                 if (h_range) {
