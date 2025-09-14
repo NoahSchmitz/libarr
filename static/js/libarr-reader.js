@@ -327,6 +327,19 @@ if (bookFilepath && bookFilepath !== 'None') {
             // layout: layoutSelect.value ? layoutSelect.value : "reflowable",
         });
 
+        function turnPage(direction) {
+            if (direction === "next") {
+                book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+            }
+            if (direction === "prev") {
+                book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+            }
+
+            if (!playing && audio && audio != null && currentBOP != undefined) {
+                playAudioAtCfi(currentBOP);
+            }
+        }
+
         let theme_list = "Classic-Light, Modern-Light, Modern-Dark, Classic-Dark, Urban-Fog, Paperwhite, Void-Luminescence, Ocean-Depths, \
                     Emerald-Canopy, Twilight-Bloom, Frosted-Horizon, Sunset-Marina, Skyline-Mist, Velvet-Dusk, Meadow-Breeze, Golden-Ember, \
                     Seafoam-Serenity, Desert-Mirage, Golden-Harvest, Stormy-Harbor, Charcoal-Ember, Sunlit-Blush, Autumn-Fog".split(", ");
@@ -444,24 +457,24 @@ if (bookFilepath && bookFilepath !== 'None') {
         // --- PAGE TURN CONTROLS ---
         const next = document.getElementById("next");
         next.addEventListener("click", function (e) {
-            book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+            turnPage("next");
             e.preventDefault();
         }, false);
         prev.addEventListener("click", function (e) {
-            book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+            turnPage("prev");
             e.preventDefault();
         }, false);
         var keyListener = function (e) {
             // Left Key
             if ((e.keyCode || e.which) == 37) {
                 if (!playing) {
-                    book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
+                    turnPage("prev");
                 }
             }
             // Right Key
             if ((e.keyCode || e.which) == 39) {
                 if (!playing) {
-                    book.package.metadata.direction === "rtl" ? rendition.prev() : rendition.next();
+                    turnPage("next");
                 }
             }
             if (e.key == " " || e.code == "Space" || e.keyCode == 32) {
@@ -474,6 +487,56 @@ if (bookFilepath && bookFilepath !== 'None') {
                 }
             }
         };
+
+
+        if (rendition != undefined) {
+            rendition.hooks.content.register(function (contents) {
+
+                // This prevents mobile pop-up menus
+                document.querySelector('iframe').contentWindow.document.oncontextmenu = function (event) {
+                    event.preventDefault();
+                    return false;
+                };
+
+
+                // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
+                const el = contents.document.documentElement;
+                if (el) {
+                    let ebookBackgrounds = Array.from(contents.document.getElementsByClassName("x-ebookmaker"));
+                    ebookBackgrounds.forEach(background => {
+                        background.style.backgroundColor = "transparent";
+                    });
+
+                    //Enable swipe gesture to flip a page
+                    const HORIZONTAL_FRACTION = 0.002;   // ≥ 0.05 % of element width counts as a swipe
+                    const MAX_OFF_AXIS_FRACTION = 0.07; // ≤ 7% of element height (rejects diagonal)
+                    let start;
+                    let end;
+
+                    el.addEventListener('touchstart', (event) => {
+                        start = event.changedTouches[0];
+                        // console.log('Touch Event Start');
+                    });
+                    el.addEventListener('touchend', (event) => {
+                        // console.log("Audio? ", audio, ", playing? ", playing);
+                        // If no audio element, or audio is not playing, disable swiping
+                        if (!audio || !playing) {
+                            // console.log('Touch Event End');
+                            end = event.changedTouches[0];
+                            const bound = el.getBoundingClientRect();
+                            const hr = (end.screenX - start.screenX) / bound.width;
+                            const vr = Math.abs((end.screenY - start.screenY) / bound.height);
+                            // console.log(`hr: ${hr}, vr: ${vr}`);
+                            // a horizontal delta larger than .002 with less than .07 vertical delta
+                            if (hr > HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return turnPage("prev");
+                            if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return turnPage("next");
+                        }
+                    });
+                }
+            });
+        }
+
+
 
         function showHeader() {
             const header = document.querySelector("header");
@@ -1371,53 +1434,6 @@ if (bookFilepath && bookFilepath !== 'None') {
             }
         }
 
-        if (rendition != undefined) {
-            rendition.hooks.content.register(function (contents) {
-
-                // This prevents mobile pop-up menus
-                document.querySelector('iframe').contentWindow.document.oncontextmenu = function (event) {
-                    event.preventDefault();
-                    return false;
-                };
-
-
-                // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
-                const el = contents.document.documentElement;
-                if (el) {
-                    let ebookBackgrounds = Array.from(contents.document.getElementsByClassName("x-ebookmaker"));
-                    ebookBackgrounds.forEach(background => {
-                        background.style.backgroundColor = "transparent";
-                    });
-
-                    //Enable swipe gesture to flip a page
-                    const HORIZONTAL_FRACTION = 0.002;   // ≥ 0.05 % of element width counts as a swipe
-                    const MAX_OFF_AXIS_FRACTION = 0.07; // ≤ 7% of element height (rejects diagonal)
-                    let start;
-                    let end;
-
-                    el.addEventListener('touchstart', (event) => {
-                        start = event.changedTouches[0];
-                        // console.log('Touch Event Start');
-                    });
-                    el.addEventListener('touchend', (event) => {
-                        // console.log("Audio? ", audio, ", playing? ", playing);
-                        // If no audio element, or audio is not playing, disable swiping
-                        if (!audio || !playing) {
-                            // console.log('Touch Event End');
-                            end = event.changedTouches[0];
-                            const bound = el.getBoundingClientRect();
-                            const hr = (end.screenX - start.screenX) / bound.width;
-                            const vr = Math.abs((end.screenY - start.screenY) / bound.height);
-                            // console.log(`hr: ${hr}, vr: ${vr}`);
-                            // a horizontal delta larger than .002 with less than .07 vertical delta
-                            if (hr > HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return rendition.prev();
-                            if (hr < -HORIZONTAL_FRACTION && vr < MAX_OFF_AXIS_FRACTION) return rendition.next();
-                        }
-                    });
-                }
-            });
-        }
-
         // When a bookmark is selected, jump to that location
         document.getElementById('bookmarks').addEventListener("change", function (e) {
             var selectEl = e.target;
@@ -1934,7 +1950,7 @@ function processCues(track, rendition) {
                 old_word_highlights = [];
             }
             const activeCue = track.activeCues[0];
-            if (activeCue) {
+            if (activeCue && playing) {
                 const h_range = activeCue.text;
                 var EpubCFI = new ePub.CFI();
                 // console.log("Range: ", h_range);
