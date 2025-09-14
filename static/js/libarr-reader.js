@@ -8,6 +8,7 @@ let currentEOP = undefined;
 let currentBOP = undefined;
 let cuesProcessed = false;
 let audioLoaded = false;
+let syncingComplete = false;
 let audioBarState = localStorage.getItem('audioBarState') ? localStorage.getItem('audioBarState') : "expanded";
 const audio = document.getElementById("audio-player");
 const ebookLocationCFI = document.getElementById('ebook_location')?.content ?? 'None';
@@ -535,8 +536,6 @@ if (bookFilepath && bookFilepath !== 'None') {
                 }
             });
         }
-
-
 
         function showHeader() {
             const header = document.querySelector("header");
@@ -1464,6 +1463,10 @@ if (bookFilepath && bookFilepath !== 'None') {
                     processCues(trackElement.track, rendition);
                 } else if (trackElement && trackElement.readyState === 3) {
                     loadingOverlay.style.display = 'none';
+                    if (!syncingComplete) {
+                        refreshViewer();   
+                    }
+                    syncingComplete = true;
                     showToast("Syncing failed to load...");
                     console.log("VTT failed to load...");
                 } else if (trackElement) {
@@ -1531,10 +1534,14 @@ if (audio) {
 
     audio.addEventListener('canplaythrough', () => {
         const loadingOverlay = document.getElementById("loading-overlay");
-        console.log('Enough buffered to play through without interruption');
+        // console.log('Enough buffered to play through without interruption');
         audioLoaded = true;
         if (cuesProcessed) {
-            loadingOverlay.style.display = 'none';
+            if (!syncingComplete) {
+                loadingOverlay.style.display = 'none';
+                refreshViewer();
+            }
+            syncingComplete = true;
         }
     });
 
@@ -1996,7 +2003,11 @@ function processCues(track, rendition) {
     // console.log('Done Proccessing Cues...');
     cuesProcessed = true;
     if (audioLoaded) {
-        loadingOverlay.style.display = 'none';   
+        if (!syncingComplete) {
+            loadingOverlay.style.display = 'none';
+            refreshViewer();
+        }
+        syncingComplete = true;
     }
 }
 
