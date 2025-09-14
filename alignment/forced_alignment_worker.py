@@ -677,11 +677,17 @@ def convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensi
         if file_type == 'comic':
             old_file_root_name, _ = os.path.splitext(old_path)
             if old_file_ext == ".cbr":
-                 new_path = convert_cbr_to_cbz(old_path)
+                try:
+                    new_path = convert_cbr_to_cbz(old_path)
+                    print(new_path)
+                    copy_file(new_path, os.path.join("temp", os.path.basename(new_path)))
+                except Exception as e:
+                    print(e)
+                    new_path = old_path
+                    print(new_path)
             else: # File is already .cbz
-                # copy_file(old_path, os.path.join("temp", os.path.basename(old_path)))
                 new_path = old_path
-            copy_file(new_path, os.path.join("temp", os.path.basename(new_path)))
+                copy_file(new_path, os.path.join("temp", os.path.basename(new_path)))
         elif file_type == 'ebook':
             new_path = temp_epub
             subprocess.run([

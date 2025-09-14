@@ -561,10 +561,15 @@ def obtain_comic_metadata(book_file):
     # Check if the file actually exists before running the command
     if not os.path.exists(file_path):
         print(f"ERROR: File not found at '{file_path}'")
+        return {'title': f"{os.path.basename(file_path)}"}
     else:
         comic_metadata = extract_comic_metadata(file_path) 
         if comic_metadata == None:
             comic_metadata = get_online_comic_meta(file_path)
+            if comic_metadata == None:
+                comic_metadata = {'title': f"{os.path.basename(file_path)}"}
+        if os.path.exists(file_path):
+            os.remove(file_path)
         return comic_metadata
 
 def get_online_comic_meta(file_path):
@@ -1053,8 +1058,12 @@ def save_as_new_title(metadata):
         description='',
         publisher='',
         series='',
-        index_in_series='',
+        index_in_series=0,
     )
+    print(metadata.get("index_in_series"))
+    if metadata.get("index_in_series") == "Unknown":
+        metadata["index_in_series"] = 0
+
     new_book.title = metadata.get("title",     new_book.title)
     # print("title set")
     new_book.author = metadata.get("author",   new_book.author)
