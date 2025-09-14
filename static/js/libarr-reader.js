@@ -8,7 +8,7 @@ let currentEOP = undefined;
 let currentBOP = undefined;
 let cuesProcessed = false;
 let audioLoaded = false;
-let loaded = false;
+let audioBarCollapsed = localStorage.getItem('audioBarCollapsed') ? localStorage.getItem('audioBarCollapsed') : false;
 const audio = document.getElementById("audio-player");
 const ebookLocationCFI = document.getElementById('ebook_location')?.content ?? 'None';
 const raw = (ebookLocationCFI && ebookLocationCFI !== 'None') ? ebookLocationCFI : 0;
@@ -18,6 +18,10 @@ const hasValidCFI = typeof raw === "string"
     && raw !== "null"
     && raw !== "None";
 const saved = hasValidCFI ? raw : 0;
+
+const sleepTimerButton = document.getElementById('sleep-timer-button') ? document.getElementById('sleep-timer-button') : undefined;
+const timerValue = document.getElementById('timer-value') ? document.getElementById('timer-value') : undefined;
+const timerInput = document.getElementById('sleep-timer-duration') ? document.getElementById('sleep-timer-duration') : undefined;
 
 const bookFilepath = document.getElementById('bookFilepath')?.content ?? 'None';
 const audioFilepath = document.getElementById('audio-src-url')?.content ?? 'None';
@@ -99,11 +103,14 @@ function determineSpread() {
     }
 }
 
-function refreshViewer(expandedAudio) {
+function refreshViewer() {
     const viewer = document.getElementById("viewer");
     let shrinkHeightBy = 0;
-    if (expandedAudio) {
+    if (audioBarCollapsed) {
+        // console.log("audiobar Expanded!");
         shrinkHeightBy = 76;
+    } else {
+        // console.log("audiobar collapsed!");
     }
     const w = viewer.clientWidth;
     const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight))) - shrinkHeightBy;
@@ -114,66 +121,6 @@ function refreshViewer(expandedAudio) {
     determineSpread();
 }
 
-if (audio) {
-    // Sleep Timer
-    const sleepTimerButton = document.getElementById('sleep-timer-button');
-    const timerValue = document.getElementById('timer-value');
-    const timerInput = document.getElementById('sleep-timer-duration');
-
-    let timer;
-    let fadeInterval;
-    let secondsInterval;
-
-    timerInput.addEventListener('input', () => {
-        timerValue.textContent = timerInput.value + " min";
-    });
-
-    function clearPreviousTimer() {
-        clearInterval(timer);
-        clearInterval(fadeInterval);
-        clearInterval(secondsInterval);
-    }
-
-    sleepTimerButton.addEventListener('click', () => {
-        sleepTimerRunning = true;
-        if (!playing) {
-            playAudio();
-        }
-        const minutes = parseInt(timerInput.value, 10);
-        const milliseconds = minutes * 60 * 1000;
-
-        clearPreviousTimer();
-
-        showToast(`Sleep timer started for ${minutes} minutes.`);
-        // console.log("starting timer");
-
-        let secondsRemaining = minutes * 60;
-
-        secondsInterval = setInterval(() => {
-            if (secondsRemaining <= 0) {
-                clearInterval(secondsInterval);
-                timerValue.textContent = "0:00";
-                return;
-            }
-
-            secondsRemaining--;
-
-            const mins = Math.floor(secondsRemaining / 60);
-            const secs = secondsRemaining % 60;
-            // pad single-digit seconds with a leading zero
-            const formatted = `${mins}:${secs.toString().padStart(2, "0")}`;
-
-            timerValue.textContent = formatted;
-        }, 1000);
-
-        timer = setTimeout(() => {
-            // console.log("Timer is up, fading...");
-            sleepTimerRunning = false;
-            fadeOutAudio();
-        }, milliseconds);
-    });
-
-}
 
 function playAudio() {
     const play = document.getElementById("play");
@@ -237,6 +184,64 @@ function fadeOutAudio() {
             audio.volume = initialVolume; // Reset volume for future
         }
     }, fadeStepTime);
+}
+
+if (audio) {
+    // Sleep Timer
+
+    let timer;
+    let fadeInterval;
+    let secondsInterval;
+
+    timerInput.addEventListener('input', () => {
+        timerValue.textContent = timerInput.value + " min";
+    });
+
+    function clearPreviousTimer() {
+        clearInterval(timer);
+        clearInterval(fadeInterval);
+        clearInterval(secondsInterval);
+    }
+
+    sleepTimerButton.addEventListener('click', () => {
+        sleepTimerRunning = true;
+        if (!playing) {
+            playAudio();
+        }
+        const minutes = parseInt(timerInput.value, 10);
+        const milliseconds = minutes * 60 * 1000;
+
+        clearPreviousTimer();
+
+        showToast(`Sleep timer started for ${minutes} minutes.`);
+        // console.log("starting timer");
+
+        let secondsRemaining = minutes * 60;
+
+        secondsInterval = setInterval(() => {
+            if (secondsRemaining <= 0) {
+                clearInterval(secondsInterval);
+                timerValue.textContent = "0:00";
+                return;
+            }
+
+            secondsRemaining--;
+
+            const mins = Math.floor(secondsRemaining / 60);
+            const secs = secondsRemaining % 60;
+            // pad single-digit seconds with a leading zero
+            const formatted = `${mins}:${secs.toString().padStart(2, "0")}`;
+
+            timerValue.textContent = formatted;
+        }, 1000);
+
+        timer = setTimeout(() => {
+            // console.log("Timer is up, fading...");
+            sleepTimerRunning = false;
+            fadeOutAudio();
+        }, milliseconds);
+    });
+
 }
 
 if (bookFilepath && bookFilepath !== 'None') {
@@ -558,7 +563,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                         let after_page_start = epub_location.compare(cfi, rendition ? rendition.currentLocation().start.cfi : null);
                         let before_page_end = epub_location.compare(rendition ? rendition.currentLocation().end.cfi : null, cfi);
                         if (after_page_start && before_page_end) {
-                            console.log("No bkmrk on page");
+                            // console.log("No bkmrk on page");
                         } else {
                             bkmrkToDelete.push(annotation)
                         }
@@ -627,6 +632,7 @@ if (bookFilepath && bookFilepath !== 'None') {
             currentEOP = location.end.cfi;
             currentBOP = location.start.cfi;
             //console.log('New EOP: ' + currentEOP.toString());
+            // console.log('New BOP: ' + currentBOP.toString());
 
             var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
             var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
@@ -1332,20 +1338,12 @@ if (bookFilepath && bookFilepath !== 'None') {
             if (document.fullscreenElement) {
                 document.exitFullscreen();
                 setTimeout(() => {
-                    let audioSpacer = false;
-                    if (audio) {
-                        audioSpacer = true;
-                    }
-                    refreshViewer(audioSpacer);
+                    refreshViewer();
                 }, 200);
             } else {
                 document.documentElement.requestFullscreen();
                 setTimeout(() => {
-                    let audioSpacer = false;
-                    if (audio) {
-                        audioSpacer = true;
-                    }
-                    refreshViewer(audioSpacer);
+                    refreshViewer();
                 }, 100);
             }
         }
@@ -1412,11 +1410,7 @@ if (bookFilepath && bookFilepath !== 'None') {
         window.addEventListener("resize", () => {
             // console.log("Window Resizing...");
             setTimeout(() => {
-                let audioSpacer = false;
-                if (audio) {
-                    audioSpacer = true;
-                }
-                refreshViewer(audioSpacer);
+                refreshViewer();
             }, 100);
         });
 
@@ -1454,11 +1448,8 @@ if (bookFilepath && bookFilepath !== 'None') {
         }
     }).then(() => {
         setTimeout(() => {
-            let extantAudio = false;
-            if (audio) {
-                extantAudio = true;
-            }
-            refreshViewer(extantAudio);
+            console.log("initial refreshing...")
+            refreshViewer();
         }, 200);
     });
 
@@ -1673,6 +1664,11 @@ if (audio) {
         const poster = document.getElementById("player-bar-poster");
         const playerCenter = document.getElementById("player-center");
 
+        function setAudioBarState(collapsedBar) {
+            localStorage.setItem("audioBarCollapsed", collapsedBar);
+            audioBarCollapsed = collapsedBar;
+        }
+
         function collapse() {
             barDropShadow.style.backdropFilter = "blur(0px)";
             barDropShadow.style.backgroundColor = "transparent";
@@ -1684,7 +1680,8 @@ if (audio) {
             expandAudio.style.display = "block";
             barDropShadow.style.boxShadow = "unset";
             poster.style.display = "none";
-            refreshViewer(false);
+            setAudioBarState(false);
+            refreshViewer();
         }
 
         function expand() {
@@ -1697,7 +1694,8 @@ if (audio) {
             barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.1)";
             barDropShadow.style.backdropFilter = "blur(5px)";
             barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
-            refreshViewer(true);
+            setAudioBarState(true);
+            refreshViewer();
         }
 
         collapseAudio.addEventListener("click", collapse);
