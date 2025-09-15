@@ -705,7 +705,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const btn = this;
             const bookId = btn.id.split('-')[1];
             // console.log("Cache button clicked for book ID:", bookId, " - len: ", parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length));
-            if (parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length) > 0) {
+            if (document.getElementById(`audio-filefield-${bookId}`) && parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length) > 0) {
                 const audioUrl = keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value);
                 // console.log("Audio: ", audioUrl);
                 btn.disabled = true;
@@ -812,12 +812,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const db = await openAudioDB();
         for (const btn of cacheButtons) {
             const bookId = btn.id.split('-')[1];
-            const audioUrl = keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value);
-            const key = audioUrl;
-            if (parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length) > 0) {
+            // const audioUrl = keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value);
+            // const key = audioUrl;
+            if ( document.getElementById(`audio-filefield-${bookId}`) && (parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length) > 0) ) {
                 try {
                     // console.log("trying audio...");
-                    const meta = await getMeta(db, key);
+                    const meta = await getMeta(db, keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value));
                     const total = Number.isFinite(meta?.bytesTotal) ? meta.bytesTotal : meta?.bytesDownloaded;
                     if (meta && Number.isFinite(total) && meta.bytesDownloaded >= total) {
                         markCached(btn);
@@ -827,12 +827,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     markUncached(btn);
                 }
             }
-            let ebookUrl = keyFor("books/" + document.getElementById(`text-filefield-${bookId}`).value);
-            if (parseInt(document.getElementById(`text-filefield-${bookId}`).value.length) > 0) {
+            // let ebookUrl = keyFor("books/" + document.getElementById(`text-filefield-${bookId}`).value);
+            if ( document.getElementById(`text-filefield-${bookId}`) && (parseInt(document.getElementById(`text-filefield-${bookId}`).value.length) > 0) ) {
                 try {
                     // console.log("trying text:", document.getElementById(`text-filefield-${bookId}`).value);
                     const cache = await caches.open('ebook-cache-v1');
-                    const match = await cache.match(ebookUrl);
+                    const match = await cache.match(keyFor("books/" + document.getElementById(`text-filefield-${bookId}`).value));
                     // console.log(match);
                     if (match) {
                         markCached(btn);
