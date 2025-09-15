@@ -3,12 +3,13 @@ import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken } fr
 
 let playing = false;
 let sleepTimerRunning = false;
-let rendition;
+let rendition = undefined;
 let currentEOP = undefined;
 let currentBOP = undefined;
 let cuesProcessed = false;
 let audioLoaded = false;
 let syncingComplete = false;
+let firstPageLoad = true;
 let audioBarState = localStorage.getItem('audioBarState') ? localStorage.getItem('audioBarState') : "expanded";
 const audio = document.getElementById("audio-player");
 const ebookLocationCFI = document.getElementById('ebook_location')?.content ?? 'None';
@@ -20,7 +21,7 @@ const hasValidCFI = typeof raw === "string"
     && raw !== "None";
 const saved = hasValidCFI ? raw : 0;
 // For drift determination
-let location;
+let location = saved;
 let justResized = false;
 let correcting = false;
 
@@ -256,7 +257,7 @@ if (audio) {
 }
 
 if (bookFilepath && bookFilepath !== 'None') {
-    // console.log("Loading epub from:", bookFilepath);
+    console.log("Loading epub from:", bookFilepath);
     const book = ePub(bookFilepath);
 
     // console.log("Document loaded, setting up event listeners...");
@@ -503,8 +504,6 @@ if (bookFilepath && bookFilepath !== 'None') {
                     event.preventDefault();
                     return false;
                 };
-
-
                 // Adapted from example here: https://github.com/futurepress/epub.js/wiki/Tips-and-Tricks-%28v0.3%29
                 const el = contents.document.documentElement;
                 if (el) {
@@ -698,24 +697,30 @@ if (bookFilepath && bookFilepath !== 'None') {
         }
 
         rendition.on('relocated', () => {
-            console.log('RELOCATED: ', location);
-            // https://github.com/johnfactotum/epubjs-tips
-            // Acount for drift
-            if (!justResized) {
-                if (!correcting) {
-                    // console.log('real relocation');
-                    location = rendition.currentLocation().start.cfi;
-                } else {
-                    // console.log('corrected');
-                    correcting = false;
-                }
+            console.log('RELOCATED: ', rendition.currentLocation().start.cfi);
+            if ( firstPageLoad ) {
+                firstPageLoad = false;
+                console.log("First Page Load, Refreshing...");
+                refreshViewer();
+                console.log("Fixing location post refresh: ", saved);
             } else {
-                console.log('correcting, displaying: ', location);
-                justResized = false;
-                correcting = true;
-                rendition.display(location);
+                // https://github.com/johnfactotum/epubjs-tips
+                // Acount for drift
+                if (!justResized) {
+                    if (!correcting) {
+                        // console.log('real relocation');
+                        location = rendition.currentLocation().start.cfi;
+                    } else {
+                        // console.log('corrected');
+                        correcting = false;
+                    }
+                } else {
+                    console.log('correcting, displaying: ', location);
+                    justResized = false;
+                    correcting = true;
+                    rendition.display(location);
+                }
             }
-
             // Hide Next/Prev if at beggining or end
             var toc = document.getElementById("toc");
             toc.selectedIndex = 0;
@@ -768,7 +773,7 @@ if (bookFilepath && bookFilepath !== 'None') {
             try {
                 update_last_read_position();
             } catch (error) {
-                pass;
+                console.log(error);
             }
         });
 
@@ -1176,6 +1181,12 @@ if (bookFilepath && bookFilepath !== 'None') {
             update_percent_progress();
         });
 
+        // https://github.com/johnfactotum/epubjs-tips
+        const redrawAnnotations = () =>
+            rendition.views().forEach(view => view.pane ? view.pane.render() : null)
+
+        rendition.on('rendered', redrawAnnotations)
+
         // END RENDITION HANDLERS
         // const displayPromise = saved ? rendition.display(saved) : rendition.display();
         let displayPromise;
@@ -1421,12 +1432,6 @@ if (bookFilepath && bookFilepath !== 'None') {
         }
         rendition.themes.fontSize("100%");
 
-        try {
-            update_last_read_position();
-        } catch (error) {
-            // ignore
-        }
-
         const fullscreen = document.getElementById("fullscreen");
         // Attach event listener to the button
         if (fullscreen) {
@@ -1467,14 +1472,14 @@ if (bookFilepath && bookFilepath !== 'None') {
             }, 100);
         });
 
-        if (rendition && !cuesProcessed) {
+        if (rendition && rendition != undefined && !cuesProcessed && document.getElementById('textTrack')) {
             try {
                 const loadingOverlay = document.getElementById("loading-overlay");
                 const trackElement = document.getElementById('textTrack');
-                // console.log("Rendition loaded, awaiting audio/vtt");
+                console.log("Rendition loaded, awaiting audio/vtt");
                 // Check if the track is already loaded
                 if (trackElement && trackElement.readyState === 2) { // 2 = LOADED
-                    // console.log("Track Already Loaded!");
+                    console.log("Track Already Loaded!");
                     processCues(trackElement.track, rendition);
                 } else if (trackElement && trackElement.readyState === 3) {
                     loadingOverlay.style.display = 'none';
@@ -1501,7 +1506,9 @@ if (bookFilepath && bookFilepath !== 'None') {
                 }, milliseconds);
             }
         } else {
-            console.warn("Annotations module not available yet.");
+            if (document.getElementById('textTrack')) {
+                console.warn("Annotations module not available yet.");   
+            }
         }
     });
     // .then(() => {
@@ -1546,21 +1553,22 @@ if (audio) {
             // console.log("found text track element");
             trackElement.track.mode = "hidden";
         }
-    }
 
-    audio.addEventListener('canplaythrough', () => {
-        const loadingOverlay = document.getElementById("loading-overlay");
-        // console.log('Enough buffered to play through without interruption');
-        audioLoaded = true;
-        if (cuesProcessed) {
-            if (!syncingComplete) {
-                loadingOverlay.style.display = 'none';
-                console.log("removing overlay and refreshing...");
-                refreshViewer();
+        audio.addEventListener('canplaythrough', () => {
+            const loadingOverlay = document.getElementById("loading-overlay");
+            // console.log('Enough buffered to play through without interruption');
+            audioLoaded = true;
+            if (cuesProcessed) {
+                if (!syncingComplete) {
+                    loadingOverlay.style.display = 'none';
+                    console.log("removing overlay");
+                    console.log("fixing spread...");
+                    determineSpread();
+                }
+                syncingComplete = true;
             }
-            syncingComplete = true;
-        }
-    });
+        });
+    }
 
     audio.addEventListener('error', (e) => {
         console.error('Audio failed to load', e);
@@ -2025,9 +2033,10 @@ function processCues(track, rendition) {
     cuesProcessed = true;
     if (audioLoaded) {
         if (!syncingComplete) {
+            console.log("removing overlay");
             loadingOverlay.style.display = 'none';
-            console.log("removing overlay and refreshing...");
-            refreshViewer();
+            console.log("fixing spread...");
+            determineSpread();
         }
         syncingComplete = true;
     }
