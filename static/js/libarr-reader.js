@@ -121,9 +121,13 @@ function refreshViewer() {
     }
     const w = viewer.clientWidth;
     const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight))) - shrinkHeightBy;
-    //console.log(w, " x ", h);
+    console.log(w, " x ", h);
     if (rendition && rendition != undefined) {
-        rendition.resize(w, h);
+        try {
+            rendition.resize(w, h);
+        } catch (error) {
+            console.log(error);            
+        }
     }
     determineSpread();
     justResized = true;
@@ -434,6 +438,7 @@ if (bookFilepath && bookFilepath !== 'None') {
 
                     link.addEventListener('click', (event) => {
                         event.preventDefault(); // Prevent page jump
+                        console.log("Displaying search result at: ", result.cfi);
                         rendition.display(result.cfi);
                         closeModal();
                     });
@@ -693,7 +698,7 @@ if (bookFilepath && bookFilepath !== 'None') {
         }
 
         rendition.on('relocated', () => {
-            // console.log('RELOCATED: ', location);
+            console.log('RELOCATED: ', location);
             // https://github.com/johnfactotum/epubjs-tips
             // Acount for drift
             if (!justResized) {
@@ -705,7 +710,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                     correcting = false;
                 }
             } else {
-                // console.log('correcting');
+                console.log('correcting, displaying: ', location);
                 justResized = false;
                 correcting = true;
                 rendition.display(location);
@@ -1172,7 +1177,15 @@ if (bookFilepath && bookFilepath !== 'None') {
         });
 
         // END RENDITION HANDLERS
-        const displayPromise = saved ? rendition.display(saved) : rendition.display();
+        // const displayPromise = saved ? rendition.display(saved) : rendition.display();
+        let displayPromise;
+        if (saved) {
+            console.log("Valid Previous Position: ", saved);
+            displayPromise = rendition.display(saved);
+        } else {
+            console.log("NO Previous Position...");
+            displayPromise = rendition.display();
+        }
 
         displayPromise.then(() => {
             // now the book is rendered, so apply fonts, etc
@@ -1353,6 +1366,7 @@ if (bookFilepath && bookFilepath !== 'None') {
                 var index = $select.selectedIndex;
                 var url = $select.options[index].getAttribute("ref");
                 if (url) {
+                    console.log("Displaying TOC Selection: ", url);
                     rendition.display(url);
                 }
                 return false;
@@ -1439,6 +1453,7 @@ if (bookFilepath && bookFilepath !== 'None') {
             var selectedOption = selectEl.options[selectEl.selectedIndex];
             var cfi = selectedOption.value;
             if (cfi && cfi !== "Bookmarks") {
+                console.log("Displaying Bookmark: ", cfi);
                 rendition.display(cfi).then(function () {
                     // console.log(selectedOption.textContent);
                 });
@@ -1488,12 +1503,13 @@ if (bookFilepath && bookFilepath !== 'None') {
         } else {
             console.warn("Annotations module not available yet.");
         }
-    }).then(() => {
-        setTimeout(() => {
-            console.log("initial refreshing...")
-            refreshViewer();
-        }, 200);
     });
+    // .then(() => {
+    //     setTimeout(() => {
+    //         console.log("initial refreshing...")
+    //         refreshViewer();
+    //     }, 200);
+    // });
 
 } else {
     var poster = document.getElementById("player-bar-poster");
@@ -1539,6 +1555,7 @@ if (audio) {
         if (cuesProcessed) {
             if (!syncingComplete) {
                 loadingOverlay.style.display = 'none';
+                console.log("removing overlay and refreshing...");
                 refreshViewer();
             }
             syncingComplete = true;
@@ -1727,6 +1744,7 @@ if (audio) {
             barDropShadow.style.boxShadow = "unset";
             poster.style.display = "none";
             setAudioBarState("collapsed");
+            console.log("Collapsing audiobar and refreshing...");
             refreshViewer();
         }
 
@@ -1743,6 +1761,7 @@ if (audio) {
             barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
             // console.log("Setting state...");
             setAudioBarState("expanded");
+            console.log("expanding audiobar and refreshing...");
             refreshViewer();
         }
 
@@ -1959,24 +1978,26 @@ function processCues(track, rendition) {
             const activeCue = track.activeCues[0];
             if (activeCue && playing) {
                 const h_range = activeCue.text;
-                var EpubCFI = new ePub.CFI();
-                // console.log("Range: ", h_range);
+                let EpubCFI = new ePub.CFI();
+                console.log("Range: ", h_range);
                 // console.log("BOP: ", currentBOP);
                 // console.log("EOP: ", currentEOP);
                 // If current EOP is before the currently highlighted/playing range, then display the new range
                 try {
                     if (EpubCFI && EpubCFI != undefined) {
                         if (EpubCFI.compare(currentEOP, h_range) !== 1) {
+                            console.log("1 - Displaying Range: ", h_range);
                             rendition.display(h_range);
                         }
                         // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
                         if (EpubCFI.compare(h_range, currentBOP) !== 1) {
+                            console.log("2 - Displaying Range: ", h_range);
                             rendition.display(h_range);
                         }
                     }
                 } catch (error) {
                     console.log("Eror with cfi <> timestamp: ", error);
-                    rendition.display(saved) ? rendition.display(saved) : rendition.display();
+                    // rendition.display(saved) ? rendition.display(saved) : rendition.display();
                 }
 
                 if (h_range) {
@@ -2005,6 +2026,7 @@ function processCues(track, rendition) {
     if (audioLoaded) {
         if (!syncingComplete) {
             loadingOverlay.style.display = 'none';
+            console.log("removing overlay and refreshing...");
             refreshViewer();
         }
         syncingComplete = true;
