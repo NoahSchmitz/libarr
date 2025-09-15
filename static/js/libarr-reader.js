@@ -715,10 +715,12 @@ if (bookFilepath && bookFilepath !== 'None') {
                         correcting = false;
                     }
                 } else {
-                    console.log('correcting, displaying: ', location);
                     justResized = false;
                     correcting = true;
-                    rendition.display(location);
+                    if (location != 0){
+                        console.log('correcting, displaying: ', location);
+                        rendition.display(location);
+                    }
                 }
             }
             // Hide Next/Prev if at beggining or end
@@ -770,10 +772,12 @@ if (bookFilepath && bookFilepath !== 'None') {
                 pageIsNotBookmarked();
             }
 
-            try {
-                update_last_read_position();
-            } catch (error) {
-                console.log(error);
+            if (!firstPageLoad && rendition.currentLocation().start != undefined) {
+                try {
+                    update_last_read_position();
+                } catch (error) {
+                    console.log(error);
+                }
             }
         });
 

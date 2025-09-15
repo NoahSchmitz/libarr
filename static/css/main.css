@@ -486,10 +486,21 @@ button:disabled {
     display: none;
     z-index: var(--z-overlay);
     /* so it’s on top of the main page */
-
     align-content: center;
+    justify-items: center;
+}
+
+.loading-text {
+    color: var(--secondary-color);
+    width: 75vw;
     text-align: center;
-    font-size: 7rem;
+    font-size: 6rem;
+    font-weight: bolder;
+    text-shadow: 
+         2px  2px 0 var(--text-or-stroke-color), 
+        -2px  2px 0 var(--text-or-stroke-color),
+         2px -2px 0 var(--text-or-stroke-color),
+        -2px -2px 0 var(--text-or-stroke-color);
 }
 
 /* The modal container */
