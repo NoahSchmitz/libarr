@@ -20,6 +20,7 @@ const hasValidCFI = typeof raw === "string"
     && raw !== "null"
     && raw !== "None";
 const saved = hasValidCFI ? raw : 0;
+
 // For drift determination
 let location = saved;
 let justResized = false;
@@ -114,7 +115,7 @@ function refreshViewer() {
     // console.log("Audiobar state: ", audioBarState);
     const viewer = document.getElementById("viewer");
     let shrinkHeightBy = 0;
-    if (audioBarState === "expanded") {
+    if (audioBarState === "expanded" && audio) {
         // console.log("audiobar Expanded!");
         shrinkHeightBy = 76;
     } else {
@@ -1739,6 +1740,7 @@ if (audio) {
         const poster = document.getElementById("player-bar-poster");
         const playerCenter = document.getElementById("player-center");
 
+        // -----v AUDIOBAR CONTROLS v-----
         function setAudioBarState(collapsedBar) {
             localStorage.setItem("audioBarState", collapsedBar);
             audioBarState = collapsedBar;
@@ -1776,7 +1778,10 @@ if (audio) {
             console.log("expanding audiobar and refreshing...");
             refreshViewer();
         }
-
+        
+        if (audioBarState === "collapsed") {
+            collapse();
+        }
         collapseAudio.addEventListener("click", collapse);
 
         expandAudio.addEventListener("click", expand);
@@ -1790,7 +1795,8 @@ if (audio) {
                 moreMenuControls.style.display = "none";
             }
         });
-
+        // -----^ AUDIOBAR CONTROLS ^-----
+        
         // Progress bar elements
         const progressBar = document.getElementById('progress-bar');
         const currentTimeDisplay = document.getElementById('current-time');
