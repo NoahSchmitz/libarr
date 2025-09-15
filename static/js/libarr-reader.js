@@ -1521,26 +1521,26 @@ if (bookFilepath && bookFilepath !== 'None') {
 if (audio) {
     // ---Audio Playback---
 
-    const audioSrcUrl = document.getElementById('audio-src-url').content;
+    // const audioSrcUrl = document.getElementById('audio-src-url').content;
     // console.log("Loading audio from:", audioSrcUrl);
-    audio.src = audioSrcUrl;
+    // audio.src = audioSrcUrl;
 
     if (bookFilepath && bookFilepath !== "None") {
         const loadingOverlay = document.getElementById("loading-overlay");
         loadingOverlay.style.display = 'block';
 
-        const vttUrlPath = document.getElementById('vtt-src-url').content;
-
-        const trackElement = document.createElement('track');
-        trackElement.id = 'textTrack';
-        trackElement.kind = 'subtitles';
-        trackElement.label = 'English';
-        trackElement.srclang = 'en';
-        trackElement.default = true;
-        trackElement.src = vttUrlPath;
+        // const vttUrlPath = document.getElementById('vtt-src-url').content;
+        const trackElement = document.getElementById("textTrack"); 
+        // const trackElement = document.createElement('track');
+        // trackElement.id = 'textTrack';
+        // trackElement.kind = 'subtitles';
+        // trackElement.label = 'English';
+        // trackElement.srclang = 'en';
+        // trackElement.default = true;
+        // trackElement.src = vttUrlPath;
 
         // 3) Append it to the audio element
-        audio.appendChild(trackElement);
+        // audio.appendChild(trackElement);
         // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element.
         if (trackElement) {
             // console.log("found text track element");
@@ -1945,7 +1945,7 @@ if (audio) {
     // -- END MEDIA SESSION API CONFIG ---
 
 
-    audio.load();
+    // audio.load();
 }
 
 // Save progress every 5 seconds
