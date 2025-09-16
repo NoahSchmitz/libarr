@@ -490,6 +490,10 @@ button:disabled {
     justify-items: center;
 }
 
+#loading-overlay {
+    display: block;
+}
+
 .loading-text {
     color: var(--secondary-color);
     width: 75vw;
