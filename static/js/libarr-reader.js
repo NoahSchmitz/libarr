@@ -31,6 +31,12 @@ const timerValue = document.getElementById('timer-value') ? document.getElementB
 const timerInput = document.getElementById('sleep-timer-duration') ? document.getElementById('sleep-timer-duration') : undefined;
 
 const bookFilepath = document.getElementById('bookFilepath')?.content ?? 'None';
+
+if (bookFilepath && bookFilepath !== 'None') {
+    console.log("Loading epub from:", bookFilepath);    
+}
+const book = bookFilepath !== 'None' ? ePub(bookFilepath) : undefined;
+
 const audioFilepath = document.getElementById('audio-src-url')?.content ?? 'None';
 if ((audioFilepath && audioFilepath !== 'None') && (bookFilepath && bookFilepath !== 'None')) {
     var mapping = await fetchAudioMapping(audioFilepath.split('.m4b')[0] + '.json');
@@ -132,6 +138,7 @@ function refreshViewer() {
         }
     }
     determineSpread();
+    console.log("Just Resized!!!");
     justResized = true;
 }
 
@@ -257,10 +264,156 @@ if (audio) {
 
 }
 
-if (bookFilepath && bookFilepath !== 'None') {
-    console.log("Loading epub from:", bookFilepath);
-    const book = ePub(bookFilepath);
 
+function get_percentage_progress(audio_player, rendition) {
+    // Calculate audio progress
+    let audio_progress = 0
+    if (audio_player) {
+        const audioDuration = audio?.duration ?? 0;
+        const total_length = audioDuration ? audioDuration : 1
+        const current_time = audio_player.currentTime ? audio_player.currentTime : 0
+        audio_progress = Number(current_time / total_length * 100)
+    }
+
+    let epub_progress = 0
+    if (rendition) {
+        try {
+            epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100;
+        } catch (error) {
+            console.log("error loading cfi: ", error);
+        }
+    }
+
+    const total_progress = Math.max(epub_progress, audio_progress)
+    return total_progress
+}
+
+async function update_last_read_position() {
+    //console.log("Updating last read position...");
+    let EpubCFI = new ePub.CFI();
+    const last_read_data = new FormData();
+    last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
+    let timestamp = audio ? audio.currentTime : null;
+    let audioTimestampToCFI = undefined;
+    let epubLoc = null;
+
+    try {
+        epubLoc = rendition ? rendition.currentLocation().start.cfi : null;
+    } catch (error) {
+        console.log("Error retrieving cfi: ", error);
+    }
+
+    if (audio) {
+        if (book && book !== null) {
+            const trackElement = document.getElementById('textTrack');
+            //console.log("audio/text loaded, determining which is ahead...");
+            // Is audiostamp ahead of text?
+            if (trackElement) {
+                audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
+            }
+            //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
+            audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []).slice(0, 2).join('') + ')';
+            if (EpubCFI.isCfiString(audioTimestampToCFI) === true) {
+                try {
+                    if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
+                        //console.log("audio is ahead of text!");
+                        // If so, update text location to match
+                        epubLoc = audioTimestampToCFI;
+                    } else
+                        // If not, then if the text location is ahead
+                        if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
+                            //console.log("Text is ahead of audio!");
+                            // Update audio location to match
+                            try {
+                                timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
+                            } catch (error) {
+                                //console.error("Error updating audio timestamp from text location:", error);
+                                timestamp = 0; // Fallback to 0 if there's an error
+                            }
+                        }
+                } catch (error) {
+
+                }
+
+            } else {
+                console.log("Invalid CFI string from audio timestamp:", audioTimestampToCFI);
+            }
+            // console.log("Setting last read location from audio");
+            last_read_data.append('audio_location', timestamp);
+        } else {
+            // Book not loaded, using audio
+            // console.log("Setting last read location from audio");
+            last_read_data.append('audio_location', timestamp);
+        }
+
+    } else {
+        last_read_data.append('audio_location', '0');
+    }
+    last_read_data.append('text_location', epubLoc);
+    last_read_data.append('comic_location', 0);
+
+    let curr_progress_percentage = get_percentage_progress(audio, rendition);
+
+    last_read_data.append('progress_percentage', curr_progress_percentage);
+    last_read_data.append('time_remaining', isFinite(document.getElementById("time_remaining").content) ? document.getElementById("time_remaining").content : -1)
+    last_read_data.append('last_read_at', new Date().toISOString());
+
+    try {
+        //send http request to update database
+        navigator.sendBeacon(`/progress/${document.getElementById('book_id').content}/`, last_read_data);
+    } catch (error) {
+        console.log("Error sending progress update: ", error);
+    }
+}
+
+let lastReadAt = Date.now();   // record a numeric timestamp
+let lastPercent = 0;            // progress % at last tick
+let estimateSecs = null;         // most recent estimate in seconds
+
+async function calculateTimeRemaining() {
+
+    if (audio && !audio.paused && audio.duration) {
+        const secsLeft = audio.duration - audio.currentTime;
+        formatTimeRemaining(secsLeft);
+        return;
+    }
+
+    const now = Date.now();
+    const pct = get_percentage_progress(audio, rendition);   // 0–100
+    const deltaP = pct - lastPercent;                           // % gained
+    const deltaT = (now - lastReadAt) / 1000;                   // seconds elapsed
+
+    if (deltaP > 0 && deltaT > 0) {
+        const rate = deltaP / deltaT;                   // % per second
+        const remainingPct = 100 - pct;
+        estimateSecs = remainingPct / rate;
+    }
+    // update for next time:
+    lastPercent = pct;
+    lastReadAt = now;
+
+    formatTimeRemaining(estimateSecs);
+}
+
+function update_percent_progress() {
+    document.getElementById('percent-progress').innerHTML = Math.floor(get_percentage_progress(audio, rendition)) + "%";
+}
+
+// loop to update user progress every 30 seconds in the database
+const updateInterval = 30000
+
+// 3 seconds
+// const updateInterval = 3000
+
+setTimeout(function () {
+    //console.log("firing intervals after 30 seconds...");
+    setInterval(calculateTimeRemaining, updateInterval);
+    setInterval(update_last_read_position, updateInterval);
+    setInterval(update_percent_progress, updateInterval);
+}, updateInterval)
+
+
+if (bookFilepath && bookFilepath !== 'None') {
     // console.log("Document loaded, setting up event listeners...");
     document.getElementsByTagName("body")[0].addEventListener("click", (e) => {
         //console.log("Clicked on body: ", e.target);
@@ -704,15 +857,16 @@ if (bookFilepath && bookFilepath !== 'None') {
                 console.log("First Page Load, Refreshing...");
                 refreshViewer();
                 console.log("Fixing location post refresh: ", saved);
+                justResized = false;
             } else {
                 // https://github.com/johnfactotum/epubjs-tips
                 // Acount for drift
                 if (!justResized) {
                     if (!correcting) {
-                        // console.log('real relocation');
+                        console.log('real relocation');
                         location = rendition.currentLocation().start.cfi;
                     } else {
-                        // console.log('corrected');
+                        console.log('corrected');
                         correcting = false;
                     }
                 } else {
@@ -721,6 +875,8 @@ if (bookFilepath && bookFilepath !== 'None') {
                     if (location != 0){
                         console.log('correcting, displaying: ', location);
                         rendition.display(location);
+                    } else {
+                        console.log("Location was 0");
                     }
                 }
             }
@@ -1022,154 +1178,6 @@ if (bookFilepath && bookFilepath !== 'None') {
                 }
             }, 10);
         });
-
-
-        function get_percentage_progress(audio_player, rendition) {
-            // Calculate audio progress
-            let audio_progress = 0
-            if (audio_player) {
-                const audioDuration = audio?.duration ?? 0;
-                const total_length = audioDuration ? audioDuration : 1
-                const current_time = audio_player.currentTime ? audio_player.currentTime : 0
-                audio_progress = Number(current_time / total_length * 100)
-            }
-
-            let epub_progress = 0
-            if (rendition) {
-                try {
-                    epub_progress = book.locations.percentageFromCfi(rendition.currentLocation().start.cfi) * 100;
-                } catch (error) {
-                    console.log("error loading cfi: ", error);
-                }
-            }
-
-            const total_progress = Math.max(epub_progress, audio_progress)
-            return total_progress
-        }
-
-        async function update_last_read_position() {
-            //console.log("Updating last read position...");
-            let EpubCFI = new ePub.CFI();
-            const last_read_data = new FormData();
-            last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
-            let timestamp = audio ? audio.currentTime : null;
-            let audioTimestampToCFI = undefined;
-            let epubLoc = null;
-
-            try {
-                epubLoc = rendition ? rendition.currentLocation().start.cfi : null;
-            } catch (error) {
-                console.log("Error retrieving cfi: ", error);
-            }
-
-            if (audio) {
-                if (book && book !== null) {
-                    const trackElement = document.getElementById('textTrack');
-                    //console.log("audio/text loaded, determining which is ahead...");
-                    // Is audiostamp ahead of text?
-                    if (trackElement) {
-                        audioTimestampToCFI = CfiFromTimestamp(trackElement.track, timestamp);
-                    }
-                    //console.log("Comparing epub: ", epubLoc, ", to audio: ", audioTimestampToCFI.split(',')[0] + audioTimestampToCFI.split(',')[1] + ')');
-                    audioTimestampToCFI = (audioTimestampToCFI?.split(',') ?? []).slice(0, 2).join('') + ')';
-                    if (EpubCFI.isCfiString(audioTimestampToCFI) === true) {
-                        try {
-                            if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
-                                //console.log("audio is ahead of text!");
-                                // If so, update text location to match
-                                epubLoc = audioTimestampToCFI;
-                            } else
-                                // If not, then if the text location is ahead
-                                if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
-                                    //console.log("Text is ahead of audio!");
-                                    // Update audio location to match
-                                    try {
-                                        timestamp = updateAudioTimestampFromTextLocation(epubLoc, mapping);
-                                    } catch (error) {
-                                        //console.error("Error updating audio timestamp from text location:", error);
-                                        timestamp = 0; // Fallback to 0 if there's an error
-                                    }
-                                }
-                        } catch (error) {
-
-                        }
-
-                    } else {
-                        console.log("Invalid CFI string from audio timestamp:", audioTimestampToCFI);
-                    }
-                    // console.log("Setting last read location from audio");
-                    last_read_data.append('audio_location', timestamp);
-                } else {
-                    // Book not loaded, using audio
-                    // console.log("Setting last read location from audio");
-                    last_read_data.append('audio_location', timestamp);
-                }
-
-            } else {
-                last_read_data.append('audio_location', '0');
-            }
-            last_read_data.append('text_location', epubLoc);
-            last_read_data.append('comic_location', 0);
-
-            let curr_progress_percentage = get_percentage_progress(audio, rendition);
-
-            last_read_data.append('progress_percentage', curr_progress_percentage);
-            last_read_data.append('time_remaining', isFinite(document.getElementById("time_remaining").content) ? document.getElementById("time_remaining").content : -1)
-            last_read_data.append('last_read_at', new Date().toISOString());
-
-            try {
-                //send http request to update database
-                navigator.sendBeacon(`/progress/${document.getElementById('book_id').content}/`, last_read_data);
-            } catch (error) {
-                console.log("Error sending progress update: ", error);
-            }
-        }
-
-        let lastReadAt = Date.now();   // record a numeric timestamp
-        let lastPercent = 0;            // progress % at last tick
-        let estimateSecs = null;         // most recent estimate in seconds
-
-        async function calculateTimeRemaining() {
-
-            if (audio && !audio.paused && audio.duration) {
-                const secsLeft = audio.duration - audio.currentTime;
-                formatTimeRemaining(secsLeft);
-                return;
-            }
-
-            const now = Date.now();
-            const pct = get_percentage_progress(audio, rendition);   // 0–100
-            const deltaP = pct - lastPercent;                           // % gained
-            const deltaT = (now - lastReadAt) / 1000;                   // seconds elapsed
-
-            if (deltaP > 0 && deltaT > 0) {
-                const rate = deltaP / deltaT;                   // % per second
-                const remainingPct = 100 - pct;
-                estimateSecs = remainingPct / rate;
-            }
-            // update for next time:
-            lastPercent = pct;
-            lastReadAt = now;
-
-            formatTimeRemaining(estimateSecs);
-        }
-
-        function update_percent_progress() {
-            document.getElementById('percent-progress').innerHTML = Math.floor(get_percentage_progress(audio, rendition)) + "%";
-        }
-
-        // loop to update user progress every 30 seconds in the database
-        const updateInterval = 30000
-
-        // 3 seconds
-        // const updateInterval = 3000
-
-        setTimeout(function () {
-            //console.log("firing intervals after 30 seconds...");
-            setInterval(calculateTimeRemaining, updateInterval);
-            setInterval(update_last_read_position, updateInterval);
-            setInterval(update_percent_progress, updateInterval);
-        }, updateInterval)
 
         document.addEventListener("visibilitychange", () => {
             if (document.visibilityState === "hidden") {
