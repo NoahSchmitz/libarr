@@ -194,11 +194,17 @@ document.addEventListener("DOMContentLoaded", function () {
                     //console.log("Down: " + scrollY)
                     lastScrollY = currentScrollY;
                     //console.log("setting last scroll to: " + lastScrollY);
+                    const deviceType = getDeviceType();
+                    // Get current state from localStorage or use default if not set.
+                    let amountToScroll = '-4.25rem';
+                    if (deviceType === "phone") {
+                        amountToScroll = '-7.5rem';
+                    }
                     if (header) {
-                        header.style.top = '-4.25rem';
+                        header.style.top = amountToScroll;
                     }
                     if (toggleButton) {
-                        toggleButton.style.top = '-4.25rem';
+                        toggleButton.style.top = amountToScroll;
                     }
                     if (toc) {
                         toc.style.top = '0rem';

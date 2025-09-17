@@ -33,7 +33,6 @@ if (bookFilepath !== 'None') {
 const book = bookFilepath !== 'None' ? ePub(bookFilepath) : undefined;
 const epubPresent = bookFilepath && bookFilepath !== 'None' && book && book != undefined;
 const saved = hasValidCFI ? raw : null;
-// console.log("Location saved from previous session: ", saved);
 // For drift determination
 let location = saved;
 let justResized = false;
@@ -337,7 +336,7 @@ async function updateLastReadPosition() {
         last_read_data.append('text_location', "");
     }
 
-    if (audio) {
+    if (audioPresent) {
         const timestampOrEquiv = updateAudioProgress();
         last_read_data.append('audio_location', timestampOrEquiv);
     } else {
@@ -364,7 +363,7 @@ async function calculateTimeRemaining() {
     let lastReadAt = Date.now(); // record a numeric timestamp
     let lastPercent = 0;         // progress % at last tick
     let estimateSecs = null;     // most recent estimate in seconds
-    if (audio && !audio.paused && audio.duration) {
+    if (audio && audio.duration) {
         const secsLeft = audio.duration - audio.currentTime;
         formatTimeRemaining(secsLeft);
         return;
@@ -425,7 +424,7 @@ function loadingCompleted() {
         determineSpread();
         setInterval(updatePercentageProgress, updateInterval);
     }
-    if (audio) {
+    if (audioPresent) {
         // Save audio progress locally every 5 seconds
         setInterval(saveAudioProgress, 5000);
     }
@@ -434,8 +433,8 @@ function loadingCompleted() {
     setInterval(updateLastReadPosition, updateInterval);
 }
 
-// Sleep Timer
-if (audio) {
+if (audioPresent) {
+    // -----v Sleep Timer v----- 
     let timer;
     let fadeInterval;
     let secondsInterval;
@@ -493,9 +492,433 @@ if (audio) {
             fadeOutAudio();
         }, milliseconds);
     });
+    // -----^ Sleep Timer ^----- 
 
+    // ---Audio Playback---
+    const audioSrcUrl = document.getElementById('audio-src-url').content;
+    console.log("Loading audio from:", audioSrcUrl);
+    audio.src = audioSrcUrl;
+
+    if (epubPresent) {
+
+        const vttUrlPath = document.getElementById('vtt-src-url').content;
+        const trackElement = document.createElement('track');
+        trackElement.id = 'textTrack';
+        trackElement.kind = 'subtitles';
+        trackElement.label = 'English';
+        trackElement.srclang = 'en';
+        trackElement.default = true;
+        trackElement.src = vttUrlPath;
+
+        // 3) Append it to the audio element
+        audio.appendChild(trackElement);
+        // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element.
+        if (trackElement) {
+            // console.log("found text track element");
+            trackElement.track.mode = "hidden";
+        }
+    }
+
+    audio.addEventListener('canplaythrough', () => {
+        console.log('Enough buffered to play through without interruption');
+        audioLoaded = true;
+    });
+
+    audio.addEventListener('error', (e) => {
+        console.error('Audio failed to load', e);
+        // show a user-friendly message / disable related features
+    });
+    audio.addEventListener('stalled', () => {
+        console.warn('Network stalled; buffering...');
+    });
+
+    const scrubber = document.querySelector('.media-scrubber');
+
+    function setCSSVar(name, pct) {
+        scrubber.style.setProperty(name, pct.toFixed(2));
+    }
+
+    /* Played ----------------------------------------------------------------*/
+    audio.addEventListener('timeupdate', () => {
+        setCSSVar('--played', (audio.currentTime / audio.duration) * 100);
+    });
+
+    /* Buffered (RAM) --------------------------------------------------------*/
+    audio.addEventListener('progress', () => {
+        const buffered = audio.buffered;
+        const len = buffered.length;
+        if (!len || !isFinite(audio.duration) || audio.duration === 0) return;
+
+        let end;
+        try {
+            end = buffered.end(len - 1);
+        } catch (e) {
+            // In the rare case it changed between reading length and calling end, bail out
+            return;
+        }
+
+        setCSSVar('--buffered', Math.max(0, Math.min(100, (end / audio.duration) * 100)));
+    });
+
+    /* Cached (offline) ------------------------------------------------------*/
+    // window.addEventListener('audio-download-progress', e => {
+    //     const { done, total } = e.detail;          // dispatched by downloadManager
+    //     setCSSVar('--cached', (done / total) * 100);
+    // });
+
+    audio.onloadedmetadata = function () {
+        const play = document.getElementById("play");
+        const pause = document.getElementById("pause");
+
+        // ——— Grab raw strings ———
+        const audioLocationElem = document.getElementById('audio_location');
+        const audioLocationStr = audioLocationElem ? audioLocationElem.content : null;
+        const bookIdElem = document.getElementById('book_id');
+        const bookId = bookIdElem ? bookIdElem.content : null;
+
+        // ——— Parse saved vs. server times ———
+        const savedTimeStr = bookId ? localStorage.getItem(bookId) : null;
+        const localTime = savedTimeStr !== null ? parseFloat(savedTimeStr) : NaN;
+        const serverTime = audioLocationStr !== null ? parseFloat(audioLocationStr) : NaN;
+
+        const hasLocal = Number.isFinite(localTime);
+        const hasServer = Number.isFinite(serverTime);
+
+        // ——— Pick the “best” timestamp ———
+        let resumeTimeStamp;
+        if (hasLocal && hasServer) {
+            if (localTime > serverTime) {
+                // console.log('✔️ Local ahead of server');
+                resumeTimeStamp = localTime;
+            } else if (serverTime > localTime) {
+                // console.log('✔️ Server ahead of local');
+                resumeTimeStamp = serverTime;
+                localStorage.setItem(bookId, serverTime);
+            } else {
+                // console.log('✔️ Local & server in sync');
+                resumeTimeStamp = serverTime;
+            }
+        } else if (hasLocal) {
+            // console.log('✔️ Only local available');
+            resumeTimeStamp = localTime;
+        } else if (hasServer) {
+            // console.log('✔️ Only server available');
+            resumeTimeStamp = serverTime;
+            localStorage.setItem(bookId, serverTime);
+        } else {
+            // console.log('⚠️ No valid progress found, defaulting to 0');
+            resumeTimeStamp = 0;
+        }
+
+        // ——— Clamp into [0, duration] & apply ———
+        resumeTimeStamp = Math.min(Math.max(resumeTimeStamp, 0), audio.duration);
+        audio.currentTime = resumeTimeStamp;
+        // console.log('▶️ Resuming at', resumeTimeStamp, 'seconds');
+
+        play.addEventListener('click', async (e) => {
+            e.preventDefault();
+            playAudio();
+        }, false);
+
+        pause.addEventListener("click", function (e) {
+            e.preventDefault();
+            pauseAudio();
+        }, false);
+
+        // Fast Forward and Rewind functionality
+        const rewindButton = document.getElementById("rewind");
+        const fastForwardButton = document.getElementById("fastforward");
+
+        function rewind() {
+            // Move back 10 seconds, but not below 0.
+            if (audio.readyState >= 1) {
+                audio.currentTime = Math.max(0, audio.currentTime - 10);
+            }
+            else {
+                audio.addEventListener('loadedmetadata', () => {
+                    let newTime = audio.currentTime - 10;
+                    newTime = Math.max(0, newTime);
+                    audio.currentTime = newTime;
+                }, { once: true });
+            }
+        }
+        rewindButton.addEventListener("click", function (e) {
+            e.preventDefault();
+            rewind();
+        });
+
+        function fastforward() {
+            // Move forward 30 seconds, but not past the audio duration.
+            if (audio.readyState >= 1) {
+                audio.currentTime = Math.min(audio.duration, audio.currentTime + 30);
+            }
+            else {
+                audio.addEventListener('loadedmetadata', () => {
+                    let newTime = audio.currentTime + 30;
+                    newTime = Math.min(audio.duration, newTime);
+                    audio.currentTime = newTime;
+                }, { once: true });
+            }
+        }
+        fastForwardButton.addEventListener("click", function (e) {
+            e.preventDefault();
+            fastforward();
+        });
+
+        const volumeControl = document.getElementById("volumeControl");
+        const volumeValue = document.getElementById("volumeValue");
+        volumeControl.addEventListener("input", function () {
+            audio.volume = parseFloat(volumeControl.value / 100);
+            volumeValue.textContent = volumeControl.value + '%';
+        });
+
+        const speedControl = document.getElementById("speedControl");
+        const speedValue = document.getElementById("speedValue");
+        speedControl.addEventListener("input", function () {
+            audio.playbackRate = parseFloat(speedControl.value);
+            speedValue.textContent = speedControl.value + 'x';
+        });
+
+        const moreMenuControls = document.getElementById('more-menu-controls');
+        const moreMenuBtn = document.getElementById("more-menu");
+        const collapseAudio = document.getElementById("collapse");
+        const expandAudio = document.getElementById("expand");
+        const progressContainer = document.getElementById('progress-container');
+        const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
+        const barDropShadow = document.getElementById('bar-drop-shadow');
+        const poster = document.getElementById("player-bar-poster");
+        const playerCenter = document.getElementById("player-center");
+
+        // -----v AUDIOBAR CONTROLS v-----
+        function setAudioBarState(collapsedBar) {
+            localStorage.setItem("audioBarState", collapsedBar);
+            audioBarState = collapsedBar;
+        }
+
+        function collapse() {
+            barDropShadow.style.backdropFilter = "blur(0px)";
+            barDropShadow.style.backgroundColor = "transparent";
+            moreMenuControls.style.display = "none";
+            progressBackgroundWrapper.style.display = "none";
+            collapseAudio.style.display = "none";
+            playerCenter.style.display = "none";
+            moreMenuBtn.style.display = "none";
+            expandAudio.style.display = "block";
+            barDropShadow.style.boxShadow = "unset";
+            poster.style.display = "none";
+            setAudioBarState("collapsed");
+            console.log("Collapsing audiobar and refreshing...");
+            if (epubPresent) {
+                refreshViewer();   
+            }
+        }
+
+        function expand() {
+            // console.log("Expanding auidiobar...");
+            expandAudio.style.display = "none";
+            collapseAudio.style.display = "block";
+            progressBackgroundWrapper.style.display = "flex";
+            playerCenter.style.display = "flex";
+            moreMenuBtn.style.display = "block";
+            poster.style.display = "block";
+            barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.1)";
+            barDropShadow.style.backdropFilter = "blur(5px)";
+            barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
+            // console.log("Setting state...");
+            setAudioBarState("expanded");
+            console.log("expanding audiobar and refreshing...");
+            if (epubPresent) {
+                refreshViewer();   
+            }
+        }
+        
+        if (audioBarState === "collapsed") {
+            collapse();
+        }
+        collapseAudio.addEventListener("click", collapse);
+
+        expandAudio.addEventListener("click", expand);
+
+        let moreMenu = document.getElementById('more-menu');
+
+        moreMenu.addEventListener('click', function () {
+            if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
+                moreMenuControls.style.display = "flex";
+            } else {
+                moreMenuControls.style.display = "none";
+            }
+        });
+        // -----^ AUDIOBAR CONTROLS ^-----
+        
+        // Progress bar elements
+        const progressBar = document.getElementById('progress-bar');
+        const currentTimeDisplay = document.getElementById('current-time');
+        const durationDisplay = document.getElementById('duration');
+
+        // Initialize time display when metadata is loaded
+        if (audio.readyState > 0) {
+            durationDisplay.textContent = formatTime(audio.duration);
+            currentTimeDisplay.textContent = formatTime(audio.currentTime);
+        } else {
+            // Listen for the 'load' event on the track element
+            //console.log("Audio Load Event")
+            audio.addEventListener('load', () => {
+                durationDisplay.textContent = formatTime(audio.duration);
+                currentTimeDisplay.textContent = formatTime(audio.currentTime);
+            });
+        }
+
+        // Update time display and progress bar
+        audio.addEventListener('timeupdate', updateProgress);
+        audio.addEventListener('loadedmetadata', () => {
+            durationDisplay.textContent = formatTime(audio.duration);
+        });
+
+        // Handle progress bar clicks
+        progressContainer.addEventListener('mousedown', (e) => {
+            // console.log("progress CONTAINER click");
+            updateAudioProgressAndBar(e);
+        });
+
+
+        progressBar.onmousedown = function (event) {
+            // console.log("progress bar end tab clicked");
+            event.preventDefault(); // prevent selection start (browser action)
+
+            let currentEdge = progressBar.getBoundingClientRect().right;
+            // console.log("Right Edge at click: ", currentEdge);
+            // console.log("CLicked event x: ", event.clientX);
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+
+            function onMouseMove(e) {
+                // console.log("progressbar drag, x:", e.clientX);
+                // Why does caliling te updateAudioProgressAndBar not give us smooth scrubbing but pasting it here does??
+                let delta = e.clientX - currentEdge;
+                const rect = progressContainer.getBoundingClientRect();
+                const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
+                const progressBarWidth = rect.width; // Total width of the progress bar
+                //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+                const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
+
+                //console.log(formatTime(audio.currentTime))
+                // Ensure the seek time is within valid bounds
+                audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
+                //console.log(formatTime(audio.currentTime))
+            }
+
+            function onMouseUp() {
+                document.removeEventListener('mouseup', onMouseUp);
+                document.removeEventListener('mousemove', onMouseMove);
+            }
+
+        };
+
+        progressBar.ondragstart = function () {
+            return false;
+        };
+
+        let previousLocations = [];
+        function navUndo() {
+            if (previousLocations && previousLocations.length !== 0) {
+                audio.currentTime = previousLocations.pop();
+                updateProgress();
+            }
+        }
+        document.getElementById("undo-nav").addEventListener('click', navUndo);
+
+        function updateAudioProgressAndBar(e) {
+            const rect = progressContainer.getBoundingClientRect();
+            const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
+            const progressBarWidth = rect.width; // Total width of the progress bar
+            //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+            const currentTime = audio.currentTime;
+            previousLocations.push(currentTime);
+            const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
+
+            //console.log(formatTime(audio.currentTime))
+            // Ensure the seek time is within valid bounds
+            audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
+            //console.log(formatTime(audio.currentTime))
+        }
+
+        // Update progress bar and time displays
+        function updateProgress() {
+            const progress = (audio.currentTime / audio.duration) * 100;
+            progressBar.style.width = `${progress}%`;
+            currentTimeDisplay.textContent = formatTime(audio.currentTime);
+        }
+
+
+        document.addEventListener('keyup', event => {
+            if (event.code === 'Space') {
+                console.log('Space pressed');
+                if (playing) {
+                    pauseAudio();
+                } else {
+                    playAudio();
+                }
+            }
+        });
+
+    }
+
+    // -- MEDIA SESSION API CONFIG ---
+    if ('mediaSession' in navigator) {
+        let title = document.querySelector('title').textContent;
+        const author = document.getElementById('author').content;
+        let imgsrc = document.getElementById("player-bar-poster").src;
+        // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
+        navigator.mediaSession.metadata = new MediaMetadata({
+            title: title ? title : "",
+            artist: author,
+            // album: 'Greatest Hits',
+            artwork: [
+                { src: imgsrc, sizes: '107x160', type: 'image/png' },
+                // We should get higher resolution options for this, also something wide, and/or square in addition to poster shaped
+            ]
+        });
+
+        // 2. Wire up action handlers for play/pause/seek/etc.
+        navigator.mediaSession.setActionHandler('play', () => {
+            playAudio();
+            navigator.mediaSession.playbackState = "playing";
+        });
+        navigator.mediaSession.setActionHandler('pause', () => {
+            pauseAudio();
+            navigator.mediaSession.playbackState = "paused";
+        });
+        navigator.mediaSession.setActionHandler('stop', () => {
+            pauseAudio();
+            audio.currentTime = 0;
+            // navigator.mediaSession.playbackState = "none";
+        });
+        navigator.mediaSession.setActionHandler('seekbackward', details => {
+            rewind();
+        });
+        navigator.mediaSession.setActionHandler('seekforward', details => {
+            fastforward();
+        });
+        navigator.mediaSession.setActionHandler('seekto', details => {
+            if (details.fastSeek && 'fastSeek' in audio) {
+                audio.fastSeek(details.seekTime);
+            } else {
+                audio.currentTime = details.seekTime;
+            }
+        });
+
+        function updateState() {
+            navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+        }
+        audio.addEventListener('play', updateState);
+        audio.addEventListener('pause', updateState);
+    }
+    // -- END MEDIA SESSION API CONFIG ---
+
+
+    audio.load();
 }
-
 
 if (epubPresent) {
     const time_remaining_on_pageload = document.getElementById("prev_time_remaining").content;
@@ -727,7 +1150,7 @@ if (epubPresent) {
                 }
             }
             if (e.key == " " || e.code == "Space" || e.keyCode == 32) {
-                if (audio) {
+                if (audioPresent) {
                     if (playing) {
                         pauseAudio();
                     } else {
@@ -1619,429 +2042,6 @@ if (epubPresent) {
     }
 }
 
-if (audio) {
-    // ---Audio Playback---
-    const audioSrcUrl = document.getElementById('audio-src-url').content;
-    console.log("Loading audio from:", audioSrcUrl);
-    audio.src = audioSrcUrl;
-
-    if (bookFilepath && bookFilepath !== "None") {
-
-        const vttUrlPath = document.getElementById('vtt-src-url').content;
-        const trackElement = document.createElement('track');
-        trackElement.id = 'textTrack';
-        trackElement.kind = 'subtitles';
-        trackElement.label = 'English';
-        trackElement.srclang = 'en';
-        trackElement.default = true;
-        trackElement.src = vttUrlPath;
-
-        // 3) Append it to the audio element
-        audio.appendChild(trackElement);
-        // This triggers loading the VTT file, hidden tells the audio element we won't be displaying the subs in the audio element.
-        if (trackElement) {
-            // console.log("found text track element");
-            trackElement.track.mode = "hidden";
-        }
-    }
-
-    audio.addEventListener('canplaythrough', () => {
-        console.log('Enough buffered to play through without interruption');
-        audioLoaded = true;
-    });
-
-    audio.addEventListener('error', (e) => {
-        console.error('Audio failed to load', e);
-        // show a user-friendly message / disable related features
-    });
-    audio.addEventListener('stalled', () => {
-        console.warn('Network stalled; buffering...');
-    });
-
-    const scrubber = document.querySelector('.media-scrubber');
-
-    function setCSSVar(name, pct) {
-        scrubber.style.setProperty(name, pct.toFixed(2));
-    }
-
-    /* Played ----------------------------------------------------------------*/
-    audio.addEventListener('timeupdate', () => {
-        setCSSVar('--played', (audio.currentTime / audio.duration) * 100);
-    });
-
-    /* Buffered (RAM) --------------------------------------------------------*/
-    audio.addEventListener('progress', () => {
-        const buffered = audio.buffered;
-        const len = buffered.length;
-        if (!len || !isFinite(audio.duration) || audio.duration === 0) return;
-
-        let end;
-        try {
-            end = buffered.end(len - 1);
-        } catch (e) {
-            // In the rare case it changed between reading length and calling end, bail out
-            return;
-        }
-
-        setCSSVar('--buffered', Math.max(0, Math.min(100, (end / audio.duration) * 100)));
-    });
-
-    /* Cached (offline) ------------------------------------------------------*/
-    // window.addEventListener('audio-download-progress', e => {
-    //     const { done, total } = e.detail;          // dispatched by downloadManager
-    //     setCSSVar('--cached', (done / total) * 100);
-    // });
-
-    audio.onloadedmetadata = function () {
-        const play = document.getElementById("play");
-        const pause = document.getElementById("pause");
-
-        // ——— Grab raw strings ———
-        const audioLocationElem = document.getElementById('audio_location');
-        const audioLocationStr = audioLocationElem ? audioLocationElem.content : null;
-        const bookIdElem = document.getElementById('book_id');
-        const bookId = bookIdElem ? bookIdElem.content : null;
-
-        // ——— Parse saved vs. server times ———
-        const savedTimeStr = bookId ? localStorage.getItem(bookId) : null;
-        const localTime = savedTimeStr !== null ? parseFloat(savedTimeStr) : NaN;
-        const serverTime = audioLocationStr !== null ? parseFloat(audioLocationStr) : NaN;
-
-        const hasLocal = Number.isFinite(localTime);
-        const hasServer = Number.isFinite(serverTime);
-
-        // ——— Pick the “best” timestamp ———
-        let resumeTimeStamp;
-        if (hasLocal && hasServer) {
-            if (localTime > serverTime) {
-                // console.log('✔️ Local ahead of server');
-                resumeTimeStamp = localTime;
-            } else if (serverTime > localTime) {
-                // console.log('✔️ Server ahead of local');
-                resumeTimeStamp = serverTime;
-                localStorage.setItem(bookId, serverTime);
-            } else {
-                // console.log('✔️ Local & server in sync');
-                resumeTimeStamp = serverTime;
-            }
-        } else if (hasLocal) {
-            // console.log('✔️ Only local available');
-            resumeTimeStamp = localTime;
-        } else if (hasServer) {
-            // console.log('✔️ Only server available');
-            resumeTimeStamp = serverTime;
-            localStorage.setItem(bookId, serverTime);
-        } else {
-            // console.log('⚠️ No valid progress found, defaulting to 0');
-            resumeTimeStamp = 0;
-        }
-
-        // ——— Clamp into [0, duration] & apply ———
-        resumeTimeStamp = Math.min(Math.max(resumeTimeStamp, 0), audio.duration);
-        audio.currentTime = resumeTimeStamp;
-        // console.log('▶️ Resuming at', resumeTimeStamp, 'seconds');
-
-        play.addEventListener('click', async (e) => {
-            e.preventDefault();
-            playAudio();
-        }, false);
-
-        pause.addEventListener("click", function (e) {
-            e.preventDefault();
-            pauseAudio();
-        }, false);
-
-        // Fast Forward and Rewind functionality
-        const rewindButton = document.getElementById("rewind");
-        const fastForwardButton = document.getElementById("fastforward");
-
-        function rewind() {
-            // Move back 10 seconds, but not below 0.
-            if (audio.readyState >= 1) {
-                audio.currentTime = Math.max(0, audio.currentTime - 10);
-            }
-            else {
-                audio.addEventListener('loadedmetadata', () => {
-                    let newTime = audio.currentTime - 10;
-                    newTime = Math.max(0, newTime);
-                    audio.currentTime = newTime;
-                }, { once: true });
-            }
-        }
-        rewindButton.addEventListener("click", function (e) {
-            e.preventDefault();
-            rewind();
-        });
-
-        function fastforward() {
-            // Move forward 30 seconds, but not past the audio duration.
-            if (audio.readyState >= 1) {
-                audio.currentTime = Math.min(audio.duration, audio.currentTime + 30);
-            }
-            else {
-                audio.addEventListener('loadedmetadata', () => {
-                    let newTime = audio.currentTime + 30;
-                    newTime = Math.min(audio.duration, newTime);
-                    audio.currentTime = newTime;
-                }, { once: true });
-            }
-        }
-        fastForwardButton.addEventListener("click", function (e) {
-            e.preventDefault();
-            fastforward();
-        });
-
-        const volumeControl = document.getElementById("volumeControl");
-        const volumeValue = document.getElementById("volumeValue");
-        volumeControl.addEventListener("input", function () {
-            audio.volume = parseFloat(volumeControl.value / 100);
-            volumeValue.textContent = volumeControl.value + '%';
-        });
-
-        const speedControl = document.getElementById("speedControl");
-        const speedValue = document.getElementById("speedValue");
-        speedControl.addEventListener("input", function () {
-            audio.playbackRate = parseFloat(speedControl.value);
-            speedValue.textContent = speedControl.value + 'x';
-        });
-
-        const moreMenuControls = document.getElementById('more-menu-controls');
-        const moreMenuBtn = document.getElementById("more-menu");
-        const collapseAudio = document.getElementById("collapse");
-        const expandAudio = document.getElementById("expand");
-        const progressContainer = document.getElementById('progress-container');
-        const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
-        const barDropShadow = document.getElementById('bar-drop-shadow');
-        const poster = document.getElementById("player-bar-poster");
-        const playerCenter = document.getElementById("player-center");
-
-        // -----v AUDIOBAR CONTROLS v-----
-        function setAudioBarState(collapsedBar) {
-            localStorage.setItem("audioBarState", collapsedBar);
-            audioBarState = collapsedBar;
-        }
-
-        function collapse() {
-            barDropShadow.style.backdropFilter = "blur(0px)";
-            barDropShadow.style.backgroundColor = "transparent";
-            moreMenuControls.style.display = "none";
-            progressBackgroundWrapper.style.display = "none";
-            collapseAudio.style.display = "none";
-            playerCenter.style.display = "none";
-            moreMenuBtn.style.display = "none";
-            expandAudio.style.display = "block";
-            barDropShadow.style.boxShadow = "unset";
-            poster.style.display = "none";
-            setAudioBarState("collapsed");
-            console.log("Collapsing audiobar and refreshing...");
-            refreshViewer();
-        }
-
-        function expand() {
-            // console.log("Expanding auidiobar...");
-            expandAudio.style.display = "none";
-            collapseAudio.style.display = "block";
-            progressBackgroundWrapper.style.display = "flex";
-            playerCenter.style.display = "flex";
-            moreMenuBtn.style.display = "block";
-            poster.style.display = "block";
-            barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.1)";
-            barDropShadow.style.backdropFilter = "blur(5px)";
-            barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
-            // console.log("Setting state...");
-            setAudioBarState("expanded");
-            console.log("expanding audiobar and refreshing...");
-            refreshViewer();
-        }
-        
-        if (audioBarState === "collapsed") {
-            collapse();
-        }
-        collapseAudio.addEventListener("click", collapse);
-
-        expandAudio.addEventListener("click", expand);
-
-        let moreMenu = document.getElementById('more-menu');
-
-        moreMenu.addEventListener('click', function () {
-            if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
-                moreMenuControls.style.display = "flex";
-            } else {
-                moreMenuControls.style.display = "none";
-            }
-        });
-        // -----^ AUDIOBAR CONTROLS ^-----
-        
-        // Progress bar elements
-        const progressBar = document.getElementById('progress-bar');
-        const currentTimeDisplay = document.getElementById('current-time');
-        const durationDisplay = document.getElementById('duration');
-
-        // Initialize time display when metadata is loaded
-        if (audio.readyState > 0) {
-            durationDisplay.textContent = formatTime(audio.duration);
-            currentTimeDisplay.textContent = formatTime(audio.currentTime);
-        } else {
-            // Listen for the 'load' event on the track element
-            //console.log("Audio Load Event")
-            audio.addEventListener('load', () => {
-                durationDisplay.textContent = formatTime(audio.duration);
-                currentTimeDisplay.textContent = formatTime(audio.currentTime);
-            });
-        }
-
-        // Update time display and progress bar
-        audio.addEventListener('timeupdate', updateProgress);
-        audio.addEventListener('loadedmetadata', () => {
-            durationDisplay.textContent = formatTime(audio.duration);
-        });
-
-        // Handle progress bar clicks
-        progressContainer.addEventListener('mousedown', (e) => {
-            // console.log("progress CONTAINER click");
-            updateAudioProgressAndBar(e);
-        });
-
-
-        progressBar.onmousedown = function (event) {
-            // console.log("progress bar end tab clicked");
-            event.preventDefault(); // prevent selection start (browser action)
-
-            let currentEdge = progressBar.getBoundingClientRect().right;
-            // console.log("Right Edge at click: ", currentEdge);
-            // console.log("CLicked event x: ", event.clientX);
-
-            document.addEventListener('mousemove', onMouseMove);
-            document.addEventListener('mouseup', onMouseUp);
-
-            function onMouseMove(e) {
-                // console.log("progressbar drag, x:", e.clientX);
-                // Why does caliling te updateAudioProgressAndBar not give us smooth scrubbing but pasting it here does??
-                let delta = e.clientX - currentEdge;
-                const rect = progressContainer.getBoundingClientRect();
-                const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
-                const progressBarWidth = rect.width; // Total width of the progress bar
-                //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
-                const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
-
-                //console.log(formatTime(audio.currentTime))
-                // Ensure the seek time is within valid bounds
-                audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
-                //console.log(formatTime(audio.currentTime))
-            }
-
-            function onMouseUp() {
-                document.removeEventListener('mouseup', onMouseUp);
-                document.removeEventListener('mousemove', onMouseMove);
-            }
-
-        };
-
-        progressBar.ondragstart = function () {
-            return false;
-        };
-
-        let previousLocations = [];
-        function navUndo() {
-            if (previousLocations && previousLocations.length !== 0) {
-                audio.currentTime = previousLocations.pop();
-                updateProgress();
-            }
-        }
-        document.getElementById("undo-nav").addEventListener('click', navUndo);
-
-        function updateAudioProgressAndBar(e) {
-            const rect = progressContainer.getBoundingClientRect();
-            const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
-            const progressBarWidth = rect.width; // Total width of the progress bar
-            //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
-            const currentTime = audio.currentTime;
-            previousLocations.push(currentTime);
-            const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
-
-            //console.log(formatTime(audio.currentTime))
-            // Ensure the seek time is within valid bounds
-            audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
-            //console.log(formatTime(audio.currentTime))
-        }
-
-        // Update progress bar and time displays
-        function updateProgress() {
-            const progress = (audio.currentTime / audio.duration) * 100;
-            progressBar.style.width = `${progress}%`;
-            currentTimeDisplay.textContent = formatTime(audio.currentTime);
-        }
-
-
-        document.addEventListener('keyup', event => {
-            if (event.code === 'Space') {
-                console.log('Space pressed');
-                if (playing) {
-                    pauseAudio();
-                } else {
-                    playAudio();
-                }
-            }
-        });
-
-    }
-
-    // -- MEDIA SESSION API CONFIG ---
-    if ('mediaSession' in navigator) {
-        let title = document.querySelector('title').textContent;
-        const author = document.getElementById('author').content;
-        let imgsrc = document.getElementById("player-bar-poster").src;
-        // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
-        navigator.mediaSession.metadata = new MediaMetadata({
-            title: title ? title : "",
-            artist: author,
-            // album: 'Greatest Hits',
-            artwork: [
-                { src: imgsrc, sizes: '107x160', type: 'image/png' },
-                // We should get higher resolution options for this, also something wide, and/or square in addition to poster shaped
-            ]
-        });
-
-        // 2. Wire up action handlers for play/pause/seek/etc.
-        navigator.mediaSession.setActionHandler('play', () => {
-            playAudio();
-            navigator.mediaSession.playbackState = "playing";
-        });
-        navigator.mediaSession.setActionHandler('pause', () => {
-            pauseAudio();
-            navigator.mediaSession.playbackState = "paused";
-        });
-        navigator.mediaSession.setActionHandler('stop', () => {
-            pauseAudio();
-            audio.currentTime = 0;
-            // navigator.mediaSession.playbackState = "none";
-        });
-        navigator.mediaSession.setActionHandler('seekbackward', details => {
-            rewind();
-        });
-        navigator.mediaSession.setActionHandler('seekforward', details => {
-            fastforward();
-        });
-        navigator.mediaSession.setActionHandler('seekto', details => {
-            if (details.fastSeek && 'fastSeek' in audio) {
-                audio.fastSeek(details.seekTime);
-            } else {
-                audio.currentTime = details.seekTime;
-            }
-        });
-
-        function updateState() {
-            navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
-        }
-        audio.addEventListener('play', updateState);
-        audio.addEventListener('pause', updateState);
-    }
-    // -- END MEDIA SESSION API CONFIG ---
-
-
-    audio.load();
-}
-
 function processCues(track, rendition) {
     if (track && rendition) {
         //console.log('vtt track Ready');
@@ -2069,7 +2069,7 @@ function processCues(track, rendition) {
             if (activeCue && playing) {
                 const h_range = activeCue.text;
                 let EpubCFI = new ePub.CFI();
-                console.log("Range: ", h_range);
+                // console.log("Range: ", h_range);
                 // console.log("BOP: ", currentBOP);
                 // console.log("EOP: ", currentEOP);
                 // If current EOP is before the currently highlighted/playing range, then display the new range
@@ -2192,7 +2192,7 @@ function formatTime(seconds) {
 
 // Function to save the current audio time to localStorage
 function saveAudioProgress() {
-    if (audio) {
+    if (audioPresent) {
         const currentTime = audio.currentTime;
         const bookId = document.getElementById('book_id').content;
         localStorage.setItem(bookId, currentTime);
