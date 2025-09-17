@@ -182,45 +182,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    //---SCROLLING LOGIC---
-    // Handles the 'sticky' scrolling of the header, sidebar, and TOC
+    const sortAndFilterBar = document.getElementById("sort-container");
     const header = document.querySelector('header');
-    let lastScrollY = 0;
-    let scheduled = false;
-
-    window.addEventListener('scroll', () => {
-        const SCROLL_HIDE_THRESHOLD = 100;
-        if (!scheduled) {
-            requestAnimationFrame(() => {
-                // console.log('last scrollY: ' + lastScrollY);
-                let currentScrollY = window.scrollY;
-                //console.log('current scrollY: ' + currentScrollY)
-                if (currentScrollY > lastScrollY + SCROLL_HIDE_THRESHOLD) {
-                    // Scrolling down
-                    // console.log("Down: " + scrollY);
-                    lastScrollY = currentScrollY;
-                } else if (currentScrollY < lastScrollY - SCROLL_HIDE_THRESHOLD) {
-                    // Scrolling up
-                    // console.log("Up: " + scrollY);
-                    lastScrollY = currentScrollY;
-                    const deviceType = getDeviceType();
-                    if (deviceType === "phone" && lastScrollY > 300) {
-                        console.log("Were in a phone");
-                        if (header) {
-                            // console.log("header happening");
-                            header.style.minHeight = '7rem';
-                        }
-                    } else {
-                        if (header) {
-                            header.style.minHeight = '3rem';
-                        }
-                    }
-                }
-                scheduled = false;
-            });
-            scheduled = true;
-        }
-        document.addEventListener('contextmenu', e => e.preventDefault());
+    var ro = new ResizeObserver((entries) => {
+    for (let entry of entries) {
+        let getHeight = sortAndFilterBar.getBoundingClientRect().height;
+        header.style.minHeight = `${getHeight}px`;
+    }
     });
-    //---END SCROLLING LOGIC---
+    ro.observe(sortAndFilterBar);
+
 });

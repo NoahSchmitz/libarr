@@ -58,11 +58,13 @@ main {
     align-self: center;
     align-items: end;
     flex-wrap: wrap;
-    width: 84%;
+    width: 81vw;
     position: sticky;
     top: 0rem;
     background-color: rgba(var(--background-color), .95);
     z-index: var(--z-floating);
+    /* row-gap: .25rem; */
+    gap: .25rem .5rem;
 }
 
 #filter-sort-selects {

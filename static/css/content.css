@@ -29,6 +29,8 @@
 #select-all-btn,
 #multi-edit-modal-btn {
     opacity: 0;
+    max-width: 0rem;
+    max-height: 0rem;
     pointer-events: none;
     padding-left: 0.2rem;
     padding-right: 0.2rem;
@@ -37,6 +39,8 @@
 #select-all-btn.active,
 #multi-edit-modal-btn.active {
     opacity: 1;
+    max-width: unset;
+    max-height: unset;
     pointer-events: all;
 }
 
@@ -44,9 +48,9 @@
     visibility: hidden;
 }
 
-/* #book-settings-content {
-    margin-top: 1rem;
-} */
+#ContentDescription {
+    z-index: var(--z-floating);
+}
 
 .cover-images {
     display: none;
@@ -233,11 +237,6 @@ input[type='file'].cover-upload-input::before {
     gap: .1rem;
 }
 
-@media (max-width: 875px) {
-    #sort-controls {
-        flex-direction: row-reverse;
-    }
-}
 
 .cache[data-state="caching"] {
     opacity: 0.8;

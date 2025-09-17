@@ -188,7 +188,12 @@ document.addEventListener("DOMContentLoaded", function () {
             requestAnimationFrame(() => {
                 //console.log('last scrollY: ' + lastScrollY)
                 let currentScrollY = window.scrollY;
-                //console.log('current scrollY: ' + currentScrollY)
+                console.log('current scrollY: ' + currentScrollY)
+                if (currentScrollY < 1) {
+                    document.getElementById("ContentDescription").style.zIndex = "var(--z-floating)";
+                } else {
+                    document.getElementById("ContentDescription").style.zIndex = "unset";
+                }
                 if (currentScrollY > lastScrollY + SCROLL_HIDE_THRESHOLD) {
                     // Scrolling down
                     //console.log("Down: " + scrollY)
@@ -196,10 +201,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     //console.log("setting last scroll to: " + lastScrollY);
                     const deviceType = getDeviceType();
                     // Get current state from localStorage or use default if not set.
-                    let amountToScroll = '-4.25rem';
-                    if (deviceType === "phone") {
-                        amountToScroll = '-7.5rem';
-                    }
+                    let amountToScroll = '-7.5rem';
                     if (header) {
                         header.style.top = amountToScroll;
                     }
