@@ -254,13 +254,13 @@ function updateAudioProgress() {
         if (EpubCFI.isCfiString(audioTimestampToCFI) === true) {
             try {
                 if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === -1) {
-                    //console.log("audio is ahead of text!");
+                    // console.log("audio is ahead of text!");
                     // If so, update text location to match
                     epubLoc = audioTimestampToCFI;
                 } else
                     // If not, then if the text location is ahead
                     if (EpubCFI.compare(epubLoc, audioTimestampToCFI) === 1) {
-                        //console.log("Text is ahead of audio!");
+                        // console.log("Text is ahead of audio!");
                         // Update audio location to match
                         try {
                             timestampOrEquiv = updateAudioTimestampFromTextLocation(epubLoc, mapping);
@@ -277,18 +277,19 @@ function updateAudioProgress() {
         }
     }
 
-    const currentLocationAheadOfSaved = timestampOrEquiv < audioProgressOnPageLoad;
+    const currentLocationAheadOfSaved = timestampOrEquiv > audioProgressOnPageLoad;
+    // console.log("Is the current timestamp: ", timestampOrEquiv, " ahead of the previous session timestamp: ", audioProgressOnPageLoad, " : ", currentLocationAheadOfSaved);
     if (currentLocationAheadOfSaved) {
         return timestampOrEquiv;
     } else {
         currAudioProgBehindSavedCounter = currAudioProgBehindSavedCounter + 1;
-        if (currAudioProgBehindSavedCounter > 9) {
-            // If the curent progress has been behind the original saved position for > ~5mins, assume this is the desired position
+        if (currAudioProgBehindSavedCounter > 19) {
+            // If the curent progress has been behind the original saved position for > ~10mins/20 ticks, assume this is the desired position
             timestampOrEquiv = timestampActual;
         }
         timestampOrEquiv = audioProgressOnPageLoad;
     }
-
+    // console.log("Returning Timestamp: ", timestampOrEquiv);
     return timestampOrEquiv;
 }
 
@@ -322,17 +323,17 @@ async function updateLastReadPosition() {
     if (!loadingComplete) {
         return;
     }
-    console.log("Updating last read position...");
+    // console.log("Updating last read position...");
     const last_read_data = new FormData();
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
 
     // Epub location
     if (epubPresent) {
         const currentEpubCFI = updateEpubProgress();
-        console.log("New ePub location: ", currentEpubCFI);
+        // console.log("New ePub location: ", currentEpubCFI);
         last_read_data.append('text_location', currentEpubCFI);
     } else {
-        console.log("NO EPUB ON PAGE");
+        // console.log("NO EPUB ON PAGE");
         last_read_data.append('text_location', "");
     }
 
@@ -580,6 +581,8 @@ if (audioPresent) {
         const savedTimeStr = bookId ? localStorage.getItem(bookId) : null;
         const localTime = savedTimeStr !== null ? parseFloat(savedTimeStr) : NaN;
         const serverTime = audioLocationStr !== null ? parseFloat(audioLocationStr) : NaN;
+        // console.log("Local Timestamp is: ", localTime);
+        // console.log("Server Timestamp is: ", serverTime);
 
         const hasLocal = Number.isFinite(localTime);
         const hasServer = Number.isFinite(serverTime);
@@ -613,7 +616,7 @@ if (audioPresent) {
         // ——— Clamp into [0, duration] & apply ———
         resumeTimeStamp = Math.min(Math.max(resumeTimeStamp, 0), audio.duration);
         audio.currentTime = resumeTimeStamp;
-        // console.log('▶️ Resuming at', resumeTimeStamp, 'seconds');
+        // console.log('Resuming at', resumeTimeStamp, 'seconds');
 
         play.addEventListener('click', async (e) => {
             e.preventDefault();
@@ -1005,10 +1008,6 @@ if (epubPresent) {
             if (direction === "prev") {
                 book.package.metadata.direction === "rtl" ? rendition.next() : rendition.prev();
             }
-
-            if (!playing && audio && audio != null && currentBOP != undefined) {
-                playAudioAtCfi(currentBOP);
-            }
         }
 
         let theme_list = "Classic-Light, Modern-Light, Modern-Dark, Classic-Dark, Urban-Fog, Paperwhite, Void-Luminescence, Ocean-Depths, \
@@ -1396,8 +1395,12 @@ if (epubPresent) {
             toc.selectedIndex = 0;
             currentEOP = rendition.location.end.cfi;
             currentBOP = rendition.location.start.cfi;
-            //console.log('New EOP: ' + currentEOP.toString());
+            // console.log('New EOP: ' + currentEOP.toString());
             // console.log('New BOP: ' + currentBOP.toString());
+
+            if (!playing && audioPresent && currentBOP != undefined) {
+                playAudioAtCfi(currentBOP);
+            }
 
             var next = book.package.metadata.direction === "rtl" ? document.getElementById("prev") : document.getElementById("next");
             var prev = book.package.metadata.direction === "rtl" ? document.getElementById("next") : document.getElementById("prev");
@@ -1450,6 +1453,7 @@ if (epubPresent) {
         });
 
         function playAudioAtCfi(cfiRange) {
+            // Adjust back one second to ensure selected word itself played, not just subsequent audio.
             audio.currentTime = updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1;
             hidePopup();
         }
@@ -2157,7 +2161,7 @@ function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
     const newTimestamp = mapping[selectedKey];
 
     // Update the audio element's currentTime.
-    //console.log(`Updated audio time to ${newTimestamp} seconds, based on text location ${selectedKey}`);
+    // console.log(`Updated audio time to ${newTimestamp} seconds, based on text location ${selectedKey}`);
     return newTimestamp;
 }
 
