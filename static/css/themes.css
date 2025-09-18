@@ -5,6 +5,7 @@
     /* This line is done differently so the opacity can be changed elsewhere lol */
     --background-color: 236, 239, 241;
     --secondary-color: #90A4AE;
+    --highlight-color: var(--secondary-color);
     --linear-grad1: #ECEFF1;
     --optional-rnd-rect-border-color: rgba(0, 0, 0, 0);
     --default-font: "Roboto Slab";
@@ -92,11 +93,12 @@
     --linear-grad1: rgb(50, 50, 50);
 }
 
-[data-theme="Paperwhite"] {
+[data-theme="Paper White"] {
     --text-or-stroke-color: black;
     --optional-rnd-rect-border-color: black;
     --background-color: 255, 255, 255;
     --secondary-color: white;
+    --highlight-color: rgb(92, 92, 92);
     --linear-grad1: white;
     --ease-style: steps(1, start);
     --custom-drop-shadow: none;

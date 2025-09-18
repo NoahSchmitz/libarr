@@ -190,7 +190,7 @@ async function doSomethingWith(file) {
       const loadingOverlay = document.getElementById("loading-overlay");
       loadingOverlay.style.display = 'none';
 
-      let theme_list = "Classic-Light, Modern-Light, Modern-Dark, Classic-Dark, Urban-Fog, Paperwhite, Void-Luminescence, Ocean-Depths, \
+      let theme_list = "Classic-Light, Modern-Light, Modern-Dark, Classic-Dark, Urban-Fog, Paper-White, Void-Luminescence, Ocean-Depths, \
                       Emerald-Canopy, Twilight-Bloom, Frosted-Horizon, Sunset-Marina, Skyline-Mist, Velvet-Dusk, Meadow-Breeze, Golden-Ember, \
                       Seafoam-Serenity, Desert-Mirage, Golden-Harvest, Stormy-Harbor, Charcoal-Ember, Sunlit-Blush, Autumn-Fog".split(", ");
       theme_list.forEach(theme => {

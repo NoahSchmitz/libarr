@@ -75,7 +75,7 @@ document.addEventListener("DOMContentLoaded", function () {
     marqueeTexts.forEach((marqueeText) => {
         // Check overflow
         if (marqueeText.textContent.trim().length > MARQUEE_SCROLL_MIN_LENGTH) {
-            if (document.documentElement.getAttribute("data-theme") === "Paperwhite") {
+            if (document.documentElement.getAttribute("data-theme") === "Paper-White") {
                 marqueeText.style.animation = `scroll-left ${scaleValue(marqueeText.textContent.trim().length, 2)}s steps(1, start) forwards`;
             } else {
                 marqueeText.style.animation = `scroll-left ${scaleValue(marqueeText.textContent.trim().length, 2)}s linear forwards`;

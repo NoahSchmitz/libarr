@@ -472,7 +472,7 @@ audio {
 
 .epubjs-hl,
 .epubjs-hl g {
-    fill: var(--secondary-color);
+    fill: var(--highlight-color);
 }
 
 #sync-word-style {
