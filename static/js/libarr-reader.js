@@ -998,6 +998,8 @@ if (epubPresent) {
             width: "100%",
             height: "100%",
             flow: flowSelect.value ? flowSelect.value : "paginated",
+            contained: true, // Potential fix for final page of chapter being skipped?
+            // https://github.com/futurepress/epub.js/issues/862
             // layout: layoutSelect.value ? layoutSelect.value : "reflowable",
         });
 
