@@ -188,7 +188,7 @@ document.addEventListener("DOMContentLoaded", function () {
             requestAnimationFrame(() => {
                 //console.log('last scrollY: ' + lastScrollY)
                 let currentScrollY = window.scrollY;
-                console.log('current scrollY: ' + currentScrollY)
+                // console.log('current scrollY: ' + currentScrollY)
                 if (currentScrollY < 1) {
                     document.getElementById("ContentDescription").style.zIndex = "var(--z-floating)";
                 } else {

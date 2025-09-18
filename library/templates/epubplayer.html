@@ -64,3 +64,17 @@
 <div id="epub-settings">
   {% include 'epubsettingsmodal.html' %}
 </div>
+
+<div id="bookmarks-modal" class="modal">
+  <h2>Annotations</h2>
+  {% for bookmark in bookmarks %}
+  <span>
+    X -- 
+    <a href="#" class="bookmarkOrHighlightLink" data-cfi="{{ bookmark.text_location }}">
+      {{ bookmark.location_text_snippet|default:'Last Read Position'|slice:'40' }}
+      {% if bookmark.location_text_snippet|length > 39 %}…{% endif %}
+    </a>
+     -- Edit
+  </span>
+  {% endfor %}
+</div>

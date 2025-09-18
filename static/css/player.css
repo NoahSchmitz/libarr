@@ -556,3 +556,22 @@ input[type="number" i] {
     max-width: 3rem;
     padding: 0.1rem;
 }
+
+#bookmarks {
+    display: none;
+}
+
+#bookmarks-button {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-layered-on-main);
+    width: 33vw;
+    border: 1px solid var(--optional-rnd-rect-border-color);
+    border-radius: calc(var(--optional-radius) * 0.75);
+    box-shadow: none;
+    transition: box-shadow 0.3s var(--ease-style);
+    padding: 0.6rem 2.4rem 0.6rem 0.8rem;
+    cursor: pointer;
+    min-height: 2.3rem;
+    text-align: left;
+}

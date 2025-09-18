@@ -991,25 +991,35 @@ def new_bookmark(request, book_id):
 @login_required
 def delete_bookmark(request, book_id):
     user = request.user
-    book = models.Book.objects.filter(bookId=book_id).first()
+    book = get_object_or_404(models.Book, bookId=book_id)
     try:
-        bookmark_data = request.POST.dict()
-        # Try to get the bookmark for the current user with the given book_id.
-        print(bookmark_data)
-        if bookmark_data['comic_location'] != "":
-          bookmarks = models.TitleLocation.objects.get(
-              user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], comic_location=bookmark_data['comic_location'])
+        bookmark_data = request.POST
+        comic_location = bookmark_data.get('comic_location')
+        text_location = bookmark_data.get('text_location')
+        # Start building a dictionary of query parameters.
+        query_params = {
+            'user': user,
+            'book': book,
+            'bookmark_type': bookmark_data.get('bookmark_type')
+        }
+        # Conditionally add the location to the query parameters.
+        if comic_location:
+            query_params['comic_location'] = comic_location
+        elif text_location:
+            query_params['text_location'] = text_location
         else:
-            bookmarks = models.TitleLocation.objects.get(
-            user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], text_location=bookmark_data['text_location'])
-        for bookmark in bookmarks:
-            bookmark.delete()
+            # If no location identifier is provided, the request is invalid.
+            return HttpResponse("Missing location identifier.", status=400)
+        # .filter(), handles multiple (or zero) results (without error)
+        bookmarks_to_delete = models.TitleLocation.objects.filter(**query_params)
+        if not bookmarks_to_delete.exists():
+            # Return 404 if no such bookmark exists.
+            return HttpResponse(status=404)
+        # Delete the entire QuerySet
+        bookmarks_to_delete.delete()
         return HttpResponse(status=200)
-    except models.TitleLocation.DoesNotExist:
-        # Return 404 if no such bookmark exists.
-        return HttpResponse(status=404)
     except Exception as e:
-        print("Failed to remove bookmark:", e)
+        print(f"Failed to remove bookmark: {e}")
         return HttpResponse(status=500)
 
 @login_required
