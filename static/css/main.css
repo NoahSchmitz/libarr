@@ -232,7 +232,7 @@ main {
 .rounded-rectangle:hover {
     transform: scale(1.05);
     box-shadow: var(--custom-drop-shadow-hover);
-    transition: transform 0.3s var(--ease-style), box-shadow 0.3s var(--ease-style);
+    transition: transform 0.1s var(--ease-style), box-shadow 0.1s var(--ease-style);
 }
 
 .rounded-rectangle img[data-src] {
@@ -427,7 +427,7 @@ button[type="submit"] {
 button:not(:disabled):hover {
     opacity: 0.9;
     box-shadow: var(--custom-drop-shadow);
-    transition: box-shadow 0.3s var(--ease-style);
+    transition: box-shadow 0.1s var(--ease-style);
 }
 
 button:not(:disabled):active {

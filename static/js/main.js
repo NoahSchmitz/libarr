@@ -189,9 +189,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 //console.log('last scrollY: ' + lastScrollY)
                 let currentScrollY = window.scrollY;
                 // console.log('current scrollY: ' + currentScrollY)
-                if (currentScrollY < 1) {
+                if (currentScrollY < 1 && document.title === "Content Settings") {
                     document.getElementById("ContentDescription").style.zIndex = "var(--z-floating)";
-                } else {
+                } else if (document.title === "Content Settings"){
                     document.getElementById("ContentDescription").style.zIndex = "unset";
                 }
                 if (currentScrollY > lastScrollY + SCROLL_HIDE_THRESHOLD) {
@@ -201,7 +201,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     //console.log("setting last scroll to: " + lastScrollY);
                     const deviceType = getDeviceType();
                     // Get current state from localStorage or use default if not set.
-                    let amountToScroll = '-7.5rem';
+                    let amountToScroll = '-8rem';
                     if (header) {
                         header.style.top = amountToScroll;
                     }

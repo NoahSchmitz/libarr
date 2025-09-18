@@ -35,7 +35,7 @@
 /* ---COLLAPSED--- */
 #sidebar.sidebar-collapsed {
     transform: translateX(0rem);
-    transition: transform 0.3s var(--ease-style);
+    transition: transform 0.1s var(--ease-style);
 }
 .sidebar-collapsed #sidebar-menu {
     align-items: center;
@@ -46,7 +46,7 @@
 .sidebar-collapsed .sidebar-text {
     opacity: 0;
     max-width: 0px;
-    transition: max-width 0.3s var(--ease-style), opacity 0.2s var(--ease-style);
+    transition: max-width 0.2s var(--ease-style), opacity 0.1s var(--ease-style);
 }
 
 @media screen and (max-width: 600px) {
