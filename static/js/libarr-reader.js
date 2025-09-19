@@ -33,6 +33,7 @@ if (bookFilepath !== 'None') {
 const book = bookFilepath !== 'None' ? ePub(bookFilepath) : undefined;
 const epubPresent = bookFilepath && bookFilepath !== 'None' && book && book != undefined;
 const saved = hasValidCFI ? raw : null;
+const totalWords = Number(document.getElementById('total-word-count')?.content ?? 0);
 // For drift determination
 let location = saved;
 let justResized = false;
@@ -365,29 +366,24 @@ async function updateLastReadPosition() {
 }
 
 async function calculateTimeRemaining() {
-    let lastReadAt = Date.now(); // record a numeric timestamp
-    let lastPercent = 0;         // progress % at last tick
     let estimateSecs = null;     // most recent estimate in seconds
     if (audio && audio.duration) {
         const secsLeft = audio.duration - audio.currentTime;
         formatTimeRemaining(secsLeft);
         return;
     }
-
-    const now = Date.now();
-    const pct = getPercentageProgress(audio, rendition);   // 0–100
-    const deltaP = pct - lastPercent;                           // % gained
-    const deltaT = (now - lastReadAt) / 1000;                   // seconds elapsed
-
-    if (deltaP > 0 && deltaT > 0) {
-        const rate = deltaP / deltaT;                   // % per second
-        const remainingPct = 100 - pct;
-        estimateSecs = remainingPct / rate;
-    }
-    // update for next time:
-    lastPercent = pct;
-    lastReadAt = now;
-
+    
+    let currentPercent = getPercentageProgress(audio, rendition);
+    // console.log("Current Percent:", currentPercent);
+    let percentRemaining = (100 - currentPercent) / 100;
+    // console.log("Percent Remaining: ", percentRemaining);
+    // console.log("Total Words: ", totalWords);
+    let wordsRemaining = totalWords * percentRemaining;
+    // console.log("Words Remaining: ", wordsRemaining);
+    // 238wpm is average reading speed, 60 seconds in a minute
+    estimateSecs = (wordsRemaining / 238) * 60 ;
+    // console.log("Seconds Remaining: ", estimateSecs);
+    
     formatTimeRemaining(estimateSecs);
 }
 
@@ -934,7 +930,11 @@ function handleLinkClick(event) {
 
 function jumpToCFI(cfi) {
     // console.log("Jumping to: ", cfi);
-    rendition.display(cfi);
+    rendition.display(cfi).then( () => {
+        calculateTimeRemaining();
+        updatePercentageProgress();
+    }
+    );
     closeModal();
 }
 
@@ -1359,6 +1359,8 @@ if (audioPresent) {
                     rendition.display(ebookPos);
                 }
             }
+            updatePercentageProgress();
+            calculateTimeRemaining();
         }
 
         // Update progress bar and time displays
@@ -2115,7 +2117,10 @@ if (epubPresent) {
                 var url = select.options[index].getAttribute("ref");
                 if (url) {
                     console.log("Displaying TOC Selection: ", url);
-                    rendition.display(url);
+                    rendition.display(url).then( () => {
+                        calculateTimeRemaining();
+                        updatePercentageProgress();
+                    });
                 }
                 return false;
             };

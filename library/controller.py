@@ -8,6 +8,7 @@ from django.db.models.functions import Coalesce
 from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
 from mutagen.mp4 import MP4, MutagenError, MP4Cover
+import ebooklib
 from ebooklib import epub
 from alignment.forced_alignment import ForcedAlignment
 from libarr import models, settings
@@ -339,7 +340,7 @@ def update_ebook_metadata(metadata, fetched_metadata_ol, fetched_metadata_google
     fetched_metadata_google = fetched_metadata_google or {}
     all_validated = True
     for metadata_type, value in metadata.items():
-        print(metadata_type, " - Current: ", value)
+        # print(metadata_type, " - Current: ", value)
         if value == "Unknown":
             if metadata_type == "isbn":
                 continue
@@ -482,7 +483,7 @@ def google_books_api_query(query):
     try:
         print("Trying to make request to Google Books API...")
         api_response = requests.get(api_url, params=params, timeout=10)
-        print(f'Request: {api_response.request.url} received response with status code: {api_response.status_code}')
+        # print(f'Request: {api_response.request.url} received response with status code: {api_response.status_code}')
         api_response.raise_for_status()
         # print("returning json results")
         return api_response.json()
@@ -654,6 +655,44 @@ def parse_comic_metadata_json(comic_md, file_path):
 # ^----- COMIC METADATA UPDATING/RETRIEVAL -----^
 
 # v----- UTILS -----v
+
+def count_words_in_epub(epub_file_object):
+    """
+    Calculates the total word count from an EPUB file object.
+
+    Args:
+        epub_file_object: A binary file-like object containing the EPUB data.
+
+    Returns:
+        int: The total word count, or 0 if the file cannot be processed.
+    """
+    try:
+        epub_file_object.seek(0)
+    except (AttributeError, io.UnsupportedOperation):
+        pass
+
+    try:
+        book = epub.read_epub(epub_file_object)
+        total_words = 0
+
+        # Iterate through all documents in the EPUB
+        for item in book.get_items_of_type(ebooklib.ITEM_DOCUMENT):
+            # Extract content as HTML
+            content = item.get_content()
+            
+            # Use BeautifulSoup to parse HTML and get plain text
+            soup = BeautifulSoup(content, 'html.parser')
+            text = soup.get_text()
+            
+            # Split text into words and add to the total count
+            total_words += len(text.split())
+
+        return total_words
+
+    except Exception as e:
+        print(f"Error processing file: {e}")
+        return 0
+
 def is_django_generated_suffix(file_name):
     # Regex pattern to match Django's random suffix (e.g., '_gd8dsa7d9')
     pattern = r'_[a-zA-Z0-9]{7,}$'
@@ -683,7 +722,8 @@ def default_metadata():
         # 'genre':            'Unknown',
         'publisher':        'Unknown',
         'series':           'Unknown',
-        'index_in_series':  'Unknown',
+        'index_in_series':  0,
+        'total_word_count': 0,
     }
 
 
@@ -916,6 +956,7 @@ def upload_and_save_book(book_file, old_file_root):
         try:
             if file_medium == 'ebook':
                 extracted = extract_epub_metadata(book_file)
+                word_count = count_words_in_epub(book_file)
             elif file_medium == 'audiobook':
                 extracted = extract_audio_metadata(book_file)
                 if extracted == None:
@@ -930,6 +971,7 @@ def upload_and_save_book(book_file, old_file_root):
             extracted = {}
 
     metadata = {**default_metadata(), **extracted}
+    metadata['total_word_count'] = word_count
     metadata['medium'] = file_medium or 'unknown'
     metadata['new_book_id'] = get_book_id(None)
     metadata['filepath'] = old_file_root
@@ -941,8 +983,6 @@ def upload_and_save_book(book_file, old_file_root):
             metadata = fix_missing_ebook_metadata(metadata, book_file)
         except Exception as e:
             print("Exception while updating metadata:", e)
-    # elif file_medium == 'comic':
-        # metadata = fix_missing_comic_metadata(metadata)
 
     author = slugify(metadata["author"][:75])
     title = slugify(metadata["title"][:75])
@@ -1060,7 +1100,7 @@ def save_as_new_title(metadata):
         series='',
         index_in_series=0,
     )
-    print(metadata.get("index_in_series"))
+    # print(metadata.get("index_in_series"))
     if metadata.get("index_in_series") == "Unknown":
         metadata["index_in_series"] = 0
 
@@ -1079,6 +1119,7 @@ def save_as_new_title(metadata):
     new_book.publisher = metadata.get("publisher", new_book.publisher)
     new_book.series = metadata.get("series", new_book.series)
     new_book.index_in_series = int(metadata.get("index_in_series", new_book.index_in_series) or 0)
+    new_book.total_word_count = int(metadata.get("total_word_count", new_book.total_word_count) or 0)
     
     if metadata.get("medium") == "ebook":
         new_book.text_filefield = metadata['filepath']

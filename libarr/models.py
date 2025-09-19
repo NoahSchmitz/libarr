@@ -65,6 +65,8 @@ class Book(models.Model):
     # For a comic this refers to the Issue Number, the position in (that release of) that comic series
     index_in_series  = models.IntegerField(null=True, blank=True)
 
+    total_word_count = models.IntegerField(null=True, blank=True)
+
     allowed_groups = models.ManyToManyField(
         Group,
         through='ContentRestrictions',

@@ -538,6 +538,7 @@ def player(request, book_id):
     # URLs for the template
     if has_text:
         ctx['ebook'] = book.text_filefield
+        ctx['total_words'] = book.total_word_count
         
     if has_audio:
         ctx['audiobook'] = book.audio_filefield
