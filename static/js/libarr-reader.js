@@ -49,14 +49,6 @@ if (syncedTitle) {
     // console.log(mapping);
 }
 
-// Hide the popup.
-function hidePopup() {
-    // Reference to the popup element
-    const popup = document.getElementById('textPopup');
-    popup.style.display = 'none';
-    document.getElementById("definition").style.display = 'none';
-}
-
 function showToast(message) {
     const toast = document.getElementById('toast');
     toast.textContent = message;
@@ -103,7 +95,7 @@ function determineSpread() {
 }
 
 function refreshViewer() {
-    console.log("Refreshing viewer...");
+    // console.log("Refreshing viewer...");
     // console.log("Audiobar state: ", audioBarState);
     const viewer = document.getElementById("viewer");
     let shrinkHeightBy = 0;
@@ -115,7 +107,7 @@ function refreshViewer() {
     }
     const w = viewer.clientWidth;
     const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight))) - shrinkHeightBy;
-    console.log(w, " x ", h);
+    // console.log(w, " x ", h);
     if (rendition && rendition != undefined) {
         try {
             rendition.resize(w, h);
@@ -124,7 +116,7 @@ function refreshViewer() {
         }
     }
     determineSpread();
-    console.log("Just Resized!!!");
+    // console.log("Just Resized!!!");
     justResized = true;
 }
 
@@ -232,7 +224,7 @@ function getPercentageProgress(audio_player, rendition) {
     const total_progress = Math.max(epub_progress, audio_progress)
     return total_progress
 }
-
+// Update Audio timestamp on backend
 function updateAudioProgress() {
     const audioProgressOnPageLoad = Number(document.getElementById("audio_location")?.content) ?? 0;
     const timestampActual = audio ? audio.currentTime : 0;
@@ -291,6 +283,15 @@ function updateAudioProgress() {
     }
     // console.log("Returning Timestamp: ", timestampOrEquiv);
     return timestampOrEquiv;
+}
+// Save the current audio time to localStorage
+function saveAudioProgress() {
+    if (audioPresent) {
+        const currentTime = audio.currentTime;
+        const bookId = document.getElementById('book_id').content;
+        localStorage.setItem(bookId, currentTime);
+        //console.log(`Saved progress for ${bookId}: ${currentTime}`);
+    }
 }
 
 function updateEpubProgress() {
@@ -413,15 +414,15 @@ const conditionChecker = setInterval(() => {
 
 function loadingCompleted() {
     loadingComplete = true;
-    console.log("All conditions met! Starting main intervals.");
+    // console.log("All conditions met! Starting main intervals.");
     // IMPORTANT: Stop polling every 10 seconds once the progress intervals are running
     clearInterval(conditionChecker);
 
-    console.log("removing overlay");
+    // console.log("removing overlay");
     const loadingOverlay = document.getElementById("loading-overlay");
     loadingOverlay.style.display = 'none';
     if (epubPresent) {
-        console.log("fixing spread...");
+        // console.log("fixing spread...");
         determineSpread();
         setInterval(updatePercentageProgress, updateInterval);
     }
@@ -438,6 +439,26 @@ function playAudioAtCfi(cfiRange) {
     // Adjust back one second to ensure selected word itself played, not just subsequent audio.
     audio.currentTime = updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1;
     hidePopup();
+}
+
+// -----v POP-UP BUTTONS v-----
+// Hide the popup.
+function hidePopup() {
+    // Reference to the popup element
+    const popup = document.getElementById('textPopup');
+    popup.style.display = 'none';
+    document.getElementById("definition").style.display = 'none';
+}
+
+// Display the popup at the given coordinates.
+function showPopup(x, y, selectedText, cfiRange) {
+    //console.log(selectedText, " : ", cfiRange);
+    document.getElementById("definition-details").innerHTML = '<summary style="display: none"></summary>';
+    if (selectedText.trim().length > 1) {
+        updateButtons(selectedText, cfiRange);
+        // Subtract px to place above selection
+        adjustPopupPlacement(x, y - 55);
+    }
 }
 
 function copySelection(selectedText) {
@@ -635,7 +656,7 @@ function updateButtons(selectedText, cfiRange) {
         audioSyncBtn.onclick = () => playAudioAtCfi(cfiRange);
     }
 }
-
+// -----^ POP-UP/BUTTONS ^-----
 
 function showHeader() {
     const header = document.querySelector("header");
@@ -670,6 +691,8 @@ function hideHeader() {
 }
 
 function closeModal() {
+    // console.log("Hiding Modal!");
+    
     const settingsOverlay = document.getElementById("settings-overlay");
     const textSearchResults = document.getElementById("search-results");
     let allModals = document.querySelectorAll('.modal');
@@ -681,27 +704,36 @@ function closeModal() {
     hideHeader();
 }
 
-// Display the popup at the given coordinates.
-function showPopup(x, y, selectedText, cfiRange) {
-    //console.log(selectedText, " : ", cfiRange);
-    document.getElementById("definition-details").innerHTML = '<summary style="display: none"></summary>';
-    if (selectedText.trim().length > 1) {
-        updateButtons(selectedText, cfiRange);
-        // Subtract px to place above selection
-        adjustPopupPlacement(x, y - 55);
-    }
-}
-
-function bookmark(selectedText, cfiRange) {
+function bookmark(bookmarkText, cfiRange) {
     // Get the selected text and add it as a bookmark option
     book.getRange(cfiRange).then(function (range) {
         if (range) {
-            var displayText = "B- " + selectedText.slice(0, 20);
-            var option = document.createElement('option');
-            option.textContent = displayText;
-            option.value = cfiRange;
+            let displayText = "B- " + bookmarkText.slice(0, 20);
+            let annotation = document.createElement('li');
+            annotation.classList.add('annotation-item');
+
+            let annotationLink = document.createElement('a');
+            annotationLink.textContent = displayText;
+            annotationLink.dataset.cfi = cfiRange;
+            annotationLink.classList.add('bookmarkOrHighlightLink');
+            annotationLink.href = "#"
+
+            annotationLink.addEventListener("click", function (e) {
+                let cfi = this.dataset.cfi;
+                // console.log("link: ", link);
+                rendition.display(cfi);
+                closeModal();
+            });
+            annotation.append(annotationLink);
+
+            const iconTemplate = document.getElementById('bookmark-icon-template');
+            // Clone the SVG element from the template's content
+            const iconClone = iconTemplate.content.cloneNode(true);
+            // Prepend the cloned SVG to the target list item
+            annotation.prepend(iconClone);
+
             // Append the option to the bookmarks dropdown
-            document.getElementById('bookmarks').appendChild(option);
+            document.getElementById('annotations-list').appendChild(annotation);
             saveTitleLocation('bookmark', cfiRange, displayText);
         }
     });
@@ -709,6 +741,7 @@ function bookmark(selectedText, cfiRange) {
 }
 
 function removeTitleLocation(bookmark_type, cfiRange) {
+    // console.log("Deleting...");
     const bookId = document.getElementById('book_id').content;
     var data = new FormData();
     data.append('csrfmiddlewaretoken', getCSRFToken());
@@ -718,45 +751,108 @@ function removeTitleLocation(bookmark_type, cfiRange) {
 }
 
 function removeBookmarksOnPage() {
-    let bkmrkToDelete = []
+    // console.log("Removing Bookmarks on Page!");
+    let bkmrkToDelete = [];
     const currentLocation = rendition ? rendition.currentLocation() : null;
+
+    // Get all <li> children from the <ul>
+    const listItems = document.getElementById('annotations-list').children;
+
     if (currentLocation && currentLocation.start && currentLocation.end) {
         const startCfi = currentLocation.start.cfi;
         const endCfi = currentLocation.end.cfi;
-        Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
-            var cfi = annotation.value;
+
+        // Loop over the <li> elements
+        Array.from(listItems).forEach(function (li) {
+            // Get the value from the data-value attribute
+            const link = li.querySelector('.bookmarkOrHighlightLink');
+            const cfi = link ? link.dataset.cfi : null;
             let epub_location = new ePub.CFI();
-            if (cfi && cfi !== "Bookmarks") {
-                // Check if the option text starts with "B-"
-                if (annotation.textContent.trim().indexOf("B-") === 0) {
+
+            if (cfi) {
+                // Check if the text content starts with "B-"
+                if (link.textContent.trim().startsWith("B-")) { // .startsWith() is cleaner
                     let after_page_start = epub_location.compare(cfi, startCfi);
                     let before_page_end = epub_location.compare(endCfi, cfi);
+
                     if (after_page_start && before_page_end) {
-                        // console.log("No bkmrk on page");
+                        // This bookmark is on the current page, so we *don't* delete it.
+                        // console.log("Bookmark is on the current page:", cfi);
                     } else {
-                        bkmrkToDelete.push(annotation)
+                        // This bookmark is NOT on the current page, so add it for deletion.
+                        // Push an object with a 'value' property to match the other function's expectation.
+                        bkmrkToDelete.push({ value: cfi });
                     }
                 }
             }
         });
     }
-    const bookmarkList = document.getElementById('bookmarks');
     bkmrkToDelete.forEach(function (bookmark) {
-        for (var i = 0; i < bookmarkList.length; i++) {
-            if (bookmarkList.options[i].value == bookmark.value) {
-                if (bookmarkList.options[i].textContent.trim().indexOf("B-") === 0) {
-                    rendition.annotations.remove(bookmarkList.options[i].value, "bookmark");
-                    removeTitleLocation("bookmark", bookmarkList.options[i].value)
+        for (let i = listItems.length - 1; i >= 0; i--) {
+            const li = listItems[i];
+            const link = li.querySelector('.bookmarkOrHighlightLink');
+
+            // Check the link's dataset for the matching cfi
+            if (link && link.dataset.cfi == bookmark.value) {
+                if (link.textContent.trim().startsWith("B-")) {
+                    rendition.annotations.remove(link.dataset.cfi, "bookmark");
+                    removeTitleLocation("bookmark", link.dataset.cfi);
                 }
-                bookmarkList.remove(i);
+                li.remove();
+                break;
             }
         }
     });
     return;
 }
 
+function removeThisAnnotation(span) {
+    console.log("Removing the specified annotation!!");
+    
+    const li = span.parentElement;
+    const link = li.querySelector('.bookmarkOrHighlightLink');
+    console.log("Removing specified link!", link.textContent);
+    if (link.textContent.trim().startsWith("B-")) {
+        rendition.annotations.remove(link.dataset.cfi, "bookmark");
+        removeTitleLocation("bookmark", link.dataset.cfi);
+    } else if (link.textContent.trim().startsWith("H-")) {
+        rendition.annotations.remove(link.dataset.cfi, "highlight");
+        removeTitleLocation("highlight", link.dataset.cfi);
+    }
+    li.remove();
+}
+
+function editThisAnnotation(span) {
+    console.log("Edit Clicked!");
+    
+    const li = span.parentElement;
+    const link = li.querySelector('.bookmarkOrHighlightLink');
+    link.removeEventListener("click", handleLinkClick);
+    link.contentEditable = true;
+    link.focus();
+    const doneEditing = li.querySelector('.done-editing');
+    doneEditing.style.display = "flex";
+}
+
+function doneEditingAnnotation(button) {
+    const li = button.parentElement;
+    const link = li.querySelector('.bookmarkOrHighlightLink');
+    link.contentEditable = false;
+    if (link.textContent.trim().startsWith("B-")) {
+        removeTitleLocation("bookmark", link.dataset.cfi);
+        saveTitleLocation("bookmark", link.dataset.cfi, link.textContent);
+    } else if (link.textContent.trim().startsWith("H-")) {
+        removeTitleLocation("highlight", link.dataset.cfi);
+        saveTitleLocation("highlight", link.dataset.cfi, link.textContent);
+    }
+    link.addEventListener("click", handleLinkClick);
+    const doneEditing = li.querySelector('.done-editing');
+    doneEditing.style.display = "none";
+}
+
 // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
 function saveTitleLocation(bookmark_type, cfiRange, displayText) {
+    // console.log("Saving...");
     var data = new FormData();
     data.append('csrfmiddlewaretoken', getCSRFToken());
     data.append('text_location', cfiRange);
@@ -770,6 +866,19 @@ function saveTitleLocation(bookmark_type, cfiRange, displayText) {
     navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
 }
 
+function handleLinkClick(event) {
+    const link = event.currentTarget;
+    const cfi = link.dataset.cfi;
+    console.log("Jumping...");
+    
+    jumpToCFI(cfi);
+}
+
+function jumpToCFI(cfi) {
+    console.log("Jumping to: ", cfi);
+    rendition.display(cfi);
+    closeModal();
+}
 
 if (audioPresent) {
     // -----v Sleep Timer v----- 
@@ -858,7 +967,7 @@ if (audioPresent) {
     }
 
     audio.addEventListener('canplaythrough', () => {
-        console.log('Enough buffered to play through without interruption');
+        // console.log('Enough buffered to play through without interruption');
         audioLoaded = true;
     });
 
@@ -1590,32 +1699,32 @@ if (epubPresent) {
         });
 
         rendition.on('relocated', () => {
-            console.log('RELOCATED: ', rendition.currentLocation().start.cfi);
+            // console.log('RELOCATED: ', rendition.currentLocation().start.cfi);
             if ( firstPageLoad ) {
                 firstPageLoad = false;
-                console.log("First Page Load, Refreshing...");
+                // console.log("First Page Load, Refreshing...");
                 refreshViewer();
-                console.log("Fixing location post refresh: ", saved);
+                // console.log("Fixing location post refresh: ", saved);
                 justResized = false;
             } else {
                 // https://github.com/johnfactotum/epubjs-tips
                 // Acount for drift
                 if (!justResized) {
                     if (!correcting) {
-                        console.log('real relocation');
+                        // console.log('real relocation');
                         location = rendition.currentLocation().start.cfi;
                     } else {
-                        console.log('corrected');
+                        // console.log('corrected');
                         correcting = false;
                     }
                 } else {
                     justResized = false;
                     correcting = true;
                     if (location != 0){
-                        console.log('correcting, displaying: ', location);
+                        // console.log('correcting, displaying: ', location);
                         rendition.display(location);
                     } else {
-                        console.log("Location was 0");
+                        // console.log("Location was 0");
                     }
                 }
             }
@@ -1672,7 +1781,12 @@ if (epubPresent) {
             if (currentPageIsBookmark) {
                 pageIsBookmarked();
             } else {
-                pageIsNotBookmarked();
+                // pageIsNotBookmarked();
+                // The fact this is being triggered unexpectedly is not good.
+                // perhaps the above logic is broken? But I don't see undesired behaviour?
+                // IDK, will revisit this.
+                notBookmarked.style.display = "block";
+                isBookmarked.style.display = "none";
             }
 
             if (!firstPageLoad && rendition.currentLocation().start != undefined) {
@@ -1957,11 +2071,27 @@ if (epubPresent) {
 
             let bookmarksAndHighlights = document.querySelectorAll('.bookmarkOrHighlightLink');
             for (const link of bookmarksAndHighlights) {
-                link.addEventListener("click", function (e) {
-                    let cfi = link.dataset.cfi;
-                    // console.log("link: ", link);
-                    rendition.display(cfi);
-                    closeModal();
+                link.addEventListener("click", handleLinkClick);
+            }
+
+            let annotationsRemoveButtons = document.querySelectorAll('.bookmarks-toggle');
+            for (const span of annotationsRemoveButtons) {
+                span.addEventListener("click", () => {
+                    removeThisAnnotation(span);
+                });
+            }
+
+            let editAnnotationButtons = document.querySelectorAll('.pencil');
+            for (const span of editAnnotationButtons) {
+                span.addEventListener("click", () => {
+                    editThisAnnotation(span);
+                });
+            }
+
+            let doneEditingAnnotations = document.querySelectorAll('.done-editing');
+            for (const button of doneEditingAnnotations) {
+                button.addEventListener("click", () => { 
+                    doneEditingAnnotation(button);
                 });
             }
 
@@ -2046,7 +2176,7 @@ if (epubPresent) {
                 console.log("Rendition loaded, awaiting audio/vtt");
                 // Check if the track is already loaded
                 if (trackElement && trackElement.readyState === 2) { // 2 = LOADED
-                    console.log("Track Already Loaded!");
+                    // console.log("Track Already Loaded!");
                     processCues(trackElement.track, rendition);
                 } else if (trackElement && trackElement.readyState === 3) {
                     loadingOverlay.style.display = 'none';
@@ -2119,12 +2249,12 @@ function processCues(track, rendition) {
                 try {
                     if (EpubCFI && EpubCFI != undefined) {
                         if (EpubCFI.compare(currentEOP, h_range) !== 1) {
-                            console.log("1 - Displaying Range: ", h_range);
+                            // console.log("1 - Displaying Range: ", h_range);
                             rendition.display(h_range);
                         }
                         // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
                         if (EpubCFI.compare(h_range, currentBOP) !== 1) {
-                            console.log("2 - Displaying Range: ", h_range);
+                            // console.log("2 - Displaying Range: ", h_range);
                             rendition.display(h_range);
                         }
                     }
@@ -2231,14 +2361,4 @@ function formatTime(seconds) {
     const formattedSeconds = secondsRemaining < 10 ? '0' + secondsRemaining : secondsRemaining;
 
     return `${hours}:${formattedMinutes}:${formattedSeconds}`;
-}
-
-// Function to save the current audio time to localStorage
-function saveAudioProgress() {
-    if (audioPresent) {
-        const currentTime = audio.currentTime;
-        const bookId = document.getElementById('book_id').content;
-        localStorage.setItem(bookId, currentTime);
-        //console.log(`Saved progress for ${bookId}: ${currentTime}`);
-    }
 }

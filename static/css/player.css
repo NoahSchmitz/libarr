@@ -575,3 +575,82 @@ input[type="number" i] {
     min-height: 2.3rem;
     text-align: left;
 }
+
+#annotations-list {
+    display: flex;
+    flex-direction: column;
+    /* align-items: center; */
+    gap: 0.5rem;
+    list-style: none; /* Hides the original bullet point */
+}
+
+.annotation-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+
+    svg {
+        min-width: unset;
+        max-width: 1rem;
+    }
+
+    /*-----v BOOKMARK TOGGLE v----- */
+    svg.unbookmark {
+        opacity: 0;
+        max-width: 0rem;
+    }
+
+    svg.bookmarked:hover {
+        opacity: 0;
+        max-width: 0rem;
+    }
+
+    .bookmarks-toggle {
+        display: flex;
+        gap: 0rem;
+    }
+
+    .bookmarks-toggle:hover {
+       svg.unbookmark {
+        /* show the unbookmark icon */
+        opacity: 1;
+        max-width: 1rem;
+        }
+
+        svg.bookmarked {
+            /* hide the bookmarked icon */
+            opacity: 0;
+            max-width: 0;
+        }
+    }
+    /*-----^ BOOKMARK TOGGLE ^----- */
+    svg.editing {
+        opacity: 0;
+        max-width: 0rem;
+    }
+
+    svg.editable:hover {
+        opacity: 0;
+        max-width: 0rem;
+    }
+
+    .pencil {
+        display: flex;
+        gap: 0rem;
+    }
+
+    .pencil:hover {
+       svg.editing {
+        opacity: 1;
+        max-width: 1rem;
+        }
+
+        svg.editable {
+            opacity: 0;
+            max-width: 0;
+        }
+    }
+    svg.done-editing {
+        display: none;
+    }
+}
