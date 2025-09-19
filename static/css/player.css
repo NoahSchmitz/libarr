@@ -557,10 +557,6 @@ input[type="number" i] {
     padding: 0.1rem;
 }
 
-#bookmarks {
-    display: none;
-}
-
 #bookmarks-button {
     position: sticky;
     top: 0;

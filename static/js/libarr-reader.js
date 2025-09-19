@@ -591,14 +591,32 @@ function saveHighlight(selectedText, cfiRange) {
     // Get the selected text and add it as a highlight option
     book.getRange(cfiRange).then(function (range) {
         if (range) {
-            var text = range.toString();
-            var displayText = "H- " + text.slice(0, 20);
-            var option = document.createElement('option');
-            option.textContent = displayText;
-            option.value = cfiRange;
-            //console.log("Saving highlight: ", displayText, " at ", cfiRange);
-            // Append the option to the bookmarks dropdown
-            document.getElementById('bookmarks').appendChild(option);
+            let displayText = "H- " + selectedText.slice(0, 40);
+            let annotation = document.createElement('li');
+            annotation.classList.add('annotation-item');
+
+            let annotationLink = document.createElement('a');
+            annotationLink.textContent = displayText;
+            annotationLink.dataset.cfi = cfiRange;
+            annotationLink.classList.add('bookmarkOrHighlightLink');
+            annotationLink.href = "#"
+
+            annotationLink.addEventListener("click", function (e) {
+                let cfi = this.dataset.cfi;
+                // console.log("link: ", link);
+                rendition.display(cfi);
+                closeModal();
+            });
+            annotation.append(annotationLink);
+
+            const iconTemplate = document.getElementById('bookmark-icon-template');
+            // Clone the SVG element from the template's content
+            const iconClone = iconTemplate.content.cloneNode(true);
+            // Prepend the cloned SVG to the target list item
+            annotation.prepend(iconClone);
+
+            // Append the option to the bookmarks list
+            document.getElementById('annotations-list').appendChild(annotation);
             saveTitleLocation('highlight', cfiRange, displayText);
         }
     });
@@ -610,13 +628,23 @@ function removeHighlight(cfi) {
     rendition.annotations.remove(cfi, "highlight");
     removeTitleLocation("highlight", cfi);
 
-    const highlightList = document.getElementById('bookmarks');
+    const listItems = document.getElementById('annotations-list').children;
+    Array.from(listItems).forEach(function (li) {
+        // Get the value from the data-value attribute
+        const link = li.querySelector('.bookmarkOrHighlightLink');
+        const currCfi = link ? link.dataset.cfi : null;
+        let epub_location = new ePub.CFI();
 
-    for (var i = 0; i < highlightList.length; i++) {
-        if (highlightList.options[i].value == cfi) {
-            highlightList.remove(i);
+        if (currCfi) {
+            // Check if the text content starts with "B-"
+            if (link.textContent.trim().startsWith("H-")) {
+                if (currCfi === cfi) {
+                    removeThisAnnotation(link);
+                }
+            }
         }
-    }
+    });
+
     hidePopup();
 }
 
@@ -704,11 +732,23 @@ function closeModal() {
     hideHeader();
 }
 
+function openModal() {
+    let modalOpen = false;
+    let allModals = document.querySelectorAll('.modal');
+    for (const modal of allModals) {
+        if (modal.style.display === 'flex') {
+            modalOpen = true;
+        }
+    }
+    // console.log("Open Modal? ", modalOpen);
+    return modalOpen;
+}
+
 function bookmark(bookmarkText, cfiRange) {
     // Get the selected text and add it as a bookmark option
     book.getRange(cfiRange).then(function (range) {
         if (range) {
-            let displayText = "B- " + bookmarkText.slice(0, 20);
+            let displayText = "B- " + bookmarkText.slice(0, 40);
             let annotation = document.createElement('li');
             annotation.classList.add('annotation-item');
 
@@ -732,7 +772,7 @@ function bookmark(bookmarkText, cfiRange) {
             // Prepend the cloned SVG to the target list item
             annotation.prepend(iconClone);
 
-            // Append the option to the bookmarks dropdown
+            // Append the option to the bookmarks list
             document.getElementById('annotations-list').appendChild(annotation);
             saveTitleLocation('bookmark', cfiRange, displayText);
         }
@@ -771,7 +811,7 @@ function removeBookmarksOnPage() {
 
             if (cfi) {
                 // Check if the text content starts with "B-"
-                if (link.textContent.trim().startsWith("B-")) { // .startsWith() is cleaner
+                if (link.textContent.trim().startsWith("B-")) {
                     let after_page_start = epub_location.compare(cfi, startCfi);
                     let before_page_end = epub_location.compare(endCfi, cfi);
 
@@ -807,11 +847,11 @@ function removeBookmarksOnPage() {
 }
 
 function removeThisAnnotation(span) {
-    console.log("Removing the specified annotation!!");
+    // console.log("Removing the specified annotation!!");
     
     const li = span.parentElement;
     const link = li.querySelector('.bookmarkOrHighlightLink');
-    console.log("Removing specified link!", link.textContent);
+    // console.log("Removing specified link!", link.textContent);
     if (link.textContent.trim().startsWith("B-")) {
         rendition.annotations.remove(link.dataset.cfi, "bookmark");
         removeTitleLocation("bookmark", link.dataset.cfi);
@@ -823,10 +863,20 @@ function removeThisAnnotation(span) {
 }
 
 function editThisAnnotation(span) {
-    console.log("Edit Clicked!");
-    
+    // console.log("Edit Clicked!");
     const li = span.parentElement;
     const link = li.querySelector('.bookmarkOrHighlightLink');
+    if (link.textContent.trim().startsWith("B-")) {
+        let prefix = document.createElement('meta');
+        prefix.content = "B-";
+        li.appendChild(prefix);
+        link.textContent = link.textContent.replace("B-", "");
+    } else if (link.textContent.trim().startsWith("H-")) {
+        let prefix = document.createElement('meta');
+        prefix.content = "H-";
+        li.appendChild(prefix);
+        link.textContent = link.textContent.replace("H-", "");
+    }
     link.removeEventListener("click", handleLinkClick);
     link.contentEditable = true;
     link.focus();
@@ -838,6 +888,11 @@ function doneEditingAnnotation(button) {
     const li = button.parentElement;
     const link = li.querySelector('.bookmarkOrHighlightLink');
     link.contentEditable = false;
+    let prefix = li.querySelector('meta')?.content;
+    console.log("Prefix: ", prefix);
+
+    link.textContent = prefix + " " + link.textContent;
+
     if (link.textContent.trim().startsWith("B-")) {
         removeTitleLocation("bookmark", link.dataset.cfi);
         saveTitleLocation("bookmark", link.dataset.cfi, link.textContent);
@@ -869,13 +924,13 @@ function saveTitleLocation(bookmark_type, cfiRange, displayText) {
 function handleLinkClick(event) {
     const link = event.currentTarget;
     const cfi = link.dataset.cfi;
-    console.log("Jumping...");
+    // console.log("Jumping...");
     
     jumpToCFI(cfi);
 }
 
 function jumpToCFI(cfi) {
-    console.log("Jumping to: ", cfi);
+    // console.log("Jumping to: ", cfi);
     rendition.display(cfi);
     closeModal();
 }
@@ -1589,24 +1644,26 @@ if (epubPresent) {
             e.preventDefault();
         }, false);
         var keyListener = function (e) {
-            // Left Key
-            if ((e.keyCode || e.which) == 37) {
-                if (!playing) {
-                    turnPage("prev");
+            if (!openModal()) {
+                // Left Key
+                if ((e.keyCode || e.which) == 37) {
+                    if (!playing) {
+                        turnPage("prev");
+                    }
                 }
-            }
-            // Right Key
-            if ((e.keyCode || e.which) == 39) {
-                if (!playing) {
-                    turnPage("next");
+                // Right Key
+                if ((e.keyCode || e.which) == 39) {
+                    if (!playing) {
+                        turnPage("next");
+                    }
                 }
-            }
-            if (e.key == " " || e.code == "Space" || e.keyCode == 32) {
-                if (audioPresent) {
-                    if (playing) {
-                        pauseAudio();
-                    } else {
-                        playAudio();
+                if (e.key == " " || e.code == "Space" || e.keyCode == 32) {
+                    if (audioPresent) {
+                        if (playing) {
+                            pauseAudio();
+                        } else {
+                            playAudio();
+                        }
                     }
                 }
             }
@@ -1768,20 +1825,24 @@ if (epubPresent) {
 
             let currentPageIsBookmark = false;
             const currentLocation = rendition ? rendition.currentLocation() : null;
+            const listItems = document.getElementById('annotations-list').children;
             if (currentLocation && currentLocation.start && currentLocation.end) {
                 const startCfi = currentLocation.start.cfi;
                 const endCfi = currentLocation.end.cfi;
-                // Is Bookmark after page start, but before end?
-                Array.from(document.getElementById('bookmarks').options).forEach(function (annotation) {
-                    var cfi = annotation.value;
+                // Loop over the <li> elements
+                Array.from(listItems).forEach(function (li) {
+                    // Get the value from the data-value attribute
+                    const link = li.querySelector('.bookmarkOrHighlightLink');
+                    const cfi = link ? link.dataset.cfi : null;
                     let epub_location = new ePub.CFI();
-                    if (cfi && cfi !== "Bookmarks") {
-                        // Check if the option text starts with "H-"
-                        if (annotation.textContent.trim().indexOf("B-") === 0) {
+                    if (cfi) {
+                        // Check if the text content starts with "B-"
+                        if (link.textContent.trim().startsWith("B-")) {
+                            // THIS LOGIC SEEMS WRONG. And yet, inverting it does the opposite of the desired effect? 
+                            // There may be something flipped elsewhere?
                             let after_page_start = epub_location.compare(cfi, startCfi);
                             let before_page_end = epub_location.compare(endCfi, cfi);
                             if (after_page_start && before_page_end) {
-                                //console.log("No bkmrk on page");
                             } else {
                                 currentPageIsBookmark = true;
                             }
@@ -1789,6 +1850,7 @@ if (epubPresent) {
                     }
                 });
             }
+            // console.log("Current Page Bookmarked? ", currentPageIsBookmark);
             if (currentPageIsBookmark) {
                 pageIsBookmarked();
             } else {
@@ -2024,7 +2086,7 @@ if (epubPresent) {
         }
 
     }).then(() => {
-        // One the navigation is loaded, make TOC
+        // One the navigation is loaded, make TOC/Annotations
         book.loaded.navigation.then(function (toc) {
             // console.log("Making TOC...");
             var select = document.getElementById("toc");
@@ -2054,18 +2116,22 @@ if (epubPresent) {
                 }
                 return false;
             };
+            
+            const listItems = document.getElementById('annotations-list').children;
+            // Loop over the <li> elements
+            Array.from(listItems).forEach(function (li) {
+                // Get the value from the data-value attribute
+                const link = li.querySelector('.bookmarkOrHighlightLink');
+                const cfi = link ? link.dataset.cfi : null;
+                let epub_location = new ePub.CFI();
 
-            var userAnnotations = document.getElementById('bookmarks');
-            // Annotations
-            Array.from(userAnnotations.options).forEach(function (annotation) {
-                var cfi = annotation.value;
-
-                if (cfi && cfi !== "Bookmarks") {
-                    // Check if the option text starts with "H-"
-                    if (annotation.textContent.trim().indexOf("H-") === 0) {
+                if (cfi) {
+                    // Check if the text content starts with "H-"
+                    if (link.textContent.trim().startsWith("H-")) {
                         rendition.annotations.highlight(cfi, {}, function (e) {
                             //console.log("Re-highlighted", e.target);
                             showPopup(e.target.getBoundingClientRect().left, e.target.getBoundingClientRect().top, "clickedhighlight", cfi);
+                            hideHeader();
                         });
                     }
                 }
@@ -2159,19 +2225,6 @@ if (epubPresent) {
                 }, 100);
             }
         }
-
-        // When a bookmark is selected, jump to that location
-        // document.getElementById('bookmarks').addEventListener("change", function (e) {
-        //     var selectEl = e.target;
-        //     var selectedOption = selectEl.options[selectEl.selectedIndex];
-        //     var cfi = selectedOption.value;
-        //     if (cfi && cfi !== "Bookmarks") {
-        //         console.log("Displaying Bookmark: ", cfi);
-        //         rendition.display(cfi).then(function () {
-        //             // console.log(selectedOption.textContent);
-        //         });
-        //     }
-        // });
 
         window.addEventListener("resize", () => {
             // console.log("Window Resizing...");

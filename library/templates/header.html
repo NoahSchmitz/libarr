@@ -108,15 +108,6 @@
               </div>
               <select id="toc" class="pointer-important"></select>
               <button id="bookmarks-button" class="pointer-important">Bookmarks & Highlights</button>
-              <select id="bookmarks" class="pointer-important">
-                <option id="bookmark-placeholder-option" value="Bookmarks" selected>Bookmarks</option>
-                {% for bookmark in bookmarks %}
-                  <option value="{{ bookmark.text_location }}">
-                    {{ bookmark.location_text_snippet|default:'Last Read Position'|slice:'20' }}
-                    {% if bookmark.location_text_snippet|length > 19 %}…{% endif %}
-                  </option>
-                {% endfor %}
-              </select>
               <div class="two-rem-icon clickable pointer-important"
                    id="ebook-settings-btn">
                 <svg xmlns="http://www.w3.org/2000/svg"
