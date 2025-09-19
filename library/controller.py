@@ -1621,8 +1621,10 @@ def fetch_user_permitted_books_with_progress(user, search_string=None):
         s = search_string.strip()
         if s:
             qs = qs.filter(
-                Q(title__icontains=s) |
-                Q(author__icontains=s)
+                Q(title__icontains=s)  |
+                Q(author__icontains=s) |
+                Q(series__icontains=s) |
+                Q(description__icontains=s)
             )
 
     # subqueries for progress & timestamp

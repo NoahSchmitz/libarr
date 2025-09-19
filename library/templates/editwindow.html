@@ -227,22 +227,36 @@
       <div class="top-row-left">
         <div class="modal-column">
           <label for="title">Title:</label>
-          <input type="text" id="title" name="title" placeholder="" />
+          {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+            <input type="text" id="title" name="title" placeholder="" />
+          {% endif %}
+          
           <label for="author">Author:</label>
-          <input type="text" id="author" name="author" placeholder="" />
-          <label for="isbn">ISBN:</label>
-          <input type="text" id="isbn" name="isbn" placeholder="" />
+          {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+            <input type="text" id="author" name="author" placeholder="" />
+          {% endif %}
+          <label for="author">Series:</label>
+          {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+            <input type="text" id="series" name="series" placeholder="" />
+          {% endif %}
+          <label for="series-index">Series Ordering:</label>
+          {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+            <input type="text" id="series-index" name="series-index" placeholder="" />
+          {% endif %}
         </div>
         <div class="modal-column">
           <label for="publisher">Publisher:</label>
-          <input type="text"
-                  id="publisher"
-                  name="publisher"
-                  placeholder="NOTE: NOT IMPLEMENTED" />
+          {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+            <input type="text" id="publisher" name="publisher" placeholder="" />
+          {% endif %}
           <label for="pub-date">Publication Date:</label>
-          <input type="date" id="pub-date" name="pub-date" placeholder="" />
+          {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+            <input type="date" id="pub-date" name="pub-date" placeholder="" />
+          {% endif %}
           <label for="language">Language:</label>
-          <input type="text" id="language" name="language" placeholder="" />
+          {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+            <input type="text" id="language" name="language" placeholder="" />
+          {% endif %}
         </div>
       </div>
     </div>
