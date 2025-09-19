@@ -38,6 +38,9 @@ let location = saved;
 let justResized = false;
 let correcting = false;
 
+// The wake lock sentinel.
+let wakeLock = null;
+
 // Audio
 const audio = document.getElementById("audio-player"); // Either valid HTML5 audio element or falsy null
 const audioFilepath = document.getElementById('audio-src-url')?.content ?? 'None';
@@ -2212,14 +2215,22 @@ if (epubPresent) {
             fullscreen.addEventListener("click", toggleFullscreen);
         }
 
-        function toggleFullscreen() {
+        async function toggleFullscreen() {
             if (document.fullscreenElement) {
                 document.exitFullscreen();
+                wakeLock.release();
+                wakeLock = null;
                 setTimeout(() => {
                     refreshViewer();
                 }, 200);
             } else {
                 document.documentElement.requestFullscreen();
+                try {
+                    wakeLock = await navigator.wakeLock.request("screen");
+                } catch (err) {
+                    // the wake lock request fails - usually system related, such being low on battery
+                    console.log(`${err.name}, ${err.message}`);
+                }
                 setTimeout(() => {
                     refreshViewer();
                 }, 100);
