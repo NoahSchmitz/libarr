@@ -1278,6 +1278,7 @@ if (audioPresent) {
         document.getElementById("undo-nav").addEventListener('click', navUndo);
 
         function updateAudioProgressAndBar(e) {
+            // console.log("updating bar");
             const rect = progressContainer.getBoundingClientRect();
             const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
             const progressBarWidth = rect.width; // Total width of the progress bar
@@ -1290,6 +1291,16 @@ if (audioPresent) {
             // Ensure the seek time is within valid bounds
             audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
             //console.log(formatTime(audio.currentTime))
+            if (epubPresent) {
+                console.log("Ebook present");
+                const trackElement = document.getElementById('textTrack');
+                if (trackElement) {
+                    // console.log("track present");
+                    let ebookPos = CfiFromTimestamp(trackElement.track, audio.currentTime);
+                    // console.log(ebookPos);
+                    rendition.display(ebookPos);
+                }
+            }
         }
 
         // Update progress bar and time displays
