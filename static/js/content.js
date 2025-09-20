@@ -115,7 +115,6 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     }
-
     // --- END BOOK UPLOADING-- ///
 
     const container = document.getElementById('library-grid');
@@ -243,7 +242,7 @@ document.addEventListener("DOMContentLoaded", function () {
             id="modal-single-title-form-${id}"
             method="put">
         <input type="hidden" name="csrfmiddlewaretoken" value="${window.CSRF_TOKEN}" />
-        <div class="edit-top-row">
+        <div class="edit-row">
           <div class="top-row-left">
             <div class="modal-column">
               <label for="title-${id}">Title:</label>
@@ -281,11 +280,6 @@ document.addEventListener("DOMContentLoaded", function () {
         <details class="advanced-toggle">
           <summary>Show Advanced</summary>
           <div class="advanced-content">
-            <label>
-              <input type="checkbox" name="linked-medium"
-                     ${book.medium === 'both' ? 'checked' : ''} />
-              Linked Medium
-            </label>
             <label hidden>
               <input type="number" name="bookId" value="${id}" />
             </label>
@@ -328,7 +322,7 @@ document.addEventListener("DOMContentLoaded", function () {
               </a>`
                 : ''}
         ${['audiobook', 'both'].includes(book.medium)
-                ? `<a href="${book.audio_filefield.url}"
+                ? `<a href="${book.audio_filefield.url || ""}"
                  download="${book.audio_filefield}">
                 <button>Audio (.m4b)</button>
               </a>`
@@ -342,25 +336,6 @@ document.addEventListener("DOMContentLoaded", function () {
       </div>
     </div>
   `;
-
-        // ${(document.getElementsByName('superuser')[0].content === "True")
-        //         ? `<h3 class="permissions-title">Content Visible to Roles:</h3>
-        //       <div class="permissions-boxes">
-        //         ${window.GROUPS.map(g =>
-        //             `<label class="container permissions">
-        //              ${esc(g.name)}
-        //              <input type="checkbox"
-        //                     name="${esc(g.name)}-toggle"
-        //                     ${g.banned_books.includes(book.id) ? '' : 'checked'} />
-        //              <span class="checkmark"></span>
-        //            </label>`
-        //         ).join('')}
-        //       </div>`
-        //         : ''}
-
-        // ${(window.USER_PERMS.is_superuser || window.USER_PERMS.can_delete_books)
-        //         ? `<button type="button" class="delete" id="delete-${id}">Delete</button>`
-        //         : ''}
     }
 
     // The main fetch-and-render routine
@@ -372,7 +347,8 @@ document.addEventListener("DOMContentLoaded", function () {
             books.forEach((book, i) => {
                 // only add if id not in DOM
                 if (!document.getElementById(book.bookId)) {
-                    console.log("FOUND NEW BOOK!!");
+                    // console.log("FOUND NEW BOOK!!");
+                    // console.log("BUILD MODAL — book was:", book);
                     container.insertAdjacentHTML('beforeend', buildBookHTML(book, i));
                     container.insertAdjacentHTML('beforeend', buildModalHTML(book));
                 }
@@ -390,7 +366,6 @@ document.addEventListener("DOMContentLoaded", function () {
     setInterval(fetchNewBooks, 60_000);
 
     // --- BOOK MULTI-SELECTION--- ///
-
     const grid = document.getElementById('library-grid');
     const toggleBtn = document.getElementById('select-mode-btn');
     const tiles = grid.querySelectorAll('.rounded-rectangle');
@@ -571,11 +546,10 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         handleSelectionToggle();
     });
-
     // --- END BOOK MULTI-SELECTION--- ///
 
-    // --- METADATA MODALS AND BOOK MANAGEMENT ---
 
+    // --- METADATA MODALS AND BOOK MANAGEMENT ---
     const overlay = document.getElementById('overlay');
     const cancelButtons = document.querySelectorAll('.cancel');
     const deleteButtons = document.querySelectorAll('.delete')
@@ -639,6 +613,39 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
+    const editDescButtons = document.querySelectorAll('.desc-edit');
+    editDescButtons.forEach(button => {
+        button.addEventListener('click', function (e) {
+            let bookId = this.id.split('-')[2];
+            // console.log("Description Edit button clicked for book ID:", bookId);
+
+            const editWindow = document.getElementById(`edit-description-${bookId}`);
+            editWindow.contentEditable = true;
+            editWindow.classList.add('editable-description');
+
+            document.getElementById(`desc-done-${bookId}`).style.display = 'inline';
+
+            this.style.display = 'none';
+        });
+    });
+
+    const doneEditingDescButtons = document.querySelectorAll('.desc-done');
+    doneEditingDescButtons.forEach(button => {
+        button.addEventListener('click', function (e) {
+            let bookId = this.id.split('-')[2];
+            // console.log("Description Done button clicked for book ID:", bookId);
+            const editWindow = document.getElementById(`edit-description-${bookId}`);
+            editWindow.contentEditable = false;
+            editWindow.classList.remove('editable-description');
+
+            document.getElementById(`desc-edit-${bookId}`).style.display = 'inline';
+
+            this.style.display = 'none';
+
+            document.getElementById(`description-${bookId}`).value = editWindow.textContent;
+        });
+    });
+
     async function getRemoteMediaInfo(url, { withCredentials = false } = {}) {
         const fetchInit = withCredentials ? { credentials: 'include' } : {};
         try {
@@ -691,7 +698,6 @@ document.addEventListener("DOMContentLoaded", function () {
         if (b) b.remove();
     }
 
-
     const cacheButtons = document.querySelectorAll('.cache');
     cacheButtons.forEach(button => {
         button.addEventListener('click', async function (e) {
@@ -699,7 +705,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const btn = this;
             const bookId = btn.id.split('-')[1];
             // console.log("Cache button clicked for book ID:", bookId, " - len: ", parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length));
-            if (parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length) > 0) {
+            if (document.getElementById(`audio-filefield-${bookId}`) && parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length) > 0) {
                 const audioUrl = keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value);
                 // console.log("Audio: ", audioUrl);
                 btn.disabled = true;
@@ -806,12 +812,12 @@ document.addEventListener("DOMContentLoaded", function () {
         const db = await openAudioDB();
         for (const btn of cacheButtons) {
             const bookId = btn.id.split('-')[1];
-            const audioUrl = keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value);
-            const key = audioUrl;
-            if (parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length) > 0) {
+            // const audioUrl = keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value);
+            // const key = audioUrl;
+            if ( document.getElementById(`audio-filefield-${bookId}`) && (parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length) > 0) ) {
                 try {
                     // console.log("trying audio...");
-                    const meta = await getMeta(db, key);
+                    const meta = await getMeta(db, keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value));
                     const total = Number.isFinite(meta?.bytesTotal) ? meta.bytesTotal : meta?.bytesDownloaded;
                     if (meta && Number.isFinite(total) && meta.bytesDownloaded >= total) {
                         markCached(btn);
@@ -821,12 +827,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     markUncached(btn);
                 }
             }
-            let ebookUrl = keyFor("books/" + document.getElementById(`text-filefield-${bookId}`).value);
-            if (parseInt(document.getElementById(`text-filefield-${bookId}`).value.length) > 0) {
+            // let ebookUrl = keyFor("books/" + document.getElementById(`text-filefield-${bookId}`).value);
+            if ( document.getElementById(`text-filefield-${bookId}`) && (parseInt(document.getElementById(`text-filefield-${bookId}`).value.length) > 0) ) {
                 try {
                     // console.log("trying text:", document.getElementById(`text-filefield-${bookId}`).value);
                     const cache = await caches.open('ebook-cache-v1');
-                    const match = await cache.match(ebookUrl);
+                    const match = await cache.match(keyFor("books/" + document.getElementById(`text-filefield-${bookId}`).value));
                     // console.log(match);
                     if (match) {
                         markCached(btn);
@@ -971,7 +977,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function openModal(bookId) {
         let modal = document.getElementById('modal-' + bookId);
         overlay.style.display = 'block';
-        modal.style.display = 'block';
+        modal.style.display = 'flex';
     }
 
     function showCoverOptions(bookId) {

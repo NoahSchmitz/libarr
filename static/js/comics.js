@@ -35,6 +35,8 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     fetchPages();
+    const loadingOverlay = document.getElementById("loading-overlay");
+    loadingOverlay.style.display = 'none';
     const leftPage = document.getElementsByClassName('left-page')[0];
     const rightPage = document.getElementsByClassName('right-page')[0];
     leftPage.addEventListener('contextmenu', e => e.preventDefault());

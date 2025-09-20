@@ -28,7 +28,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.documentElement.style.setProperty('--default-font', uiFont);
     }
 
-    let rounded_corners = document.getElementsByName('rounded_corners').content;
+    let rounded_corners = document.getElementById('rounded_corners').content;
     if (rounded_corners) {
         if (rounded_corners === 'True') {
             document.documentElement.style.setProperty('--optional-radius', '1rem');
@@ -75,7 +75,7 @@ document.addEventListener("DOMContentLoaded", function () {
     marqueeTexts.forEach((marqueeText) => {
         // Check overflow
         if (marqueeText.textContent.trim().length > MARQUEE_SCROLL_MIN_LENGTH) {
-            if (document.documentElement.getAttribute("data-theme") === "Paperwhite") {
+            if (document.documentElement.getAttribute("data-theme") === "Paper-White") {
                 marqueeText.style.animation = `scroll-left ${scaleValue(marqueeText.textContent.trim().length, 2)}s steps(1, start) forwards`;
             } else {
                 marqueeText.style.animation = `scroll-left ${scaleValue(marqueeText.textContent.trim().length, 2)}s linear forwards`;
@@ -188,17 +188,25 @@ document.addEventListener("DOMContentLoaded", function () {
             requestAnimationFrame(() => {
                 //console.log('last scrollY: ' + lastScrollY)
                 let currentScrollY = window.scrollY;
-                //console.log('current scrollY: ' + currentScrollY)
+                // console.log('current scrollY: ' + currentScrollY)
+                if (currentScrollY < 1 && document.title === "Content Settings") {
+                    document.getElementById("ContentDescription").style.zIndex = "var(--z-floating)";
+                } else if (document.title === "Content Settings"){
+                    document.getElementById("ContentDescription").style.zIndex = "unset";
+                }
                 if (currentScrollY > lastScrollY + SCROLL_HIDE_THRESHOLD) {
                     // Scrolling down
                     //console.log("Down: " + scrollY)
                     lastScrollY = currentScrollY;
                     //console.log("setting last scroll to: " + lastScrollY);
+                    const deviceType = getDeviceType();
+                    // Get current state from localStorage or use default if not set.
+                    let amountToScroll = '-8rem';
                     if (header) {
-                        header.style.top = '-4.25rem';
+                        header.style.top = amountToScroll;
                     }
                     if (toggleButton) {
-                        toggleButton.style.top = '-4.25rem';
+                        toggleButton.style.top = amountToScroll;
                     }
                     if (toc) {
                         toc.style.top = '0rem';

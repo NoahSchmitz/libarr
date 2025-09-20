@@ -2,15 +2,14 @@ from django.contrib.auth.models import User, Group
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.shortcuts import render, redirect, HttpResponse, get_object_or_404
-from django.utils.http import url_has_allowed_host_and_scheme, http_date
-from django.http import Http404, HttpResponse, Http404, JsonResponse, FileResponse, HttpResponseNotModified, StreamingHttpResponse, HttpResponseBadRequest
-from sympy import true
-from alignment import forced_alignment, forced_alignment_worker
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.http import Http404, HttpResponse, Http404, JsonResponse, StreamingHttpResponse, HttpResponseBadRequest
+from alignment import forced_alignment_worker
 from libarr import models
 from libarr.models import Book
 from libarr.models import BookDisplaySettings
 from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS
-from library.controller import cache_image_from_binary, cache_online_cover_locally, upload_and_save_book, delete_book, update_theme, get_cover_options, \
+from library.controller import cache_image_from_binary, cache_online_cover_locally, delete_book, update_theme, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, fetch_user_permitted_books_with_progress, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
     can_access_jobs_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
@@ -24,7 +23,6 @@ import hashlib
 import json
 import string
 import zipstream
-from math import floor
 from django.core.exceptions import PermissionDenied
 from threading import Lock
 from django.conf import settings
@@ -36,9 +34,6 @@ import rarfile
 from django.urls import reverse
 
 lock = Lock()
-
-# Create your views here.
-
 
 @login_required
 def index(request):
@@ -87,7 +82,6 @@ def index(request):
         context, user, recently_read, recently_added, recent_release)
     return render(request, 'index.html', context)
 
-
 @login_required
 def radius(request):
     corner_style = request.POST.get('radius')
@@ -111,7 +105,6 @@ def radius(request):
 
     return HttpResponse("Changed radius!", status=200)
 
-
 def determine_corners(user):
     user_settings = None
     try:
@@ -124,7 +117,6 @@ def determine_corners(user):
         # Set default values if there's an error
         return True
 
-
 def determine_page_quant(user, book):
     user_settings = None
     try:
@@ -135,7 +127,6 @@ def determine_page_quant(user, book):
         print(f'Error fetching user settings: {str(e)}')
         # Set default values if there's an error
         return False
-
 
 def determine_epub_default(user):
     user_settings = None
@@ -148,7 +139,6 @@ def determine_epub_default(user):
         print(f'Error fetching user settings: {str(e)}')
         # Set default values if there's an error
         return False
-
 
 @login_required
 @require_POST
@@ -196,11 +186,9 @@ def display_settings(request, book_id):
         'created': created
     })
 
-
 @login_required
 def get_covers(request, bookId):
     return get_cover_options(bookId)
-
 
 @login_required
 def cover_upload(request, bookId):
@@ -214,7 +202,6 @@ def cover_upload(request, bookId):
             return HttpResponse("Cover cached successfully", status=200)
         else:
             return HttpResponse("No cover provided", status=400)
-
 
 @login_required
 def library(request):
@@ -237,7 +224,6 @@ def library(request):
         'rounded_corners': determine_corners(request.user),
     }
     return render(request, 'library.html', context)
-
 
 # from django.http       import JsonResponse
 # from django.contrib.auth.decorators import login_required
@@ -270,11 +256,9 @@ def api_library(request):
 
     return JsonResponse(payload, safe=False)
 
-
-
 @login_required
 def personal(request):
-    themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paperwhite",
+    themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paper White",
               "Void Luminescence", "Frosted Horizon", "Sunset Marina", "Skyline Mist", "Velvet Dusk", "Meadow Breeze", "Golden Ember", "Seafoam Serenity",
               "Desert Mirage", "Golden Harvest", "Stormy Harbor", "Charcoal Ember", "Sunlit Blush", "Autumn Fog"]
     context = {
@@ -308,7 +292,6 @@ def personal(request):
     context['row_two'] = context['row_order'].split(',')[1]
     context['row_three'] = context['row_order'].split(',')[2]
     return render(request, 'personal.html', context)
-
 
 @login_required
 def homepage(request):
@@ -347,7 +330,6 @@ def homepage(request):
         update_homescreen(recently_read_row, recently_added_row,
                           recent_release_row, library_visible, row_order, user)
     return HttpResponse("Changed Homescreen!", status=200)
-
 
 @login_required
 @user_passes_test(can_access_permissions_page, login_url="/", redirect_field_name=None)
@@ -393,7 +375,6 @@ def users(request):
             else:
                 context["error_message"] = str(e)
             return render(request, 'users.html', context)
-
 
 @login_required
 # @user_passes_test(can_access_content_page, login_url="/", redirect_field_name=None)
@@ -449,12 +430,16 @@ def content(request):
         print(data)
         # map your JSON keys → model attributes
         field_map = {
-            'title':       'title',
-            'author':      'author',
-            'isbn':        'isbn',
-            'pub-date':    'publication_date',
-            'language':    'language',
-            'newBookId':   'bookId',
+            'newBookId':    'bookId',
+            'title':        'title',
+            'author':       'author',
+            'isbn':         'isbn',
+            'pub-date':     'publication_date',
+            'language':     'language',
+            'description':  'description',
+            'publisher':    'publisher',
+            'series':       'series',
+            'series-index': 'index_in_series',
         }
         bookIdList = data.get('selectedIds')
         bookId = data.get('bookId')
@@ -553,6 +538,7 @@ def player(request, book_id):
     # URLs for the template
     if has_text:
         ctx['ebook'] = book.text_filefield
+        ctx['total_words'] = book.total_word_count
         
     if has_audio:
         ctx['audiobook'] = book.audio_filefield
@@ -565,7 +551,7 @@ def player(request, book_id):
 
     if has_comic:
         print("Opening Comic!")
-        total_pages = len(_get_sorted_pages(book))
+        total_pages = len(get_sorted_pages(book))
         if book.comic_filefield and book.comic_filefield.path:
             page_urls = [
                 reverse("serve_comic_page_image", args=(book_id, i))
@@ -611,7 +597,7 @@ def player(request, book_id):
 # Base directory for all comic caches
 COMIC_CACHE_ROOT = os.path.join(settings.MEDIA_ROOT, '.cache', 'comics')
 
-def _get_cache_dir(path: str) -> str:
+def get_cache_dir(path: str) -> str:
     """
     Compute a unique cache‐dir for this file based on its mtime and size
     so that if the file changes on disk we’ll re‐extract.
@@ -620,7 +606,7 @@ def _get_cache_dir(path: str) -> str:
     key = f"{stat.st_mtime:.0f}-{stat.st_size}-{hashlib.md5(path.encode()).hexdigest()[:8]}"
     return os.path.join(COMIC_CACHE_ROOT, key)
 
-def _ensure_extracted(path: str, cache_dir: str) -> None:
+def ensure_extracted(path: str, cache_dir: str) -> None:
     """
     If cache_dir doesn’t exist, extract the archive there.
     """
@@ -648,16 +634,16 @@ def _ensure_extracted(path: str, cache_dir: str) -> None:
     else:
         raise Http404("Not a CBZ/CBR")
 
-def _get_sorted_pages(book):
+def get_sorted_pages(book):
     """
     Returns list of (name, bytes) for each page, extracting
     once into .cache/comics/ and then re‑using that on subsequent calls.
     """
     src_path = book.comic_filefield.path
-    cache_dir = _get_cache_dir(src_path)
+    cache_dir = get_cache_dir(src_path)
 
     # 1) extract if needed
-    _ensure_extracted(src_path, cache_dir)
+    ensure_extracted(src_path, cache_dir)
 
     # 2) walk the cache_dir and read out each file
     pages = []
@@ -673,7 +659,7 @@ def _get_sorted_pages(book):
 @login_required
 def serve_comic_pages_info(request, book_id, page_index):
     book = get_object_or_404(Book, bookId=book_id)
-    pages = _get_sorted_pages(book)
+    pages = get_sorted_pages(book)
     # build two URLs (relative is fine)
     left_url  = reverse("serve_comic_page_image", args=(book_id, page_index))
     right_url = reverse("serve_comic_page_image", args=(book_id, page_index + 1))
@@ -682,7 +668,7 @@ def serve_comic_pages_info(request, book_id, page_index):
 @login_required
 def serve_comic_page_image(request, book_id, page_index):
     book = get_object_or_404(Book, bookId=book_id)
-    pages = _get_sorted_pages(book)
+    pages = get_sorted_pages(book)
     try:
         filename, blob = pages[page_index]
     except IndexError:
@@ -719,7 +705,6 @@ def offline_player(request):
     
     return render(request, 'offline-player.html', ctx)
 
-
 @login_required
 def theme(request):
     context = {
@@ -736,7 +721,6 @@ def theme(request):
         except Exception as e:
             context["error_message"] = e
             return render(request, 'content.html', context)
-
 
 def ui_font(request):
     context = {
@@ -759,7 +743,6 @@ def ui_font(request):
             context["error_message"] = e
             return render(request, 'content.html', context)
 
-
 def determine_font(user):
     user_settings = None
     try:
@@ -771,7 +754,6 @@ def determine_font(user):
         print(f'Error fetching user settings: {str(e)}')
         # Set default values if there's an error
         return 'Roboto slab'
-
 
 def login_form(request):
     login_error = ""
@@ -798,7 +780,6 @@ def login_form(request):
         "registrations_are_active": models.RegistrationToggle.objects.get_or_create(id=1)[0].users_can_register
     }
     return render(request, "login.html", context)
-
 
 def register(request):
     registrations_are_active = models.RegistrationToggle.objects.get_or_create(id=1)[
@@ -833,11 +814,9 @@ def register(request):
     }
     return render(request, "register.html", context)
 
-
 def logout_form(request):
     logout(request)
     return redirect("/profile/login/")
-
 
 def serve_lbrr(request, filename):
     zs = zipstream.ZipFile(mode='w', compression=zipstream.ZIP_DEFLATED)
@@ -982,7 +961,6 @@ def update_last_read_progress(request, book_id):
         print("failed to save last position: ", e)
         return HttpResponse(status=500)
 
-
 @login_required
 def new_bookmark(request, book_id):
     user = request.user
@@ -1011,31 +989,39 @@ def new_bookmark(request, book_id):
         print("failed to save last bookmark: ", e)
         return HttpResponse(status=500)
 
-
 @login_required
 def delete_bookmark(request, book_id):
     user = request.user
-    book = models.Book.objects.filter(bookId=book_id).first()
+    book = get_object_or_404(models.Book, bookId=book_id)
     try:
-        bookmark_data = request.POST.dict()
-        # Try to get the bookmark for the current user with the given book_id.
-        print(bookmark_data)
-        if bookmark_data['comic_location'] != "":
-          bookmarks = models.TitleLocation.objects.get(
-              user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], comic_location=bookmark_data['comic_location'])
+        bookmark_data = request.POST
+        comic_location = bookmark_data.get('comic_location')
+        text_location = bookmark_data.get('text_location')
+        # Start building a dictionary of query parameters.
+        query_params = {
+            'user': user,
+            'book': book,
+            'bookmark_type': bookmark_data.get('bookmark_type')
+        }
+        # Conditionally add the location to the query parameters.
+        if comic_location:
+            query_params['comic_location'] = comic_location
+        elif text_location:
+            query_params['text_location'] = text_location
         else:
-            bookmarks = models.TitleLocation.objects.get(
-            user=user, book=book, bookmark_type=bookmark_data['bookmark_type'], text_location=bookmark_data['text_location'])
-        for bookmark in bookmarks:
-            bookmark.delete()
+            # If no location identifier is provided, the request is invalid.
+            return HttpResponse("Missing location identifier.", status=400)
+        # .filter(), handles multiple (or zero) results (without error)
+        bookmarks_to_delete = models.TitleLocation.objects.filter(**query_params)
+        if not bookmarks_to_delete.exists():
+            # Return 404 if no such bookmark exists.
+            return HttpResponse(status=404)
+        # Delete the entire QuerySet
+        bookmarks_to_delete.delete()
         return HttpResponse(status=200)
-    except models.TitleLocation.DoesNotExist:
-        # Return 404 if no such bookmark exists.
-        return HttpResponse(status=404)
     except Exception as e:
-        print("Failed to remove bookmark:", e)
+        print(f"Failed to remove bookmark: {e}")
         return HttpResponse(status=500)
-
 
 @login_required
 def save_locations_json(request, book_id):
@@ -1064,7 +1050,6 @@ def save_locations_json(request, book_id):
             print("failed to save locations json: ", e)
             return HttpResponse(status=500)
 
-
 @login_required
 def search_library(request):
     search_string = request.POST.get('search-text-input')
@@ -1083,7 +1068,6 @@ def search_library(request):
 
     return render(request, 'search_results.html', context)
 
-
 @login_required
 def add_user_group(request):
     context = {}
@@ -1095,7 +1079,6 @@ def add_user_group(request):
         print(e)
         context["error_message"] = str(e)
         return render(request, 'users.html', context)
-
 
 def custom_epub_default(request):
     custom_epub_default = request.POST.get('custom-epub-default')
@@ -1114,7 +1097,6 @@ def custom_epub_default(request):
 
     return HttpResponse("Changed ePub Default!", status=200)
 
-
 @login_required
 def define(request, word):
     # Construct the file path
@@ -1132,7 +1114,6 @@ def define(request, word):
         return JsonResponse(entry)
     return HttpResponse("Word not found", status=404)
 
-
 @login_required
 def toggle_registrations(request):
     if not request.user.is_superuser:
@@ -1145,7 +1126,6 @@ def toggle_registrations(request):
     else:
         registration_toggle.save()
         return HttpResponse(status=200)
-    
 
 def handle_file_upload(request):
     from uuid import uuid4
@@ -1200,7 +1180,6 @@ def download_books(request):
     }
     return render(request, "downloader.html", context)
 
-
 @login_required
 @user_passes_test(can_access_jobs_page, login_url="/", redirect_field_name=None)
 def jobs(request):
@@ -1217,7 +1196,6 @@ def jobs(request):
             Here you can see the status of your syncing, converting, and other scheduled tasks',
     }
     return render(request, "jobs.html", context)
-
 
 @login_required
 def delete_job(request, job_id):

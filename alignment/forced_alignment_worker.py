@@ -1,3 +1,7 @@
+from django.utils.text import slugify
+from pathlib import Path
+from django.core.files.base import ContentFile
+from django.core.files.storage import default_storage
 import hashlib
 import libarr
 from libarr.models import Job
@@ -18,21 +22,20 @@ import json
 import shutil
 import tempfile
 import re
+import rarfile
+import zipfile
 from alignment.forced_alignment import ForcedAlignment
 from persistqueue import Queue
 from Levenshtein import distance as edit_distance
 from tqdm import tqdm
 from django.core.files import File
 use_align = settings.USE_ALIGN
-from django.core.files.storage import default_storage
-from django.core.files.base import ContentFile
-from pathlib import Path
-from django.utils.text import slugify
 
 job_queue = Queue(path=MEDIA_ROOT+"/job queue",
                   tempdir=MEDIA_ROOT+"/job queue")
 
 server_crashes_until_skip_task = 5
+
 
 def start_worker():
     '''start_worker - starts a worker and watchdog threads'''
@@ -105,6 +108,7 @@ def job_queue_worker():
                 finished_job.status = 'completed'
                 finished_job.save()
             server_restart_count = 0
+
 
 def compute_supported_inputs() -> set[str]:
     """get_ffmpeg_supported_inputs - returns a set file extentions that ffmpeg accepts as inputs
@@ -185,6 +189,7 @@ def compute_supported_inputs() -> set[str]:
 
     return supported_input_extentions
 
+
 def ffmpeg_mtime() -> int:
     """Return the last‐modified time of the ffmpeg binary, as a simple cache‐busting key."""
     ffmpeg_path = shutil.which("ffmpeg")
@@ -197,6 +202,7 @@ CACHE_FILE = os.path.join(
     ".cache",
     "ffmpeg_supported_inputs.json"
 )
+
 
 def get_ffmpeg_supported_inputs() -> set[str]:
     # 1) Try reading the cache
@@ -287,6 +293,12 @@ def is_epub(file_content):
 
 
 def move_file(old_path, new_path):
+    copy_file(old_path, new_path)
+    # print("Delete old one")
+    # 3) delete the old one
+    default_storage.delete(old_path)
+
+def copy_file(old_path, new_path):
     # print("Old Path: ", old_path)
     # print("New Path", new_path)
     if not default_storage.exists(old_path):
@@ -300,11 +312,7 @@ def move_file(old_path, new_path):
     # print("saving w/ new name")
     # 2) save it to the new location
     default_storage.save(new_path, ContentFile(data))
-    # print("Delete old one")
-    # 3) delete the old one
-    default_storage.delete(old_path)
-
-
+    
 def clear_comic_cache(book_id: int) -> None:
     """
     Delete any cached-extraction dirs for the comic file on Book(pk=book_id).
@@ -322,7 +330,7 @@ def clear_comic_cache(book_id: int) -> None:
     # compute the same hash suffix we used when extracting
     src_path = book.comic_filefield.path
     path_hash = hashlib.md5(src_path.encode()).hexdigest()[:8]
-    
+
     COMIC_CACHE_ROOT = os.path.join(settings.MEDIA_ROOT, '.cache', 'comics')
     if not os.path.isdir(COMIC_CACHE_ROOT):
         return
@@ -337,6 +345,7 @@ def clear_comic_cache(book_id: int) -> None:
                 # log if you like, but don’t blow up on a missing/locked file
                 pass
 
+
 def iter_comic_book_ids():
     """
     Yield every Book PK that has a comic_filefield set.
@@ -346,6 +355,7 @@ def iter_comic_book_ids():
     for pk in qs.values_list("pk", flat=True).iterator():
         yield pk
 
+
 def clear_all_comic_caches():
     """
     Clear cache for every comic in the database.
@@ -354,11 +364,12 @@ def clear_all_comic_caches():
     for book_id in iter_comic_book_ids():
         clear_comic_cache(book_id)
 
+
 def delete_storage_folder(folder_path):
     """
     Delete everything under `folder_path` in the default storage, then
     remove the empty folder itself (if backed by a local filesystem).
-    
+
     :param folder_path: relative path (no leading slash) to the "directory" in storage
     """
     # Immediate children
@@ -390,10 +401,14 @@ def delete_storage_folder(folder_path):
                 # directory not empty or other error
                 pass
 
+
 # natural sort key: split into digit and non-digit runs
 _nat_re = re.compile(r'(\d+)')
+
+
 def natural_key(s: str):
     return [int(t) if t.isdigit() else t for t in _nat_re.split(s)]
+
 
 def zip_merge(zip_archive):
     with zipfile.ZipFile(zip_archive) as zf:
@@ -427,9 +442,11 @@ def zip_merge(zip_archive):
     # default_storage.delete(zf.filename)
     delete_storage_folder(rel_dir)
 
+
 def _ffconcat_escape(p: Path) -> str:
     s = p.as_posix()
     return s.replace("\\", "\\\\").replace("'", "\\'")
+
 
 def _ffprobe_duration_ms(path: Path, ffprobe="ffprobe") -> int:
     """Return duration in milliseconds using ffprobe. Raises if not found."""
@@ -442,10 +459,12 @@ def _ffprobe_duration_ms(path: Path, ffprobe="ffprobe") -> int:
     dur_s = float(out)
     return int(round(dur_s * 1000))
 
+
 def _default_chapter_title(p: Path, index: int) -> str:
     # "01 The Bride.mp3" -> "01 The Bride"
     name = p.stem
     return f"{index:02d} – {name}"
+
 
 def concat_audio_copy(
     inputs,
@@ -554,6 +573,7 @@ def concat_audio_copy(
             except FileNotFoundError:
                 pass
 
+
 def file_conversion_worker():
     valid_audiobook_extensions = get_ffmpeg_supported_inputs()
     clear_all_comic_caches()
@@ -576,9 +596,10 @@ def file_conversion_worker():
             directory = MEDIA_ROOT
             audio_files = list(Book.objects.values_list('audio_filefield', flat=True))
             text_files = list(Book.objects.values_list('text_filefield', flat=True))
-            files_already_in_db = audio_files + text_files
+            comic_files = list(Book.objects.values_list('comic_filefield', flat=True))
+            files_already_in_db = audio_files + text_files + comic_files
 
-            # helper to yield (relpath, fullpath) for every file, one-level deep 
+            # helper to yield (relpath, fullpath) for every file, one-level deep
             def iter_media_files(root):
                 for name in os.listdir(root):
                     full = os.path.join(root, name)
@@ -592,26 +613,26 @@ def file_conversion_worker():
                         yield name, full
 
             for relpath, old_path in iter_media_files(directory):
-                if old_path.startswith( "/workspaces/libarr/volume/books/temp/") or \
-                    old_path.startswith("/workspaces/libarr/volume/books/locations/") or \
-                    old_path.startswith("/workspaces/libarr/volume/books/.cache/") or \
-                    old_path.startswith("/app/volume/books/locations/") or \
-                    old_path.startswith("/app/volume/books/temp/") or \
-                    old_path.startswith("/app/volume/books/.cache/"):
+                if old_path.startswith("/workspaces/libarr/volume/books/temp/") or \
+                        old_path.startswith("/workspaces/libarr/volume/books/locations/") or \
+                        old_path.startswith("/workspaces/libarr/volume/books/.cache/") or \
+                        old_path.startswith("/app/volume/books/locations/") or \
+                        old_path.startswith("/app/volume/books/temp/") or \
+                        old_path.startswith("/app/volume/books/.cache/"):
                     continue
-                old_file_root, old_file_ext = os.path.splitext(relpath)
+                old_file_root_name, old_file_ext = os.path.splitext(relpath)
 
                 if old_file_ext.lower() == ".lbrr":
                     print("Attempting lbrr restoration...")
                     with open(old_path, 'rb') as lbrr:
-                         restore_lbrr(lbrr)
+                        restore_lbrr(lbrr)
                     os.remove(old_path)
                     continue
 
                 if old_file_ext.lower() == ".zip":
                     print("Attempting zip merge...")
                     with open(old_path, 'rb') as zip_archive:
-                         zip_merge(zip_archive)
+                        zip_merge(zip_archive)
                     os.remove(old_path)
                     continue
 
@@ -623,12 +644,12 @@ def file_conversion_worker():
 
                 new_file = convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions)
                 been_checked.add(new_file.name)
-                # print("Adding: ", new_file.name, " to the been checked list!")
+                # print("Adding converted: ", new_file.name, " to the been checked list!")
                 lock.acquire()
                 try:
-                    new_path = upload_and_save_book(new_file)
+                    upload_and_save_book(new_file, old_file_root_name)
                 except Exception as e:
-                    print("file conversion upload error", e)
+                    print("converted file upload error", e)
                 finally:
                     lock.release()
                     been_checked.remove(relpath)
@@ -636,7 +657,7 @@ def file_conversion_worker():
             print("File Conversion Worker Thread Exception:", e)
 
 
-def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_extensions):
+def convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions):
     directory = MEDIA_ROOT
     # chose random strings because it's highly unlikely a user would name their media this.
     temp_epub = directory + \
@@ -652,22 +673,21 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
 
         file_type = identify_file_type(File(old_file_binary), valid_audiobook_extensions)
         print("Found File: ", old_path, "With filetype: ", file_type)
-        
-        if file_type == 'comic':
-            new_path = old_path
 
-            # new_path = temp_epub
-            # subprocess.run([
-            #     "ebook-convert",
-            #     old_path,               # e.g. "/path/to/comic.cbr"
-            #     new_path,               # e.g. "/path/to/output.epub"
-            #     "--dont-grayscale",     # keep full colour :contentReference
-            #     "--colors", "128",      # limit to a 128-colour PNG palette
-            #     "--comic-image-size", "1200x1800",  # max dimensions before embedding
-            #     "--keep-aspect-ratio",  # don’t stretch or crop pages
-            #     "--dont-normalize",     # skip contrast normalization
-            #     "--dont-sharpen"        # skip sharpening
-            # ], check=True)
+        if file_type == 'comic':
+            old_file_root_name, _ = os.path.splitext(old_path)
+            if old_file_ext == ".cbr":
+                try:
+                    new_path = convert_cbr_to_cbz(old_path)
+                    print(new_path)
+                    copy_file(new_path, os.path.join("temp", os.path.basename(new_path)))
+                except Exception as e:
+                    print(e)
+                    new_path = old_path
+                    print(new_path)
+            else: # File is already .cbz
+                new_path = old_path
+                copy_file(new_path, os.path.join("temp", os.path.basename(new_path)))
         elif file_type == 'ebook':
             new_path = temp_epub
             subprocess.run([
@@ -733,8 +753,8 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
                 # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
                 if new_path != old_path and os.path.exists(new_path):
                     os.remove(new_path)
-                return file_object # skip conversion and return original entry if cannot be converted
-            
+                return file_object  # skip conversion and return original entry if cannot be converted
+
     if os.path.exists(new_path):
         with open(new_path, 'rb') as f:
             data = f.read()
@@ -746,13 +766,65 @@ def convert_to_compatible_format(old_path: File, old_file_ext, valid_audiobook_e
         # 3) Return a Django File object pointing at that buffer
         new_name = os.path.basename(new_path)
         file_object = File(buffer, name=new_name)
+
         # always remove the original, once
         os.remove(old_path)
+
         # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
         if new_path != old_path and os.path.exists(new_path):
             os.remove(new_path)
         return file_object
 
+def convert_cbr_to_cbz(cbr_filepath):
+    """
+    Extracts a CBR file and compresses its contents into a CBZ file.
+
+    Args:
+        cbr_filepath (str or Path): The path to the source CBR (RAR) file.
+    """
+    source_path = Path(cbr_filepath) # Use Path object for easier manipulation
+
+    if not source_path.is_file():
+        print(f"Error: CBR file not found at '{source_path}'")
+        return None
+    file_stem = source_path.stem # e.g., 'Comic' from 'Comic.cbr'
+    parent_folder = source_path.parent # e.g., '/path/to/'
+    
+    # Create a unique temporary directory
+    temp_path = parent_folder / "temp" / f"{file_stem}_tmp"
+    cbz_path = parent_folder / f"{file_stem}.cbz"
+
+    print(f"Source: {source_path}")
+    print(f"Temporary Dir: {temp_path}")
+    print(f"Target CBZ: {cbz_path}")
+
+    try:
+        temp_path.mkdir(parents=True, exist_ok=True)
+        with rarfile.RarFile(source_path) as rf:
+            rf.extractall(path=temp_path)
+        
+        with zipfile.ZipFile(cbz_path, 'w', zipfile.ZIP_DEFLATED) as zf:
+            for file in temp_path.rglob('*'):
+                if file.is_file():
+                    # Get the relative path for the archive name
+                    arcname = file.relative_to(temp_path)
+                    zf.write(file, arcname=arcname)
+                    
+    except rarfile.RarUnknownError as e:
+        print(f"Error: Not a valid RAR file or it's corrupted. {e}")
+        return None
+    except Exception as e:
+        print(f"An unexpected error occurred: {e}")
+        return None
+    finally:
+        # Clean up the temporary directory
+        if temp_path.exists():
+            print(f"Cleaning up temporary directory: '{temp_path}'")
+            shutil.rmtree(temp_path)
+            print("Cleanup complete.")
+            
+    print(f"Successfully created '{cbz_path}'")
+    return str(cbz_path)
 
 def watchdog(threads, thread_set_lock):
     '''watchdog - restarts threads that die unexpectedly
@@ -1026,9 +1098,9 @@ def link_books(metadata: dict, new_book_id: int):
     already_extant_book = Book.objects.get(bookId=new_book_id)
     print("Linking old book: ", new_book_id, " : ",
           already_extant_book.title, " : ", already_extant_book.medium)
-    
+
     update_fields = []
-    
+
     if metadata.get("medium") == "audiobook":
         print("Setting Audiofield on extant ebook")
         # Copy audiofile into dir, match extant format name
@@ -1039,14 +1111,14 @@ def link_books(metadata: dict, new_book_id: int):
         already_extant_book.audio_filefield.name = new_audio_name
 
         old_json_path = get_json_path(metadata["filepath"])
-        old_vtt_path  = get_vtt_path(metadata["filepath"])
+        old_vtt_path = get_vtt_path(metadata["filepath"])
         new_json_path = f"{base}.json"
-        new_vtt_path  = f"{base}.vtt"
+        new_vtt_path = f"{base}.vtt"
         move_file(old_json_path, new_json_path)
         move_file(old_vtt_path, new_vtt_path)
-        
+
         Book.objects.filter(bookId=metadata["bookId"]).delete()
-        cover_path = os.path.join(os.path.dirname(already_extant_book.audio_filefield.name),f"{metadata['bookId']}-cover.webp",)
+        cover_path = os.path.join(os.path.dirname(already_extant_book.audio_filefield.name), f"{metadata['bookId']}-cover.webp",)
         print(cover_path)
         if default_storage.exists(cover_path):
             default_storage.delete(cover_path)
@@ -1084,7 +1156,7 @@ def link_books(metadata: dict, new_book_id: int):
     if new_title and new_title != "Unknown":
         # override only if current is "Unknown" OR has '_' while new_title does not
         if (current_title == "Unknown" or
-            ("_" in current_title and "_" not in new_title)):
+                ("_" in current_title and "_" not in new_title)):
             already_extant_book.title = new_title
             update_fields.append('title')
 

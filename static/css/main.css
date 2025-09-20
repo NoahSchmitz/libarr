@@ -103,7 +103,7 @@ input {
     position: absolute;
     right: 0;
     top: 0;
-    margin-right: 12vw;
+    margin-right: 15.5vw;
     margin-top: .5rem;
 }
 
@@ -232,7 +232,7 @@ main {
 .rounded-rectangle:hover {
     transform: scale(1.05);
     box-shadow: var(--custom-drop-shadow-hover);
-    transition: transform 0.3s var(--ease-style), box-shadow 0.3s var(--ease-style);
+    transition: transform 0.1s var(--ease-style), box-shadow 0.1s var(--ease-style);
 }
 
 .rounded-rectangle img[data-src] {
@@ -427,7 +427,7 @@ button[type="submit"] {
 button:not(:disabled):hover {
     opacity: 0.9;
     box-shadow: var(--custom-drop-shadow);
-    transition: box-shadow 0.3s var(--ease-style);
+    transition: box-shadow 0.1s var(--ease-style);
 }
 
 button:not(:disabled):active {
@@ -486,10 +486,25 @@ button:disabled {
     display: none;
     z-index: var(--z-overlay);
     /* so it’s on top of the main page */
-
     align-content: center;
+    justify-items: center;
+}
+
+#loading-overlay {
+    display: block;
+}
+
+.loading-text {
+    color: var(--secondary-color);
+    width: 75vw;
     text-align: center;
-    font-size: 7rem;
+    font-size: 6rem;
+    font-weight: bolder;
+    text-shadow: 
+         2px  2px 0 var(--text-or-stroke-color), 
+        -2px  2px 0 var(--text-or-stroke-color),
+         2px -2px 0 var(--text-or-stroke-color),
+        -2px -2px 0 var(--text-or-stroke-color);
 }
 
 /* The modal container */
@@ -583,6 +598,10 @@ select {
     background-size: 1rem auto;
 }
 
+select:hover {
+    opacity: 0.9;
+}
+
 select:focus {
     outline: none;
     border-color: var(--text-or-stroke-color);
@@ -596,8 +615,6 @@ select:focus {
     flex-direction: column;
     padding-right: .5rem;
     padding-left: .5rem;
-    border-right: 1px solid var(--text-or-stroke-color);
-    min-width: 45%;
 }
 
 .unselectable {

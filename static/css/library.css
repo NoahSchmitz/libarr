@@ -50,23 +50,26 @@ main {
 }
 
 #sort-container {
-    display: inline-flex;
-    padding-top: .5rem;
-    padding-bottom: .5rem;
-    justify-content: space-between;
+    display: flex;
+    padding-top: .4rem;
+    padding-bottom: .4rem;
+    justify-content: center;
+    justify-self: center;
+    align-self: center;
     align-items: end;
     flex-wrap: wrap;
-    width: 100%;
+    width: 81vw;
     position: sticky;
     top: 0rem;
     background-color: rgba(var(--background-color), .95);
     z-index: var(--z-floating);
+    /* row-gap: .25rem; */
+    gap: .25rem .5rem;
 }
 
 #filter-sort-selects {
     display: inline-flex;
     gap: .5rem;
-    padding-bottom: 0.5rem;
 }
 
 #filter-sort-selects span {

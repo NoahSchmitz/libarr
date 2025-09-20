@@ -8,16 +8,16 @@
       <h2>Library</h2>
     {% endif %}
     <span id="filtered-book-count">
-      -&nbsp;<span id="number-of-books">{{ library|length }}</span>&nbsp;book{{ library|length|pluralize }}&nbsp;
+      -&nbsp;<span id="number-of-books">{{ library|length }}</span>&nbsp;book{{ library|length|pluralize }}
       <span id="filtered" style="display: none;">(filtered)</span>
     </span>
   </span>
   <span id="filter-sort-selects" class="unselectable">
     <span>
-      <label for="group-by">Group By:</label>
+      {% comment %} <label for="group-by">Group By:</label> {% endcomment %}
       <span class="sort-filter-btn-wrapper">
         <select id="group-by" class="custom-select">
-          <option value="none">None</option>
+          <option value="none">Group By:</option>
           <option value="author">Author</option>
           {% comment %} <option value="year">Year</option>
           <option value="publisher">Publisher</option>
@@ -26,11 +26,12 @@
       </span>
     </span>
     <span>
-      <label for="sort-select">Sort by:</label>
+      {% comment %} <label for="sort-select">Sort by:</label> {% endcomment %}
       <span class="sort-filter-btn-wrapper">
         <select id="sort-select" class="custom-select">
-          <option value="uploaded">Uploaded</option>
+          <option value="title">Sort By:</option>
           <option value="title">Title</option>
+          <option value="uploaded">Uploaded</option>
           <option value="author">Author</option>
         </select>
         <div class="direction-toggle" id="sort-direction">
@@ -44,9 +45,10 @@
       </span>
     </span>
     <span>
-      <label for="media-select">Show:</label>
+      {% comment %} <label for="media-select">Show:</label> {% endcomment %}
       <span class="sort-filter-btn-wrapper">
         <select id="media-select">
+          <option value="all">Show:</option>
           <option value="all">All</option>
           <option value="audio">Audio</option>
           <option value="text">Text</option>
@@ -64,16 +66,7 @@
   </span>
   {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
   {% if title == 'Content Settings' %} 
-    <span id="sort-controls">
-      <button type="button"
-              name="Select All Titles"
-              id="select-all-btn"
-              class="button">Select All</button>
-      <button type="button"
-              name="Edit the selected titles metadata"
-              id="multi-edit-modal-btn"
-              class="button"
-              disabled>Edit Selected</button>
+    <div id="sort-controls">
       <button type="button"
               name="Toggle Selection Mode"
               id="select-mode-btn"
@@ -85,7 +78,19 @@
           <path d="M 54.857142857142854 54.857142857142854 L 54.857142857142854 457.14285714285717 L 54.857142857142854 54.857142857142854 L 54.857142857142854 457.14285714285717 L 457.14285714285717 457.14285714285717 L 457.14285714285717 457.14285714285717 L 457.14285714285717 54.857142857142854 L 457.14285714285717 54.857142857142854 L 54.857142857142854 54.857142857142854 L 54.857142857142854 54.857142857142854 Z M 0 0 L 54.857142857142854 0 L 0 0 L 512 0 L 512 54.857142857142854 L 512 54.857142857142854 L 512 457.14285714285717 L 512 457.14285714285717 L 512 512 L 512 512 L 457.14285714285717 512 L 0 512 L 0 457.14285714285717 L 0 457.14285714285717 L 0 54.857142857142854 L 0 54.857142857142854 L 0 0 L 0 0 Z M 385.14285714285717 202.28571428571428 L 238.85714285714286 348.57142857142856 L 385.14285714285717 202.28571428571428 L 238.85714285714286 348.57142857142856 L 219.42857142857142 368 L 219.42857142857142 368 L 200 348.57142857142856 L 200 348.57142857142856 L 126.85714285714286 275.42857142857144 L 126.85714285714286 275.42857142857144 L 107.42857142857143 256 L 107.42857142857143 256 L 146.28571428571428 217.14285714285714 L 146.28571428571428 217.14285714285714 L 165.71428571428572 236.57142857142858 L 165.71428571428572 236.57142857142858 L 219.42857142857142 290.2857142857143 L 219.42857142857142 290.2857142857143 L 346.2857142857143 163.42857142857142 L 346.2857142857143 163.42857142857142 L 365.7142857142857 144 L 365.7142857142857 144 L 404.57142857142856 182.85714285714286 L 404.57142857142856 182.85714285714286 L 385.14285714285717 202.28571428571428 L 385.14285714285717 202.28571428571428 Z" />
         </svg>
       </button>
-    </span>
+      <button type="button"
+              name="Edit the selected titles metadata"
+              id="multi-edit-modal-btn"
+              class="button"
+              disabled>
+              Edit Selected
+      </button>
+      <button type="button"
+              name="Select All Titles"
+              id="select-all-btn"
+              class="button">Select All
+      </button>
+    </div>
   {% endif %}
   {% endif %}
 </span>
@@ -96,7 +101,7 @@
         id="{{ book.bookId }}"
         data-uploaded="{{ forloop.counter0 }}"
         {% if group.list|length > 1 %} data-has-multiple-editions="true" {% else %} data-has-multiple-editions="false" {% endif %}
-        data-title="{{ book.title|escape }}"
+        {% if book.title|slice:":4" == "The " %} data-title="{{ book.title|slice:"4:"|escape }}" {% else %} data-title="{{ book.title|escape }}" {% endif %}
         data-author="{{ book.author|escape }}"
         {% if book.medium == "both" %} data-audio="true" data-text="true" data-synced="true" 
         {% elif book.medium == 'ebook' %} data-audio="false" data-text="true" data-synced="false" data-comic="false"

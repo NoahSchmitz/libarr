@@ -29,7 +29,7 @@
           </svg>
         </div>
         <input type="range" id="sleep-timer-duration" min="5" max="85" step="5" value="45" />
-        <button id="sleep-timer-button">
+        <button id="sleep-timer-button" class="uiValue">
           <label class="uiValue" for="sleep-timer-duration" id="timer-value">45 min</label>
         </button>
       </div>
@@ -79,10 +79,11 @@
             <path d="M 0 45.714285714285715 L 512 45.714285714285715 L 0 45.714285714285715 L 512 45.714285714285715 L 512 100.57142857142857 L 512 100.57142857142857 L 0 100.57142857142857 L 0 100.57142857142857 L 0 45.714285714285715 L 0 45.714285714285715 Z M 0 228.57142857142858 L 512 228.57142857142858 L 0 228.57142857142858 L 512 228.57142857142858 L 512 283.42857142857144 L 512 283.42857142857144 L 0 283.42857142857144 L 0 283.42857142857144 L 0 228.57142857142858 L 0 228.57142857142858 Z M 512 411.42857142857144 L 512 466.2857142857143 L 512 411.42857142857144 L 512 466.2857142857143 L 0 466.2857142857143 L 0 466.2857142857143 L 0 411.42857142857144 L 0 411.42857142857144 L 512 411.42857142857144 L 512 411.42857142857144 Z" />
           </svg>
         </div>
-        <audio id="audio-player" preload="metadata" crossorigin="use-credentials">
+        <audio id="audio-player" preload="metadata" crossorigin="use-credentials" ">
           {% if vtt %}
-            {% comment %} <track id="textTrack" kind="subtitles" src="/books/vtt/{{ vtt }}" srclang="en" label="English" /> {% endcomment %}
-          {% endif %}Your browser does not support the audio element.
+            {% comment %} <track id="textTrack" kind="subtitles" src="{{ vtt }}" srclang="en" label="English" /> {% endcomment %}
+          {% endif %}
+          Your browser does not support the audio element.
         </audio>
       </div>
     </div>

@@ -2,10 +2,12 @@
 {% block content %}
   <div class="overlay" id="overlay"></div>
   <main>
-    <h2>Content</h2>
+    <div id="ContentDescription">
+      <h2>Content</h2>
     {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
       <h3>Recently uploaded files may still be proccesing for compatibility or alignment, you can see status in <a href="/jobs">Jobs</a>, or check back later!</h3>
       <output>{{ error_message }}</output>
+    </div>
       <form action="/upload/" id="async-form" method="post" enctype="multipart/form-data">
         {% csrf_token %}
         <label for="books" class="drop-container" id="dropcontainer">
