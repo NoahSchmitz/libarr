@@ -937,6 +937,153 @@ function jumpToCFI(cfi) {
     );
     closeModal();
 }
+function processCues(track, rendition) {
+    if (track && rendition) {
+        //console.log('vtt track Ready');
+        // var cues = track.cues;
+        //console.log("Number of Cues: ", cues.length);
+
+        var old_word_highlights = [];
+        track.addEventListener('cuechange', () => {
+            //console.log('New Cue: ');
+            old_word_highlights.forEach(h_range => {
+                // Remove prev highlighted CFIs
+                //console.log("Removing: ", cfiRange);
+                try {
+                    rendition.annotations.remove(h_range, "highlight");
+                    rendition.annotations.remove(h_range, "underline");
+                } catch (error) {
+                    pass;
+                }
+            });
+            // To account for rapid DOM updating keep a log of the last several and ensure they have been removed
+            if (old_word_highlights.length > 10) {
+                old_word_highlights = [];
+            }
+            const activeCue = track.activeCues[0];
+            if (activeCue && playing) {
+                const h_range = activeCue.text;
+                let EpubCFI = new ePub.CFI();
+                // console.log("Range: ", h_range);
+                // console.log("BOP: ", currentBOP);
+                // console.log("EOP: ", currentEOP);
+                // If current EOP is before the currently highlighted/playing range, then display the new range
+                try {
+                    if (EpubCFI && EpubCFI != undefined) {
+                        if (EpubCFI.compare(currentEOP, h_range) !== 1) {
+                            // console.log("1 - Displaying Range: ", h_range);
+                            rendition.display(h_range);
+                        }
+                        // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
+                        if (EpubCFI.compare(h_range, currentBOP) !== 1) {
+                            // console.log("2 - Displaying Range: ", h_range);
+                            rendition.display(h_range);
+                        }
+                    }
+                } catch (error) {
+                    console.log("Eror with cfi <> timestamp: ", error);
+                    // rendition.display(saved) ? rendition.display(saved) : rendition.display();
+                }
+
+                if (h_range) {
+                    //console.log(document.getElementById("highlight-synced").checked);
+                    if (rendition && document.getElementById("highlight-synced").checked) {
+                        try {
+                            rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
+                        } catch (error) {
+                            console.error("Error highlighting range:", error);
+                        }
+                    }
+                    if (rendition && document.getElementById("underline-synced").checked) {
+                        try {
+                            rendition.annotations.underline(h_range, {}, (e) => { /*  */ });
+                        } catch (error) {
+                            console.error("Error underlining range:", error);
+                        }
+                    }
+                    old_word_highlights.push(h_range);
+                }
+            }
+        });
+    }
+    // console.log('Done Proccessing Cues...');
+    cuesProcessed = true;
+}
+
+function CfiFromTimestamp(textTrack, currentTime) {
+    const cues = textTrack.cues;
+    if (!cues || cues.length === 0) return null;
+
+    let left = 0;
+    let right = cues.length - 1;
+
+    // Binary search to find the first cue with startTime > currentTime
+    while (left <= right) {
+        const mid = Math.floor((left + right) / 2);
+        if (cues[mid].startTime <= currentTime) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+    //console.log(left < cues.length ? cues[left].text : null);
+    // left now points to the next cue or cues.length if none exists
+    return left < cues.length ? cues[left].text : null;
+}
+
+function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
+    let EpubCFI = new ePub.CFI();
+    const keys = Object.keys(mapping);
+
+    // Binary search for the first CFI that comes after the current text location.
+    let left = 0;
+    let right = keys.length - 1;
+    while (left <= right) {
+        const mid = Math.floor((left + right) / 2);
+        if (EpubCFI.compare(keys[mid], epubLoc) <= 0) {
+            left = mid + 1;
+        } else {
+            right = mid - 1;
+        }
+    }
+
+    // 'left' points to the next CFI or is at the end.
+    const selectedKey = left < keys.length ? keys[left] : keys[keys.length - 1];
+    const newTimestamp = mapping[selectedKey];
+
+    // Update the audio element's currentTime.
+    // console.log(`Updated audio time to ${newTimestamp} seconds, based on text location ${selectedKey}`);
+    return newTimestamp;
+}
+
+async function fetchAudioMapping(filename) {
+    const url = filename;
+    try {
+        const response = await fetch(url, {
+            credentials: 'include',   // match the <link> preload
+        });
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const mapping = await response.json();
+        return mapping;
+    } catch (error) {
+        console.error("Error fetching audio mapping:", error);
+        return null;
+    }
+}
+
+function formatTime(seconds) {
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secondsRemaining = Math.floor(seconds % 60);
+
+    // Format to always show two digits for minutes and seconds
+    const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
+    const formattedSeconds = secondsRemaining < 10 ? '0' + secondsRemaining : secondsRemaining;
+
+    return `${hours}:${formattedMinutes}:${formattedSeconds}`;
+}
 
 if (audioPresent) {
     // -----v Sleep Timer v----- 
@@ -1508,9 +1655,9 @@ if (epubPresent) {
         const spreadSelect = document.getElementById("spread");
         // console.log("Spread: ", spreadSelect.value, " - Layout: ", layoutSelect.value, " - Flow: ", flowSelect.value);
         // Render book to veiwer div
-        //console.log("▶︎ spine length ➞", book.spine.spineItems.length);
-        //console.log("▶︎ spine hrefs  ➞", book.spine.spineItems.map(i => i.href));
-        // console.log("▶︎ saved ➞", saved, typeof saved);
+        //console.log("spine length ➞", book.spine.spineItems.length);
+        //console.log("spine hrefs  ➞", book.spine.spineItems.map(i => i.href));
+        // console.log("saved ➞", saved, typeof saved);
         rendition = book.renderTo("viewer", {
             width: "100%",
             height: "100%",
@@ -1745,7 +1892,6 @@ if (epubPresent) {
                 }
             }
         });
-
 
         const bookmarkButton = document.getElementById("bookmark-page");
         const notBookmarked = document.getElementById("not-bookmarked");
@@ -2295,150 +2441,3 @@ if (epubPresent) {
     }
 }
 
-function processCues(track, rendition) {
-    if (track && rendition) {
-        //console.log('vtt track Ready');
-        // var cues = track.cues;
-        //console.log("Number of Cues: ", cues.length);
-
-        var old_word_highlights = [];
-        track.addEventListener('cuechange', () => {
-            //console.log('New Cue: ');
-            old_word_highlights.forEach(h_range => {
-                // Remove prev highlighted CFIs
-                //console.log("Removing: ", cfiRange);
-                try {
-                    rendition.annotations.remove(h_range, "highlight");
-                    rendition.annotations.remove(h_range, "underline");
-                } catch (error) {
-                    pass;
-                }
-            });
-            // To account for rapid DOM updating keep a log of the last several and ensure they have been removed
-            if (old_word_highlights.length > 10) {
-                old_word_highlights = [];
-            }
-            const activeCue = track.activeCues[0];
-            if (activeCue && playing) {
-                const h_range = activeCue.text;
-                let EpubCFI = new ePub.CFI();
-                // console.log("Range: ", h_range);
-                // console.log("BOP: ", currentBOP);
-                // console.log("EOP: ", currentEOP);
-                // If current EOP is before the currently highlighted/playing range, then display the new range
-                try {
-                    if (EpubCFI && EpubCFI != undefined) {
-                        if (EpubCFI.compare(currentEOP, h_range) !== 1) {
-                            // console.log("1 - Displaying Range: ", h_range);
-                            rendition.display(h_range);
-                        }
-                        // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
-                        if (EpubCFI.compare(h_range, currentBOP) !== 1) {
-                            // console.log("2 - Displaying Range: ", h_range);
-                            rendition.display(h_range);
-                        }
-                    }
-                } catch (error) {
-                    console.log("Eror with cfi <> timestamp: ", error);
-                    // rendition.display(saved) ? rendition.display(saved) : rendition.display();
-                }
-
-                if (h_range) {
-                    //console.log(document.getElementById("highlight-synced").checked);
-                    if (rendition && document.getElementById("highlight-synced").checked) {
-                        try {
-                            rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
-                        } catch (error) {
-                            console.error("Error highlighting range:", error);
-                        }
-                    }
-                    if (rendition && document.getElementById("underline-synced").checked) {
-                        try {
-                            rendition.annotations.underline(h_range, {}, (e) => { /*  */ });
-                        } catch (error) {
-                            console.error("Error underlining range:", error);
-                        }
-                    }
-                    old_word_highlights.push(h_range);
-                }
-            }
-        });
-    }
-    // console.log('Done Proccessing Cues...');
-    cuesProcessed = true;
-}
-
-function CfiFromTimestamp(textTrack, currentTime) {
-    const cues = textTrack.cues;
-    if (!cues || cues.length === 0) return null;
-
-    let left = 0;
-    let right = cues.length - 1;
-
-    // Binary search to find the first cue with startTime > currentTime
-    while (left <= right) {
-        const mid = Math.floor((left + right) / 2);
-        if (cues[mid].startTime <= currentTime) {
-            left = mid + 1;
-        } else {
-            right = mid - 1;
-        }
-    }
-    //console.log(left < cues.length ? cues[left].text : null);
-    // left now points to the next cue or cues.length if none exists
-    return left < cues.length ? cues[left].text : null;
-}
-
-function updateAudioTimestampFromTextLocation(epubLoc, mapping) {
-    let EpubCFI = new ePub.CFI();
-    const keys = Object.keys(mapping);
-
-    // Binary search for the first CFI that comes after the current text location.
-    let left = 0;
-    let right = keys.length - 1;
-    while (left <= right) {
-        const mid = Math.floor((left + right) / 2);
-        if (EpubCFI.compare(keys[mid], epubLoc) <= 0) {
-            left = mid + 1;
-        } else {
-            right = mid - 1;
-        }
-    }
-
-    // 'left' points to the next CFI or is at the end.
-    const selectedKey = left < keys.length ? keys[left] : keys[keys.length - 1];
-    const newTimestamp = mapping[selectedKey];
-
-    // Update the audio element's currentTime.
-    // console.log(`Updated audio time to ${newTimestamp} seconds, based on text location ${selectedKey}`);
-    return newTimestamp;
-}
-
-async function fetchAudioMapping(filename) {
-    const url = filename;
-    try {
-        const response = await fetch(url, {
-            credentials: 'include',   // match the <link> preload
-        });
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        const mapping = await response.json();
-        return mapping;
-    } catch (error) {
-        console.error("Error fetching audio mapping:", error);
-        return null;
-    }
-}
-
-function formatTime(seconds) {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    const secondsRemaining = Math.floor(seconds % 60);
-
-    // Format to always show two digits for minutes and seconds
-    const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
-    const formattedSeconds = secondsRemaining < 10 ? '0' + secondsRemaining : secondsRemaining;
-
-    return `${hours}:${formattedMinutes}:${formattedSeconds}`;
-}
