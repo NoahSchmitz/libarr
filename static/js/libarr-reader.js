@@ -324,6 +324,15 @@ function updateEpubProgress() {
     return currentEpubCFI;
 }
 
+function saveEpubProgress() {
+    if (epubPresent && loadingComplete) {
+        const currentCFI = updateEpubProgress();
+        const bookId = document.getElementById('book_id').content;
+        localStorage.setItem(bookId, currentCFI);
+        //console.log(`Saved progress for ${bookId}: ${currentCFI}`);
+    }
+}
+
 async function updateLastReadPosition() {
     if (!loadingComplete) {
         return;
@@ -424,6 +433,8 @@ function loadingCompleted() {
         // console.log("fixing spread...");
         determineSpread();
         setInterval(updatePercentageProgress, updateInterval);
+        // Save epub progress locally every 5 seconds
+        setInterval(saveEpubProgress, 5000);
     }
     if (audioPresent) {
         // Save audio progress locally every 5 seconds
@@ -2075,9 +2086,17 @@ if (epubPresent) {
         // END RENDITION HANDLERS
         // const displayPromise = saved ? rendition.display(saved) : rendition.display();
         let displayPromise;
-        if (saved) {
+        let localEpubProgress = localStorage.getItem(document.getElementById(bookId));
+        console.log(localEpubProgress);
+        if (saved && localEpubProgress != null) {
             console.log("Valid Previous Position: ", saved);
-            displayPromise = rendition.display(saved);
+            let EpubCFI = new ePub.CFI();
+            const localLocationAheadOfSaved = EpubCFI.compare(localEpubProgress, saved) === 1 ? true : false;
+            if (localLocationAheadOfSaved) {
+                displayPromise = rendition.display(localEpubProgress);
+            } else {
+                displayPromise = rendition.display(saved);
+            }
         } else {
             console.log("NO Previous Position...");
             displayPromise = rendition.display();

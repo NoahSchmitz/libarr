@@ -971,13 +971,13 @@ def upload_and_save_book(book_file, old_file_root):
             extracted = {}
 
     metadata = {**default_metadata(), **extracted}
-    metadata['total_word_count'] = word_count
     metadata['medium'] = file_medium or 'unknown'
     metadata['new_book_id'] = get_book_id(None)
     metadata['filepath'] = old_file_root
     # print(metadata)
     print("File Medium: " + file_medium)
     if file_medium == 'ebook' or file_medium == 'both':
+        metadata['total_word_count'] = word_count
         print("Attempting to update ebook meatadata online...")
         try:
             metadata = fix_missing_ebook_metadata(metadata, book_file)
