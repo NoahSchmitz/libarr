@@ -24,7 +24,6 @@ services:
       dockerfile: libarr.Dockerfile
     command: >
       bash -c "python manage.py migrate && python manage.py collectstatic --no-input && gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
-
     # This is no longer be needed, as the cuda line has been commented out in forced_alignment.py
     # deploy:
     #   resources:
@@ -33,10 +32,11 @@ services:
     #         - driver: nvidia
     #           count: all
     #           capabilities: [gpu]
-
     volumes:
     # This maps local machine <-> docker container. You may pick any folder on your local machine, this is provided as an example.
       - /opt/appdata/libarr:/app/volume:rw
+    # - /opt/appdata/libarr/staticfiles:/app/volume/staticfiles
+    # - /mnst/storage/books:/app/volume/books
     expose:
       - 8000
     depends_on:
@@ -68,6 +68,8 @@ services:
       dockerfile: nginx.Dockerfile
     volumes:
       - /opt/appdata/libarr:/app/volume
+      # - /opt/appdata/libarr/staticfiles:/app/volume/staticfiles
+      # - /mnst/storage/books:/app/volume/books
     ports:
       - 1337:80
     depends_on:

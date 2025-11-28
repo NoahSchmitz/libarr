@@ -34,10 +34,14 @@ val = os.getenv('DEBUG', 'False').strip().lower()
 DEBUG = val in ('1', 'true', 'yes', 'on')
 print("Running in DEBUG MODE: ", DEBUG)
 
-SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
-ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', "").split(',')
+SESSION_COOKIE_SECURE = os.getenv("REQUIRE_HTTPS",True)
+CSRF_COOKIE_SECURE = os.getenv("REQUIRE_HTTPS",True)
+if SESSION_COOKIE_SECURE or CSRF_COOKIE_SECURE:
+  SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS',"localhost").split(',')
+CSRF_TRUSTED_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS","http://localhost").split(",")
+
 
 MEDIA_ROOT = os.path.join(BASE_DIR / "volume/books/")
 MEDIA_URL = "/books/"
@@ -113,9 +117,6 @@ DATABASES = {
         'PORT': os.getenv('DB_PORT', '3306')
     }
 }
-
-CSRF_TRUSTED_ORIGINS = os.getenv("CSRF_TRUSTED_ORIGINS", "http://localhost").split(" ")
-
 
 # Password validation
 # https://docs.djangoproject.com/en/5.1/ref/settings/#auth-password-validators
