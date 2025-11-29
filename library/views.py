@@ -1273,3 +1273,24 @@ def media_range_serve(request, path):
     resp["Accept-Ranges"]  = "bytes"
     resp["Content-Type"]   = "audio/mp4"
     return resp
+
+@login_required
+def vr(request):
+    books = fetch_user_permitted_books_with_progress(request.user)
+    favourites = BookDisplaySettings.objects.filter(user=request.user)
+    fav_ids = { f.book for f in favourites if f.favourite }
+    for book in books:
+        book.is_favourite = book in fav_ids
+
+    convert_last_read_at_to_hours(books)
+    context = {
+        'library': books,
+        'title': 'VR - Libarr',
+        'description':
+            'The Libarr VR Library Page gives you easy access to all your digital books, with \
+                sorting and filtering availible to help find your next read!',
+        'ui_font': determine_font(request.user),
+        'user_perms': check_user_permissions(request.user),
+        'rounded_corners': determine_corners(request.user),
+    }
+    return render(request, 'vr.html', context)

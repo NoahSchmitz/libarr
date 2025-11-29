@@ -63,12 +63,9 @@ urlpatterns = [
     path('player/display-settings/<int:book_id>/', views.display_settings, name='display_settings'),
     path('api/library/',  views.api_library, name='api_library'),
     # path('api/comic-pages/<int:book_id>/<int:page_index>/',  views.serve_comic_pages, name='serve_comic_pages'),
-    path("api/comic-pages/<int:book_id>/<int:page_index>/",
-        views.serve_comic_pages_info,
-        name="serve_comic_pages_info",),
-    path("api/comic-page/<int:book_id>/<int:page_index>/",
-        views.serve_comic_page_image,
-        name="serve_comic_page_image",),
+    path("api/comic-pages/<int:book_id>/<int:page_index>/", views.serve_comic_pages_info, name="serve_comic_pages_info",),
+    path("api/comic-page/<int:book_id>/<int:page_index>/", views.serve_comic_page_image, name="serve_comic_page_image",),
+    path('vr/', views.vr, name='vr'),
 ]
 
 

@@ -1,0 +1,59 @@
+{% extends "header.html" %}
+
+{% block content %}
+  <main>
+    <a-scene>
+      <a-assets>
+        <img id="marble-white-base-color" src="/static/textures/Marble001_8K-JPG/Marble001_8K-JPG_Color.jpg">
+        <img id="marble-white-normal-map" src="/static/textures/Marble001_8K-JPG/Marble001_8K-JPG_NormalGL.jpg">
+        <img id="marble-white-roughness-map" src="/static/textures/Marble001_8K-JPG/Marble001_8K-JPG_Roughness.jpg">
+
+        <img id="marble-black-base-color" src="/static/textures/Tiles117_8K-JPG/Tiles117_8K-JPG_Color.jpg">
+        <img id="marble-black-normal-map" src="/static/textures/Tiles117_8K-JPG/Tiles117_8K-JPG_NormalGL.jpg">
+        <img id="marble-black-roughness-map" src="/static/textures/Tiles117_8K-JPG/Tiles117_8K-JPG_Roughness.jpg">
+        <!-- <img id="metalness-map" src="/static/textures/Marble001_8K-JPG/"> -->
+        <!-- <img id="ao-map" src="path/to/your/texture_AmbientOcclusion.jpg"> -->
+      </a-assets>
+
+      <a-sky color="gray"></a-sky>
+      <a-box color="red" position="1 1 1"></a-box>
+    
+      <!-- Hexagon. -->
+      <a-cylinder
+        nav-mesh-generate="precise: true; agentHeight: 1.6; agentRadius: 0.2"
+        material="
+          src: #marble-white-base-color; 
+          normalMap: #marble-white-normal-map; 
+          roughnessMap: #marble-white-roughness-map;  
+          repeat: 8 8; 
+          metalness: 0; 
+          roughness: .5"
+        height=".1" radius="5" segments-radial="6">
+      </a-cylinder>
+
+      <a-cylinder material="side: double;
+          src: #marble-black-base-color; 
+          normalMap: #marble-black-normal-map; 
+          roughnessMap: #marble-black-roughness-map;  
+          repeat: 8 4; 
+          metalness: 0; 
+          roughness: 2" open-ended="true" height="10" radius="5" segments-radial="6">" >
+      </a-cylinder>
+
+      <a-entity id="rig" 
+          movement-controls="
+            controls: keyboard;
+            speed: 0.25;
+            constrainToNavMesh: true;
+          set-origin: #rig 1000"
+          position="0 0.1 0">
+        <a-camera 
+          position="0 1.6 0"
+          wasd-controls-enabled="false"
+          look-controls-enabled="true">
+        </a-camera>
+      </a-entity>
+    </a-scene>
+  </main>
+{% endblock content %}
+
