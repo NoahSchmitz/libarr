@@ -1280,8 +1280,14 @@ def library_card(request, book_id):
     # security check
     if not can_access_book(request.user, book_id) and not request.user.is_superuser:
         raise Http404
+    books = fetch_user_permitted_books_with_progress(request.user)
+    
+    book = get_object_or_404(books, bookId=book_id)
 
-    book = get_object_or_404(Book, bookId=book_id)
+    favourites = BookDisplaySettings.objects.filter(user=request.user)
+    fav_ids = { f.book for f in favourites if f.favourite }
+    book.is_favourite = book in fav_ids
+
 
     # display settings (one lookup, with defaults baked in)
     defaults = {
@@ -1307,3 +1313,36 @@ def library_card(request, book_id):
     }
 
     return render(request, 'librarycard.html', ctx)
+
+@login_required
+def book_modal(request, book_id):
+    # security check
+    if not can_access_book(request.user, book_id) and not request.user.is_superuser:
+        raise Http404
+
+    book = get_object_or_404(Book, bookId=book_id)
+
+    # display settings (one lookup, with defaults baked in)
+    defaults = {
+        'font_size': 100,
+        'font_family': '',
+        'leading': 1.0,
+        'layout': 'reflowable',
+        'flow': 'paginated',
+        'spread': 'auto',
+        'min_spread_width': 1000,
+        'direction': 'ltr',
+        'synced_word_style': 'no-synced',
+        'force_single_page_comic': False,
+    }
+
+    # common context entries
+    ctx = {
+        'book':            book,
+        'ui_font':         determine_font(request.user),
+        'rounded_corners': determine_corners(request.user),
+        'user_perms':      check_user_permissions(request.user),
+        'custom_epub_default': determine_epub_default(request.user),
+    }
+
+    return render(request, 'bookmodal.html', ctx)

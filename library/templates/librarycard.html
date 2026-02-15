@@ -1,45 +1,4 @@
 {% load mathfilters %}
-
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta id="rounded_corners" content="{{ rounded_corners }}" />
-    <meta id="ui-font" content="{{ ui_font|default:'Inter' }}" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-96x96.png">
-    <link rel="icon" href="/static/favicon.svg" sizes="any" type="image/svg+xml" />
-    {% if ui_font == 'EB Garamond' %}
-      <link rel="preload"
-            href="/static/fonts/eb-garamond-v31-latin-regular.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin />
-    {% elif ui_font == 'Inter' %}
-      <link rel="preload"
-            href="/static/fonts/inter-v19-latin-regular.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin />
-    {% elif ui_font == 'Libre Baskerville' %}
-      <link rel="preload"
-            href="/static/fonts/libre-baskerville-v16-latin-regular.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin />
-    {% elif ui_font == 'Roboto Slab' %}
-      <link rel="preload"
-            href="/static/fonts/roboto-slab-v35-latin-regular.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin />
-    {% elif ui_font == 'Zilla Slab' %}
-      <link rel="preload"
-            href="/static/fonts/zilla-slab-v11-latin-regular.woff2"
-            as="font"
-            type="font/woff2"
-            crossorigin />
-    {% endif %}
-    
-
 <a href="/player/{{ book.bookId }}"
     class="rounded-rectangle"
     id="{{ book.bookId }}"
@@ -179,8 +138,3 @@
     </div>
     </div>
 </a>
-<script type="module" src="/static/js/main.js"></script>
-<link rel="stylesheet" type="text/css" href="/static/css/themes.css" />
-<link rel="stylesheet" type="text/css" href="/static/css/sidebar.css" />
-<link rel="stylesheet" type="text/css" href="/static/css/main.css" />
-<link rel="stylesheet" type="text/css" href="/static/css/fonts.css" />

@@ -118,6 +118,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // --- END BOOK UPLOADING-- ///
 
     const container = document.getElementById('library-grid');
+    const modalContainer = document.getElementById('editwindow');
 //     // Utility: simple HTML-escaper
 //     function escapeHtml(str = '') {
 //         return str.replace(/[&<>"']/g, (m) =>
@@ -133,31 +134,40 @@ document.addEventListener("DOMContentLoaded", function () {
 
             // Maps books to an array of Promises (fetches)
             const fetchPromises = books.map(async (book) => {
-                // Check if already in DOM inside the map
-                if (document.getElementById(book.bookId)) {
-                    return null; // Skip this book
-                }
-                console.log("FOUND NEW BOOK — book was:", book, " ID: ", book.bookId);
+                // Check if book is already in DOM
+                if (document.getElementById(book.bookId)) return null;
+
+                console.log("FOUND NEW BOOK — ID:", book.bookId);
+
                 try {
-                    const rectRes = await fetch('/librarycard/' + book.bookId);
-                    if (rectRes.ok) {
-                        return await rectRes.text(); // Return the HTML string
+                    // Fetch card and modal simultaneously
+                    const [cardRes, modalRes] = await Promise.all([
+                        fetch('/librarycard/' + book.bookId),
+                        fetch('/bookmodal/' + book.bookId)
+                    ]);
+
+                    // Check if both succeeded
+                    if (cardRes.ok && modalRes.ok) {
+                        const cardHtml = await cardRes.text();
+                        const modalHtml = await modalRes.text();
+                        
+                        // Return an object containing both results
+                        return [cardHtml, modalHtml];
                     }
                 } catch (e) {
-                    console.error(`Error fetching card for ${book.bookId}`, e);
+                    console.error(`Error fetching data for ${book.bookId}`, e);
                 }
-                return null; // Return null if fetch failed or status !ok
+                return null;
             });
 
-            // Wait for parallel requests to finish
             const results = await Promise.all(fetchPromises);
 
             // Filter out nulls and inject valid HTML
-            for (const html of results) {
-                if (html) {
+            for (const htmlPair of results) {
+                if (htmlPair && htmlPair[0] && htmlPair[1]) {
                     // Turn the HTML string into DOM nodes (Fragment)
-                    const fragment = document.createRange().createContextualFragment(html);
-                    const cover = fragment.querySelector('img');
+                    const fragmentCard = document.createRange().createContextualFragment(htmlPair[0]);
+                    const cover = fragmentCard.querySelector('img');
                     if (cover) {
                         if (cover.dataset.src != "None") {
                             cover.src = cover.dataset.src;
@@ -165,7 +175,9 @@ document.addEventListener("DOMContentLoaded", function () {
                         }
                     }
                     // Append the fragment to the container
-                    container.appendChild(fragment);
+                    container.appendChild(fragmentCard);
+                    const fragmentModal = document.createRange().createContextualFragment(htmlPair[1]);
+                    modalContainer.appendChild(fragmentModal);
                 }
             }
             const sortBy = document.getElementById('sort-select').value;
@@ -173,7 +185,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 sortBy = 'title';
             }
             const reversed = document.getElementById("sort-direction").dataset.reversed === 'true';
-            console.log("Sorting Reversed: ", reversed);
+            // console.log("Sorting Reversed: ", reversed);
             sort(reversed, sortBy);
 
         } catch (err) {
@@ -188,7 +200,7 @@ document.addEventListener("DOMContentLoaded", function () {
     fetchNewBooks();
 
     //poll every: X_000 seconds
-    setInterval(fetchNewBooks, 30_000);
+    setInterval(fetchNewBooks, 10_000);
 
     // --- BOOK MULTI-SELECTION--- ///
     const grid = document.getElementById('library-grid');

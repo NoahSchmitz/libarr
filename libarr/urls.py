@@ -70,6 +70,7 @@ urlpatterns = [
         views.serve_comic_page_image,
         name="serve_comic_page_image",),
     path("librarycard/<int:book_id>/", views.library_card),
+    path("bookmodal/<int:book_id>/", views.book_modal),
 ]
 
 
