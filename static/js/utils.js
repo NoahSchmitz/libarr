@@ -137,3 +137,39 @@ export async function sort(reversed = false, sortByType = "title") {
         el.style.order = idx; 
     });
 }
+
+export function heartListener(heart, fullOrEmpty) {
+    heart.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        let bookIdToHeart = heart.id.split('-')[2];
+        heart.style.display = "none";
+        document.getElementById(`${fullOrEmpty}-${bookIdToHeart}`).style.display = "block";
+        toggleHeart(bookIdToHeart, fullOrEmpty === 'full-heart');
+    });
+}
+
+function toggleHeart(bookId, liked) {
+    let isHearted = 0;
+    if (liked) {
+        isHearted = 1;
+    }
+
+    const data = {
+        "bookId":    bookId,
+        "favourite": isHearted,
+    };
+
+    fetch(`/player/display-settings/${bookId}/`, {
+        method:  "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken":  getCSRFToken(),
+        },
+        credentials: "include",
+        body: JSON.stringify(data),
+    })
+    .catch(error => {
+        console.error("An error occurred:", error);
+    });
+}

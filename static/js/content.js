@@ -152,7 +152,7 @@ document.addEventListener("DOMContentLoaded", function () {
                         const modalHtml = await modalRes.text();
                         
                         // Return an object containing both results
-                        return [cardHtml, modalHtml];
+                        return [cardHtml, modalHtml, book.bookId];
                     }
                 } catch (e) {
                     console.error(`Error fetching data for ${book.bookId}`, e);
@@ -176,7 +176,12 @@ document.addEventListener("DOMContentLoaded", function () {
                     }
                     // Append the fragment to the container
                     container.appendChild(fragmentCard);
+                    // After appending the new card, override it's click handler to open the modal.
+                    contentModalOverride(document.getElementById(htmlPair[2]));
+                    
                     const fragmentModal = document.createRange().createContextualFragment(htmlPair[1]);
+                    const newMetadataForm = fragmentModal.querySelector('form');
+                    metadataFormOverride(newMetadataForm);
                     modalContainer.appendChild(fragmentModal);
                 }
             }
@@ -191,9 +196,6 @@ document.addEventListener("DOMContentLoaded", function () {
         } catch (err) {
             console.error('Failed to load new books:', err);
         }
-
-        // Run overrides after everything is injected
-        contentModalOverride();
     }
 
     // initial load
@@ -791,21 +793,19 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    function contentModalOverride() {
-        document.querySelectorAll('.rounded-rectangle').forEach(link => {
-            link.addEventListener('click', function (e) {
-                e.preventDefault();
-                if (selectionMode) return;
-                // Get the book ID from the link ID
-                const bookId = this.id;
-                //console.log("Book clicked:", bookId);
-
-                openModal(bookId);
-            });
+    function contentModalOverride(link) {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (selectionMode) return;
+            // Get the book ID from the link ID
+            const bookId = this.id;
+            //console.log("Book clicked:", bookId);
+            openModal(bookId);
         });
     }
-
-    contentModalOverride();
+    document.querySelectorAll('.rounded-rectangle').forEach(link => {
+        contentModalOverride(link);
+    });
 
     overlay.addEventListener('click', function (e) {
         closeAnyModal();
@@ -909,38 +909,44 @@ document.addEventListener("DOMContentLoaded", function () {
         metadataForms.forEach(form => {
             //console.log("Form? ", form);
             // Attach a submit event listener to the form
-            form.addEventListener("submit", function (event) {
-                event.preventDefault(); // Prevent the default form submission
-                let bookId = this.id.split('-')[4] ?? "multi";
-                form.style.display = "none";
-                console.log(bookId);
-                document.getElementById(`loading-${bookId}`).style.display = "block";
-                let payload = Object.fromEntries(new FormData(form));
-                payload["selectedIds"] = Array.from(selectedIds);
-                // console.log("Form data to be sent:", payload);
-                // Send the form data using the Fetch API
-                fetch(form.action, {
-                    method: "PUT",
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRFToken': csrfToken
-                    },
-                    body: JSON.stringify(payload),
-                    credentials: 'include',
-                })
-                    .then(function (data) {
-                        console.log("Form data sent");
-                        window.location.reload();
-                    })
-                    .catch(function (error) {
-                        form.before = "<output>Upload Failed! Please rety.</output>";
-                        console.error("An error occurred:", error);
-                    });
-            });
+            metadataFormOverride(form);
         });
     } else {
         console.error("Metadata Form not found.");
     }
+
+    // override metadata form submission
+    function metadataFormOverride(form) {
+        form.addEventListener("submit", function (event) {
+            event.preventDefault(); // Prevent the default form submission
+            let bookId = this.id.split('-')[4] ?? "multi";
+            form.style.display = "none";
+            console.log(bookId);
+            document.getElementById(`loading-${bookId}`).style.display = "block";
+            let payload = Object.fromEntries(new FormData(form));
+            payload["selectedIds"] = Array.from(selectedIds);
+            // console.log("Form data to be sent:", payload);
+            // Send the form data using the Fetch API
+            fetch(form.action, {
+                method: "PUT",
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify(payload),
+                credentials: 'include',
+            })
+                .then(function (data) {
+                    console.log("Form data sent");
+                    window.location.reload();
+                })
+                .catch(function (error) {
+                    form.before = "<output>Upload Failed! Please rety.</output>";
+                    console.error("An error occurred:", error);
+                });
+        });
+    }
+
     // Sourced this from here:  nikitahl.com/custom-styled-input-type-file
     if (dropContainer) {
         const dropContainerChildren = dropContainer.querySelectorAll('*');

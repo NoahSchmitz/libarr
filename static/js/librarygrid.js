@@ -3,7 +3,7 @@
  * This script handles the sorting of items by title, author, or date added,
  * and filtering by media type (e.g., books, audiobooks, synced titles).
  */
-import { getCSRFToken, getDeviceType, sort } from './utils.js';
+import { getCSRFToken, getDeviceType, sort, heartListener } from './utils.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // Library Grid Elements
@@ -108,57 +108,21 @@ document.addEventListener('DOMContentLoaded', () => {
             sortDirectionBtn.dataset.reversed = "false";
         }
         sort(reversed, sortBy.value);
-        console.log("Now: ", sortDirectionBtn.dataset.reversed);
+        // console.log("Now: ", sortDirectionBtn.dataset.reversed);
     });
 
     // Initialize sort by title
     sort(false, sortBy.value);
 
     Array.from(document.getElementsByClassName('empty-heart')).forEach(heart => {
-        heart.addEventListener('click', (e) => {
-            e.preventDefault();
-            let bookIdToHeart = heart.id.split('-')[2];
-            console.log(`full-heart-${bookIdToHeart}`);
-            heart.style.display = "none";
-            document.getElementById(`full-heart-${bookIdToHeart}`).style.display = "block";
-            toggleHeart(bookIdToHeart, true);
-        });
+        // If it was empty, a click should set it full
+        heartListener(heart, 'full-heart');
     });
 
     Array.from(document.getElementsByClassName('full-heart')).forEach(heart => {
-        heart.addEventListener('click', (e) => {
-            e.preventDefault();
-            let bookIdToHeart = heart.id.split('-')[2];
-            heart.style.display = "none";
-            document.getElementById(`empty-heart-${bookIdToHeart}`).style.display = "block";
-            toggleHeart(bookIdToHeart, false);
-        });
+        // If it was full, a click should set it empty
+        heartListener(heart, 'empty-heart');
     });
-
-    function toggleHeart(bookId, liked) {
-        let isHearted = 0;
-        if (liked) {
-            isHearted = 1;
-        }
-
-        const data = {
-            "bookId":    bookId,
-            "favourite": isHearted,
-        };
-
-        fetch(`/player/display-settings/${bookId}/`, {
-            method:  "POST",
-            headers: {
-                "Content-Type": "application/json",
-                "X-CSRFToken":  getCSRFToken(),
-            },
-            credentials: "include",
-            body: JSON.stringify(data),
-        })
-        .catch(error => {
-            console.error("An error occurred:", error);
-        });
-    }
 
     const sortAndFilterBar = document.getElementById("sort-container");
     const header = document.querySelector('header');
