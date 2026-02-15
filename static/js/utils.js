@@ -110,3 +110,30 @@ export function keyFor(u, origin = self?.location?.origin || window.location.ori
   url.hash = '';
   return url.href;            // always full absolute URL
 }
+
+export async function sort(reversed = false, sortByType = "title") {
+    const container = document.getElementById('library-grid');
+    const items = Array.from(container.children);
+    const key = sortByType;
+
+    try {
+        const sorter = (a, b) => {
+            // Safely access values, defaulting to empty string if missing
+            const valA = a.dataset[key] || ""; 
+            const valB = b.dataset[key] || "";
+
+            return reversed 
+                ? valB.localeCompare(valA) 
+                : valA.localeCompare(valB);
+        };
+
+        items.sort(sorter);
+    } catch (error) {
+        console.log('Error sorting items:', error);
+    }
+
+    // Apply the new order
+    items.forEach((el, idx) => {
+        el.style.order = idx; 
+    });
+}

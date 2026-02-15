@@ -5,7 +5,7 @@
  * It includes functionality for drag-and-drop file uploads, and chunked file uploads
  */
 
-import { showToast, closeAnyModal, keyFor } from './utils.js';
+import { showToast, closeAnyModal, keyFor, sort } from './utils.js';
 import { downloadAudio, openAudioDB, getMeta, clearFile } from './downloadManager.js';
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
@@ -118,244 +118,69 @@ document.addEventListener("DOMContentLoaded", function () {
     // --- END BOOK UPLOADING-- ///
 
     const container = document.getElementById('library-grid');
-    // Utility: simple HTML-escaper
-    function escapeHtml(str = '') {
-        return str.replace(/[&<>"']/g, (m) =>
-            ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]
-        );
-    }
+//     // Utility: simple HTML-escaper
+//     function escapeHtml(str = '') {
+//         return str.replace(/[&<>"']/g, (m) =>
+//             ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]
+//         );
+//     }
 
-    // Build the inner HTML for a book anchor
-    function buildBookHTML(book, idx) {
-        const hasMultiple = (book.list?.length ?? 0) > 1;
-        const audio = book.medium === 'both' || book.medium === 'audiobook';
-        const text = book.medium === 'both' || book.medium === 'ebook';
-        const synced = book.medium === 'both';
-        // Last-read element
-        let lastRead;
-        if (book.last_read_hours_ago != null) {
-            if (book.last_read_hours_ago < 1) lastRead = '<p>last read &lt;1 hr ago</p>';
-            else if (book.last_read_hours_ago >= 48) lastRead = `<p>last read ${Math.round(book.last_read_hours_ago / 24)} days ago</p>`;
-            else if (book.last_read_hours_ago >= 24) lastRead = '<p>last read 1 day ago</p>';
-            else lastRead = `<p>last read ${book.last_read_hours_ago} hrs ago</p>`;
-        } else {
-            lastRead = '<p>Never opened</p>';
-        }
-        // Progress %
-        const pct = Math.min(Math.round(book.progress_percentage), 100);
-
-        let mediumSvg = ``
-
-        if (synced) {
-            mediumSvg =
-                `
-        <p>
-            <svg xmlns="http://www.w3.org/2000/svg"
-                class="one-rem-icon"
-                fill="currentColor"
-                viewBox="0 0 512 512">
-            <path d="M 256 455.1111111111111 Q 254.22222222222223 453.3333333333333 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 Q 182.22222222222223 422.22222222222223 128 419.55555555555554 Q 108.44444444444444 419.55555555555554 85.33333333333333 423.1111111111111 Q 63.111111111111114 425.77777777777777 42.666666666666664 430.22222222222223 Q 24 434.6666666666667 12.444444444444445 437.3333333333333 Q 0.8888888888888888 440.8888888888889 0 440.8888888888889 Q 0 440.8888888888889 0 440.8888888888889 L 0 396.44444444444446 L 0 396.44444444444446 L 0 92.44444444444444 L 0 92.44444444444444 Q 0.8888888888888888 90.66666666666667 39.111111111111114 74.66666666666667 Q 77.33333333333333 59.55555555555556 142.22222222222223 56.888888888888886 Q 191.11111111111111 58.666666666666664 223.11111111111111 67.55555555555556 Q 255.11111111111111 77.33333333333333 256 78.22222222222223 Q 257.77777777777777 77.33333333333333 291.55555555555554 67.55555555555556 Q 325.3333333333333 58.666666666666664 369.77777777777777 56.888888888888886 Q 434.6666666666667 59.55555555555556 472.8888888888889 74.66666666666667 Q 511.1111111111111 90.66666666666667 512 92.44444444444444 L 512 396.44444444444446 L 512 396.44444444444446 L 512 440.8888888888889 L 512 440.8888888888889 Q 512 440.8888888888889 499.55555555555554 437.3333333333333 Q 488 434.6666666666667 469.3333333333333 430.22222222222223 Q 448.8888888888889 425.77777777777777 426.6666666666667 423.1111111111111 Q 403.55555555555554 419.55555555555554 384 419.55555555555554 Q 329.77777777777777 422.22222222222223 293.3333333333333 437.3333333333333 Q 257.77777777777777 453.3333333333333 256 455.1111111111111 L 256 455.1111111111111 Z M 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 L 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 Q 464 117.33333333333333 458.6666666666667 114.66666666666667 Q 425.77777777777777 101.33333333333333 369.77777777777777 99.55555555555556 Q 332.44444444444446 100.44444444444444 302.22222222222223 109.33333333333333 Q 287.1111111111111 112.88888888888889 279.1111111111111 115.55555555555556 Q 279.1111111111111 115.55555555555556 279.1111111111111 115.55555555555556 Q 278.22222222222223 115.55555555555556 277.3333333333333 116.44444444444444 L 277.3333333333333 398.22222222222223 L 277.3333333333333 398.22222222222223 Q 277.3333333333333 398.22222222222223 278.22222222222223 398.22222222222223 Q 278.22222222222223 398.22222222222223 278.22222222222223 398.22222222222223 Q 297.77777777777777 390.22222222222223 325.3333333333333 384 Q 352 377.77777777777777 383.1111111111111 376.8888888888889 Q 404.44444444444446 376.8888888888889 426.6666666666667 379.55555555555554 Q 449.77777777777777 383.1111111111111 469.3333333333333 386.6666666666667 L 469.3333333333333 386.6666666666667 Z M 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 L 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 Q 233.77777777777777 115.55555555555556 232.88888888888889 115.55555555555556 Q 225.77777777777777 112 212.44444444444446 108.44444444444444 Q 184 100.44444444444444 142.22222222222223 99.55555555555556 Q 86.22222222222223 101.33333333333333 53.333333333333336 114.66666666666667 Q 47.111111111111114 117.33333333333333 42.666666666666664 119.11111111111111 L 42.666666666666664 386.6666666666667 L 42.666666666666664 386.6666666666667 Q 62.22222222222222 383.1111111111111 85.33333333333333 379.55555555555554 Q 107.55555555555556 376.8888888888889 128.88888888888889 376.8888888888889 Q 160 377.77777777777777 186.66666666666666 384 Q 213.33333333333334 390.22222222222223 233.77777777777777 398.22222222222223 Q 233.77777777777777 398.22222222222223 233.77777777777777 398.22222222222223 Q 234.66666666666666 398.22222222222223 234.66666666666666 398.22222222222223 L 234.66666666666666 398.22222222222223 Z" />
-            </svg>
-        </p>
-        <p>
-            <svg xmlns="http://www.w3.org/2000/svg"
-                class="one-rem-icon"
-                viewBox="0 0 32 32">
-            <path fill="currentColor" d="M16 5C9.937 5 5 9.938 5 16v8c0 1.645 1.355 3 3 3h3v-9H7v-2c0-4.984 4.016-9 9-9s9 4.016 9 9v2h-4v9h3c1.645 0 3-1.355 3-3v-8c0-6.063-4.938-11-11-11zM7 20h2v5H8c-.566 0-1-.434-1-1zm16 0h2v4c0 .566-.434 1-1 1h-1z" />
-            </svg>
-        </p>
-              `
-        } else if (audio) {
-            mediumSvg =
-                `<p>
-            <svg xmlns="http://www.w3.org/2000/svg"
-                class="one-rem-icon"
-                viewBox="0 0 32 32">
-            <path fill="currentColor" d="M16 5C9.937 5 5 9.938 5 16v8c0 1.645 1.355 3 3 3h3v-9H7v-2c0-4.984 4.016-9 9-9s9 4.016 9 9v2h-4v9h3c1.645 0 3-1.355 3-3v-8c0-6.063-4.938-11-11-11zM7 20h2v5H8c-.566 0-1-.434-1-1zm16 0h2v4c0 .566-.434 1-1 1h-1z" />
-            </svg>
-        </p>
-        `
-        } else {
-            mediumSvg =
-                `<p>
-            <svg xmlns="http://www.w3.org/2000/svg"
-                class="one-rem-icon"
-                fill="currentColor"
-                viewBox="0 0 512 512">
-            <path d="M 256 455.1111111111111 Q 254.22222222222223 453.3333333333333 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 Q 182.22222222222223 422.22222222222223 128 419.55555555555554 Q 108.44444444444444 419.55555555555554 85.33333333333333 423.1111111111111 Q 63.111111111111114 425.77777777777777 42.666666666666664 430.22222222222223 Q 24 434.6666666666667 12.444444444444445 437.3333333333333 Q 0.8888888888888888 440.8888888888889 0 440.8888888888889 Q 0 440.8888888888889 0 440.8888888888889 L 0 396.44444444444446 L 0 396.44444444444446 L 0 92.44444444444444 L 0 92.44444444444444 Q 0.8888888888888888 90.66666666666667 39.111111111111114 74.66666666666667 Q 77.33333333333333 59.55555555555556 142.22222222222223 56.888888888888886 Q 191.11111111111111 58.666666666666664 223.11111111111111 67.55555555555556 Q 255.11111111111111 77.33333333333333 256 78.22222222222223 Q 257.77777777777777 77.33333333333333 291.55555555555554 67.55555555555556 Q 325.3333333333333 58.666666666666664 369.77777777777777 56.888888888888886 Q 434.6666666666667 59.55555555555556 472.8888888888889 74.66666666666667 Q 511.1111111111111 90.66666666666667 512 92.44444444444444 L 512 396.44444444444446 L 512 396.44444444444446 L 512 440.8888888888889 L 512 440.8888888888889 Q 512 440.8888888888889 499.55555555555554 437.3333333333333 Q 488 434.6666666666667 469.3333333333333 430.22222222222223 Q 448.8888888888889 425.77777777777777 426.6666666666667 423.1111111111111 Q 403.55555555555554 419.55555555555554 384 419.55555555555554 Q 329.77777777777777 422.22222222222223 293.3333333333333 437.3333333333333 Q 257.77777777777777 453.3333333333333 256 455.1111111111111 L 256 455.1111111111111 Z M 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 L 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 Q 464 117.33333333333333 458.6666666666667 114.66666666666667 Q 425.77777777777777 101.33333333333333 369.77777777777777 99.55555555555556 Q 332.44444444444446 100.44444444444444 302.22222222222223 109.33333333333333 Q 287.1111111111111 112.88888888888889 279.1111111111111 115.55555555555556 Q 279.1111111111111 115.55555555555556 279.1111111111111 115.55555555555556 Q 278.22222222222223 115.55555555555556 277.3333333333333 116.44444444444444 L 277.3333333333333 398.22222222222223 L 277.3333333333333 398.22222222222223 Q 277.3333333333333 398.22222222222223 278.22222222222223 398.22222222222223 Q 278.22222222222223 398.22222222222223 278.22222222222223 398.22222222222223 Q 297.77777777777777 390.22222222222223 325.3333333333333 384 Q 352 377.77777777777777 383.1111111111111 376.8888888888889 Q 404.44444444444446 376.8888888888889 426.6666666666667 379.55555555555554 Q 449.77777777777777 383.1111111111111 469.3333333333333 386.6666666666667 L 469.3333333333333 386.6666666666667 Z M 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 L 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 Q 233.77777777777777 115.55555555555556 232.88888888888889 115.55555555555556 Q 225.77777777777777 112 212.44444444444446 108.44444444444444 Q 184 100.44444444444444 142.22222222222223 99.55555555555556 Q 86.22222222222223 101.33333333333333 53.333333333333336 114.66666666666667 Q 47.111111111111114 117.33333333333333 42.666666666666664 119.11111111111111 L 42.666666666666664 386.6666666666667 L 42.666666666666664 386.6666666666667 Q 62.22222222222222 383.1111111111111 85.33333333333333 379.55555555555554 Q 107.55555555555556 376.8888888888889 128.88888888888889 376.8888888888889 Q 160 377.77777777777777 186.66666666666666 384 Q 213.33333333333334 390.22222222222223 233.77777777777777 398.22222222222223 Q 233.77777777777777 398.22222222222223 233.77777777777777 398.22222222222223 Q 234.66666666666666 398.22222222222223 234.66666666666666 398.22222222222223 L 234.66666666666666 398.22222222222223 Z" />
-            </svg>
-        </p>`
-        }
-
-        return `
-        <a href="/player/${book.bookId}"
-            class="rounded-rectangle"
-            id="${book.bookId}"
-            data-uploaded="${idx}"
-            data-has-multiple-editions="${hasMultiple}"
-            data-title="${escapeHtml(book.title)}"
-            data-author="${escapeHtml(book.author)}"
-            data-audio="${audio}"
-            data-text="${text}"
-            data-synced="${synced}">
-        <img width="107" height="160"
-                src="${book.cover_url}"
-                alt="${escapeHtml(book.title)}" />
-        <div class="book-details">
-            <div class="truncated-info">
-                <h3>
-                <span>${escapeHtml(book.truncated_title)}</span>
-                </h3>
-            </div>
-            <div class="truncated-info">
-                <h4>
-                <span>${escapeHtml(book.author)}</span>
-                </h4>
-            </div>
-            <div class="marquee-title-info">
-                <h3 class="marquee-container">
-                <span class="marquee-text">${escapeHtml(book.title)}</span>
-                </h3>
-            </div>
-            <div class="marquee-title-info">
-                <h4 class="marquee-container">
-                <span class="marquee-text">${escapeHtml(book.author)}</span>
-                </h4>
-            </div>
-
-            ${lastRead}
-            <div class="formats-and-percentage">
-            ${mediumSvg}
-            <p>${pct}%</p>
-            </div>
-        </div>
-        </a>`;
-    }
-    function buildModalHTML(book) {
-        const id = book.bookId;
-        const esc = s => escapeHtml(s);
-        return `
-    <div class="modal" id="modal-${id}">
-      <h2>Edit: ${esc(book.title)}</h2>
-      <form action=""
-            class="metadata-form"
-            id="modal-single-title-form-${id}"
-            method="put">
-        <input type="hidden" name="csrfmiddlewaretoken" value="${window.CSRF_TOKEN}" />
-        <div class="edit-row">
-          <div class="top-row-left">
-            <div class="modal-column">
-              <label for="title-${id}">Title:</label>
-              <input type="text" id="title-${id}" name="title" placeholder="${esc(book.title)}" />
-              <label for="author-${id}">Author:</label>
-              <input type="text" id="author-${id}" name="author" placeholder="${esc(book.author)}" />
-              <label for="isbn-${id}">ISBN:</label>
-              <input type="text" id="isbn-${id}" name="isbn" placeholder="${esc(book.isbn || '')}" />
-            </div>
-            <div class="modal-column">
-              <label for="publisher-${id}">Publisher:</label>
-              <input type="text" id="publisher-${id}" name="publisher" placeholder="${esc(book.publisher || '')}" />
-              <label for="pub-date-${id}">Publication Date:</label>
-              <input type="date" id="pub-date-${id}" name="pub-date" value="${book.publication_date || ''}" />
-              <label for="language-${id}">Language:</label>
-              <input type="text" id="language-${id}" name="language" placeholder="${esc(book.language || '')}" />
-            </div>
-          </div>
-          <img id="edit-cover-${id}"
-               class="edit-cover"
-               src="${book.cover_url}"
-               alt="Cover of ${esc(book.title)}" />
-        </div>
-
-        <div id="cover-images-${id}" class="cover-images clickable">
-          <input type="hidden" id="selectedImage-${id}" name="selectedImage-${id}" />
-          <input type="file"
-                 class="cover-upload-input"
-                 id="cover-upload-${id}"
-                 name="cover-upload-${id}"
-                 accept="image/*" />
-          <div class="no-covers-found">No Alternate Covers Found Online</div>
-        </div>
-
-        <details class="advanced-toggle">
-          <summary>Show Advanced</summary>
-          <div class="advanced-content">
-            <label hidden>
-              <input type="number" name="bookId" value="${id}" />
-            </label>
-            <label>
-              New Book ID:
-              <input type="number" name="newBookId" value="${id}" />
-            </label>
-            <label>
-              Text File Name:
-              <input type="text" class="modal-filefield"
-                     name="text-filefield" value="${esc(book.text_filefield || '')}" disabled />
-            </label>
-            <label>
-              Audio File Name:
-              <input type="text" class="modal-filefield"
-                     name="audio-filefield" value="${esc(book.audio_filefield || '')}" disabled />
-              <div aria-hidden="true" class="ghost-input">someValue</div>
-            </label>
-          </div>
-        </details>
-
-        <div class="buttons">
-          
-          <button type="button" class="download" id="download-${id}">Download</button>
-          <button type="button" class="cancel" id="cancel-${id}">Cancel</button>
-          <button type="submit">Save</button>
-        </div>
-      </form>
-      <span class="loading-notice" id="loading-${id}">Updating Metadata...</span>
-    </div>
-
-    <div id="download-modal-${id}" class="download-modal modal">
-      <h2>Download ${esc(book.title)}:</h2>
-      <div>
-        <button class="cancel" id="cancel-download-${id}">Cancel</button>
-        ${['ebook', 'both'].includes(book.medium)
-                ? `<a href="/books/${book.text_filefield}"
-                 download="${book.text_filefield}">
-                <button>Text (.epub)</button>
-              </a>`
-                : ''}
-        ${['audiobook', 'both'].includes(book.medium)
-                ? `<a href="${book.audio_filefield.url || ""}"
-                 download="${book.audio_filefield}">
-                <button>Audio (.m4b)</button>
-              </a>`
-                : ''}
-        ${book.medium === 'both'
-                ? `<a href="/synced/${encodeURIComponent(book.title)}-${id}.lbrr"
-                 download="${book.title}-${id}.lbrr">
-                <button>Synced (.lbrr)</button>
-              </a>`
-                : ''}
-      </div>
-    </div>
-  `;
-    }
-
-    // The main fetch-and-render routine
     async function fetchNewBooks() {
         try {
             const res = await fetch('/api/library');
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const books = await res.json();
-            books.forEach((book, i) => {
-                // only add if id not in DOM
-                if (!document.getElementById(book.bookId)) {
-                    // console.log("FOUND NEW BOOK!!");
-                    // console.log("BUILD MODAL — book was:", book);
-                    container.insertAdjacentHTML('beforeend', buildBookHTML(book, i));
-                    container.insertAdjacentHTML('beforeend', buildModalHTML(book));
+
+            // Maps books to an array of Promises (fetches)
+            const fetchPromises = books.map(async (book) => {
+                // Check if already in DOM inside the map
+                if (document.getElementById(book.bookId)) {
+                    return null; // Skip this book
                 }
+                console.log("FOUND NEW BOOK — book was:", book, " ID: ", book.bookId);
+                try {
+                    const rectRes = await fetch('/librarycard/' + book.bookId);
+                    if (rectRes.ok) {
+                        return await rectRes.text(); // Return the HTML string
+                    }
+                } catch (e) {
+                    console.error(`Error fetching card for ${book.bookId}`, e);
+                }
+                return null; // Return null if fetch failed or status !ok
             });
+
+            // Wait for parallel requests to finish
+            const results = await Promise.all(fetchPromises);
+
+            // Filter out nulls and inject valid HTML
+            for (const html of results) {
+                if (html) {
+                    // Turn the HTML string into DOM nodes (Fragment)
+                    const fragment = document.createRange().createContextualFragment(html);
+                    const cover = fragment.querySelector('img');
+                    if (cover) {
+                        if (cover.dataset.src != "None") {
+                            cover.src = cover.dataset.src;
+                            cover.removeAttribute('data-src');  
+                        }
+                    }
+                    // Append the fragment to the container
+                    container.appendChild(fragment);
+                }
+            }
+            const sortBy = document.getElementById('sort-select').value;
+            if (sortBy === null) {
+                sortBy = 'title';
+            }
+            const reversed = document.getElementById("sort-direction").dataset.reversed === 'true';
+            console.log("Sorting Reversed: ", reversed);
+            sort(reversed, sortBy);
+
         } catch (err) {
             console.error('Failed to load new books:', err);
         }
+
+        // Run overrides after everything is injected
         contentModalOverride();
     }
 
@@ -363,7 +188,7 @@ document.addEventListener("DOMContentLoaded", function () {
     fetchNewBooks();
 
     //poll every: X_000 seconds
-    setInterval(fetchNewBooks, 60_000);
+    setInterval(fetchNewBooks, 30_000);
 
     // --- BOOK MULTI-SELECTION--- ///
     const grid = document.getElementById('library-grid');

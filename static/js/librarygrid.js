@@ -3,7 +3,7 @@
  * This script handles the sorting of items by title, author, or date added,
  * and filtering by media type (e.g., books, audiobooks, synced titles).
  */
-import { getCSRFToken, getDeviceType } from './utils.js';
+import { getCSRFToken, getDeviceType, sort } from './utils.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // Library Grid Elements
@@ -95,44 +95,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Sort Library Grid by Added/Title/Author
     sortBy.addEventListener('change', () => {
-        sort(false, sortBy.value);
+        sort(document.getElementById("sort-direction").dataset.reversed === "true", sortBy.value);
     });
 
-    let reversed = true;
-    document.getElementById("sort-direction").addEventListener("click", () => {
-        sort(reversed, sortBy.value);
+    const sortDirectionBtn = document.getElementById("sort-direction");
+    sortDirectionBtn.addEventListener("click", () => {
+        // console.log("When clicked, was: ", sortDirectionBtn.dataset.reversed);
+        let reversed = sortDirectionBtn.dataset.reversed === "false";
         if (reversed) {
-            reversed = false;
+            sortDirectionBtn.dataset.reversed = "true";
         } else {
-            reversed = true;
+            sortDirectionBtn.dataset.reversed = "false";
         }
+        sort(reversed, sortBy.value);
+        console.log("Now: ", sortDirectionBtn.dataset.reversed);
     });
 
-    function sort(reversed = false, sortByType) {
-        // 1. Gather items
-        const items = Array.from(container.children);
-
-        // 2. Sort by selected data attribute
-        const key = sortByType;
-        try {
-            if (reversed) {
-                items.sort((b, a) =>
-                    a.dataset[key].localeCompare(b.dataset[key])
-                );
-            } else {
-                items.sort((a, b) =>
-                    a.dataset[key].localeCompare(b.dataset[key])
-                );
-            }
-        } catch (error) {
-            console.log('Error sorting items:', error);
-        }
-
-        // 3. Reassign order values
-        items.forEach((el, idx) => {
-            el.style.order = idx; // update flex order visually
-        });
-    }
     // Initialize sort by title
     sort(false, sortBy.value);
 

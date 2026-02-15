@@ -69,6 +69,7 @@ urlpatterns = [
     path("api/comic-page/<int:book_id>/<int:page_index>/",
         views.serve_comic_page_image,
         name="serve_comic_page_image",),
+    path("librarycard/<int:book_id>/", views.library_card),
 ]
 
 
