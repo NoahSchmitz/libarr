@@ -28,7 +28,7 @@
         max-width: 20vw;
         position: fixed;
         top: 3.25rem;
-        height: 85vh;
+        height: 95vh;
     }
 }
 
@@ -205,13 +205,16 @@ menu li ul li a {
   pointer-events: auto !important;
 }
 
+/* Not sure exactly what the idea was here, 
+but it was causing weird styling on the "ibarr" 
+Probably will be removed.*/
 /* now show text again */
-#sidebar-wrapper:focus-within .sidebar-text {
+/* #sidebar-wrapper:focus-within .sidebar-text {
   opacity: 1 !important;
   max-width: 1000px !important;
   transition: max-width 0.1s var(--ease-style), opacity 0.1s var(--ease-style);
   align-self: center;
-}
+} */
 
 /* restore menu alignment */
 #sidebar-wrapper:focus-within #sidebar-menu {

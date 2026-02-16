@@ -51,14 +51,12 @@ main {
 
 #sort-container {
     display: flex;
-    padding-top: .4rem;
-    padding-bottom: .4rem;
+    padding-top: .75rem;
+    padding-bottom: .25rem;
     justify-content: center;
-    justify-self: center;
-    align-self: center;
     align-items: end;
     flex-wrap: wrap;
-    width: 81vw;
+    width: 100%;
     position: sticky;
     top: 0rem;
     background-color: rgba(var(--background-color), .95);
@@ -74,6 +72,7 @@ main {
 
 #filter-sort-selects span {
     max-width: min-content;
+    display: flex;
 }
 
 .sort-filter-btn-wrapper {
