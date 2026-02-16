@@ -323,7 +323,7 @@ main {
     z-index: var(--z-layered-on-main);
     transition: top 0.3s var(--ease-style);
     opacity: .6;
-    padding-right: 4rem;
+    padding-right: 2rem;
     padding-left: .5rem;
     padding-top: .5rem;
     padding-bottom: 1rem;

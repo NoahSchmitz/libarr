@@ -4,9 +4,10 @@
     flex-direction: column;
     height: 95vh;
     z-index: var(--z-modal);
-    width: 10rem;
+    width: 7.25rem;
     overflow: hidden;
-    pointer-events: none;
+    /* pointer-events: none; */
+    margin-top: 2.5rem;
 }
 
 #sidebar {

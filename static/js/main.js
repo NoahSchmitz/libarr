@@ -10,6 +10,7 @@ import { getDeviceType  } from './utils.js';
 // Wait for the DOM to load
 document.addEventListener("DOMContentLoaded", function () {
     var sidebarPinnedOpen = false;
+    var sidebarHovered = false;
     document.querySelector("body").style.overflowX = "hidden";
     document.querySelector("body").style.overflowY = "auto";
 
@@ -103,7 +104,14 @@ document.addEventListener("DOMContentLoaded", function () {
         localStorage.setItem("sidebarState", state);
     }
 
-    setSidebarState("hidden");
+    // Restore sidebar state from localstorage
+    const initialSidebarState = localStorage.getItem('sidebarState');
+    console.log('Initial Sidebar state is: ', initialSidebarState);
+    if (initialSidebarState != "" && initialSidebarState != null) {
+        setSidebarState(initialSidebarState);
+    } else {
+        setSidebarState("hidden");
+    }
     //---Local sidebar state restored--- 
 
     function toggleState() {
@@ -114,66 +122,75 @@ document.addEventListener("DOMContentLoaded", function () {
         } else {
             sidebarPinnedOpen = true;
             toggleButton.classList.add("pinned");
-            setSidebarState("collapsed");
+            if (getDeviceType() === 'desktop') {
+                setSidebarState('expanded');
+            } else {
+                setSidebarState("collapsed");
+            }
         }
         console.log("Sidebar Pinned Open: ", sidebarPinnedOpen);
     }
 
-    function expandSidebar() {
-        //console.log("Expanding sidebar");
-        // Toggle between states depending on device type.
-        const deviceType = getDeviceType();
-        // Get current state from localStorage or use default if not set.
-        if (deviceType !== "phone") {
-            setSidebarState("expanded");
-        }
-    }
-
-    function collapseSidebar() {
-        setSidebarState("collapsed");
-    }
-
-    var inHoverArea = false;
-
-    function sidebarEndHover() {
-        //console.log("END hovering...");
-        if (!sidebarPinnedOpen) {
-            setSidebarState("hidden");
-        }
-        inHoverArea = false;
-    }
-
     function toggleEndHover() {
-        //console.log("END TOGGLE hovering...");
-        setTimeout(() => {
-            if (!inHoverArea) {
-                sidebarEndHover();
-            }
-        }, 100);
+        console.log("END TOGGLE hovering...");
+        setTimeout(checkPostHoverLoc, 100);
     }
 
-    function sidebarAreaBeginHover() {
-        //console.log("entered Hover area");
-        inHoverArea = true;
+    function checkPostHoverLoc() {
+        console.log("timeout...");
+        if (!sidebarHovered && !sidebarPinnedOpen) {
+            setSidebarState('hidden');
+        }
     }
 
     function toggleHover() {
-        //console.log("hovering...");
+        console.log("hovering menu toggle button...");
         if (sidebar.classList.contains("sidebar-hidden")) {
-            //console.log("Showing Sidebar!");
-            setSidebarState("collapsed");
+            console.log("Showing Sidebar on: ", getDeviceType());
+            if (getDeviceType() === 'desktop') {
+                setSidebarState('expanded');
+            } else {
+                setSidebarState("collapsed");
+            }
+        }
+    }
+
+    function hoverSidebar() {
+        sidebarHovered = true;
+    }
+
+    function endHoverSidebar() {
+        sidebarHovered = false;
+        console.log("END SIDEBAR hovering...");
+        if (!sidebarPinnedOpen ) {
+            setSidebarState("hidden");
+        }
+    }
+
+    function hoverSidebarNav() {
+        console.log("Hovering NAV...");
+        if (getDeviceType() != 'phone') {
+            setSidebarState('expanded');
+        }
+    }
+
+    function endHoverSidebarNav() {
+        if (getDeviceType() != 'desktop') {
+            setSidebarState('collapsed');   
         }
     }
 
     // Attach toggle function to the button.
     toggleButton.addEventListener("click", toggleState);
+
     toggleButton.addEventListener("mouseenter", toggleHover);
     toggleButton.addEventListener("mouseleave", toggleEndHover);
-    document.getElementById("sidebar-wrapper").addEventListener("mouseover", sidebarAreaBeginHover);
-    document.getElementById("sidebar-wrapper").addEventListener("mouseout", sidebarEndHover);
 
-    sidebar.addEventListener("mouseover", expandSidebar);
-    sidebar.addEventListener("mouseout", collapseSidebar);
+    document.getElementById("sidebar-wrapper").addEventListener("mouseenter", hoverSidebar);
+    document.getElementById("sidebar-wrapper").addEventListener("mouseleave", endHoverSidebar);
+
+    sidebar.addEventListener("mouseenter", hoverSidebarNav);
+    sidebar.addEventListener("mouseleave", endHoverSidebarNav);
 
 
     //---SCROLLING LOGIC---
@@ -233,9 +250,12 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     //---END SCROLLING LOGIC---
 
+
+    // TODO this captures size/device type at initiation of resizing, end of resizing would be more useful imo
     // Add window resize event listener
     window.addEventListener('resize', function () {
         const deviceType = getDeviceType();
+        console.log('Resizing ', deviceType, '...');
         // Force phone to hidden state on resize
         if (deviceType === "phone") {
             setSidebarState(this.localStorage.getItem("sidebarState") || "hidden");
