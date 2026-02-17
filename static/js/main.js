@@ -11,6 +11,7 @@ import { getDeviceType  } from './utils.js';
 document.addEventListener("DOMContentLoaded", function () {
     var sidebarPinnedOpen = false;
     var sidebarHovered = false;
+    var toggleHovered = false;
     document.querySelector("body").style.overflowX = "hidden";
     document.querySelector("body").style.overflowY = "auto";
 
@@ -106,6 +107,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function pinOpenSidebar() {
         sidebarPinnedOpen = true;
+        // Move ontop ui, eg, page turn buttons
+        document.getElementById('sidebar-wrapper').style.zIndex = 'var(--z-modal)';
         toggleButton.classList.add("pinned");
         if (getDeviceType() === 'desktop') {
             setSidebarState('expanded');
@@ -135,6 +138,8 @@ document.addEventListener("DOMContentLoaded", function () {
             sidebarPinnedOpen = false;
             toggleButton.classList.remove("pinned");
             setSidebarState("hidden");
+            // Move beneath ui, eg page turn buttons.
+            document.getElementById('sidebar-wrapper').style.zIndex = 'var(--z-layered-on-main)';
         } else {
             pinOpenSidebar();
         }
@@ -144,17 +149,21 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function toggleEndHover() {
         // console.log("END TOGGLE hovering...");
+        toggleHovered = false;
         setTimeout(checkPostHoverLoc, 100);
     }
 
     function checkPostHoverLoc() {
         // console.log("timeout...");
-        if (!sidebarHovered && !sidebarPinnedOpen) {
+        if (!sidebarHovered && !sidebarPinnedOpen && !toggleHovered) {
             setSidebarState('hidden');
+            // Move beneath ui, eg page turn buttons.
+            document.getElementById('sidebar-wrapper').style.zIndex = 'var(--z-layered-on-main)';
         }
     }
 
     function toggleHover() {
+        toggleHovered = true;
         // console.log("hovering menu toggle button...");
         if (sidebar.classList.contains("sidebar-hidden")) {
             // console.log("Showing Sidebar on: ", getDeviceType());
@@ -163,6 +172,8 @@ document.addEventListener("DOMContentLoaded", function () {
             } else {
                 setSidebarState("collapsed");
             }
+            // Move ontop ui, eg, page turn buttons
+            document.getElementById('sidebar-wrapper').style.zIndex = 'var(--z-modal)';
         }
     }
 
@@ -173,9 +184,7 @@ document.addEventListener("DOMContentLoaded", function () {
     function endHoverSidebar() {
         sidebarHovered = false;
         // console.log("END SIDEBAR hovering...");
-        if (!sidebarPinnedOpen ) {
-            setSidebarState("hidden");
-        }
+        setTimeout(checkPostHoverLoc, 100);
     }
 
     function hoverSidebarNav() {
