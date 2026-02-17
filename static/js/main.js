@@ -104,6 +104,16 @@ document.addEventListener("DOMContentLoaded", function () {
         localStorage.setItem("sidebarState", state);
     }
 
+    function pinOpenSidebar() {
+        sidebarPinnedOpen = true;
+        toggleButton.classList.add("pinned");
+        if (getDeviceType() === 'desktop') {
+            setSidebarState('expanded');
+        } else {
+            setSidebarState("collapsed");
+        }
+    }
+
     // Restore sidebar state from localstorage
     const initialSidebarState = localStorage.getItem('sidebarState');
     console.log('Initial Sidebar state is: ', initialSidebarState);
@@ -111,6 +121,12 @@ document.addEventListener("DOMContentLoaded", function () {
         setSidebarState(initialSidebarState);
     } else {
         setSidebarState("hidden");
+    }
+
+    const initiallyPinned = localStorage.getItem('sidebarPinnedOpen');
+    console.log("Initially Pinned: ", initiallyPinned);
+    if (initiallyPinned != "" && initiallyPinned != null && initiallyPinned === 'true') {
+        pinOpenSidebar();
     }
     //---Local sidebar state restored--- 
 
@@ -120,33 +136,28 @@ document.addEventListener("DOMContentLoaded", function () {
             toggleButton.classList.remove("pinned");
             setSidebarState("hidden");
         } else {
-            sidebarPinnedOpen = true;
-            toggleButton.classList.add("pinned");
-            if (getDeviceType() === 'desktop') {
-                setSidebarState('expanded');
-            } else {
-                setSidebarState("collapsed");
-            }
+            pinOpenSidebar();
         }
-        console.log("Sidebar Pinned Open: ", sidebarPinnedOpen);
+        localStorage.setItem('sidebarPinnedOpen', sidebarPinnedOpen);
+        // console.log("Sidebar Pinned Open: ", sidebarPinnedOpen);
     }
 
     function toggleEndHover() {
-        console.log("END TOGGLE hovering...");
+        // console.log("END TOGGLE hovering...");
         setTimeout(checkPostHoverLoc, 100);
     }
 
     function checkPostHoverLoc() {
-        console.log("timeout...");
+        // console.log("timeout...");
         if (!sidebarHovered && !sidebarPinnedOpen) {
             setSidebarState('hidden');
         }
     }
 
     function toggleHover() {
-        console.log("hovering menu toggle button...");
+        // console.log("hovering menu toggle button...");
         if (sidebar.classList.contains("sidebar-hidden")) {
-            console.log("Showing Sidebar on: ", getDeviceType());
+            // console.log("Showing Sidebar on: ", getDeviceType());
             if (getDeviceType() === 'desktop') {
                 setSidebarState('expanded');
             } else {
@@ -161,14 +172,14 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function endHoverSidebar() {
         sidebarHovered = false;
-        console.log("END SIDEBAR hovering...");
+        // console.log("END SIDEBAR hovering...");
         if (!sidebarPinnedOpen ) {
             setSidebarState("hidden");
         }
     }
 
     function hoverSidebarNav() {
-        console.log("Hovering NAV...");
+        // console.log("Hovering NAV...");
         if (getDeviceType() != 'phone') {
             setSidebarState('expanded');
         }

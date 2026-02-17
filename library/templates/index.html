@@ -17,11 +17,6 @@
             <a href="./player/{{ book.bookId }}"
                 class="rounded-rectangle"
                 id="{{ book.bookId }}-row-one">
-              {% comment %} {% if forloop.counter0 < 2 %}
-            <img fetchpriority="high" class="preloaded-img" width="107" height="160" src="../books/cover/{{ book.bookId }}-cover.webp" alt="{{ book.title }}" />
-          {% else %}
-            <img width="107" height="160" src="/static/placeholder.png" data-src="../books/cover/{{ book.bookId }}-cover.webp" alt="{{ book.title }}" />
-              {% endif %} {% endcomment %}
               <img width="107"
                     height="160"
                     src="/static/placeholder.png"

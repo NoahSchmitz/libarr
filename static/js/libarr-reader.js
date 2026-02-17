@@ -2087,7 +2087,7 @@ if (epubPresent) {
         // const displayPromise = saved ? rendition.display(saved) : rendition.display();
         let displayPromise;
         let localEpubProgress = localStorage.getItem(document.getElementById(bookId));
-        console.log(localEpubProgress);
+        // console.log(localEpubProgress);
         if (saved && localEpubProgress != null) {
             console.log("Valid Previous Position: ", saved);
             let EpubCFI = new ePub.CFI();

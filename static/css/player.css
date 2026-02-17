@@ -268,29 +268,24 @@ audio {
     }
 }
 
-#percent-progress {
+#percent-progress,
+#time_remaining {
     position: fixed;
-    right: 3.5rem;
-    align-self: start;
     margin-top: 0;
     padding: 0;
-    padding-top: .75rem;
+    padding-top: 1.25rem;
     color: var(--text-or-stroke-color);
     opacity: 0.5;
     font-size: .75rem;
 }
 
+#percent-progress {
+    right: 3.5rem;
+}
+
 
 #time_remaining {
-    position: fixed;
     left: 3.5rem;
-    align-self: start;
-    margin-top: 0;
-    padding: 0;
-    padding-top: .75rem;
-    color: var(--text-or-stroke-color);
-    opacity: 0.5;
-    font-size: .75rem;
 }
 
 #search-column {

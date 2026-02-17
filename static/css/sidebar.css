@@ -31,6 +31,9 @@
         top: 3.25rem;
         height: 95vh;
     }
+    #sidebar-wrapper {
+        width: 0rem;
+    }
 }
 
 /* ---COLLAPSED--- */

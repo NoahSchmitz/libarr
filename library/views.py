@@ -44,8 +44,15 @@ def index(request):
     convert_last_read_at_to_hours(books)
 
     # Get the most recent reads
-    recently_read = (books.filter(title_locations__user=request.user,
-                     title_locations__bookmark_type='last_read_position').distinct().order_by('-title_locations__last_read_at')[:20])
+    recently_read = (
+    books.filter(
+        title_locations__user=request.user, 
+        title_locations__bookmark_type='last_read_position'
+    )
+    .annotate(latest_read=Max('title_locations__last_read_at'))
+    .order_by('-latest_read')
+    [:20]
+)
     convert_last_read_at_to_hours(recently_read)
 
     # Reverse the order of recently added books (Show last added first)
@@ -285,8 +292,7 @@ def personal(request):
         'row_order': "",
     }
 
-    context = determine_row_order(
-        context, request.user, 'recently_read', 'recently_added', 'recent_release')
+    context = determine_row_order(context, request.user, 'recently_read', 'recently_added', 'recent_release')
 
     context['row_one'] = context['row_order'].split(',')[0]
     context['row_two'] = context['row_order'].split(',')[1]
