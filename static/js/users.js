@@ -63,14 +63,17 @@ document.addEventListener("DOMContentLoaded", function () {
         makeTableSortable(table);
     });
 
-    const group_selector = document.getElementById("select-role")
-    const delete_button = document.getElementById('delete-role-button')
-    const new_role_button = document.getElementById('new-role-button')
-    const submit_changes_button = document.getElementById('edit-role-button')
-    const group_dict = JSON.parse(document.getElementById('permissions_set').content)
-    const add_content_check = document.getElementById('add_content_check')
-    const remove_content_check = document.getElementById('remove_content_check')
-    const manage_perms_check = document.getElementById('manage_perms_check')
+    const group_selector = document.getElementById("select-role");
+    const delete_button = document.getElementById('delete-role-button');
+    const new_role_button = document.getElementById('new-role-button');
+    const submit_changes_button = document.getElementById('edit-role-button');
+    const group_dict = null;
+    if (document.getElementById('permissions_set') && document.getElementById('permissions_set') != null ) {
+        group_dict = JSON.parse(document.getElementById('permissions_set').content);   
+    }
+    const add_content_check = document.getElementById('add_content_check');
+    const remove_content_check = document.getElementById('remove_content_check');
+    const manage_perms_check = document.getElementById('manage_perms_check');
     // const remove_users_check = document.getElementById('remove_users_check')
 
     group_selector.addEventListener("change", function () {
@@ -79,22 +82,22 @@ document.addEventListener("DOMContentLoaded", function () {
             uncheck_all()
             const group_name_inputs = document.getElementsByClassName("hidden_new_group_name_input")
             Array.from(group_name_inputs).forEach((input) => {
-                input.classList.remove('hidden_new_group_name_input')
-                input.classList.add('visible_new_group_name_input')
-                new_role_button.classList.remove('new-role-hidden')
-                new_role_button.classList.add('new-role')
-                submit_changes_button.classList.add('edit-role-hidden')
-                submit_changes_button.classList.remove('edit-role')
-                delete_button.classList.add("delete-hidden")
-                delete_button.classList.remove("delete")
+                input.classList.remove('hidden_new_group_name_input');
+                input.classList.add('visible_new_group_name_input');
+                new_role_button.classList.remove('new-role-hidden');
+                new_role_button.classList.add('new-role');
+                submit_changes_button.classList.add('edit-role-hidden');
+                submit_changes_button.classList.remove('edit-role');
+                delete_button.classList.add("delete-hidden");
+                delete_button.classList.remove("delete");
             })
         } else {
-            const group_name_inputs = document.getElementsByClassName("visible_new_group_name_input")
+            const group_name_inputs = document.getElementsByClassName("visible_new_group_name_input");
             Array.from(group_name_inputs).forEach((input) => {
-                input.classList.add('hidden_new_group_name_input')
-                input.classList.remove('visible_new_group_name_input')
-                new_role_button.classList.remove('new-role')
-                new_role_button.classList.add('new-role-hidden')
+                input.classList.add('hidden_new_group_name_input');
+                input.classList.remove('visible_new_group_name_input');
+                new_role_button.classList.remove('new-role');
+                new_role_button.classList.add('new-role-hidden');
             })
         }
 
@@ -143,7 +146,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const registration_toggle = document.getElementById("registration_toggle")
 
     if (registration_toggle != null) {
-        const registrations_are_active = document.getElementById('registrations_are_active').content
+        const registrations_are_active = null;
+        
+        if (document.getElementById('registrations_are_active') && document.getElementById('registrations_are_active') != null) {
+            registrations_are_active = document.getElementById('registrations_are_active').content;
+        }
         const registration_toggle_form = document.getElementById("registration_toggle_form")
 
         registration_toggle.checked = registrations_are_active == "True"

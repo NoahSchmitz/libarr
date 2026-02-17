@@ -117,14 +117,15 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    // This works fairly well, but there are undesirable edgecases where you were hovered over an expanded bar when you left the page, but on the next pageload. 
     // Restore sidebar state from localstorage
-    const initialSidebarState = localStorage.getItem('sidebarState');
-    console.log('Initial Sidebar state is: ', initialSidebarState);
-    if (initialSidebarState != "" && initialSidebarState != null) {
-        setSidebarState(initialSidebarState);
-    } else {
-        setSidebarState("hidden");
-    }
+    // const initialSidebarState = localStorage.getItem('sidebarState');
+    // console.log('Initial Sidebar state is: ', initialSidebarState);
+    // if (initialSidebarState != "" && initialSidebarState != null && initialSidebarState != 'hidden') {
+    //     setSidebarState(initialSidebarState);
+    // } else {
+    //     setSidebarState("hidden");
+    // }
 
     const initiallyPinned = localStorage.getItem('sidebarPinnedOpen');
     console.log("Initially Pinned: ", initiallyPinned);
