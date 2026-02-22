@@ -312,7 +312,12 @@ main {
 #toggle-sidebar {
     display: flex;
     position: fixed;
-    left: 0rem;
+    left: 0px;
+    /* These are important for positioning on safari*/
+    bottom: 100%;
+    top: 0px;
+    max-width: 4rem;
+    /* -------------------------------------------- */
     align-items: center;
     min-height: 2rem;
     min-width: 2rem;

@@ -76,6 +76,7 @@ class ForcedAlignment:
             i.e. emissions, waveform_size
         '''
         if use_cache:
+            #print("Trying Cache")
             preprocessing_audio_file_path_prefix, _ = os.path.splitext(audio_file_path)
             emissions_save_file = preprocessing_audio_file_path_prefix + "_emissions.cache"
             waveform_size_save_file = preprocessing_audio_file_path_prefix + "_waveformsize.cache"
@@ -91,14 +92,16 @@ class ForcedAlignment:
                 torch.save(waveform.size(1), waveform_size_save_file)
 
             if os.path.exists(emissions_save_file):
+                #print("Returning Cache")
                 return torch.load(emissions_save_file, weights_only=False).to(ForcedAlignment.device), torch.load(waveform_size_save_file, weights_only=False)
-
+        #print("Skipping Cache")
         # used for chunking audio. Constants given should be roughly 2 minutes of audio at a time with a 20 second context overlap.
         context_size = 480128  # 2 minutes?
         context_overlap = 80021  # 20 seconds?
         assert (context_overlap < context_size)
-
+        #print("Loading audio file")
         waveform, sample_rate = torchaudio.load(audio_file_path)  # has ffmpeg and Sox system calls built-in
+        #print("Loaded")
         waveform = waveform.to(ForcedAlignment.device)
         if sample_rate != ForcedAlignment.model_sample_rate:
             waveform = ForcedAlignment.resample_waveform(waveform, sample_rate)
@@ -417,7 +420,7 @@ class ForcedAlignment:
                 (float representing average confidence across all words in transcript,
                 text to be written to a vtt file)
         '''
-
+        #print('Making Emmissions...')
         emissions, waveform_size = ForcedAlignment.get_emissions_from_audio(audio_file_path)
         # Get emissions from each channel putting forth the highest confidence from each channel. If someone speaks in the left earm and then someone speaks in the right, we want the confidence from both to be processed and on the same channel.
         emissions = torch.max(emissions, dim=0, keepdim=True)[0]

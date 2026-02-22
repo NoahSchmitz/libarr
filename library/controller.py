@@ -1009,82 +1009,98 @@ def should_skip_vtt(audiobook_path: str) -> bool:
         return True
     return False
 
-
-def attempt_merge_pair(book_a_id: int, book_b_id: int) -> None:
+def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
     """
     Specific matching: compare exactly two Book instances.
     """
-    # There should only ever be one, nevertheless, grab the "first"
-    book_a = models.Book.objects.filter(
-        bookId=book_a_id).order_by('id').first()
-    book_b = models.Book.objects.filter(
-        bookId=book_b_id).order_by('id').first()
-    # Medium check
-    if book_a.medium == book_b.medium:
-        print("Skipping same-medium pair.")
-        return
-
-    if set([book_a.medium, book_b.medium]) != {"ebook", "audiobook"}:
-        print(f"Invalid mediums: {book_a.medium}, {book_b.medium}")
-        return
-
-    diff = forced_alignment_worker.calculate_difference(
-        book_a.title, book_b.title,
-        book_a.author, book_b.author
-    )
-    # This is User initiated, lets take thier word for it,
-    # At some point, I would like to add a "Are you sure" dialog
-    # if it exceeds the edit distance max
-    # if diff > settings.EDIT_DISTANCE:
-    #     print(f"Edit distance {diff} exceeds tolerance.")
-    #     return
-
-    # Assign paths
-    ebook, audiobook = (
-        (book_a, book_b)
-        if book_a.medium == 'ebook' else
-        (book_b, book_a)
-    )
-    ebook_path = default_storage.path(ebook.text_filefield.name)
-    audiobook_path = default_storage.path(audiobook.audio_filefield.name)
-
-    if not (os.path.isfile(ebook_path) and os.path.isfile(audiobook_path)):
-        return
-
-    # Skip if VTT already generated
-    if not should_skip_vtt(audiobook_path):
-        cfis = ForcedAlignment.build_all_cfis(ebook_path)
-        score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(
-            audiobook_path, cfis)
-        print(f"Alignment confidence: {score}")
-
-        if score >= ForcedAlignment.confidence_match_threshold:
-            base = default_storage.path(audiobook.audio_filefield.name)
-            ForcedAlignment.write_string_to_file(
-                vtt_text, forced_alignment_worker.get_vtt_path(base))
-            ForcedAlignment.write_string_to_file(
-                json_text, forced_alignment_worker.get_json_path(base))
-        else:
-            print(
-                f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found!")
+    job = models.Job.objects.get(job_id=job_id)
+    job.status = 'processing'
+    job.save()
+    try:
+        # Get job record
+        # There should only ever be one, nevertheless, grab the "first"
+        book_a = models.Book.objects.filter(
+            bookId=book_a_id).order_by('id').first()
+        book_b = models.Book.objects.filter(
+            bookId=book_b_id).order_by('id').first()
+        # Medium check
+        if book_a.medium == book_b.medium:
+            print("Skipping same-medium pair.")
             return
-    metadata_dict = {}
-    audiobook_meta = audiobook._meta
-    for field in audiobook_meta.concrete_fields:
-        val = getattr(audiobook, field.name)
-        if isinstance(field, FileField):
-            # for FileFields, return the filename
-            if val and getattr(val, "name", ""):
-                metadata_dict.setdefault("filepath", val.name)
-            print(val.name)
-        else:
-            metadata_dict[field.name] = val
-    metadata_dict['medium'] = audiobook.medium
-    print(metadata_dict)
-    forced_alignment_worker.link_books(metadata_dict, ebook.bookId)
 
-    print(
-        f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
+        if set([book_a.medium, book_b.medium]) != {"ebook", "audiobook"}:
+            print(f"Invalid mediums: {book_a.medium}, {book_b.medium}")
+            return
+
+        diff = forced_alignment_worker.calculate_difference(
+            book_a.title, book_b.title,
+            book_a.author, book_b.author
+        )
+        # This is User initiated, lets take thier word for it,
+        # At some point, I would like to add a "Are you sure" dialog
+        # if it exceeds the edit distance max
+        # if diff > settings.EDIT_DISTANCE:
+        #     print(f"Edit distance {diff} exceeds tolerance.")
+        #     return
+
+        # Assign paths
+        ebook, audiobook = (
+            (book_a, book_b)
+            if book_a.medium == 'ebook' else
+            (book_b, book_a)
+        )
+        ebook_path = default_storage.path(ebook.text_filefield.name)
+        audiobook_path = default_storage.path(audiobook.audio_filefield.name)
+
+        if not (os.path.isfile(ebook_path) and os.path.isfile(audiobook_path)):
+            return
+        #print("valid text + audio")
+        # Skip if VTT already generated
+        if not should_skip_vtt(audiobook_path):
+            #print('Making CFIs...')
+            cfis = ForcedAlignment.build_all_cfis(ebook_path)
+            #print('Making VTT...')
+            score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(
+                audiobook_path, cfis)
+            print(f"Alignment confidence: {score}")
+
+            if score >= ForcedAlignment.confidence_match_threshold:
+                base = default_storage.path(audiobook.audio_filefield.name)
+                ForcedAlignment.write_string_to_file(
+                    vtt_text, forced_alignment_worker.get_vtt_path(base))
+                ForcedAlignment.write_string_to_file(
+                    json_text, forced_alignment_worker.get_json_path(base))
+                #print('VTT + JSON Complete...')
+            else:
+                print(
+                    f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found!")
+                return
+        metadata_dict = {}
+        audiobook_meta = audiobook._meta
+        for field in audiobook_meta.concrete_fields:
+            val = getattr(audiobook, field.name)
+            if isinstance(field, FileField):
+                # for FileFields, return the filename
+                if val and getattr(val, "name", ""):
+                    metadata_dict.setdefault("filepath", val.name)
+                print(val.name)
+            else:
+                metadata_dict[field.name] = val
+        metadata_dict['medium'] = audiobook.medium
+        print(metadata_dict)
+        job.progress = 90
+        forced_alignment_worker.link_books(metadata_dict, ebook.bookId)
+        # Mark complete
+        job.status = 'completed'
+        job.progress = 100
+        job.save()
+        print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
+    except Exception as e:
+        job.status = 'Failed'
+        job.error = str(e)
+        # job.result = traceback.format_exc() # Save the stack trace for debugging
+        job.save()
+        print('An exception occurred: '+str(e))
 
 
 def save_as_new_title(metadata):

@@ -29,6 +29,8 @@ from persistqueue import Queue
 from Levenshtein import distance as edit_distance
 from tqdm import tqdm
 from django.core.files import File
+from django_q.tasks import async_task
+
 use_align = settings.USE_ALIGN
 
 job_queue = Queue(path=MEDIA_ROOT+"/job queue",
@@ -115,78 +117,88 @@ def compute_supported_inputs() -> set[str]:
         Returns:
             A set of strings. E.g. {".mp3",".m4a",".mov"}
     """
-    ffmpeg_supported_demuxer_output = subprocess.run(
-        ["ffmpeg",           # application being invoked
-         "-hide_banner",     # Removes copy right disclaimer from output
-         "-demuxers"         # Getting the formats that ffmpeg supports as inputs
-         ],
-        # Output the results of the command here instead of to stdout (the server console)
-        capture_output=True,
-        text=True            # Output is a string instead of binary output.
-    ).stdout                 # store only the output of the subprocess
-    # Example output
-    """
-     File formats:
-     D. = Demuxing supported
-     .E = Muxing supported
-     --
-     D  3dostr          3DO STR
-     D  alias_pix       Alias/Wavefront PIX image
-     D  amrnb           raw AMR-NB
-     D  amrwb           raw AMR-WB
-     D  anm             Deluxe Paint Animation
-     D  aptx_hd         raw aptX HD
-     D  aqtitle         AQTitle subtitles
-     D  argo_asf        Argonaut Games ASF
-     D  bethsoftvid     Bethesda Softworks VID
-     D  bfi             Brute Force & Ignorance
-     D  h263            raw H.263
-     D  jpegxl_pipe     piped jpegxl sequence
-     D  matroska,webm   Matroska / WebM
-     D  mov,mp4,m4a,3gp,3g2,mj2 QuickTime / MOV
-     D  mp3             MP2/3 (MPEG audio layer 2/3)
-     D  mpc             Musepack"""
-    lines = ffmpeg_supported_demuxer_output.splitlines()
-    supported_demuxers = []
-    for line in lines:
-        line = line.strip()
-        if line[0] != "D":  # skip lines "File formats:", ".E = Muxing supported", and "--"
-            continue
-        elif line[1] != ".":  # skip line " D. = Demuxing supported"
-            # take the entries in the second column, split them up by comma and add them to the list
-            supported_demuxers.extend(line.split()[1].split(","))
-    supported_input_extentions = set()
-    print("Parsing ffmpeg for supported file formats")
-    for demuxer in tqdm(supported_demuxers):
-        ffmpeg_demuxer_details = subprocess.run(
-            ["ffmpeg",                  # application being invoked
-             "-hide_banner",            # Removes copy right disclaimer from output
-             # Requests additional data for the given demuxer
-             "-h", f"demuxer={demuxer}"
-             ],
+    supported_inputs_job_id = add_job_to_queue(compute_supported_inputs)
+    job = Job.objects.get(job_id=supported_inputs_job_id)
+    job.status = "processing"
+    job.save()
+
+    try:
+        ffmpeg_supported_demuxer_output = subprocess.run(
+            ["ffmpeg",           # application being invoked
+            "-hide_banner",     # Removes copy right disclaimer from output
+            "-demuxers"         # Getting the formats that ffmpeg supports as inputs
+            ],
             # Output the results of the command here instead of to stdout (the server console)
             capture_output=True,
-            # Output is a string instead of binary output.
-            text=True
-        ).stdout                        # store only the output of the subprocess
-
-        # example output
-        """Demuxer mov,mp4,m4a,3gp,3g2,mj2 [QuickTime / MOV]:
-        Common extensions: mov,mp4,m4a,3gp,3g2,mj2,psp,m4b,ism,ismv,isma,f4v,avif.
-    mov,mp4,m4a,3gp,3g2,mj2 AVOptions:
-    -use_absolute_path <boolean>    .D.V....... allow using absolute path when opening alias, this is a possible security issue (default false)"""
-
-        for line in ffmpeg_demuxer_details.splitlines():
+            text=True            # Output is a string instead of binary output.
+        ).stdout                 # store only the output of the subprocess
+        # Example output
+        """
+        File formats:
+        D. = Demuxing supported
+        .E = Muxing supported
+        --
+        D  3dostr          3DO STR
+        D  alias_pix       Alias/Wavefront PIX image
+        D  amrnb           raw AMR-NB
+        D  amrwb           raw AMR-WB
+        D  anm             Deluxe Paint Animation
+        D  aptx_hd         raw aptX HD
+        D  aqtitle         AQTitle subtitles
+        D  argo_asf        Argonaut Games ASF
+        D  bethsoftvid     Bethesda Softworks VID
+        D  bfi             Brute Force & Ignorance
+        D  h263            raw H.263
+        D  jpegxl_pipe     piped jpegxl sequence
+        D  matroska,webm   Matroska / WebM
+        D  mov,mp4,m4a,3gp,3g2,mj2 QuickTime / MOV
+        D  mp3             MP2/3 (MPEG audio layer 2/3)
+        D  mpc             Musepack"""
+        lines = ffmpeg_supported_demuxer_output.splitlines()
+        supported_demuxers = []
+        for line in lines:
             line = line.strip()
-            if line.startswith("Common extensions: "):
-                line = line.removeprefix("Common extensions: ")
-                extentions = line.split(",")
-                # remove the trailing "." e.g. "f4v,avif."
-                extentions[-1] = extentions[-1][:-1]
-                for extention in extentions:
-                    # prefix every extention with a "." because file_ext from  file_root, file_ext = os.path.splitext(dir_entry)  outputs extentions with "." such as ".mp3"
-                    supported_input_extentions.add("."+extention)
+            if line[0] != "D":  # skip lines "File formats:", ".E = Muxing supported", and "--"
+                continue
+            elif line[1] != ".":  # skip line " D. = Demuxing supported"
+                # take the entries in the second column, split them up by comma and add them to the list
+                supported_demuxers.extend(line.split()[1].split(","))
+        supported_input_extentions = set()
+        print("Parsing ffmpeg for supported file formats")
+        for demuxer in tqdm(supported_demuxers):
+            ffmpeg_demuxer_details = subprocess.run(
+                ["ffmpeg",                  # application being invoked
+                "-hide_banner",            # Removes copy right disclaimer from output
+                # Requests additional data for the given demuxer
+                "-h", f"demuxer={demuxer}"
+                ],
+                # Output the results of the command here instead of to stdout (the server console)
+                capture_output=True,
+                # Output is a string instead of binary output.
+                text=True
+            ).stdout                        # store only the output of the subprocess
 
+            # example output
+            """Demuxer mov,mp4,m4a,3gp,3g2,mj2 [QuickTime / MOV]:
+            Common extensions: mov,mp4,m4a,3gp,3g2,mj2,psp,m4b,ism,ismv,isma,f4v,avif.
+        mov,mp4,m4a,3gp,3g2,mj2 AVOptions:
+        -use_absolute_path <boolean>    .D.V....... allow using absolute path when opening alias, this is a possible security issue (default false)"""
+
+            for line in ffmpeg_demuxer_details.splitlines():
+                line = line.strip()
+                if line.startswith("Common extensions: "):
+                    line = line.removeprefix("Common extensions: ")
+                    extentions = line.split(",")
+                    # remove the trailing "." e.g. "f4v,avif."
+                    extentions[-1] = extentions[-1][:-1]
+                    for extention in extentions:
+                        # prefix every extention with a "." because file_ext from  file_root, file_ext = os.path.splitext(dir_entry)  outputs extentions with "." such as ".mp3"
+                        supported_input_extentions.add("."+extention)
+    except:
+      print('An exception occurred')
+    job.status = 'Completed'
+    job.progress = 100
+    job.save()
     return supported_input_extentions
 
 
@@ -647,6 +659,7 @@ def file_conversion_worker():
                 # print("Adding converted: ", new_file.name, " to the been checked list!")
                 lock.acquire()
                 try:
+                    add_job_to_queue('upload_and_save_book')
                     upload_and_save_book(new_file, old_file_root_name)
                 except Exception as e:
                     print("converted file upload error", e)
@@ -864,77 +877,69 @@ def watchdog(threads, thread_set_lock):
                 file_conversion_worker_thread.start()
         thread_set_lock.release()
 
-
-def add_job_to_queue(function, args):
-    '''
-    add_job_to_queue - Adds a job to the job queue
-        Args:
-            function - function to be added to the job queue
-            args - parameters to be passed into the function  
-    '''
+def add_job_to_queue(func_name, *args):
+    """
+    Generic dispatcher for background tasks.
+    
+    Args:
+        func_name (str): The name of the function to run (e.g., 'cache_audiobook')
+        *args: Arguments to pass to that function
+    """
     job_id = str(uuid.uuid4())
-    print(f"Creating job {job_id} for function {function.__name__}")
-    if function.__name__ == "cache_audiobook":
-        print("Adding cache_audiobook to the job queue")
-        # Create a job record in the database
-        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(
-            args[0]).split('/')[5] if str(
-            args[0]).split('/')[5] is not None else str(
-            args[0]), status='queued', progress=0, result=None, error=None)
-        job.save()
-        pass
-    elif function.__name__ == "attempt_merge":
-        print("Adding attempt_merge to the job queue")
-        # Create a job record in the database
-        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(
-            args[0]), status='queued', progress=0, result=None, error=None)
-        job.save()
-    elif function.__name__ == "unlink_book":
-        print("Adding unlink_book to the job queue")
-        # Create a job record in the database
-        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(
-            args[0]), status='queued', progress=0, result=None, error=None)
-        job.save()
-    elif function.__name__ == "link_books":
-        print("Adding link_books to the job queue")
-        # Create a job record in the database
-        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(
-            args[0]), status='queued', progress=0, result=None, error=None)
-        job.save()
-    elif function.__name__ == "get_vtt_path":
-        print("Adding get_vtt_path to the job queue")
-        # Create a job record in the database
-        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(
-            args[0]), status='queued', progress=0, result=None, error=None)
-        job.save()
-    elif function.__name__ == "get_json_path":
-        print("Adding get_json_path to the job queue")
-        # Create a job record in the database
-        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(
-            args[0]), status='queued', progress=0, result=None, error=None)
-        job.save()
-    elif function.__name__ == "calculate_difference":
-        print("Adding calculate_difference to the job queue")
-        # Create a job record in the database
-        job = Job.objects.create(job_id=job_id, function=function.__name__, arguments=str(
-            args[0]), status='queued', progress=0, result=None, error=None)
-        job.save()
+    
+    # Create simplified record for Frontend
+    # create this so the UI has something to poll immediately.
+    Job.objects.create(
+        job_id=job_id,
+        function=func_name,
+        arguments=str(args[0]) if args else "No Args",
+        status='queued',
+        progress=0
+    )
 
-    job_queue.put((function, *args))
+    print(f"Creating job {job_id} for function {func_name}")
 
+    # Dispatch to Django-Q
+    # We pass 'job_id' as the first argument so the task can update its own status.
+    task_path = f"{func_name}" 
+    
+    async_task(
+        task_path,       # Path to the function
+        job_id,          # Pass job_id so the task can update the DB
+        *args,           # Pass the actual arguments (book path, etc.)
+        task_name=job_id # Optional: easier debugging in Django Admin
+    )
 
-def cache_audiobook(book_path):
+    return job_id
+
+def cache_audiobook(job_id, book_path):
     '''
     cache_audiobook - caches emissions an audiobook for forced alignment processes
         Args:
             book_path - Path to the audiobook to be processes
     '''
-    print("Caching emissions for forced alignment")
-    job = Job.objects.filter(arguments=book_path).first()
+    try:
+        # Get job record
+        job = Job.objects.get(job_id=job_id)
+        job.status = 'processing'
+        job.save()
 
-    ForcedAlignment.get_emissions_from_audio(book_path)
-    print("Finished caching emissions for forced alignment")
+        print("Caching emissions for forced alignment")
+        job = Job.objects.filter(arguments=book_path).first()
 
+        ForcedAlignment.get_emissions_from_audio(book_path)
+        print("Finished caching emissions for forced alignment")
+        # Mark complete
+        job.status = 'completed'
+        job.progress = 100
+        job.save()
+    except Exception as e:
+            # 3. Handle Failures Gracefully
+            job.status = 'failed'
+            job.error = str(e)
+            # job.result = traceback.format_exc() # Save the stack trace for debugging
+            job.save()
+            raise e # Re-raise so Django-Q also knows it failed
 
 def attempt_merge(metadata: dict, models_books_objects, django_max):
     from library.controller import save_as_new_title

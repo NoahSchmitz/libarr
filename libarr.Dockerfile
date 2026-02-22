@@ -1,5 +1,5 @@
 # Use the official Python runtime image
-FROM python:3.12 AS builder
+FROM python:3.12-bookworm AS builder
  
 # Create the app directory
 RUN mkdir /app
