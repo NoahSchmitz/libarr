@@ -117,11 +117,6 @@ def compute_supported_inputs() -> set[str]:
         Returns:
             A set of strings. E.g. {".mp3",".m4a",".mov"}
     """
-    supported_inputs_job_id = add_job_to_queue(compute_supported_inputs)
-    job = Job.objects.get(job_id=supported_inputs_job_id)
-    job.status = "processing"
-    job.save()
-
     try:
         ffmpeg_supported_demuxer_output = subprocess.run(
             ["ffmpeg",           # application being invoked
@@ -195,10 +190,7 @@ def compute_supported_inputs() -> set[str]:
                         # prefix every extention with a "." because file_ext from  file_root, file_ext = os.path.splitext(dir_entry)  outputs extentions with "." such as ".mp3"
                         supported_input_extentions.add("."+extention)
     except:
-      print('An exception occurred')
-    job.status = 'Completed'
-    job.progress = 100
-    job.save()
+        print('An exception occurred')
     return supported_input_extentions
 
 
@@ -657,14 +649,14 @@ def file_conversion_worker():
                 new_file = convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions)
                 been_checked.add(new_file.name)
                 # print("Adding converted: ", new_file.name, " to the been checked list!")
-                lock.acquire()
+                #lock.acquire()
                 try:
-                    add_job_to_queue('upload_and_save_book')
-                    upload_and_save_book(new_file, old_file_root_name)
+                    add_job_to_queue('library.controller.upload_and_save_book', new_file, old_file_root_name)
+                    #upload_and_save_book(new_file, old_file_root_name)
                 except Exception as e:
                     print("converted file upload error", e)
                 finally:
-                    lock.release()
+                    #lock.release()
                     been_checked.remove(relpath)
         except Exception as e:
             print("File Conversion Worker Thread Exception:", e)

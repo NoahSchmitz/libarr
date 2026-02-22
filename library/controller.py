@@ -914,7 +914,7 @@ def delete_book(bookId):
 # ^----- UTILS -----^
 
 # v----- UPLOAD PROCCESSING -----v
-def upload_and_save_book(book_file, old_file_root):
+def upload_and_save_book(job_id, book_file, old_file_root):
     """
     Upload file and save new book object:
     Args:
@@ -995,7 +995,7 @@ def upload_and_save_book(book_file, old_file_root):
     metadata['filepath'] = rel_path
     # 5) Enqueue alignment or save
     if settings.USE_ALIGN == "True":
-        forced_alignment_worker.add_job_to_queue(forced_alignment_worker.attempt_merge, (metadata, models.Book.objects, default_storage, Max,))
+        forced_alignment_worker.add_job_to_queue('alignment.forced_alignment_worker.attempt_merge', (metadata, models.Book.objects, default_storage, Max,))
     else:
         save_as_new_title(metadata)
     return rel_path
