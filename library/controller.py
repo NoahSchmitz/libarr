@@ -921,12 +921,16 @@ def upload_and_save_book(job_id, book_file, old_file_root):
         book_file (epub, m4b/audio, zip): new book to be added
     Returns:
     """
+    job = models.Job.objects.get(job_id=job_id)
+    job.status = 'processing'
+    job.save()
 
     book_filename, ext = os.path.splitext(book_file.name.lower())
-    # print("Starting upload of: ", book_filename)
+    print("Starting upload of: ", book_filename)
     medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz': 'comic', '.cbr': 'comic'}
     file_medium = medium_map.get(ext)
     print("File medium: ", file_medium)
+
     if not file_medium:
         print("Unknown medium; JSON or VTT? ", slugify(os.path.basename(book_filename)))
         library = models.Book.objects.all()
@@ -949,7 +953,13 @@ def upload_and_save_book(job_id, book_file, old_file_root):
                 # print("Delete old one")
                 # 3) delete the old one
                 default_storage.delete(book_file.name)
+                job.status = 'Finished'
+                job.result = 'vtt and/or json file imported'
+                job.save()
                 return
+        job.status = 'Failed'
+        job.result = 'No compatible files found for conversion'
+        job.save()
         return
     else:
         print("Checking for file metadata")
@@ -998,6 +1008,9 @@ def upload_and_save_book(job_id, book_file, old_file_root):
         forced_alignment_worker.add_job_to_queue('alignment.forced_alignment_worker.attempt_merge', (metadata, models.Book.objects, default_storage, Max,))
     else:
         save_as_new_title(metadata)
+    job.status = 'Finished'
+    job.result = 'File uploaded'
+    job.save()
     return rel_path
 
 

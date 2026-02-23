@@ -33,6 +33,7 @@ RUN chmod 644 /usr/lib/calibre/unrardll.py
 RUN useradd -m -r appuser && \
     mkdir /app&& \
     mkdir /app/volume&& \
+    mkdir /app/volume/upload&& \
     mkdir /app/volume/staticfiles&& \
     mkdir /app/volume/books&& \
     mkdir /app/volume/books/temp&& \

@@ -11,6 +11,7 @@ COPY unrardll.py /usr/lib/calibre/unrardll.py
 RUN chmod 644 /usr/lib/calibre/unrardll.py
 
 RUN mkdir -p volume/books/temp
+RUN mkdir -p volume/upload
 
 COPY requirements.txt /tmp/pip-tmp/
 

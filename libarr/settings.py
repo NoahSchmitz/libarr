@@ -40,6 +40,7 @@ CSRF_COOKIE_SECURE = True
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', "").split(',')
 
 MEDIA_ROOT = os.path.join(BASE_DIR / "volume/books/")
+UPLOAD_ROOT = os.path.join(BASE_DIR / "volume/uploads/")
 MEDIA_URL = "/books/"
 
 DATA_UPLOAD_MAX_NUMBER_FILES = 2000
@@ -101,17 +102,17 @@ TEMPLATES = [
 Q_CLUSTER = {
     'name': 'DjangORM',
     'workers': 4,               # Number of parallel tasks
-    'recycle': 500,             # Restart workers after 500 tasks (prevents memory leaks)
-    'timeout': 600,             # Kill tasks running longer than 10 minutes
-    'retry': 605,       # retry MUST be larger than timeout (e.g. 10 mins 5 sec)
+    'recycle': 500,             # Restart workers after 500 tasks (incase of memory leak)
+    'timeout': 43200,             # Kill tasks running longer than 12 hours
+    'retry': 43300,       # retry MUST be larger than timeout
     'compress': True,           # Compress task payload in DB
     'save_limit': 250,          # Keep last 250 successful tasks in DB
     'queue_limit': 500,         # Max tasks in queue
     'label': 'Django Q',
-    'orm': 'default'            # Crucial: Tells it to use your default database
+    'orm': 'default'            # Tells it to use default database
 }
 
-WSGI_APPLICATION = 'libarr.wsgi.application'
+#WSGI_APPLICATION = 'libarr.wsgi.application'
 
 
 # Database

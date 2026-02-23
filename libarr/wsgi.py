@@ -17,4 +17,4 @@ from django.core.wsgi import get_wsgi_application
 application = get_wsgi_application()
 
 import alignment.forced_alignment_worker
-alignment.forced_alignment_worker.start_worker()
+# alignment.forced_alignment_worker.start_worker()

@@ -1144,7 +1144,7 @@ def handle_file_upload(request):
     is_last    = request.POST.get('end') == '1'
 
     # 2. Ensure temp dir
-    temp_dir = os.path.join(settings.MEDIA_ROOT, 'temp')
+    temp_dir = os.path.join(settings.BASE_DIR, 'temp')
     os.makedirs(temp_dir, exist_ok=True)
 
     # 3. Decide temp name
@@ -1165,10 +1165,13 @@ def handle_file_upload(request):
         with open(temp_path, "rb") as f:
             data = f.read()
 
-        if default_storage.exists(filename):
-            default_storage.delete(filename)
+        if os.path.exists(os.path.join(settings.UPLOAD_ROOT, filename)):
+            os.remove(os.path.join(settings.UPLOAD_ROOT, filename))
 
-        default_storage.save(filename, ContentFile(data))
+        with open(os.path.join(settings.UPLOAD_ROOT, filename), "wb") as file:
+            file.write(data);
+
+
         os.remove(temp_path)
         return JsonResponse({"success": True})
 
@@ -1230,8 +1233,8 @@ def merge_pair(request):
         return JsonResponse({'error': 'book IDs must be valid integers'}, status=400)
     if book_a_id_int is not None and book_b_id_int is not None:
         print("Adding job to queue...")
-        job_id = forced_alignment_worker.add_job_to_queue("library.controller.attempt_merge_pair", book_a_id_int, book_b_id_int)
-        print('Job ID:', job_id)
+
+        forced_alignment_worker.add_job_to_queue("library.controller.attempt_merge_pair", book_a_id_int, book_b_id_int)
         #attempt_merge_pair(job_id, book_a_id_int, book_b_id_int)
     return JsonResponse({}, status=200)
 
