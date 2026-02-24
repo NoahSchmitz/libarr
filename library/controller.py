@@ -1,6 +1,8 @@
 from math import floor
 import zipfile
 from django.core.files.storage import default_storage
+from django.core.files.base import ContentFile
+from django.core.files import File
 from django.http import JsonResponse
 from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, \
     DurationField, CharField, OuterRef, F, Q, FileField
@@ -914,7 +916,7 @@ def delete_book(bookId):
 # ^----- UTILS -----^
 
 # v----- UPLOAD PROCCESSING -----v
-def upload_and_save_book(job_id, book_file, old_file_root):
+def upload_and_save_book(job_id, book_filepath, old_file_root):
     """
     Upload file and save new book object:
     Args:
@@ -925,6 +927,21 @@ def upload_and_save_book(job_id, book_file, old_file_root):
     job.status = 'processing'
     job.save()
 
+    with open(book_filepath, 'rb') as f:
+       data = f.read()
+    #Wrap it in a BytesIO so it's still “open” and seekable
+    buffer = io.BytesIO(data)
+    buffer.seek(0)
+    #Return a Django File object pointing at that buffer
+    new_name = os.path.basename(book_filepath)
+    book_file = File(buffer, name=new_name)
+    print("Prepping to delete Converted Copy...")
+    try:
+      os.remove(book_filepath)
+      print("Removed!")
+    except Exception as e:
+      print('Converted Deletion exception occurred: ', e)
+    
     book_filename, ext = os.path.splitext(book_file.name.lower())
     print("Starting upload of: ", book_filename)
     medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz': 'comic', '.cbr': 'comic'}
@@ -953,7 +970,7 @@ def upload_and_save_book(job_id, book_file, old_file_root):
                 # print("Delete old one")
                 # 3) delete the old one
                 default_storage.delete(book_file.name)
-                job.status = 'Finished'
+                job.status = 'finished'
                 job.result = 'vtt and/or json file imported'
                 job.save()
                 return
@@ -1008,7 +1025,7 @@ def upload_and_save_book(job_id, book_file, old_file_root):
         forced_alignment_worker.add_job_to_queue('alignment.forced_alignment_worker.attempt_merge', (metadata, models.Book.objects, default_storage, Max,))
     else:
         save_as_new_title(metadata)
-    job.status = 'Finished'
+    job.status = 'finished'
     job.result = 'File uploaded'
     job.save()
     return rel_path
@@ -1455,13 +1472,13 @@ def get_cover_options(bookId):
     # print(data)
 
     #  Trying with Title w/o anything after ',' + Author
-    if data['totalItems'] <= 0:
+    if (data.get('totalItems') and data.get('totalItems') <= 0):
         print("try modified title + Author")
         query = f'intitle:{title.split(',')[0]}+inauthor:{author}'
         data = google_books_api_query(query)
 
     #  Trying with Title w/o anything after ',' NO AUTHOR
-    if data['totalItems'] <= 0:
+    if (data.get('totalItems') and data.get('totalItems') <= 0):
         print("try modified title NO AUTHOR")
         query = f'intitle:{title.split(',')[0]}'
         data = google_books_api_query(query)

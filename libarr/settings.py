@@ -39,9 +39,11 @@ SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', "").split(',')
 
-MEDIA_ROOT = os.path.join(BASE_DIR / "volume/books/")
+MEDIA_ROOT  = os.path.join(BASE_DIR / "volume/books/")
 UPLOAD_ROOT = os.path.join(BASE_DIR / "volume/uploads/")
-MEDIA_URL = "/books/"
+TEMP_DIR    = os.path.join(BASE_DIR / "volume/temp/")
+CONV_DIR    = os.path.join(BASE_DIR / "volume/converted/")
+MEDIA_URL   = "/books/"
 
 DATA_UPLOAD_MAX_NUMBER_FILES = 2000
 DEFAULT_ALLOWED_GROUPS = os.getenv('DEFAULT_ALLOWED_GROUPS', "Basic Reader,").split(',')
@@ -125,7 +127,9 @@ DATABASES = {
         'USER': os.getenv('DB_USER', 'root'),
         'PASSWORD': os.getenv('DB_PASSWORD'),
         'HOST': os.getenv('DB_HOST', '127.0.0.1'),
-        'PORT': os.getenv('DB_PORT', '3306')
+        'PORT': os.getenv('DB_PORT', '3306'),
+        'CONN_MAX_AGE': 60,           # Recycle connections older than 60 seconds
+        'CONN_HEALTH_CHECKS': True,   # Ping the DB before executing a query to ensure it's alive
     }
 }
 

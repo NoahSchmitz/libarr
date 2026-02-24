@@ -8,7 +8,7 @@ from alignment import forced_alignment_worker
 from libarr import models
 from libarr.models import Book
 from libarr.models import BookDisplaySettings
-from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS
+from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS, TEMP_DIR
 from library.controller import cache_image_from_binary, cache_online_cover_locally, delete_book, update_theme, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, fetch_user_permitted_books_with_progress, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
@@ -1144,7 +1144,7 @@ def handle_file_upload(request):
     is_last    = request.POST.get('end') == '1'
 
     # 2. Ensure temp dir
-    temp_dir = os.path.join(settings.BASE_DIR, 'temp')
+    temp_dir = TEMP_DIR
     os.makedirs(temp_dir, exist_ok=True)
 
     # 3. Decide temp name

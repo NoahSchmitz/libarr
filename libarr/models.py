@@ -311,6 +311,7 @@ class Job(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
     function = models.CharField(max_length=255)
     arguments = models.TextField(null=True, blank=True)
+    human_reference_note = models.TextField(null=True, blank=True)
     progress = models.IntegerField(null=True, blank=True)
     result = models.TextField(null=True, blank=True)
     error = models.TextField(null=True, blank=True)

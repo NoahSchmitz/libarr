@@ -1,3 +1,4 @@
+from django.db import close_old_connections
 from django.utils.text import slugify
 from pathlib import Path
 from django.core.files.base import ContentFile
@@ -7,7 +8,7 @@ import libarr
 from libarr.models import Job
 from libarr.models import Book
 from django.conf import settings
-from libarr.settings import MEDIA_ROOT, UPLOAD_ROOT
+from libarr.settings import MEDIA_ROOT, UPLOAD_ROOT, CONV_DIR, TEMP_DIR
 import threading
 import time
 import random
@@ -112,7 +113,6 @@ def directory_watchdog():
     Runs periodically via Django-Q2 Schedule.
     """
     from library.views import restore_lbrr
-    valid_audiobook_extensions = get_ffmpeg_supported_inputs()
     scan_dir = UPLOAD_ROOT
     possible_image_extentions_for_covers = {".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".jfi", ".gif", ".png", ".jp2", ".j2k", ".jpf", ".jpm", ".jpg2", ".j2c", ".jpc", ".jpx", ".mj2",
                                             ".webp", ".heif", ".heifs", ".heic", ".heics", ".avci", ".avcs", ".hif", ".avif", ".jxl", ".tif", ".tiff", ".bmp", ".dip", ".pbm", ".pgm", ".ppm", ".pnm", "bpg", ".svg", ".svgz"}
@@ -126,8 +126,6 @@ def directory_watchdog():
         file_path = os.path.join(scan_dir, filename)
         old_file_root_name, old_file_ext = os.path.splitext(filename)
 
-        # 1. Check if we are already processing this file
-        # This replaces your old in-memory 'been_checked' list!
         if Job.objects.filter(arguments__contains=filename, status__in=['queued', 'processing']).exists():
             continue # Skip, it's already in the queue
         
@@ -142,17 +140,15 @@ def directory_watchdog():
 
         if old_file_ext.lower() == ".zip":
             print("Attempting zip merge...")
-            with open(file_path, 'rb') as zip_archive:
-                zip_merge(zip_archive)
-            os.remove(file_path)
+            add_job_to_queue('alignment.forced_alignment_worker.zip_merge', file_path)
             continue
         if old_file_ext.lower() in exclude_extention_from_search:
             continue
         
-        new_file = convert_to_compatible_format(file_path, old_file_ext, valid_audiobook_extensions)
-                
+        valid_audiobook_extensions = get_ffmpeg_supported_inputs()
+        #print(valid_audiobook_extensions)
         # Dispatch the job
-        add_job_to_queue('library.controller.upload_and_save_book', new_file, filename)
+        add_job_to_queue('alignment.forced_alignment_worker.convert_to_compatible_format', file_path, old_file_ext, valid_audiobook_extensions)
 
     print("Watchdog: Scan complete.")
 
@@ -446,37 +442,62 @@ _nat_re = re.compile(r'(\d+)')
 def natural_key(s: str):
     return [int(t) if t.isdigit() else t for t in _nat_re.split(s)]
 
-def zip_merge(zip_archive):
-    with zipfile.ZipFile(zip_archive) as zf:
-        # Names in the ZIP (skip directory entries); sorted for stability
-        all_names = [n for n in zf.namelist() if not n.endswith('/')]
-        all_names.sort()
+def zip_merge(job_id, zip_archive):
+    job = Job.objects.get(job_id=job_id)
+    job.status = 'processing'
+    job.save()
 
-        folder_stem = Path(zf.filename).stem
-        rel_dir = os.path.join("temp", folder_stem)  # path relative to storage
-        abs_dir = Path(default_storage.path(rel_dir))
-        abs_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        with zipfile.ZipFile(zip_archive) as zf:
+            # Names in the ZIP (skip directory entries); sorted for stability
+            all_names = [n for n in zf.namelist() if not n.endswith('/')]
+            all_names.sort()
 
-        # Extract and record absolute paths in the intended order
-        input_paths = []
-        for arcname in all_names:
-            stem, ext = os.path.splitext(arcname)
-            rel_name = os.path.join(rel_dir, slugify(stem) + ext.lower())
-            default_storage.save(rel_name, ContentFile(zf.read(arcname)))
-            input_paths.append(Path(default_storage.path(rel_name)))
+            folder_stem = Path(zf.filename).stem
+            print(" Folder stem: ", folder_stem)
+            rel_dir = Path(folder_stem)
+            print("Relative Dir: ", rel_dir)
+            abs_dir = Path(TEMP_DIR / rel_dir)
+            print("Aboslute Dir: ", abs_dir)
+            abs_dir.mkdir(parents=True, exist_ok=True)
 
-    # Natural sort as a safety net (should handle 1 vs 10, 00a vs 00b, etc.)
-    input_paths.sort(key=lambda p: natural_key(p.name))
+            # Extract and record absolute paths in the intended order
+            input_paths = []
+            for arcname in all_names:
+                stem, ext = os.path.splitext(arcname)
+                rel_name = os.path.join(slugify(stem) + ext.lower())
+                full_file_path = os.path.join(abs_dir, rel_name)
+                os.makedirs(os.path.dirname(full_file_path), exist_ok=True)
+                input_paths.append(Path(full_file_path))
+                with open(full_file_path, 'wb') as f:
+                    f.write(zf.read(arcname))
+        os.remove(zip_archive)
+        # Natural sort as a safety net (should handle 1 vs 10, 00a vs 00b, etc.)
+        input_paths.sort(key=lambda p: natural_key(p.name))
 
-    # Sane output name in the same directory
-    out_ext = input_paths[0].suffix if input_paths else ".mp3"
-    out_path = abs_dir / f"{slugify(folder_stem)}_merged{out_ext}"
+        # Sane output name in the same directory
+        out_ext = input_paths[0].suffix if input_paths else ".mp3"
+        out_path = Path(abs_dir / f"{slugify(folder_stem)}_merged{out_ext}")
+        
+        print("Outputting merged file: ", out_path)
+        # Lossless concat using helper
+        concat_audio_copy([str(p) for p in input_paths], str(out_path))
+        shutil.move(out_path, UPLOAD_ROOT+'/'f"{slugify(folder_stem)}_merged{out_ext}")
+        shutil.rmtree(abs_dir)
+        
+        # Mark complete
+        job.status = 'finished'
+        job.progress = 100
+        job.save()
+    except Exception as e:
+        print("Error in Merging: ", e)
+        # Handle Failure
+        job.status = 'failed'
+        job.error = str(e)
+        # job.result = traceback.format_exc() # Save the stack trace for debugging
+        job.save()
+        raise e # Re-raise so Django-Q also knows it failed
 
-    # Lossless concat using your helper
-    concat_audio_copy([str(p) for p in input_paths], str(out_path))
-    move_file(str(out_path), os.path.basename(str(out_path)))
-    # default_storage.delete(zf.filename)
-    delete_storage_folder(rel_dir)
 
 def _ffconcat_escape(p: Path) -> str:
     s = p.as_posix()
@@ -605,90 +626,11 @@ def concat_audio_copy(
             except FileNotFoundError:
                 pass
 
-# def file_conversion_worker():
-#     valid_audiobook_extensions = get_ffmpeg_supported_inputs()
-#     clear_all_comic_caches()
-#     '''file_conversion_worker - periodically looks through the uploaded media to see if there's unsupported media, or not yet added media.
-#     If there is, it converts it to supported media and deletes the old copy'''
-#     from library.controller import upload_and_save_book
-#     from library.views import lock
-#     from library.views import restore_lbrr
-#     print("file conversion worker started")
-#     possible_image_extentions_for_covers = {".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".jfi", ".gif", ".png", ".jp2", ".j2k", ".jpf", ".jpm", ".jpg2", ".j2c", ".jpc", ".jpx", ".mj2",
-#                                             ".webp", ".heif", ".heifs", ".heic", ".heics", ".avci", ".avcs", ".hif", ".avif", ".jxl", ".tif", ".tiff", ".bmp", ".dip", ".pbm", ".pgm", ".ppm", ".pnm", "bpg", ".svg", ".svgz"}
-#     other_extentions = {"", ".cache",  ".old", ".npy"}
-#     # ".json", ".vtt",
-#     exclude_extention_from_search = other_extentions.union(possible_image_extentions_for_covers)
+def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook_extensions):
+    job = Job.objects.get(job_id=job_id)
+    job.status = 'processing'
+    job.save()
 
-#     been_checked = set()
-#     while True:
-#         time.sleep(5)
-#         try:
-#             directory = MEDIA_ROOT
-#             audio_files = list(Book.objects.values_list('audio_filefield', flat=True))
-#             text_files = list(Book.objects.values_list('text_filefield', flat=True))
-#             comic_files = list(Book.objects.values_list('comic_filefield', flat=True))
-#             files_already_in_db = audio_files + text_files + comic_files
-
-#             # helper to yield (relpath, fullpath) for every file, one-level deep
-#             def iter_media_files(root):
-#                 for name in os.listdir(root):
-#                     full = os.path.join(root, name)
-#                     if os.path.isdir(full):
-#                         # inside a subfolder – e.g. "MyBook/MyBook.epub"
-#                         for inner in os.listdir(full):
-#                             rel = f"{name}/{inner}"
-#                             yield rel, os.path.join(full, inner)
-#                     else:
-#                         # top-level file – e.g. "standalone.epub"
-#                         yield name, full
-
-#             for relpath, old_path in iter_media_files(directory):
-#                 if old_path.startswith("/workspaces/libarr/volume/books/temp/") or \
-#                         old_path.startswith("/workspaces/libarr/volume/books/locations/") or \
-#                         old_path.startswith("/workspaces/libarr/volume/books/.cache/") or \
-#                         old_path.startswith("/app/volume/books/locations/") or \
-#                         old_path.startswith("/app/volume/books/temp/") or \
-#                         old_path.startswith("/app/volume/books/.cache/"):
-#                     continue
-#                 old_file_root_name, old_file_ext = os.path.splitext(relpath)
-
-#                 if old_file_ext.lower() == ".lbrr":
-#                     print("Attempting lbrr restoration...")
-#                     with open(old_path, 'rb') as lbrr:
-#                         restore_lbrr(lbrr)
-#                     os.remove(old_path)
-#                     continue
-
-#                 if old_file_ext.lower() == ".zip":
-#                     print("Attempting zip merge...")
-#                     with open(old_path, 'rb') as zip_archive:
-#                         zip_merge(zip_archive)
-#                     os.remove(old_path)
-#                     continue
-
-#                 if old_file_ext.lower() in exclude_extention_from_search:
-#                     continue
-#                 if relpath in files_already_in_db or relpath in been_checked:
-#                     continue
-#                 been_checked.add(relpath)
-
-#                 new_file = convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions)
-#                 been_checked.add(new_file.name)
-#                 # print("Adding converted: ", new_file.name, " to the been checked list!")
-#                 #lock.acquire()
-#                 try:
-#                     add_job_to_queue('library.controller.upload_and_save_book', new_file, old_file_root_name)
-#                     #upload_and_save_book(new_file, old_file_root_name)
-#                 except Exception as e:
-#                     print("converted file upload error", e)
-#                 finally:
-#                     #lock.release()
-#                     been_checked.remove(relpath)
-#         except Exception as e:
-#             print("File Conversion Worker Thread Exception:", e)
-
-def convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensions):
     directory = MEDIA_ROOT
     # chose random strings because it's highly unlikely a user would name their media this.
     temp_epub = directory + \
@@ -784,27 +726,30 @@ def convert_to_compatible_format(old_path, old_file_ext, valid_audiobook_extensi
                 # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
                 if new_path != old_path and os.path.exists(new_path):
                     os.remove(new_path)
-                return file_object  # skip conversion and return original entry if cannot be converted
+                # skip conversion and return original entry if cannot be converted
+                add_job_to_queue('library.controller.upload_and_save_book', file_object, new_name)
 
     if os.path.exists(new_path):
-        with open(new_path, 'rb') as f:
-            data = f.read()
+        close_old_connections()
+        
+        final_dir = CONV_DIR
+        original_base_name, _ = os.path.splitext(os.path.basename(old_path))
+        new_extension = os.path.splitext(new_path)[1]
+        
+        final_path = os.path.join(final_dir, original_base_name + new_extension)
+        final_filename = os.path.basename(final_path)
 
-        # 2) Wrap it in a BytesIO so it's still “open” and seekable
-        buffer = io.BytesIO(data)
-        buffer.seek(0)
+        if new_path != final_path:
+            shutil.move(new_path, final_path)
 
-        # 3) Return a Django File object pointing at that buffer
-        new_name = os.path.basename(new_path)
-        file_object = File(buffer, name=new_name)
+        # Remove the original file (if it wasn't overwritten by the move)
+        if old_path != final_path and os.path.exists(old_path):
+            os.remove(old_path)
 
-        # always remove the original, once
-        os.remove(old_path)
-
-        # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
-        if new_path != old_path and os.path.exists(new_path):
-            os.remove(new_path)
-        return file_object
+        print(f"Cleanup complete. Queuing upload for {final_filename}...")
+        job.status = 'finished'
+        job.save()
+        add_job_to_queue('library.controller.upload_and_save_book', final_path, final_filename)
 
 def convert_cbr_to_cbz(cbr_filepath):
     """
@@ -857,45 +802,6 @@ def convert_cbr_to_cbz(cbr_filepath):
     print(f"Successfully created '{cbz_path}'")
     return str(cbz_path)
 
-""" def watchdog(threads, thread_set_lock):
-    '''watchdog - restarts threads that die unexpectedly
-        Args:
-            threads - a set containing the threads to be restarted
-            thread_set_lock - a semaphore to prevent multiple watchdogs from accessing the threads set at the same time
-    '''
-    print("watchdog started")
-    while True:
-        time.sleep(random.randint(5, 15))
-        thread_set_lock.acquire()
-        dead_threads = []
-        for thread in threads:
-            if not thread.is_alive():
-                print(f"{thread.getName()} has died!")
-                dead_threads.append(thread)
-
-        for dead_thread in dead_threads:
-            threads.remove(dead_thread)
-            if dead_thread.getName() == "watchdog":
-                print("a watchdog starts a watchdog")
-                new_watchdog_thread = threading.Thread(target=watchdog, args=(
-                    threads, thread_set_lock), name="watchdog", daemon=True)
-                threads.add(new_watchdog_thread)
-                new_watchdog_thread.start()
-            elif dead_thread.getName() == "job_queue_worker":
-                print("a watchdog starts a job queue worker")
-                job_queue_worker_thread = threading.Thread(
-                    target=job_queue_worker, name="job_queue_worker", daemon=True)
-                threads.add(job_queue_worker_thread)
-                job_queue_worker_thread.start()
-            elif dead_thread.getName() == "file_conversion_worker":
-                print("a watchdog starts a file conversion worker")
-                file_conversion_worker_thread = threading.Thread(
-                    target=file_conversion_worker, name="file_conversion_worker", daemon=True)
-                threads.add(file_conversion_worker_thread)
-                file_conversion_worker_thread.start()
-        thread_set_lock.release()
- """
-
 def add_job_to_queue(func_name, *args):
     """
     Generic dispatcher for background tasks.
@@ -906,20 +812,34 @@ def add_job_to_queue(func_name, *args):
     """
     job_id = str(uuid.uuid4())
 
-    arguments = str(args[0]) if args else "No Args",
+    arguments = ", ".join(str(arg) for arg in args) if args else "No Args"
+    reference_note = ""
     if func_name == "library.controller.upload_and_save_book":
-      arguments = str(args[1])
-    
+      reference_note = str(args[1])
+    if func_name == "library.controller.attempt_merge_pair":
+        try:
+            bookA = Book.objects.get(pk=args[0])
+            bookB = Book.objects.get(pk=args[1])
+        except Book.DoesNotExist:
+            return
+        reference_note = f'{bookA.title()}, {bookB.title()}'
+    if func_name == "alignment.forced_alignment_worker.convert_to_compatible_format" or func_name == "alignment.forced_alignment_worker.zip_merge":
+        try:
+            # print("Arguments: ", args, " [0] : ", arguments, " Interpreted filename: ", os.path.splitext(os.path.basename(arguments)))
+            reference_note = os.path.basename(args[0])
+        except Exception as e:
+            print("Job details error: ", e)
+
     # Create simplified record for Frontend
     # create this so the UI has something to poll immediately.
-    job = Job.objects.create(
+    Job.objects.create(
         job_id=job_id,
         function=func_name.split(".")[-1].replace("_", " ").title(),
         arguments=arguments,
+        human_reference_note=reference_note,
         status='queued',
         progress=0
     )
-    job.save()
 
     print('There are now: ', Job.objects.count(), " Jobs")
     print(f"Creating job {job_id} for function {func_name}")
@@ -955,16 +875,16 @@ def cache_audiobook(job_id, book_path):
         ForcedAlignment.get_emissions_from_audio(book_path)
         print("Finished caching emissions for forced alignment")
         # Mark complete
-        job.status = 'completed'
+        job.status = 'finished'
         job.progress = 100
         job.save()
     except Exception as e:
-            # 3. Handle Failures Gracefully
-            job.status = 'failed'
-            job.error = str(e)
-            # job.result = traceback.format_exc() # Save the stack trace for debugging
-            job.save()
-            raise e # Re-raise so Django-Q also knows it failed
+        # Handle Failure
+        job.status = 'failed'
+        job.error = str(e)
+        # job.result = traceback.format_exc() # Save the stack trace for debugging
+        job.save()
+        raise e # Re-raise so Django-Q also knows it failed
 
 def attempt_merge(metadata: dict, models_books_objects, django_max):
     from library.controller import save_as_new_title
