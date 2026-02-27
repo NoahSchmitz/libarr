@@ -35,8 +35,8 @@ DEBUG = val in ('1', 'true', 'yes', 'on')
 print("Running in DEBUG MODE: ", DEBUG)
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+# SESSION_COOKIE_SECURE = True
+# CSRF_COOKIE_SECURE = True
 ALLOWED_HOSTS = os.getenv('DJANGO_ALLOWED_HOSTS', "").split(',')
 
 MEDIA_ROOT  = os.path.join(BASE_DIR / "volume/books/")
@@ -107,6 +107,7 @@ Q_CLUSTER = {
     'recycle': 500,             # Restart workers after 500 tasks (incase of memory leak)
     'timeout': 43200,             # Kill tasks running longer than 12 hours
     'retry': 43300,       # retry MUST be larger than timeout
+    'max_attempts': 3,
     'compress': True,           # Compress task payload in DB
     'save_limit': 250,          # Keep last 250 successful tasks in DB
     'queue_limit': 500,         # Max tasks in queue

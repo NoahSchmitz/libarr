@@ -427,7 +427,7 @@ def content(request):
                 print('Book Failed to delete!')
         except Exception as e:
             print(e)
-            context["error_message"] = e
+            context["error_message"] = str(e)
             return render(request, 'content.html', context)
     # Update Title Metadata
     elif request.method == 'PUT':
@@ -746,7 +746,7 @@ def ui_font(request):
             return render(request, 'personal.html', context)
 
         except Exception as e:
-            context["error_message"] = e
+            context["error_message"] = str(e)
             return render(request, 'content.html', context)
 
 def determine_font(user):
@@ -810,7 +810,7 @@ def register(request):
             if 'Duplicate entry' in str(e):
                 register_error = "That username is already taken, please pick a different username and try again."
             else:
-                register_error = e
+                register_error = str(e)
     context = {
         "title": 'Register - Libarr',
         'description':

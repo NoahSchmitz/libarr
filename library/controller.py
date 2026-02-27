@@ -557,9 +557,9 @@ def get_middle_sentences(book_file, sentence_count=5):
 # ^----- EBOOK METADATA UPDATING/RETRIEVAL -----^
 
 # v----- COMIC METADATA UPDATING/RETRIEVAL -----v
-def obtain_comic_metadata(book_file):
+def obtain_comic_metadata(book_filepath):
     """Read an cbz, pull info out of its metadata."""
-    file_path = os.path.join("volume", "books", "temp", book_file.name)
+    file_path = book_filepath
     print(f"Attempting to process file: {file_path}")
     # Check if the file actually exists before running the command
     if not os.path.exists(file_path):
@@ -935,19 +935,14 @@ def upload_and_save_book(job_id, book_filepath, old_file_root):
     #Return a Django File object pointing at that buffer
     new_name = os.path.basename(book_filepath)
     book_file = File(buffer, name=new_name)
-    print("Prepping to delete Converted Copy...")
-    try:
-      os.remove(book_filepath)
-      print("Removed!")
-    except Exception as e:
-      print('Converted Deletion exception occurred: ', e)
-    
+
     book_filename, ext = os.path.splitext(book_file.name.lower())
     print("Starting upload of: ", book_filename)
     medium_map = {'.epub': 'ebook', '.m4b': 'audiobook', '.cbz': 'comic', '.cbr': 'comic'}
     file_medium = medium_map.get(ext)
     print("File medium: ", file_medium)
-
+    word_count = 0
+    
     if not file_medium:
         print("Unknown medium; JSON or VTT? ", slugify(os.path.basename(book_filename)))
         library = models.Book.objects.all()
@@ -970,7 +965,7 @@ def upload_and_save_book(job_id, book_filepath, old_file_root):
                 # print("Delete old one")
                 # 3) delete the old one
                 default_storage.delete(book_file.name)
-                job.status = 'finished'
+                job.status = 'completed'
                 job.result = 'vtt and/or json file imported'
                 job.save()
                 return
@@ -990,7 +985,7 @@ def upload_and_save_book(job_id, book_filepath, old_file_root):
                     return
             elif file_medium == 'comic':
                 # extracted = {'title': re.sub(r'[^A-Za-z0-9]+', ' ', book_filename).title().strip(), }
-                extracted = obtain_comic_metadata(book_file)
+                extracted = obtain_comic_metadata(book_filepath)
             else:
                 extracted = {}
         except Exception as e:
@@ -999,7 +994,7 @@ def upload_and_save_book(job_id, book_filepath, old_file_root):
 
     metadata = {**default_metadata(), **extracted}
     metadata['medium'] = file_medium or 'unknown'
-    metadata['new_book_id'] = get_book_id(None)
+    metadata['new_book_id'] = 0
     metadata['filepath'] = old_file_root
     # print(metadata)
     print("File Medium: " + file_medium)
@@ -1025,7 +1020,17 @@ def upload_and_save_book(job_id, book_filepath, old_file_root):
         forced_alignment_worker.add_job_to_queue('alignment.forced_alignment_worker.attempt_merge', (metadata, models.Book.objects, default_storage, Max,))
     else:
         save_as_new_title(metadata)
-    job.status = 'finished'
+
+    # Placing this here to ensure comics are not deleted before metadata is extracted/ready
+    if os.path.exists(book_filepath):
+        print("Prepping to delete Converted Copy...")
+        try:
+            os.remove(book_filepath)
+            print("Removed!")
+        except Exception as e:
+            print('Converted Deletion exception occurred: ', e)
+        
+    job.status = 'completed'
     job.result = 'File uploaded'
     job.save()
     return rel_path
@@ -1135,7 +1140,7 @@ def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
 
 def save_as_new_title(metadata):
     new_book = Book(
-        bookId=metadata.get("new_book_id"),
+        bookId=get_book_id(None),
         title="",
         author="",
         isbn='',

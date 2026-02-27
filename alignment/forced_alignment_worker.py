@@ -34,78 +34,78 @@ from django_q.tasks import async_task
 
 use_align = settings.USE_ALIGN
 
-#job_queue = Queue(path=MEDIA_ROOT+"/job queue", tempdir=MEDIA_ROOT+"/job queue")
+def add_job_to_queue(func_name, *args):
+    """
+    Generic dispatcher for background tasks.
+    
+    Args:
+        func_name (str): The name of the function to run (e.g., 'cache_audiobook')
+        *args: Arguments to pass to that function
+    """
+    job_id = str(uuid.uuid4())
 
-server_crashes_until_skip_task = 5
-
-""" def start_worker():
-    '''start_worker - starts a worker and watchdog threads'''
-    threads = set()
-    thread_set_lock = threading.Lock()
-    job_queue_worker_thread = threading.Thread(target=job_queue_worker, name="job_queue_worker", daemon=True)
-    threads.add(job_queue_worker_thread)
-    file_conversion_worker_thread = threading.Thread(target=file_conversion_worker, name="file_conversion_worker", daemon=True)
-    threads.add(file_conversion_worker_thread)
-    watchdog_thread1 = threading.Thread(target=watchdog, args=(threads, thread_set_lock), name="watchdog", daemon=True)
-    threads.add(watchdog_thread1)
-    watchdog_thread2 = threading.Thread(target=watchdog, args=(threads, thread_set_lock), name="watchdog", daemon=True)
-    threads.add(watchdog_thread2)
-    for thread in threads:
-        thread.start()
-
- """
-""" def job_queue_worker():
-    '''job_queue_worker - executes all functions added to the job queue'''
-    print("job queue worker started")
-    job = None
-    args = None
-    finished_job = None
-
-    task_failed_counter_directory = MEDIA_ROOT+"/crash_per_current_task_counter.npy"
-    if os.path.exists(task_failed_counter_directory):
+    arguments = ", ".join(str(arg) for arg in args) if args else "No Args"
+    reference_note = ""
+    if func_name == "library.controller.upload_and_save_book":
+      reference_note = str(args[1])
+    if func_name == "library.controller.attempt_merge_pair":
         try:
-            server_restart_count = np.load(task_failed_counter_directory)
-        except (EOFError, ValueError) as e:
-            print("Warning: counter file was empty or invalid, resetting to 0:", e)
-            server_restart_count = 0
-    else:
-        server_restart_count = 0
-    server_restart_count += 1
-    print(
-        f"Server restarts during current task counter: {server_restart_count}")
-    while True:
-        if job_queue.empty():
-            server_restart_count = 0
-        np.save(task_failed_counter_directory, server_restart_count)
+            bookA = Book.objects.get(pk=args[0])
+            bookB = Book.objects.get(pk=args[1])
+        except Book.DoesNotExist:
+            return
+        reference_note = f'{bookA.title()}, {bookB.title()}'
+    if func_name == "alignment.forced_alignment_worker.convert_to_compatible_format" or func_name == "alignment.forced_alignment_worker.zip_merge":
         try:
-            job, *args = job_queue.get()
-            finished_job = Job.objects.filter(
-                arguments=str(args[0]), function=job.__name__).first()
-            if finished_job:
-                finished_job.status = 'running'
-                finished_job.save()
-            if server_restart_count < server_crashes_until_skip_task:
-                result = job(*args)
-                if result != None:
-                    print(
-                        f"Worker {job}({args}) returned {result}. Results will not be handled")
-            else:
-                print(
-                    f"Server restarted more than {server_crashes_until_skip_task} times. Skipping {job}({args})")
-                finished_job.status = 'failed'
+            # print("Arguments: ", args, " [0] : ", arguments, " Interpreted filename: ", os.path.splitext(os.path.basename(arguments)))
+            reference_note = os.path.basename(args[0])
         except Exception as e:
-            print("Job Queue Worker Thread Exception:", e)
-        finally:
-            if job is not None:
-                print(f"Job Queue Worker Thread finished job {job}({args})")
-                job_queue.task_done()
+            print("Job details error: ", e)
 
-            if finished_job is not None:
-                print("job completed!!!")
-                finished_job.status = 'completed'
-                finished_job.save()
-            server_restart_count = 0
- """
+    # Create simplified record for Frontend
+    # create this so the UI has something to poll immediately.
+    Job.objects.create(
+        job_id=job_id,
+        function=func_name.split(".")[-1].replace("_", " ").title(),
+        arguments=arguments,
+        human_reference_note=reference_note,
+        status='queued',
+        progress=0
+    )
+
+    print(f"Creating job {job_id} for function {func_name} There are now: {Job.objects.count()} Jobs")
+
+    # Dispatch to Django-Q
+    # We pass 'job_id' as the first argument so the task can update its own status.
+    task_path = f"{func_name}" 
+    
+    async_task(
+        task_path,       # Path to the function
+        job_id,          # Pass job_id so the task can update the DB
+        *args,           # Pass the actual arguments (book path, etc.)
+        task_name=job_id # Optional: easier debugging in Django Admin
+    )
+
+    return job_id
+
+def job_ended(job_id, e: Exception = None):
+    job = Job.objects.get(job_id=job_id)
+    status: str  = job.status
+    result: str  = job.result 
+    e = job.error
+    match status:
+        case 'completed':
+            print("yay")
+        case 'failed':
+            print("oh no")
+        case _:
+            print('weird')
+
+def job_started(job_id):
+    job = Job.objects.get(job_id=job_id)
+    job.status = 'processing'
+    job.save()
+    return job
 
 def directory_watchdog():
     """
@@ -126,7 +126,8 @@ def directory_watchdog():
         file_path = os.path.join(scan_dir, filename)
         old_file_root_name, old_file_ext = os.path.splitext(filename)
 
-        if Job.objects.filter(arguments__contains=filename, status__in=['queued', 'processing']).exists():
+        if Job.objects.filter(arguments__contains=filename, status__in=['queued', 'processing', 'failed']).exists():
+            print("Skipping, there is already a task for this file: ",filename)
             continue # Skip, it's already in the queue
         
         print(f"Watchdog: Found new file {filename}. Queuing job.")
@@ -139,7 +140,7 @@ def directory_watchdog():
             continue
 
         if old_file_ext.lower() == ".zip":
-            print("Attempting zip merge...")
+            print(f"Attempting zip merge on {file_path}...")
             add_job_to_queue('alignment.forced_alignment_worker.zip_merge', file_path)
             continue
         if old_file_ext.lower() in exclude_extention_from_search:
@@ -298,7 +299,7 @@ def identify_file_type(file: File, valid_audiobook_extensions):
     # Initialize the string variable
     file_type = ''
 
-    if file_ext in comic_book_extensions:
+    if mime_type in ['application/vnd.comicbook+zip', 'application/vnd.comicbook-rar'] or file_ext in comic_book_extensions:
         file_type = 'comic'
         print("File is a comic")
     # Use MIME type first
@@ -443,9 +444,7 @@ def natural_key(s: str):
     return [int(t) if t.isdigit() else t for t in _nat_re.split(s)]
 
 def zip_merge(job_id, zip_archive):
-    job = Job.objects.get(job_id=job_id)
-    job.status = 'processing'
-    job.save()
+    job = job_started(job_id)
 
     try:
         with zipfile.ZipFile(zip_archive) as zf:
@@ -454,11 +453,11 @@ def zip_merge(job_id, zip_archive):
             all_names.sort()
 
             folder_stem = Path(zf.filename).stem
-            print(" Folder stem: ", folder_stem)
+            # print(" Folder stem: ", folder_stem)
             rel_dir = Path(folder_stem)
-            print("Relative Dir: ", rel_dir)
+            # print("Relative Dir: ", rel_dir)
             abs_dir = Path(TEMP_DIR / rel_dir)
-            print("Aboslute Dir: ", abs_dir)
+            # print("Aboslute Dir: ", abs_dir)
             abs_dir.mkdir(parents=True, exist_ok=True)
 
             # Extract and record absolute paths in the intended order
@@ -486,7 +485,8 @@ def zip_merge(job_id, zip_archive):
         shutil.rmtree(abs_dir)
         
         # Mark complete
-        job.status = 'finished'
+        job.status = 'completed'
+        job.result = f'{slugify(folder_stem)}_merged{out_ext}'
         job.progress = 100
         job.save()
     except Exception as e:
@@ -497,7 +497,6 @@ def zip_merge(job_id, zip_archive):
         # job.result = traceback.format_exc() # Save the stack trace for debugging
         job.save()
         raise e # Re-raise so Django-Q also knows it failed
-
 
 def _ffconcat_escape(p: Path) -> str:
     s = p.as_posix()
@@ -627,16 +626,12 @@ def concat_audio_copy(
                 pass
 
 def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook_extensions):
-    job = Job.objects.get(job_id=job_id)
-    job.status = 'processing'
-    job.save()
-
-    directory = MEDIA_ROOT
+    job = job_started(job_id)
+    job_result = ""
+    old_file_stem = Path(old_path).stem
     # chose random strings because it's highly unlikely a user would name their media this.
-    temp_epub = directory + \
-        "/MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.epub"
-    temp_m4b = directory + \
-        "/MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.m4b"
+    temp_epub = CONV_DIR + '/' + old_file_stem + ".epub" # + "_MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.epub"
+    temp_m4b  = CONV_DIR + '/' + old_file_stem + "_MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.m4b"
     if os.path.exists(temp_epub):
         os.remove(temp_epub)
     if os.path.exists(temp_m4b):
@@ -646,88 +641,89 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
 
         file_type = identify_file_type(File(old_file_binary), valid_audiobook_extensions)
         print("Found File: ", old_path, "With filetype: ", file_type)
-
         if file_type == 'comic':
-            old_file_root_name, _ = os.path.splitext(old_path)
             if old_file_ext == ".cbr":
                 try:
                     new_path = convert_cbr_to_cbz(old_path)
-                    print(new_path)
-                    copy_file(new_path, os.path.join("temp", os.path.basename(new_path)))
+                    # print("New Path: ", new_path)
                 except Exception as e:
-                    print(e)
+                    job.result = f".cbz conversion failed: {e}, "
                     new_path = old_path
-                    print(new_path)
+                    # print(new_path)
             else: # File is already .cbz
-                new_path = old_path
-                copy_file(new_path, os.path.join("temp", os.path.basename(new_path)))
+                # new_path = old_path
+                job.result = "Already Compatible, "
+                shutil.move(old_path, Path(CONV_DIR))
+                new_path = Path(CONV_DIR + '/' + os.path.basename(old_path))
         elif file_type == 'ebook':
             new_path = temp_epub
-            subprocess.run([
-                "ebook-convert",
-                old_path,
-                new_path,
-                "--output-profile",         "generic_eink",
-                "--change-justification",   "original",
-                "--chapter",                r"//*[((name()='h1' or name()='h2') and re:test(., '\s*((chapter|book|section|part)\s+)|((prolog|prologue|epilogue)(\s+|$))', 'i')) or @class = 'chapter']",
-                "--chapter-mark",           "pagebreak",
-                # turns on dehyphenate, delete-blank-paragraphs, etc.
-                "--enable-heuristics",
-                "--flow-size",              "260",
-                "--html-unwrap-factor",     "0.4",
-                "--margin-top",             "5.0",
-                "--margin-bottom",          "5.0",
-                "--margin-left",            "5.0",
-                "--margin-right",           "5.0",
-                "--max-toc-links",          "50",
-                "--minimum-line-height",    "120.0",
-                "--page-breaks-before",     "/",
-                "--pretty-print",
-                "--epub-version",           "2",
-            ])
-        elif file_type == 'audiobook':
-            print("Trying ffmpeg...")
-            new_path = temp_m4b
-            if old_file_ext != ".m4b" or libarr.settings.REENCODE_AUDIO_UPLOADS == "True":
+            try:
                 subprocess.run([
-                    "ffmpeg",
-                    "-y",                      # overwrite output
-                    "-v", "quiet",   # minimize output to reduce
-                    "-i", old_path,            # input file
-                    "-map_chapters", "0",      # preserve chapters
-                    "-c:a", "libopus",         # use Opus codec
-                    # 32 kbps (should make this configurable)
-                    "-b:a", "32k",
-                    "-ac", "1",                # mono
-                    # resample to 48 kHz (libopus’s required rate)
-                    "-ar", "48000",
-                    "-movflags", "+faststart",  # fast-start streaming
-                    "-vn",                     # drop video
-                    "-f", "mp4",               # MP4/M4B container
-                    new_path                   # output path
+                    "ebook-convert",
+                    old_path,
+                    new_path,
+                    "--output-profile",         "generic_eink",
+                    "--change-justification",   "original",
+                    "--chapter",                r"//*[((name()='h1' or name()='h2') and re:test(., '\s*((chapter|book|section|part)\s+)|((prolog|prologue|epilogue)(\s+|$))', 'i')) or @class = 'chapter']",
+                    "--chapter-mark",           "pagebreak",
+                    # turns on dehyphenate, delete-blank-paragraphs, etc.
+                    "--enable-heuristics",
+                    "--flow-size",              "260",
+                    "--html-unwrap-factor",     "0.4",
+                    "--margin-top",             "5.0",
+                    "--margin-bottom",          "5.0",
+                    "--margin-left",            "5.0",
+                    "--margin-right",           "5.0",
+                    "--max-toc-links",          "50",
+                    "--minimum-line-height",    "120.0",
+                    "--page-breaks-before",     "/",
+                    "--pretty-print",
+                    "--epub-version",           "2",
                 ])
-            else:
-                new_path = old_path
+                job.result = ".epub conversion/standardization successful"
+                job.status = 'completed'
+            except Exception as e:
+              job.result = f"Error in .epub conversion: {str(e)}"
+              job.status = 'completed'
+        elif file_type == 'audiobook':
+            new_path = temp_m4b
+            try:
+                if old_file_ext != ".m4b" or libarr.settings.REENCODE_AUDIO_UPLOADS == "True":
+                    print("Trying ffmpeg...")
+                    subprocess.run([
+                        "ffmpeg",
+                        "-y",                      # overwrite output
+                        "-v", "quiet",   # minimize output to reduce
+                        "-i", old_path,            # input file
+                        "-map_chapters", "0",      # preserve chapters
+                        "-c:a", "libopus",         # use Opus codec
+                        # 32 kbps (should make this configurable)
+                        "-b:a", "32k",
+                        "-ac", "1",                # mono
+                        # resample to 48 kHz (libopus’s required rate)
+                        "-ar", "48000",
+                        "-movflags", "+faststart",  # fast-start streaming
+                        "-vn",                     # drop video
+                        "-f", "mp4",               # MP4/M4B container
+                        new_path                   # output path
+                    ])
+                    job.result(f".m4b conversion successful")
+                    job.status = 'completed'
+                else:
+                    job.result = f"Re-encoding of .m4b's disabled"
+                    job.status = 'completed'
+                    new_path = old_path
+            except Exception as e:
+              job.human_reference_note = f'An exception occurred with .m4b conversion/re-encoding: {str(e)}'
+              job.status = 'completed'
         else:
             print("Unkown filetype, check file validity and extension!")
-            new_path = old_path
-            with open(new_path, 'rb') as f:
-                data = f.read()
-
-                # 2) Wrap it in a BytesIO so it's still “open” and seekable
-                buffer = io.BytesIO(data)
-                buffer.seek(0)
-
-                # 3) Return a Django File object pointing at that buffer
-                new_name = os.path.basename(new_path)
-                file_object = File(buffer, name=new_name)
-                # always remove the original, once
-                os.remove(old_path)
-                # if we actually ran ffmpeg and produced a separate temp_m4b, remove that too
-                if new_path != old_path and os.path.exists(new_path):
-                    os.remove(new_path)
-                # skip conversion and return original entry if cannot be converted
-                add_job_to_queue('library.controller.upload_and_save_book', file_object, new_name)
+            job.human_reference_note = f'Unkown filetype, check file validity and extension! => original file uploaded: {os.path.basename(old_path)} saved.'
+            job.status = 'completed'
+            new_path = None
+            # skip conversion and return original entry if cannot be converted
+            add_job_to_queue('library.controller.upload_and_save_book', new_path, old_path)
+            return
 
     if os.path.exists(new_path):
         close_old_connections()
@@ -747,7 +743,7 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
             os.remove(old_path)
 
         print(f"Cleanup complete. Queuing upload for {final_filename}...")
-        job.status = 'finished'
+        #job.result = job.result + f' => {final_filename}'
         job.save()
         add_job_to_queue('library.controller.upload_and_save_book', final_path, final_filename)
 
@@ -764,11 +760,11 @@ def convert_cbr_to_cbz(cbr_filepath):
         print(f"Error: CBR file not found at '{source_path}'")
         return None
     file_stem = source_path.stem # e.g., 'Comic' from 'Comic.cbr'
-    parent_folder = source_path.parent # e.g., '/path/to/'
+    # parent_folder = source_path.parent # e.g., '/path/to/'
     
     # Create a unique temporary directory
-    temp_path = parent_folder / "temp" / f"{file_stem}_tmp"
-    cbz_path = parent_folder / f"{file_stem}.cbz"
+    temp_path = Path(TEMP_DIR + f"/{file_stem}_tmp")
+    cbz_path  = Path(CONV_DIR + f"/{file_stem}.cbz")
 
     print(f"Source: {source_path}")
     print(f"Temporary Dir: {temp_path}")
@@ -802,61 +798,6 @@ def convert_cbr_to_cbz(cbr_filepath):
     print(f"Successfully created '{cbz_path}'")
     return str(cbz_path)
 
-def add_job_to_queue(func_name, *args):
-    """
-    Generic dispatcher for background tasks.
-    
-    Args:
-        func_name (str): The name of the function to run (e.g., 'cache_audiobook')
-        *args: Arguments to pass to that function
-    """
-    job_id = str(uuid.uuid4())
-
-    arguments = ", ".join(str(arg) for arg in args) if args else "No Args"
-    reference_note = ""
-    if func_name == "library.controller.upload_and_save_book":
-      reference_note = str(args[1])
-    if func_name == "library.controller.attempt_merge_pair":
-        try:
-            bookA = Book.objects.get(pk=args[0])
-            bookB = Book.objects.get(pk=args[1])
-        except Book.DoesNotExist:
-            return
-        reference_note = f'{bookA.title()}, {bookB.title()}'
-    if func_name == "alignment.forced_alignment_worker.convert_to_compatible_format" or func_name == "alignment.forced_alignment_worker.zip_merge":
-        try:
-            # print("Arguments: ", args, " [0] : ", arguments, " Interpreted filename: ", os.path.splitext(os.path.basename(arguments)))
-            reference_note = os.path.basename(args[0])
-        except Exception as e:
-            print("Job details error: ", e)
-
-    # Create simplified record for Frontend
-    # create this so the UI has something to poll immediately.
-    Job.objects.create(
-        job_id=job_id,
-        function=func_name.split(".")[-1].replace("_", " ").title(),
-        arguments=arguments,
-        human_reference_note=reference_note,
-        status='queued',
-        progress=0
-    )
-
-    print('There are now: ', Job.objects.count(), " Jobs")
-    print(f"Creating job {job_id} for function {func_name}")
-
-    # Dispatch to Django-Q
-    # We pass 'job_id' as the first argument so the task can update its own status.
-    task_path = f"{func_name}" 
-    
-    async_task(
-        task_path,       # Path to the function
-        job_id,          # Pass job_id so the task can update the DB
-        *args,           # Pass the actual arguments (book path, etc.)
-        task_name=job_id # Optional: easier debugging in Django Admin
-    )
-
-    return job_id
-
 def cache_audiobook(job_id, book_path):
     '''
     cache_audiobook - caches emissions an audiobook for forced alignment processes
@@ -875,7 +816,7 @@ def cache_audiobook(job_id, book_path):
         ForcedAlignment.get_emissions_from_audio(book_path)
         print("Finished caching emissions for forced alignment")
         # Mark complete
-        job.status = 'finished'
+        job.status = 'completed'
         job.progress = 100
         job.save()
     except Exception as e:
