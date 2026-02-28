@@ -1232,7 +1232,7 @@ def merge_pair(request):
     except ValueError:
         return JsonResponse({'error': 'book IDs must be valid integers'}, status=400)
     if book_a_id_int is not None and book_b_id_int is not None:
-        print("Adding job to queue...")
+        print("Adding Merge job to queue...")
 
         forced_alignment_worker.add_job_to_queue("library.controller.attempt_merge_pair", book_a_id_int, book_b_id_int)
         #attempt_merge_pair(job_id, book_a_id_int, book_b_id_int)

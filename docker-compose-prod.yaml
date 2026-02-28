@@ -69,7 +69,7 @@ services:
     volumes:
       - /opt/appdata/libarr:/app/volume
     ports:
-      - 1337:80
+      - 7070:80
     depends_on:
       - libarr
     restart: always

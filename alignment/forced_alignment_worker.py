@@ -43,25 +43,27 @@ def add_job_to_queue(func_name, *args):
         *args: Arguments to pass to that function
     """
     job_id = str(uuid.uuid4())
-
+    print(f"Attempting to add: {func_name} to Queue...")
     arguments = ", ".join(str(arg) for arg in args) if args else "No Args"
     reference_note = ""
     if func_name == "library.controller.upload_and_save_book":
       reference_note = str(args[1])
     if func_name == "library.controller.attempt_merge_pair":
+        print(args)
         try:
-            bookA = Book.objects.get(pk=args[0])
-            bookB = Book.objects.get(pk=args[1])
-        except Book.DoesNotExist:
+            bookA = Book.objects.get(bookId=args[0])
+            bookB = Book.objects.get(bookId=args[1])
+        except Book.DoesNotExist as e:
+            print(f"Merge Error! {str(e)}")
             return
-        reference_note = f'{bookA.title()}, {bookB.title()}'
+        reference_note = f'{bookA.title}, {bookB.title}'
     if func_name == "alignment.forced_alignment_worker.convert_to_compatible_format" or func_name == "alignment.forced_alignment_worker.zip_merge":
         try:
             # print("Arguments: ", args, " [0] : ", arguments, " Interpreted filename: ", os.path.splitext(os.path.basename(arguments)))
             reference_note = os.path.basename(args[0])
         except Exception as e:
             print("Job details error: ", e)
-
+    print("Creating job...")
     # Create simplified record for Frontend
     # create this so the UI has something to poll immediately.
     Job.objects.create(
@@ -79,13 +81,15 @@ def add_job_to_queue(func_name, *args):
     # We pass 'job_id' as the first argument so the task can update its own status.
     task_path = f"{func_name}" 
     
+    print("About to start async task...")
+
     async_task(
         task_path,       # Path to the function
         job_id,          # Pass job_id so the task can update the DB
         *args,           # Pass the actual arguments (book path, etc.)
         task_name=job_id # Optional: easier debugging in Django Admin
     )
-
+    print("Async job started, returning job_id")
     return job_id
 
 def job_ended(job_id, e: Exception = None):
@@ -296,10 +300,12 @@ def identify_file_type(file: File, valid_audiobook_extensions):
     mime_type = mime.from_buffer(file_content)
     file_description = file_magic.from_buffer(file_content)
 
+    print(f"Mime Type: {mime_type}, Descr: {file_description}")
+
     # Initialize the string variable
     file_type = ''
 
-    if mime_type in ['application/vnd.comicbook+zip', 'application/vnd.comicbook-rar'] or file_ext in comic_book_extensions:
+    if mime_type in ['application/vnd.comicbook+zip', 'application/vnd.comicbook-rar', 'application/x-rar'] or file_ext in comic_book_extensions:
         file_type = 'comic'
         print("File is a comic")
     # Use MIME type first
@@ -631,7 +637,7 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
     old_file_stem = Path(old_path).stem
     # chose random strings because it's highly unlikely a user would name their media this.
     temp_epub = CONV_DIR + '/' + old_file_stem + ".epub" # + "_MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.epub"
-    temp_m4b  = CONV_DIR + '/' + old_file_stem + "_MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.m4b"
+    temp_m4b  = CONV_DIR + '/' + old_file_stem + ".m4b" #_MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.m4b"
     if os.path.exists(temp_epub):
         os.remove(temp_epub)
     if os.path.exists(temp_m4b):
@@ -642,7 +648,7 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
         file_type = identify_file_type(File(old_file_binary), valid_audiobook_extensions)
         print("Found File: ", old_path, "With filetype: ", file_type)
         if file_type == 'comic':
-            if old_file_ext == ".cbr":
+            if old_file_ext != ".cbz":
                 try:
                     new_path = convert_cbr_to_cbz(old_path)
                     # print("New Path: ", new_path)
@@ -692,22 +698,20 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
                     print("Trying ffmpeg...")
                     subprocess.run([
                         "ffmpeg",
-                        "-y",                      # overwrite output
-                        "-v", "quiet",   # minimize output to reduce
+                        "-y",                      # overwrite output file
+                        "-v", "quiet",             # minimize console output
                         "-i", old_path,            # input file
                         "-map_chapters", "0",      # preserve chapters
                         "-c:a", "libopus",         # use Opus codec
-                        # 32 kbps (should make this configurable)
-                        "-b:a", "32k",
+                        "-b:a", "32k",             # 32 kbps (should make this configurable)
                         "-ac", "1",                # mono
-                        # resample to 48 kHz (libopus’s required rate)
-                        "-ar", "48000",
-                        "-movflags", "+faststart",  # fast-start streaming
+                        "-ar", "48000",            # resample to 48 kHz (libopus’s required rate)
+                        "-movflags", "+faststart", # fast-start streaming
                         "-vn",                     # drop video
                         "-f", "mp4",               # MP4/M4B container
                         new_path                   # output path
                     ])
-                    job.result(f".m4b conversion successful")
+                    job.result = (f".m4b conversion successful")
                     job.status = 'completed'
                 else:
                     job.result = f"Re-encoding of .m4b's disabled"
@@ -720,9 +724,9 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
             print("Unkown filetype, check file validity and extension!")
             job.human_reference_note = f'Unkown filetype, check file validity and extension! => original file uploaded: {os.path.basename(old_path)} saved.'
             job.status = 'completed'
-            new_path = None
+            new_path = old_path
             # skip conversion and return original entry if cannot be converted
-            add_job_to_queue('library.controller.upload_and_save_book', new_path, old_path)
+            add_job_to_queue('library.controller.upload_and_save_book', new_path, old_file_stem)
             return
 
     if os.path.exists(new_path):
@@ -743,7 +747,11 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
             os.remove(old_path)
 
         print(f"Cleanup complete. Queuing upload for {final_filename}...")
-        #job.result = job.result + f' => {final_filename}'
+        if job.result != None:
+            job.result = job.result + f' => {final_filename}'
+        else:
+            job.result = f'{final_filename}'
+        job.status = 'completed'
         job.save()
         add_job_to_queue('library.controller.upload_and_save_book', final_path, final_filename)
 

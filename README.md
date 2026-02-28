@@ -29,7 +29,7 @@ Set up a free [Cloudflare account](https://dash.cloudflare.com/login). Then add 
 
 Cloudflare Zero Trust is a free and easy way to get access to your Self-Hosted apps. The free tier has some included security features, management tools, and options to ensure only authorized users have access. Create a Self Hosted [Access Application](https://developers.cloudflare.com/cloudflare-one/applications/configure-apps/self-hosted-public-app/), create and connect your [Libarr instance to a tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/get-started/create-remote-tunnel/), and you should be able to access Libarr over the internet. The links above may help with configuration.
 
-**NOTE: Libarr by default on port 1337, so you should set the URL for your tunnel to "localhost:1337"**. We also recommend reviewing your access policies to keep access limited to those authorized by you.
+**NOTE: Libarr by default on port 7070, so you should set the URL for your tunnel to "localhost:7070"**. We also recommend reviewing your access policies to keep access limited to those authorized by you.
 
 After this, your Libarr instance should be ready! You should be able to navigate to your domain, login via Cloudflare or your authentication provider, and access your Libarr instance!
 
