@@ -194,7 +194,6 @@ class Book(models.Model):
 
         super().delete(*args, **kwargs)
 
-
 @receiver(post_save, sender=Book)
 def ensure_cover(sender, instance, created, **kwargs):
     from library.controller import fetch_cover_data
@@ -241,15 +240,14 @@ def apply_default_group_access(sender, instance, created, **kwargs):
     # this writes ContentRestrictions rows for each group in `to_ban`
     instance.allowed_groups.set(to_ban)
 
-
 class TitleLocation(models.Model):
     # Timestamp
     audio_location = models.FloatField(null=True, blank=True)
     # CFI string eg. "book.epub#epubcfi(/6/4[chap01ref]!/4[body01]/10[para05]/3:10)"
     # https://idpf.org/epub/linking/cfi/
     text_location = models.CharField(max_length=255, null=True, blank=True)
-    # Page/image number
-    comic_location = models.IntegerField(null=True, blank=True, default=0)
+    #
+    comic_location = models.IntegerField(null=True, blank=True, default=0)# Page/image number
     location_text_snippet = models.CharField(max_length=255, null=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='title_locations')
@@ -263,7 +261,6 @@ class TitleLocation(models.Model):
 
     class Meta:
         db_table = 'bookmarks'
-
 
 class RegistrationToggle(models.Model):
     users_can_register = models.BooleanField(null=False, default=True)
@@ -283,7 +280,6 @@ class ContentRestrictions(models.Model):
 
     class Meta:
         db_table = 'content_restrictions'
-
 
 class TempFile(models.Model):
     existingPath = models.CharField(unique=True, max_length=255)

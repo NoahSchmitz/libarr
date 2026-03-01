@@ -14,6 +14,7 @@ services:
       - net
     volumes:
       - mariadb_volume:/var/lib/mysql
+      - /etc/localtime:/etc/localtime:ro
     env_file:
       - .env
     restart: always
@@ -37,6 +38,7 @@ services:
     volumes:
     # This maps local machine <-> docker container. You may pick any folder on your local machine, this is provided as an example.
       - /opt/appdata/libarr:/app/volume:rw
+      - /etc/localtime:/etc/localtime:ro
     expose:
       - 8000
     depends_on:

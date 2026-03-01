@@ -328,7 +328,11 @@ function saveEpubProgress() {
     if (epubPresent && loadingComplete) {
         const currentCFI = updateEpubProgress();
         const bookId = document.getElementById('book_id').content;
-        localStorage.setItem(bookId, currentCFI);
+        const timestamp = new Date;
+        let iso_timestamp = timestamp.toISOString()
+            .replace('T', ' ')    // Replace T with a space
+            .replace('Z', '000'); // Replace Z with microsecond padding
+        localStorage.setItem(bookId, [currentCFI, iso_timestamp]);
         //console.log(`Saved progress for ${bookId}: ${currentCFI}`);
     }
 }
@@ -2086,17 +2090,33 @@ if (epubPresent) {
         // END RENDITION HANDLERS
         // const displayPromise = saved ? rendition.display(saved) : rendition.display();
         let displayPromise;
-        let localEpubProgress = localStorage.getItem(document.getElementById(bookId));
-        // console.log(localEpubProgress);
-        if (saved && localEpubProgress != null) {
+
+        const localEpubProgress =    localStorage.getItem(document.getElementById(bookId)) ? localStorage.getItem(document.getElementById(bookId))[0] : "";
+        const localProgTimestamp = localStorage.getItem(document.getElementById(bookId)) ? localStorage.getItem(document.getElementById(bookId))[1] : "";
+        console.log("localEpubProgress: " + localEpubProgress);
+        console.log("server Epub Progress: " + saved);
+        // if (saved || localEpubProgress != null) {
+        //     console.log("Valid Previous Position: ", saved);
+        //     let EpubCFI = new ePub.CFI();
+        //     if (EpubCFI && EpubCFI != null) {
+        //         try {
+        //             const localLocationAheadOfSaved = EpubCFI.compare(localEpubProgress, saved) === 1 ? true : false;
+        //             if (localLocationAheadOfSaved) {
+        //                 displayPromise = rendition.display(localEpubProgress);
+        //             } else {
+        //                 displayPromise = rendition.display(saved);
+        //             }
+        //         } catch (error) {
+        //             console.log(error);
+        //         }
+        //     }
+        // } else {
+        //     console.log("NO Previous Position...");
+        //     displayPromise = rendition.display();
+        // }
+        if (saved != null) {
             console.log("Valid Previous Position: ", saved);
-            let EpubCFI = new ePub.CFI();
-            const localLocationAheadOfSaved = EpubCFI.compare(localEpubProgress, saved) === 1 ? true : false;
-            if (localLocationAheadOfSaved) {
-                displayPromise = rendition.display(localEpubProgress);
-            } else {
-                displayPromise = rendition.display(saved);
-            }
+            displayPromise = rendition.display(saved);
         } else {
             console.log("NO Previous Position...");
             displayPromise = rendition.display();

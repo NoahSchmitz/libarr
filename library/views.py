@@ -573,14 +573,15 @@ def player(request, book_id):
         ctx['force_single_page_comic'] = determine_page_quant(request.user, book)
 
     # bookmarks & last-read
-    loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user)
+    loc_qs = models.TitleLocation.objects.filter(book=book, user=request.user).order_by('-last_read_at')
+
     ctx['bookmarks'] = loc_qs
     last = loc_qs.filter(bookmark_type='last_read_position').first()
     if last:
         ctx.update({
             'comic_location': str(last.comic_location),
             'audio_location': str(last.audio_location),
-            'ebook_location': last.text_location,
+            'ebook_location': str(last.text_location),
             'progress_percentage': last.progress_percentage,
             'last_read_at': str(last.last_read_at),
             'prev_time_remaining': last.time_remaining,
