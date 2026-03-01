@@ -496,12 +496,15 @@ button:disabled {
 }
 
 #loading-overlay {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
 }
 
 .loading-text {
     color: var(--secondary-color);
-    width: 75vw;
+    width: 95vw;
     text-align: center;
     font-size: 6rem;
     font-weight: bolder;

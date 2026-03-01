@@ -633,7 +633,6 @@ def concat_audio_copy(
 
 def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook_extensions):
     job = job_started(job_id)
-    job_result = ""
     old_file_stem = Path(old_path).stem
     # chose random strings because it's highly unlikely a user would name their media this.
     temp_epub = CONV_DIR + '/' + old_file_stem + ".epub" # + "_MW0VqNhRHVMMTp7RCvYtbgugfegimQUIoqZlLKr0DONOTNAMEYOURMEDIATHISORITWILLBEDELETED.epub"
@@ -724,6 +723,7 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
             print("Unkown filetype, check file validity and extension!")
             job.human_reference_note = f'Unkown filetype, check file validity and extension! => original file uploaded: {os.path.basename(old_path)} saved.'
             job.status = 'completed'
+            job.save()
             new_path = old_path
             # skip conversion and return original entry if cannot be converted
             add_job_to_queue('library.controller.upload_and_save_book', new_path, old_file_stem)
