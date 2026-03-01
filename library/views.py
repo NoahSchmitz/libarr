@@ -978,7 +978,7 @@ def new_bookmark(request, book_id):
         bookmark_data['user'] = user
         bookmark_data['book'] = book
 
-        new_last_read_bookmark = models.TitleLocation(
+        new_bookmark = models.TitleLocation(
             audio_location=bookmark_data['audio_location'],
             text_location=bookmark_data['text_location'],
             comic_location=bookmark_data['comic_location'],
@@ -989,7 +989,7 @@ def new_bookmark(request, book_id):
             progress_percentage=int(
                 float(bookmark_data['progress_percentage']))
         )
-        new_last_read_bookmark.save()
+        new_bookmark.save()
 
         return HttpResponse(status=200)
     except Exception as e:

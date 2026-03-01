@@ -21,18 +21,22 @@ let firstPageLoad = true;
 let rendition = undefined;
 const bookFilepath = document.getElementById('bookFilepath')?.content ?? 'None';
 const ebookLocationCFI = document.getElementById('ebook_location')?.content ?? 'None';
+// -- Prior location --
 const raw = (ebookLocationCFI && ebookLocationCFI !== 'None') ? ebookLocationCFI : 0;
 // Normalize raw ebook loc:
 const hasValidCFI = typeof raw === "string"
     && raw.length > 0
     && raw !== "null"
     && raw !== "None";
+const saved = hasValidCFI ? raw : null;
+// const lastReadAt = document.getElementById('last_read_at').content;
+// console.log(`Last Read: ${lastReadAt}`)
 if (bookFilepath !== 'None') {
     console.log("Loading epub from:", bookFilepath);    
 }
 const book = bookFilepath !== 'None' ? ePub(bookFilepath) : undefined;
 const epubPresent = bookFilepath && bookFilepath !== 'None' && book && book != undefined;
-const saved = hasValidCFI ? raw : null;
+
 const totalWords = Number(document.getElementById('total-word-count')?.content ?? 0);
 // For drift determination
 let location = saved;
@@ -293,6 +297,11 @@ function saveAudioProgress() {
     if (audioPresent) {
         const currentTime = audio.currentTime;
         const bookId = document.getElementById('book_id').content;
+        const timestamp = new Date;
+        let iso_timestamp = timestamp.toISOString()
+            .replace('T', ' ')    // Replace T with a space
+            .replace('Z', '000'); // Replace Z with microsecond padding
+        // localStorage.setItem(bookId, [currentTime, iso_timestamp]);
         localStorage.setItem(bookId, currentTime);
         //console.log(`Saved progress for ${bookId}: ${currentTime}`);
     }
@@ -307,17 +316,20 @@ function updateEpubProgress() {
         // number: First is earlier = -1, Second is earlier = 1, They are equal = 0
         let safeSavedValue = saved ? saved : epubLoc; // if saved is null ignore it
         // console.log(EpubCFI.compare(epubLoc, safeSavedValue));
-        const currentLocationAheadOfSaved = EpubCFI.compare(epubLoc, safeSavedValue) === 1 ? true : false;
-        if (currentLocationAheadOfSaved) {
-            currentEpubCFI = epubLoc;
-        } else {
-            currTextProgBehindSavedCounter = currTextProgBehindSavedCounter + 1;
-            if (currTextProgBehindSavedCounter > 19) {
-                // If the curent progress has been behind the original saved position for > 19 updates, assume this is the desired position
-                currentEpubCFI = epubLoc;
-            }
-            currentEpubCFI = safeSavedValue;
-        }
+        // const currentLocationAheadOfSaved = EpubCFI.compare(epubLoc, safeSavedValue) === 1 ? true : false;
+        // if (currentLocationAheadOfSaved) {
+        //     currentEpubCFI = epubLoc;
+        // } else {
+        //     currTextProgBehindSavedCounter = currTextProgBehindSavedCounter + 1;
+        //     if (currTextProgBehindSavedCounter > 19) {
+        //         // If the curent progress has been behind the original saved position for > 19 updates, assume this is the desired position
+        //         currentEpubCFI = epubLoc;
+        //     }
+        //     currentEpubCFI = safeSavedValue;
+        // }
+
+
+        currentEpubCFI = epubLoc;
     } catch (error) {
         console.log("Error retrieving cfi: ", error);
     }
@@ -2093,7 +2105,7 @@ if (epubPresent) {
 
         const localEpubProgress =    localStorage.getItem(document.getElementById(bookId)) ? localStorage.getItem(document.getElementById(bookId))[0] : "";
         const localProgTimestamp = localStorage.getItem(document.getElementById(bookId)) ? localStorage.getItem(document.getElementById(bookId))[1] : "";
-        console.log("localEpubProgress: " + localEpubProgress);
+        console.log(`${localProgTimestamp} :: Local Epub Progress: ` + localEpubProgress);
         console.log("server Epub Progress: " + saved);
         // if (saved || localEpubProgress != null) {
         //     console.log("Valid Previous Position: ", saved);
