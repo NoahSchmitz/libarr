@@ -24,7 +24,7 @@ services:
     build:
       dockerfile: libarr.Dockerfile
     command: >
-      bash -c "python manage.py migrate && python manage.py qcluster && python manage.py collectstatic --no-input && gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
+      bash -c "python manage.py migrate && python manage.py collectstatic --no-input && python manage.py qcluster && gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
 
     # This is no longer be needed, as the cuda line has been commented out in forced_alignment.py
     # deploy:
