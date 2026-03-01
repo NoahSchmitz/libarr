@@ -643,7 +643,6 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
         os.remove(temp_m4b)
 
     with open(old_path, "rb") as old_file_binary:
-
         file_type = identify_file_type(File(old_file_binary), valid_audiobook_extensions)
         print("Found File: ", old_path, "With filetype: ", file_type)
         if file_type == 'comic':
@@ -720,8 +719,13 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
               job.human_reference_note = f'An exception occurred with .m4b conversion/re-encoding: {str(e)}'
               job.status = 'completed'
         else:
-            print("Unkown filetype, check file validity and extension!")
-            job.human_reference_note = f'Unkown filetype, check file validity and extension! => original file uploaded: {os.path.basename(old_path)} saved.'
+            if old_file_ext in ['.json', '.vtt']:
+                print("JSON/VTT file, checking for extant title match...")
+                job.human_reference_note = f'JSON/VTT file, checking for extant title match'
+            else:
+                print("Unkown filetype, check file validity and extension!")
+                job.human_reference_note = f'Unkown filetype, check file validity and extension!'        
+            job.result = f'original uploaded: {os.path.basename(old_path)} saved.'
             job.status = 'completed'
             job.save()
             new_path = old_path

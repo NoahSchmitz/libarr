@@ -957,6 +957,8 @@ def upload_and_save_book(job_id, book_filepath, old_file_root):
                 print("Found Title Match for ")
                 if book.medium in ('ebook', 'both'):
                     source_name = book.text_filefield.name
+                else:
+                    source_name = book.audio_filefield.name
                 base, _ = os.path.splitext(source_name)
                 new_filename = f"{base}{ext}"
                 print("saving w/ new name ", new_filename)
@@ -964,7 +966,7 @@ def upload_and_save_book(job_id, book_filepath, old_file_root):
                 default_storage.save(new_filename, book_file)
                 # print("Delete old one")
                 # 3) delete the old one
-                default_storage.delete(book_file.name)
+                os.remove(book_filepath)
                 job.status = 'completed'
                 job.result = 'vtt and/or json file imported'
                 job.save()
@@ -1048,6 +1050,10 @@ def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
     """
     Specific matching: compare exactly two Book instances.
     """
+    
+    import logging
+    logger = logging.getLogger('long_task_logger')
+    
     job = models.Job.objects.get(job_id=job_id)
     job.status = 'processing'
     job.save()
@@ -1060,10 +1066,12 @@ def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
             bookId=book_b_id).order_by('id').first()
         # Medium check
         if book_a.medium == book_b.medium:
+            logger.info("Skipping same-medium pair.")
             print("Skipping same-medium pair.")
             return
 
         if set([book_a.medium, book_b.medium]) != {"ebook", "audiobook"}:
+            logger.info(f"Invalid mediums: {book_a.medium}, {book_b.medium}")
             print(f"Invalid mediums: {book_a.medium}, {book_b.medium}")
             return
 
@@ -1071,7 +1079,7 @@ def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
             book_a.title, book_b.title,
             book_a.author, book_b.author
         )
-        # This is User initiated, lets take thier word for it,
+        # This is User initiated, lets take their word for it,
         # At some point, I would like to add a "Are you sure" dialog
         # if it exceeds the edit distance max
         # if diff > settings.EDIT_DISTANCE:
@@ -1090,26 +1098,42 @@ def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
         if not (os.path.isfile(ebook_path) and os.path.isfile(audiobook_path)):
             return
         #print("valid text + audio")
+        logger.info("valid text + audio")
         # Skip if VTT already generated
         if not should_skip_vtt(audiobook_path):
-            #print('Making CFIs...')
+            print('Making CFIs...')
+            logger.info('Making CFIs...')
             cfis = ForcedAlignment.build_all_cfis(ebook_path)
-            #print('Making VTT...')
+            print('Making VTT...')
+            logger.info('Making VTT...')
             score, vtt_text, json_text = ForcedAlignment.gen_VTT_by_CFIs(
                 audiobook_path, cfis)
             print(f"Alignment confidence: {score}")
-
+            logger.info(f"Alignment confidence: {score}")
             if score >= ForcedAlignment.confidence_match_threshold:
                 base = default_storage.path(audiobook.audio_filefield.name)
                 ForcedAlignment.write_string_to_file(
                     vtt_text, forced_alignment_worker.get_vtt_path(base))
                 ForcedAlignment.write_string_to_file(
                     json_text, forced_alignment_worker.get_json_path(base))
-                #print('VTT + JSON Complete...')
+                print('VTT + JSON Complete...')
+                logger.info('VTT + JSON Complete...')
+                if (job.human_reference_note and job.human_reference_note != None):
+                    job.human_reference_note = job.human_reference_note + ' => Alignment json/vtt generated'
+                else: # This case *should* never happen 
+                    job.human_reference_note = 'Alignment json/vtt generated'
             else:
-                print(
-                    f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found!")
+                print(f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found for {ebook.bookId} ↔ {audiobook.bookId}!")
+                logger.info(f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found for {ebook.bookId} ↔ {audiobook.bookId}!")
+                job.status = 'failed'
+                job.result = f"Confidence: {score} < {ForcedAlignment.confidence_match_threshold}, no match found!"
+                job.save()
                 return
+        else:
+            if (job.human_reference_note and job.human_reference_note != None):
+                job.human_reference_note = job.human_reference_note + "Extant alignment vtt/json detected"
+            else: # This case *should* never happen 
+                job.human_reference_note = "Extant alignment vtt/json detected"
         metadata_dict = {}
         audiobook_meta = audiobook._meta
         for field in audiobook_meta.concrete_fields:
@@ -1119,22 +1143,27 @@ def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
                 if val and getattr(val, "name", ""):
                     metadata_dict.setdefault("filepath", val.name)
                 print(val.name)
+                logger.info(val.name)
             else:
                 metadata_dict[field.name] = val
         metadata_dict['medium'] = audiobook.medium
         print(metadata_dict)
+        logger.info("Metadata: ", metadata_dict)
         job.progress = 90
         forced_alignment_worker.link_books(metadata_dict, ebook.bookId)
         # Mark complete
         job.status = 'completed'
         job.progress = 100
+        job.result = f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}"
         job.save()
         print(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
+        logger.info(f"Successfully aligned & linked: {ebook.bookId} ↔ {audiobook.bookId}")
     except Exception as e:
         job.status = 'Failed'
         job.error = str(e)
         # job.result = traceback.format_exc() # Save the stack trace for debugging
         job.save()
+        logger.info('An exception occurred: '+str(e))
         print('An exception occurred: '+str(e))
 
 

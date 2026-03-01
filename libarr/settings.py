@@ -241,3 +241,22 @@ PWA_APP_SCREENSHOTS = [
       "form_factor": "wide",
     }
 ]
+
+LOGGING = {
+    'version': 1,
+    'handlers': {
+        'long_task_file': {
+            'level': 'INFO',
+            'class': 'logging.FileHandler',
+            'filename': 'long_tasks.log',
+            # 'formatter': 'verbose',
+        },
+    },
+    'loggers': {
+        'long_task_logger': {
+            'handlers': ['long_task_file'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}
