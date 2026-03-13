@@ -2,10 +2,16 @@
 """Django's command-line utility for administrative tasks."""
 import os
 import sys
-
+import multiprocessing
 
 def main():
     """Run administrative tasks."""
+    # Force spawn method before any other modules initialize PyTorch
+    if sys.platform.startswith('linux'):
+        try:
+            multiprocessing.set_start_method('spawn', force=True)
+        except RuntimeError:
+            pass # Method already set
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'libarr.settings')
     try:
         from django.core.management import execute_from_command_line

@@ -20,7 +20,8 @@ nltk.data.path.append("/app/nltk_data")
 ForceAlignment - stores functions used to align text to audio
 '''
 
-
+import logging
+logger = logging.getLogger('long_task_logger')
 class ForcedAlignment:
     confidence_match_threshold = 0.80
 
@@ -57,8 +58,15 @@ class ForcedAlignment:
         '''
         new_waveform_chunks = []
         print("Resampling audio")
+        logger.info("Resampling audio")
         number_of_chunks = waveform.shape[1]//chunk_size + 1
-        for chunk_index in tqdm(range(number_of_chunks)):
+        for chunk_index in range(number_of_chunks):
+
+            # Log a heartbeat every 500 chunks to prove it is moving
+            if chunk_index % 500 == 0 or chunk_index == number_of_chunks - 1:
+                logger.info(f"Resampling progress: chunk {chunk_index} / {number_of_chunks}")
+                print(f"Resampling progress: chunk {chunk_index} / {number_of_chunks}")
+
             new_waveform_chunk = waveform[:, chunk_index*chunk_size:(chunk_index+1)*chunk_size]
             new_waveform_chunks.append(torchaudio.functional.resample(new_waveform_chunk, old_sample_rate, ForcedAlignment.model_sample_rate))
         del waveform
@@ -76,7 +84,8 @@ class ForcedAlignment:
             i.e. emissions, waveform_size
         '''
         if use_cache:
-            #print("Trying Cache")
+            print("Trying Cache")
+            logger.info("Trying Cache")
             preprocessing_audio_file_path_prefix, _ = os.path.splitext(audio_file_path)
             emissions_save_file = preprocessing_audio_file_path_prefix + "_emissions.cache"
             waveform_size_save_file = preprocessing_audio_file_path_prefix + "_waveformsize.cache"
@@ -92,38 +101,55 @@ class ForcedAlignment:
                 torch.save(waveform.size(1), waveform_size_save_file)
 
             if os.path.exists(emissions_save_file):
-                #print("Returning Cache")
+                print("Returning Cache")
+                logger.info("Returning Cache")
                 return torch.load(emissions_save_file, weights_only=False).to(ForcedAlignment.device), torch.load(waveform_size_save_file, weights_only=False)
-        #print("Skipping Cache")
+        print("Skipping Cache")
+        logger.info("Skipping Cache")
         # used for chunking audio. Constants given should be roughly 2 minutes of audio at a time with a 20 second context overlap.
         context_size = 480128  # 2 minutes?
         context_overlap = 80021  # 20 seconds?
         assert (context_overlap < context_size)
-        #print("Loading audio file")
+        print("Loading audio file")
+        logger.info("Loading audio file")
         waveform, sample_rate = torchaudio.load(audio_file_path)  # has ffmpeg and Sox system calls built-in
         #print("Loaded")
-        waveform = waveform.to(ForcedAlignment.device)
+        logger.info("Loaded")
+        
         if sample_rate != ForcedAlignment.model_sample_rate:
             waveform = ForcedAlignment.resample_waveform(waveform, sample_rate)
 
-        with torch.inference_mode():  # Use model with promise of not training it (for performance reasons)
+        with torch.inference_mode():
             emissions = []
             first_pass = True
-            print("Processing audiofile")
-            for waveform_index in tqdm(range(0, waveform.size(1), int(context_size))):
+            logger.info("Processing audiofile")
+            
+            # Keep the main waveform on the CPU to save VRAM (if GPU is used)
+            waveform = waveform.cpu()
+
+            count = len(range(0, waveform.size(1), int(context_size)))
+            
+            # Use enumerate to track the actual chunk number
+            for chunk_num, waveform_index in enumerate(range(0, waveform.size(1), int(context_size))):
+                # Log every 10 chunks
+                if chunk_num % 10 == 0 or chunk_num == count - 1:
+                    logger.info(f"Processing progress: chunk {chunk_num} / {count}")
                 start_of_waveform = int(waveform_index - (context_overlap if not first_pass else 0))
                 end_of_waveform = int(waveform_index + context_size + context_overlap)
-                waveform_to_process = waveform[:, start_of_waveform: end_of_waveform]
+                # Slice on the CPU, then move just this tiny chunk to the GPU (if used)
+                waveform_to_process = waveform[:, start_of_waveform: end_of_waveform].to(ForcedAlignment.device)
 
                 emissions_to_process, _ = ForcedAlignment.model(waveform_to_process)
-                waveform_to_emisison_coefficent = emissions_to_process.size(1)/waveform_to_process.size(1)
-                emission_start = (int(waveform_to_emisison_coefficent*context_overlap) if not first_pass else 0)
-                emission_end = emission_start + int(waveform_to_emisison_coefficent*context_size)
+                waveform_to_emisison_coefficent = emissions_to_process.size(1) / waveform_to_process.size(1)
+                emission_start = (int(waveform_to_emisison_coefficent * context_overlap) if not first_pass else 0)
+                emission_end = emission_start + int(waveform_to_emisison_coefficent * context_size)
                 trimmed_emissions = emissions_to_process[:, emission_start:emission_end]
 
-                emissions.append(trimmed_emissions)
+                # Move the result back to CPU RAM so the GPU (if used) doesn't run out of memory!
+                emissions.append(trimmed_emissions.cpu())
                 if first_pass:
                     first_pass = False
+            # Concatenate the final emissions list on the CPU
             emissions = torch.cat(emissions, dim=1)
 
             if use_cache:
@@ -291,6 +317,7 @@ class ForcedAlignment:
 
         emissions_and_time_offsets_and_good_chapters = []
         print("Finding audiobook-ebook offsets")
+        logger.info("Finding audiobook-ebook offsets")
 
         number_of_cfi_word_chunks = len(preprocessed_cfi_word_chunks)
         # this loop searches for the word chunks in the audio
@@ -420,7 +447,8 @@ class ForcedAlignment:
                 (float representing average confidence across all words in transcript,
                 text to be written to a vtt file)
         '''
-        #print('Making Emmissions...')
+        print('Making Emmissions...')
+        logger.info('Making Emmissions...')
         emissions, waveform_size = ForcedAlignment.get_emissions_from_audio(audio_file_path)
         # Get emissions from each channel putting forth the highest confidence from each channel. If someone speaks in the left earm and then someone speaks in the right, we want the confidence from both to be processed and on the same channel.
         emissions = torch.max(emissions, dim=0, keepdim=True)[0]
@@ -428,13 +456,17 @@ class ForcedAlignment:
         def span_to_timestamp(span): return (waveform_emission_ratio*span)/ForcedAlignment.model_sample_rate
         cfi_word_pairs = ForcedAlignment.remove_chapter_headers(cfi_word_pairs)
         print("Preprocessing text")
+        logger.info("Preprocessing text")
         preprocessed_cfi_word_pairs = ForcedAlignment.preprocess_transcript(cfi_word_pairs)
         print("chunking text")
+        logger.info("chunking text")
         preprocessed_cfi_word_chunks = ForcedAlignment.chunk_text(preprocessed_cfi_word_pairs)
         print("matching text to emissions")
+        logger.info("matching text to emissions")
         audiobook_emissions_by_chapter_and_chunks_of_cfi_word_parings = ForcedAlignment.match_cfi_chunks_to_emissions(
             emissions, preprocessed_cfi_word_chunks, span_to_timestamp)
         print("Aligning audiobook and ebook")
+        logger.info("Aligning audiobook and ebook")
         results = []
         for index in tqdm(range(len(audiobook_emissions_by_chapter_and_chunks_of_cfi_word_parings))):
             try:
@@ -442,6 +474,7 @@ class ForcedAlignment:
                 results.append((ForcedAlignment.align_cfi_word_chunk_and_emissions(cfi_word_chunk, emission, span_to_timestamp), time_offset))
             except Exception as e:
                 print("Alignment Exception:", e)
+                logger.info("Alignment Exception:", e)
 
         processed_results = []
         for chapter_index in range(len(results)):
@@ -461,10 +494,12 @@ class ForcedAlignment:
                 time_offset += seconds_start
             except Exception as e:
                 print("vtt generation error:", e)
+                logger.info("vtt generation error:", e)
         try:
             average_confidence, vtt_text, json_text = ForcedAlignment.gen_VTT_txt(processed_results)
         except Exception as e:
             print("vtt generation error:", e)
+            logger.info("vtt generation error:", e)
             average_confidence = 0
             vtt_text = ""
         return average_confidence, vtt_text, json_text

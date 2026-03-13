@@ -12,3 +12,4 @@ volume/*
 *.env
 .vscode/settings.json
 libarr.code-workspace
+long_tasks.log
