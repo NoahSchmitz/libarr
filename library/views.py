@@ -893,63 +893,6 @@ def serve_lbrr(request, filename):
     resp['Content-Disposition'] = f'attachment; filename={filename}'
     return resp
 
-def restore_lbrr(lbrr):
-    # print("Restoring from lbrr archive!")
-    zf = zipfile.ZipFile(lbrr)
-    entries   = json.loads(zf.read("metadata.json").decode("utf-8"))
-    all_names = zf.namelist()
-
-    # extract into storage
-    for arc in all_names:
-        if arc == "metadata.json":
-            continue
-        default_storage.save(arc, ContentFile(zf.read(arc)))
-
-    max_id = Book.objects.aggregate(max_id=Max('bookId'))['max_id'] or 0
-    next_id = max_id
-
-    for entry in entries:
-        next_id += 1
-
-        # helper to match by filename
-        def pick(fieldname):
-            if not fieldname:
-                return None
-            base = Path(fieldname).name
-            for cand in all_names:
-                if cand.endswith(base):
-                    return cand
-            return None
-
-        tf = pick(entry.get("text_filefield"))
-        af = pick(entry.get("audio_filefield"))
-        # print("Building!!")
-        # Build without saving
-        book = Book(
-            bookId           = next_id,
-            title            = entry["title"],
-            author           = entry["author"],
-            isbn             = entry["isbn"],
-            publication_date = entry["publication_date"],
-            language         = entry["language"],
-            description      = entry["description"],
-            publisher        = entry["publisher"],
-        )
-        from django.utils.text import slugify
-        forced_alignment_worker.move_file(f"{entry["bookId"]}-cover.webp", f"{slugify(entry["author"])}/{slugify(entry["title"])}/{next_id}-cover.webp")
-
-        # Assign filefields before the one save()
-        if tf:
-            book.text_filefield.name = tf
-        if af:
-            book.audio_filefield.name = af
-
-        # Now this single save() writes everything
-        book.save()
-
-    print(f"Imported {len(entries)} book(s) successfully!")
-    return True
-
 @login_required
 def update_last_read_progress(request, book_id):
     user = request.user

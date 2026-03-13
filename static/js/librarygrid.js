@@ -3,32 +3,15 @@
  * This script handles the sorting of items by title, author, or date added,
  * and filtering by media type (e.g., books, audiobooks, synced titles).
  */
-import { getCSRFToken, getDeviceType, sort, heartListener } from './utils.js';
+import { getCSRFToken, getDeviceType, updateBookQuant, sort, heartListener } from './utils.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // Library Grid Elements
     const container = document.getElementById('library-grid');
     const mediaSelect = document.getElementById('media-select');
 
-    function countVisibleItems() {
-        return Array.from(container.querySelectorAll('.rounded-rectangle'))
-            .filter(el => window.getComputedStyle(el).display !== 'none')
-            .length;
-    }
-
     function removeFilters() {
         container.classList.remove("filter-synced", "filter-audio", "filter-text", "filter-comic" );
-    }
-
-    function updateBookQuant() {
-        const visibleCount = countVisibleItems();
-        console.log(`There are ${visibleCount} items visible`);
-        document.getElementById("number-of-books").innerHTML = `${visibleCount}`
-        if (visibleCount != Array.from(container.querySelectorAll('.rounded-rectangle')).length) {
-            document.getElementById("filtered").style.display = "block";
-        } else {
-            document.getElementById("filtered").style.display = "none";
-        }
     }
 
     // Filter Library Grid by Media Type

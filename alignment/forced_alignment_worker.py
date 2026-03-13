@@ -116,7 +116,6 @@ def directory_watchdog():
     Scans the target directory for new files and queues them for processing.
     Runs periodically via Django-Q2 Schedule.
     """
-    from library.views import restore_lbrr
     scan_dir = UPLOAD_ROOT
     possible_image_extentions_for_covers = {".jpg", ".jpeg", ".jpe", ".jif", ".jfif", ".jfi", ".gif", ".png", ".jp2", ".j2k", ".jpf", ".jpm", ".jpg2", ".j2c", ".jpc", ".jpx", ".mj2",
                                             ".webp", ".heif", ".heifs", ".heic", ".heics", ".avci", ".avcs", ".hif", ".avif", ".jxl", ".tif", ".tiff", ".bmp", ".dip", ".pbm", ".pgm", ".ppm", ".pnm", "bpg", ".svg", ".svgz"}
@@ -138,9 +137,7 @@ def directory_watchdog():
 
         if old_file_ext.lower() == ".lbrr":
             print("Attempting lbrr restoration...")
-            with open(file_path, 'rb') as lbrr:
-                restore_lbrr(lbrr)
-            os.remove(file_path)
+            add_job_to_queue('library.controller.restore_lbrr', file_path)
             continue
 
         if old_file_ext.lower() == ".zip":

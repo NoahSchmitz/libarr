@@ -1,11 +1,12 @@
 from math import floor
+from pathlib import Path
 import zipfile
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 from django.core.files import File
 from django.http import JsonResponse
-from django.db.models import Max, Min, ExpressionWrapper, Subquery, Value, \
-    DurationField, CharField, OuterRef, F, Q, FileField
+from django.db.models import Max, ExpressionWrapper, Subquery, Value, \
+    DurationField, OuterRef, F, Q, FileField
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
@@ -20,7 +21,6 @@ import os
 import re
 import io
 from bs4 import BeautifulSoup
-from datetime import datetime
 from django.contrib.contenttypes.models import ContentType
 from PIL import Image
 import subprocess
@@ -1037,6 +1037,83 @@ def upload_and_save_book(job_id, book_filepath, old_file_root):
     job.save()
     return rel_path
 
+def restore_lbrr(job_id, lbrr_file_path):
+    job = forced_alignment_worker.job_started(job_id)
+    job.result = ""
+    try:
+        with open(lbrr_file_path, 'rb') as lbrr:
+            # print("Restoring from lbrr archive!")
+            try:
+                zf = zipfile.ZipFile(lbrr)
+            except Exception as e:
+                print('An exception occurred: ', str(e))
+                job.result = 'An exception occurred: ' + str(e) 
+                job.status = 'failed'
+                job.save()
+                return False
+            entries   = json.loads(zf.read("metadata.json").decode("utf-8"))
+            all_names = zf.namelist()
+
+            # extract into storage
+            for arc in all_names:
+                if arc == "metadata.json":
+                    continue
+                default_storage.save(arc, ContentFile(zf.read(arc)))
+
+            max_id = Book.objects.aggregate(max_id=Max('bookId'))['max_id'] or 0
+            next_id = max_id
+
+            for entry in entries:
+                next_id += 1
+
+                # helper to match by filename
+                def pick(fieldname):
+                    if not fieldname:
+                        return None
+                    base = Path(fieldname).name
+                    for cand in all_names:
+                        if cand.endswith(base):
+                            return cand
+                    return None
+
+                tf = pick(entry.get("text_filefield"))
+                af = pick(entry.get("audio_filefield"))
+                # print("Building!!")
+                # Build without saving
+                book = Book(
+                    bookId           = next_id,
+                    title            = entry["title"],
+                    author           = entry["author"],
+                    isbn             = entry["isbn"],
+                    publication_date = entry["publication_date"],
+                    language         = entry["language"],
+                    description      = entry["description"],
+                    publisher        = entry["publisher"],
+                )
+                from django.utils.text import slugify
+                forced_alignment_worker.move_file(f"{entry["bookId"]}-cover.webp", f"{slugify(entry["author"])}/{slugify(entry["title"])}/{next_id}-cover.webp")
+
+                # Assign filefields before the one save()
+                if tf:
+                    book.text_filefield.name = tf
+                if af:
+                    book.audio_filefield.name = af
+                job.result = job.result + book.title
+                book.save()
+
+        os.remove(lbrr_file_path)
+
+    except Exception as e:
+        print('An exception occurred: ', e.__str__)
+        job.result = 'An exception occurred'
+        job.status = 'failed'
+        job.save()
+        return False
+
+    print(f"Imported {len(entries)} book(s) successfully!")
+    job.status = 'completed'
+    job.save()
+    return True
 
 def should_skip_vtt(audiobook_path: str) -> bool:
     """Return True if a VTT file already exists for the audiobook."""
@@ -1166,7 +1243,6 @@ def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
         logger.info('An exception occurred: '+str(e))
         print('An exception occurred: '+str(e))
 
-
 def save_as_new_title(metadata):
     new_book = Book(
         bookId=get_book_id(None),
@@ -1210,7 +1286,6 @@ def save_as_new_title(metadata):
     # print("updated metadata.. saving...")
     new_book.save()
     return
-
 
 def get_book_id(saved_book: Book) -> int:
     """
@@ -1266,7 +1341,6 @@ def get_book_id(saved_book: Book) -> int:
     book_id_prep_cleaup(next_id)
     return next_id
 
-
 def book_id_prep_cleaup(bookId):
     """
     Cleans up erroneous leftover files from previous failed uploads/deletions and/or user error.
@@ -1295,8 +1369,6 @@ def book_id_prep_cleaup(bookId):
 # ^----- UPLOAD PROCCESSING -----^
 
 # v----- COVER IMAGES -----v
-
-
 def fetch_cover_data(bookId):
     """
     Try reading local cover files or extracting from EPUB/MP4.

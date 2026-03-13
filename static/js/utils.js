@@ -173,3 +173,22 @@ function toggleHeart(bookId, liked) {
         console.error("An error occurred:", error);
     });
 }
+
+export function updateBookQuant() {
+    const container = document.getElementById('library-grid');
+    const visibleCount = countVisibleItems();
+    console.log(`There are ${visibleCount} items visible`);
+    document.getElementById("number-of-books").innerHTML = `${visibleCount}`
+    if (visibleCount != Array.from(container.querySelectorAll('.rounded-rectangle')).length) {
+        document.getElementById("filtered").style.display = "block";
+    } else {
+        document.getElementById("filtered").style.display = "none";
+    }
+}
+
+function countVisibleItems() {
+    const container = document.getElementById('library-grid');
+    return Array.from(container.querySelectorAll('.rounded-rectangle'))
+        .filter(el => window.getComputedStyle(el).display !== 'none')
+        .length;
+}
