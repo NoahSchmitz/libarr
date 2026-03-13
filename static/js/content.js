@@ -77,7 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
             : uploadFileChunked(file, data.existingPath, nextOffset);
     }
 
-    // ------------- main click handler -------------
+    // ------------- Main Upload click handler -------------
     if (fileUploadForm && uploadBtn && fileInput) {
         uploadBtn.addEventListener("click", async (e) => {
             e.preventDefault();
@@ -174,14 +174,36 @@ document.addEventListener("DOMContentLoaded", function () {
                             cover.removeAttribute('data-src');  
                         }
                     }
+                    console.log("appending new card...")
                     // Append the fragment to the container
                     container.appendChild(fragmentCard);
                     // After appending the new card, override it's click handler to open the modal.
                     contentModalOverride(document.getElementById(htmlPair[2]));
                     
                     const fragmentModal = document.createRange().createContextualFragment(htmlPair[1]);
+                    const modal_cover = fragmentModal.querySelector('img');
+                    setupCoverOptions(modal_cover);
+                    const coverUploadInput = fragmentModal.querySelector('.cover-upload-input');
+                    setupCoverUploadInputs(coverUploadInput);
                     const newMetadataForm = fragmentModal.querySelector('form');
                     metadataFormOverride(newMetadataForm);
+                    const modalCancelButtons = fragmentModal.querySelectorAll('.cancel');
+                    for (const button of modalCancelButtons) {
+                        setupCancelButton(button);   
+                    }
+                    const cacheButton = fragmentModal.querySelector('.cache');
+                    setupCacheButton(cacheButton);
+                    const removeCacheButton = document.querySelector('.removecache');
+                    setupRemoveCacheButton(removeCacheButton);
+                    const downloadButton = fragmentModal.querySelector('.download');
+                    setupDownloadButton(downloadButton);
+                    const deleteButton = fragmentModal.querySelector('.delete');
+                    setupDeleteButton(deleteButton);
+                    const editDescButton = fragmentModal.querySelector('.desc-edit');
+                    setupEditButton(editDescButton);
+                    const doneEditingDescButton = fragmentModal.querySelector('.desc-done');
+                    setupDoneEditingButton(doneEditingDescButton);
+
                     modalContainer.appendChild(fragmentModal);
                 }
             }
@@ -387,15 +409,13 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     // --- END BOOK MULTI-SELECTION--- ///
 
-
     // --- METADATA MODALS AND BOOK MANAGEMENT ---
-    const overlay = document.getElementById('overlay');
-    const cancelButtons = document.querySelectorAll('.cancel');
-    const deleteButtons = document.querySelectorAll('.delete')
-    const coverImgs = document.querySelectorAll('.edit-cover');
-    const coverUploadInputs = document.querySelectorAll('.cover-upload-input');
 
+    const deleteButtons = document.querySelectorAll('.delete');
     deleteButtons.forEach(button => {
+        setupDeleteButton(button);
+    });
+    function setupDeleteButton(button) {
         button.addEventListener('click', function (e) {
             let bookId = this.id.split('-')[1];
             console.log("Delete button clicked for book ID:", bookId);
@@ -416,7 +436,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 closeAnyModal();
             });
         });
-    });
+    }
 
     const deleteMultiple = document.getElementById('delete-multi');
     if (deleteMultiple && document.getElementById('delete-multi') != null) {
@@ -441,8 +461,12 @@ document.addEventListener("DOMContentLoaded", function () {
             });
         });
     }
+
     const downloadButtons = document.querySelectorAll('.download');
     downloadButtons.forEach(button => {
+        setupDownloadButton(button);
+    });
+    function setupDownloadButton(button) {
         button.addEventListener('click', function (e) {
             let bookId = this.id.split('-')[1];
             // console.log("Download button clicked for book ID:", bookId);
@@ -450,10 +474,13 @@ document.addEventListener("DOMContentLoaded", function () {
             modal.style.display = 'none';
             document.getElementById("download-modal-" + bookId).style.display = 'block';
         });
-    });
+    }
 
     const editDescButtons = document.querySelectorAll('.desc-edit');
     editDescButtons.forEach(button => {
+        setupEditButton(button);
+    });
+    function setupEditButton(button) {
         button.addEventListener('click', function (e) {
             let bookId = this.id.split('-')[2];
             // console.log("Description Edit button clicked for book ID:", bookId);
@@ -466,10 +493,13 @@ document.addEventListener("DOMContentLoaded", function () {
 
             this.style.display = 'none';
         });
-    });
+    }
 
     const doneEditingDescButtons = document.querySelectorAll('.desc-done');
     doneEditingDescButtons.forEach(button => {
+        setupDoneEditingButton(button);
+    });
+    function setupDoneEditingButton(button) {
         button.addEventListener('click', function (e) {
             let bookId = this.id.split('-')[2];
             // console.log("Description Done button clicked for book ID:", bookId);
@@ -483,7 +513,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             document.getElementById(`description-${bookId}`).value = editWindow.textContent;
         });
-    });
+    }
 
     async function getRemoteMediaInfo(url, { withCredentials = false } = {}) {
         const fetchInit = withCredentials ? { credentials: 'include' } : {};
@@ -539,6 +569,9 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const cacheButtons = document.querySelectorAll('.cache');
     cacheButtons.forEach(button => {
+        setupCacheButton(button);
+    });
+    function setupCacheButton(button) {
         button.addEventListener('click', async function (e) {
             let allCached = true;
             const btn = this;
@@ -613,11 +646,16 @@ document.addEventListener("DOMContentLoaded", function () {
                 markCached(btn);
             }
         });
-    });
+    }
 
     const removeCacheButtons = document.querySelectorAll('.removecache');
     removeCacheButtons.forEach(button => {
+        setupRemoveCacheButton(button)
+    });
+    function setupRemoveCacheButton(button) {
+        console.log("Setup remove cache button...");
         button.addEventListener('click', async function (e) {
+            // console.log("Remove cache button Clicked...");
             const bookId = this.id.split('-')[1];
             if (parseInt(document.getElementById(`audio-filefield-${bookId}`).value.length) > 0) {
                 const audioUrl = keyFor("books/" + document.getElementById(`audio-filefield-${bookId}`).value);
@@ -626,7 +664,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             let ebookUrl = keyFor("books/" + document.getElementById(`text-filefield-${bookId}`).value);
             if (parseInt(document.getElementById(`text-filefield-${bookId}`).value.length) > 0) {
-                // console.log("Text: ", ebookUrl);
+                console.log("Text: ", ebookUrl);
                 try {
                     const cache = await caches.open('ebook-cache-v1');
                     cache.delete(ebookUrl);
@@ -636,7 +674,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             markUncached(button);
         });
-    });
+    }
 
     // ---------- UI helpers ----------
     function markCaching(btn, pct) {
@@ -709,19 +747,19 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("modal-download").style.display = 'block';
     });
 
-    let audioDownload = document.getElementById("audio-download-multi");
+    const audioDownload = document.getElementById("audio-download-multi");
     audioDownload.addEventListener("click", function (e) {
         e.preventDefault();
         multiDownload(selectedIds, "audio");
     });
 
-    let textDownload = document.getElementById("text-download-multi");
+    const textDownload = document.getElementById("text-download-multi");
     textDownload.addEventListener("click", function (e) {
         e.preventDefault();
         multiDownload(selectedIds, "text");
     });
 
-    let syncedDownload = document.getElementById("synced-download-multi");
+    const syncedDownload = document.getElementById("synced-download-multi");
     syncedDownload.addEventListener('click', function (e) {
         multiDownload(selectedIds, "synced");
     });
@@ -746,7 +784,11 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
+    const cancelButtons = document.querySelectorAll('.cancel');
     cancelButtons.forEach(cbutton => {
+        setupCancelButton(cbutton);
+    });
+    function setupCancelButton(cbutton) {
         cbutton.addEventListener('click', function (e) {
             let modal = document.getElementById('modal-' + this.id.split('-')[1]);
             if (modal) {
@@ -757,16 +799,24 @@ document.addEventListener("DOMContentLoaded", function () {
                 closeModal(downloadModal);
             }
         });
-    });
+    }
 
+    const coverImgs = document.querySelectorAll('.edit-cover');
     coverImgs.forEach(coverImg => {
+        setupCoverOptions(coverImg);
+    });
+    function setupCoverOptions(coverImg) {
         coverImg.addEventListener('click', function (e) {
             let bookId = this.id.split('-')[2];
             showCoverOptions(bookId);
         });
-    });
+    }
 
+    const coverUploadInputs = document.querySelectorAll('.cover-upload-input');
     coverUploadInputs.forEach(input => {
+        setupCoverUploadInputs(input);
+    });
+    function setupCoverUploadInputs(input) {
         input.addEventListener('change', function (e) {
             let bookId = this.id.split('-')[2];
             let preview_img = document.getElementById(`edit-cover-${bookId}`);
@@ -788,10 +838,10 @@ document.addEventListener("DOMContentLoaded", function () {
                 body: fd,
             }).then(function (data) {
                 console.log("Form data sent");
-                // window.location.reload();
+                window.location.reload();
             }).catch(err => console.error(err));
         });
-    });
+    }
 
     function contentModalOverride(link) {
         link.addEventListener('click', function (e) {
@@ -807,6 +857,7 @@ document.addEventListener("DOMContentLoaded", function () {
         contentModalOverride(link);
     });
 
+    const overlay = document.getElementById('overlay');
     overlay.addEventListener('click', function (e) {
         closeAnyModal();
     });
@@ -817,6 +868,11 @@ document.addEventListener("DOMContentLoaded", function () {
         modal.style.display = 'flex';
     }
 
+    function closeModal(modal) {
+        overlay.style.display = 'none';
+        modal.style.display = 'none';
+    }
+    
     function showCoverOptions(bookId) {
         document.documentElement.style.setProperty('--show-hide', 'none');
         let coverImgContainer = document.getElementById(`cover-images-${bookId}`)
@@ -863,11 +919,6 @@ document.addEventListener("DOMContentLoaded", function () {
             .catch(error => {
                 console.error("Error with the request:", error);
             });
-    }
-
-    function closeModal(modal) {
-        overlay.style.display = 'none';
-        modal.style.display = 'none';
     }
 
     function deleteBook(bookId, quantity = "single") {
