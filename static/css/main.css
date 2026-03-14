@@ -424,15 +424,13 @@ button {
 button[type="submit"] {
     background-color: #469448;
     color: white;
-    text-shadow: 1px 1px var(--text-or-stroke-color);
 }
 
 /* Hover and active states for enabled buttons only */
 
 button:not(:disabled):hover {
     opacity: 0.9;
-    box-shadow: var(--custom-drop-shadow);
-    transition: box-shadow 0.1s var(--ease-style);
+    border: 1px solid var(--text-or-stroke-color);
 }
 
 button:not(:disabled):active {
@@ -467,7 +465,6 @@ button:disabled {
     background-color: #f44336;
     color: white;
     padding: 8px 16px;
-    border: none;
     border-radius: var(--optional-radius);
     cursor: pointer;
 }
