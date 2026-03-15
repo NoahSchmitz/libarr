@@ -110,10 +110,19 @@ function updateSelectBtnText() {
     let jobRows = document.getElementsByClassName('job-item');
     if (Array.from(selectedIds).length === 0) {
         selectAllBtn.innerText = "Select All";
+        selectAllBtn.classList.remove('select-none');
+        selectAllBtn.classList.remove('inverse-text');
+        selectAllBtn.classList.add('select-all');
     } else if (Array.from(selectedIds).length === jobRows.length) {
         selectAllBtn.innerText = "Select None";
+        selectAllBtn.classList.remove('inverse-text');
+        selectAllBtn.classList.remove('select-all');
+        selectAllBtn.classList.add('select-none');
     } else {
         selectAllBtn.innerText = "Select Inverse";
+        selectAllBtn.classList.remove('select-all');
+        selectAllBtn.classList.remove('select-none');
+        selectAllBtn.classList.add('inverse-text');
     }
 }
 

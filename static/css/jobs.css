@@ -92,7 +92,14 @@ main {
 
 /* This is to try and remain a consistent el width while accounting for 
     wider/narrower text lengths */
-#select-all-btn.cancel { 
+#select-all-btn.select-none { 
     padding-left: .45rem;
     padding-right: .45rem;
+}
+#select-all-btn.inverse-text {
+    padding-left: .1rem;
+    padding-right: .1rem;
+}
+#select-all-btn.select-all {
+    padding: 8px 16px;
 }
