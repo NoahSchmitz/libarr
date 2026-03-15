@@ -65,7 +65,7 @@ def index(request):
     context = {
         'library': books,
         'library_visible': False,
-        'title': 'Libarr',
+        'title': 'Libarr - Home',
         'description':
             'Libarr is a free, open-source, self-hostable ebook/audiobook management solution. \
             Libarr handles the syncing of progress, annotations, and metadata between devices, \
