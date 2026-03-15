@@ -1005,7 +1005,14 @@ def search_library(request):
     search_string = request.POST.get('search-text-input')
     found_books = fetch_user_permitted_books_with_progress(
         request.user, search_string)
+
+    favourites = BookDisplaySettings.objects.filter(user=request.user)
+    fav_ids = { f.book for f in favourites if f.favourite }
+    for book in found_books:
+        book.is_favourite = book in fav_ids
+
     convert_last_read_at_to_hours(found_books)
+    
     context = {
         'library': found_books,
         'is_search_query': True,
