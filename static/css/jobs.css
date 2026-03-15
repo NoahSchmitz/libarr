@@ -46,3 +46,53 @@ main {
     overflow-x: auto;
     overflow-y: hidden;
 }
+
+.hidden {
+    display: none;
+}
+
+#status-select {
+    font-weight: bold;
+    font-family: var(--default-font);
+    padding: .25rem;
+    font-size: 1rem;
+}
+
+#multi-select-controls {
+    align-self: end;
+}
+
+/* Hide buttons in sleection mode, hide checkboxes when not in selection mode */
+#job-table.selection-mode button,
+#job-table input[type="checkbox"] {
+    display: none;
+}
+
+#job-table.selection-mode input[type="checkbox"] {
+    display: block;
+    pointer-events: none;
+}
+
+.actionbox {
+    cursor: pointer;
+}
+
+#select-all-btn,
+#multi-clear-btn {
+    display: none;
+}
+#select-all-btn.active,
+#multi-clear-btn.active {
+    display: unset;
+}
+
+#select-all-btn {
+    background-color: rgba(var(--background-color), 1);
+}
+
+/* This is to try and remain a consistent el width while accounting for 
+    wider/narrower text lengths */
+#select-all-btn.cancel { 
+    padding-left: .45rem;
+    padding-right: .45rem;
+}
