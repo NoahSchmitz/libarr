@@ -3,7 +3,7 @@
  * This script handles the sorting of items by title, author, or date added,
  * and filtering by media type (e.g., books, audiobooks, synced titles).
  */
-import { getCSRFToken, getDeviceType, updateBookQuant, sort, heartListener } from './utils.js';
+import { getCSRFToken, getDeviceType, updateBookQuant, sort, heartListener, convertRemToPixels } from './utils.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     // Library Grid Elements
@@ -191,10 +191,21 @@ document.addEventListener('DOMContentLoaded', () => {
     const sortAndFilterBar = document.getElementById("sort-container");
     const header = document.querySelector('header');
     var ro = new ResizeObserver((entries) => {
-    for (let entry of entries) {
-        let getHeight = sortAndFilterBar.getBoundingClientRect().height;
-        header.style.minHeight = `${getHeight}px`;
-    }
+        for (let entry of entries) {
+            let getHeight = sortAndFilterBar.getBoundingClientRect().height;
+            if (getHeight > convertRemToPixels(3.5)) {
+                let mainEl = null;
+                try {
+                    mainEl = document.getElementsByClassName('homepage');   
+                } catch (error) {
+                    console.log('Error: ', error);            
+                }
+                if (mainEl[0] && mainEl[0] != null) {
+                    mainEl[0].style.paddingTop = `${getHeight + convertRemToPixels(1.75)}px`;
+                }
+            }
+            header.style.minHeight = `${getHeight}px`;
+        }
     });
     ro.observe(sortAndFilterBar);
 

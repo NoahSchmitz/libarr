@@ -192,3 +192,7 @@ function countVisibleItems() {
         .filter(el => window.getComputedStyle(el).display !== 'none')
         .length;
 }
+
+export function convertRemToPixels(rem) {    
+    return rem * parseFloat(getComputedStyle(document.documentElement).fontSize);
+}

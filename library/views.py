@@ -12,7 +12,7 @@ from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS, TEMP_DIR
 from library.controller import cache_image_from_binary, cache_online_cover_locally, delete_book, update_theme, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, fetch_user_permitted_books_with_progress, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
-    can_access_jobs_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair
+    can_access_jobs_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair, determine_corners, determine_font
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
 from django.core.files.storage import default_storage
@@ -24,7 +24,6 @@ import json
 import string
 import zipstream
 from django.core.exceptions import PermissionDenied
-from threading import Lock
 from django.conf import settings
 import datetime
 import zipfile
@@ -33,60 +32,14 @@ from django.db.models import Max
 import rarfile
 from django.urls import reverse
 
-lock = Lock()
-
 @login_required
 def index(request):
-
     user = request.user
 
     books = fetch_user_permitted_books_with_progress(user)
     convert_last_read_at_to_hours(books)
 
-    # Get the most recent reads
-    recently_read = (
-    books.filter(
-        title_locations__user=request.user, 
-        title_locations__bookmark_type='last_read_position'
-    )
-    .annotate(latest_read=Max('title_locations__last_read_at'))
-    .order_by('-latest_read')
-    [:20]
-)
-    convert_last_read_at_to_hours(recently_read)
-
-    # Reverse the order of recently added books (Show last added first)
-    recently_added = books.order_by('-id')[:20]
-    convert_last_read_at_to_hours(recently_added)
-
-    recent_release = books.order_by('-publication_date')[:20]
-    convert_last_read_at_to_hours(recent_release)
-
-    context = {
-        'library': books,
-        'library_visible': False,
-        'title': 'Libarr - Home',
-        'description':
-            'Libarr is a free, open-source, self-hostable ebook/audiobook management solution. \
-            Libarr handles the syncing of progress, annotations, and metadata between devices, \
-            as well as syncing progress between audio and text versions of the same title.',
-        'ui_font': determine_font(request.user),
-        'user_perms': check_user_permissions(user),
-        'rounded_corners': determine_corners(user),
-        'row_one': None,
-        'row_two': None,
-        'row_three': None,
-        'row_one_title': "",
-        'row_two_title': "",
-        'row_three_title': "",
-        'row_one_visible': False,
-        'row_two_visible': False,
-        'row_three_visible': False,
-        'row_order': "",
-    }
-
-    context = determine_row_order(
-        context, user, recently_read, recently_added, recent_release)
+    context = determine_row_order(user, books)
     return render(request, 'index.html', context)
 
 @login_required
@@ -111,18 +64,6 @@ def radius(request):
         # print('Rounded Corners')
 
     return HttpResponse("Changed radius!", status=200)
-
-def determine_corners(user):
-    user_settings = None
-    try:
-        user_settings = models.PersonalSettings.objects.get_or_create(
-            user=user)
-        return user_settings[0].curved_radius
-    except Exception as e:
-        # Log error but still return the template
-        print(f'Error fetching user settings: {str(e)}')
-        # Set default values if there's an error
-        return True
 
 def determine_page_quant(user, book):
     user_settings = None
@@ -268,35 +209,18 @@ def personal(request):
     themes = ["Modern Light", "Modern Dark", "Classic Light", "Classic Dark", "Urban Fog", "Emerald Canopy", "Ocean Depths", "Twilight Bloom", "Paper White",
               "Void Luminescence", "Frosted Horizon", "Sunset Marina", "Skyline Mist", "Velvet Dusk", "Meadow Breeze", "Golden Ember", "Seafoam Serenity",
               "Desert Mirage", "Golden Harvest", "Stormy Harbor", "Charcoal Ember", "Sunlit Blush", "Autumn Fog"]
-    context = {
-        "themes": themes,
-        'library': None,
-        'library_visible': False,
-        'title': 'Profile - Libarr',
-        'description':
-            'Your Libarr Profile Page offers settings to customize your Libarr experience, \
-            from the appearance of the UI, to your eBooks defaults styling, here you can customize to your preferences.',
-        'ui_font': determine_font(request.user),
-        'user_perms': check_user_permissions(request.user),
-        'rounded_corners': determine_corners(request.user),
-        'custom_epub_default': determine_epub_default(request.user),
-        'row_one': None,
-        'row_two': None,
-        'row_three': None,
-        'row_one_title': "",
-        'row_two_title': "",
-        'row_three_title': "",
-        'row_one_visible': False,
-        'row_two_visible': False,
-        'row_three_visible': False,
-        'row_order': "",
-    }
 
-    context = determine_row_order(context, request.user, 'recently_read', 'recently_added', 'recent_release')
+    context = determine_row_order(request.user, None)
 
-    context['row_one'] = context['row_order'].split(',')[0]
-    context['row_two'] = context['row_order'].split(',')[1]
-    context['row_three'] = context['row_order'].split(',')[2]
+    context['themes'] = themes
+
+    try:
+        context['row_one'] = context['row_order'].split(',')[0]
+        context['row_two'] = context['row_order'].split(',')[1]
+        context['row_three'] = context['row_order'].split(',')[2]
+
+    except:
+      print('An exception occurred')
     return render(request, 'personal.html', context)
 
 @login_required
@@ -749,18 +673,6 @@ def ui_font(request):
         except Exception as e:
             context["error_message"] = str(e)
             return render(request, 'content.html', context)
-
-def determine_font(user):
-    user_settings = None
-    try:
-        user_settings, created = models.PersonalSettings.objects.get_or_create(
-            user=user)
-        return user_settings.ui_font
-    except Exception as e:
-        # Log error but still return the template
-        print(f'Error fetching user settings: {str(e)}')
-        # Set default values if there's an error
-        return 'Roboto slab'
 
 def login_form(request):
     login_error = ""

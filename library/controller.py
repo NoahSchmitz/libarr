@@ -49,32 +49,81 @@ def update_homescreen(recently_read_row, recently_added_row, recent_release_row,
     # Save the changes to the database
     user_settings.save()
 
-
-def determine_row_order(context, user, recently_read, recently_added, recent_release):
+def determine_row_order(user, books):
+    context = {}
     try:
-        user_settings, _ = models.PersonalSettings.objects.get_or_create(user=user)
-        context['library_visible'] = user_settings.library_visible
+        user_settings, _         = models.PersonalSettings.objects.get_or_create(user=user)
+        recently_read_visible    = user_settings.recently_read_visible
+        recently_added_visible   = user_settings.recently_added_visible
+        recently_release_visible = user_settings.recent_release_visible
 
+        recently_read = None
+        # Determine if recently read is visible
+        if recently_read_visible and books != None:
+            # Get the most recent reads
+            recently_read = (books.filter(
+                title_locations__user=user, 
+                title_locations__bookmark_type='last_read_position'
+            ).annotate(latest_read=Max('title_locations__last_read_at'))
+            .order_by('-latest_read')[:20])
+            convert_last_read_at_to_hours(recently_read)
+
+        recently_added = None
+        # Determine if recently added is visible
+        if recently_added_visible and books != None:
+            # Reverse the order of recently added books (Show last added first)
+            recently_added = books.order_by('-id')[:20]
+            convert_last_read_at_to_hours(recently_added)
+
+        recent_release = None
+        if recently_release_visible and books != None:
+            # Determine if last read is visible
+            recent_release = books.order_by('-publication_date')[:20]
+            convert_last_read_at_to_hours(recent_release)
+        print(user_settings.row_order)
         row_order_v = user_settings.row_order or "recently_read,recently_added,recent_release,library,"
-        context['row_order'] = row_order_v
-
         rows = row_order_v.split(',')
+
+        context = {
+            'library': books,
+            "themes": "",
+            'library_visible': user_settings.library_visible,
+            'title': 'Libarr - Home',
+            'description':
+                'Libarr is a free, open-source, self-hostable ebook/audiobook management solution. \
+                Libarr handles the syncing of progress, annotations, and metadata between devices, \
+                as well as syncing progress between audio and text versions of the same title.',
+            'ui_font': determine_font(user),
+            'user_perms': check_user_permissions(user),
+            'rounded_corners': determine_corners(user),
+            'row_one': None,
+            'row_two': None,
+            'row_three': None,
+            'row_one_title': "",
+            'row_two_title': "",
+            'row_three_title': "",
+            'row_one_visible': False,
+            'row_two_visible': False,
+            'row_three_visible': False,
+            'row_order': row_order_v,
+        }
+
         # Map row types to their respective values
         content_mapping = {
             'recently_read': {
                 'data': recently_read,
                 'title': "Recently Read",
-                'visible': user_settings.recently_read_visible
+                'visible': recently_read_visible
             },
             'recently_added': {
                 'data': recently_added,
                 'title': "Recently Added",
-                'visible': user_settings.recently_added_visible
+                'visible': recently_added_visible
             },
             'recent_release': {
                 'data': recent_release,
                 'title': "Recent Releases",
-                'visible': user_settings.recent_release_visible
+                'visible': recently_release_visible
             }
         }
         for idx, row_key in enumerate(rows[:3], start=1):
@@ -98,7 +147,6 @@ def determine_row_order(context, user, recently_read, recently_added, recent_rel
         context['row_three_visible'] = True
     return context
 
-
 def update_theme(theme, user):
     try:
         pass
@@ -108,7 +156,6 @@ def update_theme(theme, user):
     except Exception as e:
         return False
 # ^----- HOMESCREEN CUSTOMIZATION -----^
-
 
 def extract_audio_metadata(book_file):
     """Read an MP4-based audiobook, pull tags."""
@@ -143,7 +190,6 @@ def extract_audio_metadata(book_file):
     }
     # print("returning audio metadata")
     return meta
-
 
 # v----- EBOOK METADATA UPDATING/RETRIEVAL -----v
 def extract_epub_metadata(book_file):
@@ -187,7 +233,6 @@ def extract_epub_metadata(book_file):
         'publisher':        get_meta(book_meta.get_metadata('DC', 'publisher')),       
     }
 
-
 def fix_with_isbn(metadata, all_validated):
     print("trying to fix w/ ISBN")
     # print(f'Using Google API: {google}, Using OL API: {ol_api}')
@@ -226,7 +271,6 @@ def fix_with_isbn(metadata, all_validated):
 
     return all_validated
 
-
 def fix_with_title(metadata, all_validated):
     print(f'Invalid ISBN provided, trying with Title: {metadata.get("title")}...')
 
@@ -243,7 +287,6 @@ def fix_with_title(metadata, all_validated):
     all_validated = update_ebook_metadata(
         metadata, fetched_metadata_ol, fetched_metadata_google)
     return all_validated
-
 
 def fix_with_filename(metadata, all_validated):
     # print("trying to fix w/ title")
@@ -268,7 +311,6 @@ def fix_with_filename(metadata, all_validated):
         all_validated = False
     return all_validated
 
-
 def fix_with_text(metadata, all_validated, book_file):
     query = sanitize_text(get_middle_sentences(book_file, 50))
     if query == "":
@@ -286,7 +328,6 @@ def fix_with_text(metadata, all_validated, book_file):
     all_validated = update_ebook_metadata(metadata, None, fetched_metadata_google)
 
     return all_validated
-
 
 def fix_missing_ebook_metadata(metadata, book_file):
     """
@@ -335,7 +376,6 @@ def fix_missing_ebook_metadata(metadata, book_file):
         print("Error while fixing metadata:", e)
         return metadata or {}
 
-
 def update_ebook_metadata(metadata, fetched_metadata_ol, fetched_metadata_google):
     print("In update_ebook_metadata")
     fetched_metadata_ol = fetched_metadata_ol or {}
@@ -366,7 +406,6 @@ def update_ebook_metadata(metadata, fetched_metadata_ol, fetched_metadata_google
 
     return all_validated
 
-
 def fetch_from_google_metadata(metadata_type, google_data):
     if 'items' in google_data and google_data['items']:
         sorted_books = sorted(
@@ -385,7 +424,6 @@ def fetch_from_google_metadata(metadata_type, google_data):
     else:
         print(f'No data found in Google Books API for {metadata_type}.')
     return "Unknown"
-
 
 def openlibrary_api_query(metadata):
     ol = OpenLibrary()
@@ -475,7 +513,6 @@ def openlibrary_api_query(metadata):
 
     return metadata
 
-
 def google_books_api_query(query):
     api_url = 'https://www.googleapis.com/books/v1/volumes'
     params = {
@@ -499,7 +536,6 @@ def google_books_api_query(query):
         print("Error during API request:", e)
         return {}
 
-
 def get_first_sentences(epub_path, sentence_count=2):
     # print('Opening book for chapter text...')
     try:
@@ -519,7 +555,6 @@ def get_first_sentences(epub_path, sentence_count=2):
         print("ERROR WITH FIRST SENTENCE")
         print(e)
         return ''
-
 
 def get_middle_sentences(book_file, sentence_count=5):
     print(f'Opening book:{book_file} for text extraction...')
@@ -701,7 +736,6 @@ def is_django_generated_suffix(file_name):
     # base_name = file_name.rsplit('.', 1)[0]  # Remove the file extension
     return bool(re.search(pattern, file_name))
 
-
 def sanitize_text(text):
     # Remove line breaks and carriage returns
     text = text.replace('\n', ' ').replace('\r', '')
@@ -710,7 +744,6 @@ def sanitize_text(text):
     # Optionally, escape quotes if necessary
     # text = text.replace('"', '\\"').replace("'", "\\'")
     return text
-
 
 def default_metadata():
     """All the relevant keys, defaulting to 'Unknown' (or empty)."""
@@ -727,7 +760,6 @@ def default_metadata():
         'index_in_series':  0,
         'total_word_count': 0,
     }
-
 
 def prioritize(book):
     """
@@ -748,7 +780,6 @@ def prioritize(book):
     #   - The "correct" book is *more likely* to have high user reviews (compared to knock offs/copycats/plagerism, etc.)
     return (ratings_count * 2, average_rating)
 
-
 def sanitize_isbn(isbn):
     """
     Remove spaces and dashes from the ISBN.
@@ -761,7 +792,6 @@ def sanitize_isbn(isbn):
     """
     # print(f'Sanatizing ISBN: {isbn}')
     return ''.join([char for char in isbn.replace("-", "").replace(" ", "") if char.isdigit()])
-
 
 def validate_isbn_10(isbn):
     """
@@ -796,7 +826,6 @@ def validate_isbn_10(isbn):
     is_valid = total % 11 == 0
     return is_valid
 
-
 def validate_isbn_13(isbn):
     """
     Validate a 13-digit ISBN number.
@@ -816,7 +845,6 @@ def validate_isbn_13(isbn):
 
     is_valid = check_digit == int(isbn[12])
     return is_valid
-
 
 def validate_isbn(isbn):
     """
@@ -845,7 +873,6 @@ def validate_isbn(isbn):
     else:
         print("Not a 10 or 13 digit number")
     return False
-
 
 def update_or_create_last_read_bookmark(data):
     """
@@ -887,7 +914,6 @@ def update_or_create_last_read_bookmark(data):
         print("Error updating or creating bookmark: ", e)
         return False
 
-
 def convert_last_read_at_to_hours(books):
     for book in books:
         if book.last_read_hours_ago:
@@ -898,7 +924,6 @@ def convert_last_read_at_to_hours(books):
             else:
                 book.last_read_hours_ago = floor(
                     int(book.last_read_hours_ago) / 3600)
-
 
 def delete_book(bookId):
     try:
@@ -1458,7 +1483,6 @@ def fetch_cover_data(bookId):
     # fallback
     return get_online_cover(book), "image/webp"
 
-
 def extract_cover(book, bookId):
     """
     Returns the raw binary content of the cover image if found,
@@ -1536,7 +1560,6 @@ def extract_cover(book, bookId):
     print("No cover image found.")
     return None
 
-
 def get_cover_options(bookId):
     saved_book = models.Book.objects.filter(bookId=bookId).order_by('id').first()
 
@@ -1610,7 +1633,6 @@ def get_cover_options(bookId):
             return JsonResponse(cover_urls)
     return JsonResponse({'images': []})
 
-
 def get_online_cover(saved_book):
     """
     Search Google Books API for cover image
@@ -1658,7 +1680,6 @@ def get_online_cover(saved_book):
             print("Error fetching cover from Google Books API:", e)
     return None
 
-
 def select_best_cover(data):
     """
     Sorts list of potential covers based on prioritize function, returns "top" result
@@ -1692,7 +1713,6 @@ def select_best_cover(data):
                         return converted_cover
     return None
 
-
 def detect_image_type_pillow(binary_content: bytes) -> str | None:
     """
     Returns uppercase format (e.g. "JPEG", "PNG", "GIF"), or None if invalid.
@@ -1702,7 +1722,6 @@ def detect_image_type_pillow(binary_content: bytes) -> str | None:
             return img.format.lower()  # e.g. "jpeg", "png", ...
     except Exception:
         return None
-
 
 def convert_to_webp_with_imagemagick(raw_bytes: bytes, target_width: int, target_height: int, quality: int = 80) -> bytes | None:
     """
@@ -1746,7 +1765,6 @@ def convert_to_webp_with_imagemagick(raw_bytes: bytes, target_width: int, target
     print("ImageMagick not found on PATH.")
     return None
 
-
 def cache_online_cover_locally(url, bookId):
     try:
         response = requests.get(url, stream=True)
@@ -1761,7 +1779,6 @@ def cache_online_cover_locally(url, bookId):
                 return
     except:
         print('Could not cache cover')
-
 
 def cache_image_from_binary(binary_content: bytes, bookId: str):
     """
@@ -1853,7 +1870,6 @@ def fetch_user_permitted_books_with_progress(user, search_string=None):
 
     return qs
 
-
 def check_user_permissions(user):
 
     return_user = {
@@ -1865,7 +1881,6 @@ def check_user_permissions(user):
 
     return return_user
 
-
 def get_groups_and_group_permissions():
     groups = Group.objects.all()
     group_dict = {}
@@ -1876,7 +1891,6 @@ def get_groups_and_group_permissions():
         group_dict[group.name] = permission_list
 
     return group_dict
-
 
 def create_new_perms_role(perms_data):
     new_group = Group(
@@ -1903,7 +1917,6 @@ def create_new_perms_role(perms_data):
     #     new_group.permissions.add(remove_user_permission)
     new_group.save()
 
-
 def delete_perms_role(perms_data):
     group_to_delete = Group.objects.get(name=perms_data['select-role'])
 
@@ -1913,7 +1926,6 @@ def delete_perms_role(perms_data):
     for user in users_to_reassign:
         basic_group.user_set.add(user)
     group_to_delete.delete()
-
 
 def edit_perms_role(perms_data):
     group_to_edit = Group.objects.get(name=perms_data['select-role'])
@@ -1942,7 +1954,6 @@ def edit_perms_role(perms_data):
 
     group_to_edit.save()
 
-
 def get_users_and_groups():
     users_with_group = User.objects.all().annotate(
         group_name=Subquery(
@@ -1951,7 +1962,6 @@ def get_users_and_groups():
     ).filter(is_superuser=0)
 
     return users_with_group
-
 
 def edit_user_roles(perms_data):
     users_with_group = get_users_and_groups()
@@ -1972,14 +1982,11 @@ def edit_user_roles(perms_data):
     if err_message:
         return err_message
 
-
 def can_access_jobs_page(user):
     return user.has_perm('libarr.add_book') or user.has_perm('libarr.delete_book') or user.is_superuser
 
-
 def can_access_permissions_page(user):
     return user.has_perm('auth.change_permission') or user.is_superuser
-
 
 def delete_user(user, perms_data):
     if not user.is_superuser:
@@ -1991,7 +1998,6 @@ def delete_user(user, perms_data):
             return "An error occurred while deleting that user."
     except Exception as e:
         return f"An error occurred while deleting that user: {e}"
-
 
 def can_access_book(user, book_id):
     if user.is_superuser:
@@ -2010,3 +2016,27 @@ def can_access_book(user, book_id):
 
     return True
 # ^----- USERS/PERMISSIONS -----^
+
+def determine_font(user):
+    user_settings = None
+    try:
+        user_settings, created = models.PersonalSettings.objects.get_or_create(
+            user=user)
+        return user_settings.ui_font
+    except Exception as e:
+        # Log error but still return the template
+        print(f'Error fetching user settings: {str(e)}')
+        # Set default values if there's an error
+        return 'Roboto slab'
+
+def determine_corners(user):
+    user_settings = None
+    try:
+        user_settings = models.PersonalSettings.objects.get_or_create(
+            user=user)
+        return user_settings[0].curved_radius
+    except Exception as e:
+        # Log error but still return the template
+        print(f'Error fetching user settings: {str(e)}')
+        # Set default values if there's an error
+        return True

@@ -2,7 +2,7 @@
     display: flex;
     justify-content: center;
     position: relative;
-    height: 100%;
+    /* height: 100%;  this was causing uneeded vertical scrolling on index.html*/
     width: 100%;
     background-color: rgba(var(--background-color), 1.0);
 }
