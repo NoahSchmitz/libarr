@@ -7,7 +7,7 @@
 
 document.addEventListener('DOMContentLoaded', () => {
     const SCROLL_DISTANCE = 504;
-    const ROW_IDS = ['one', 'two', 'three'];
+    const ROW_IDS = ['one', 'two', 'three', 'four'];
 
     // helper to attach next/prev handlers for a given row
     function wireRow(id) {
