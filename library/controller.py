@@ -971,9 +971,7 @@ def upload_and_save_book(job_id, book_filepath, old_file_root):
         book_file (epub, m4b/audio, zip): new book to be added
     Returns:
     """
-    job = models.Job.objects.get(job_id=job_id)
-    job.status = 'processing'
-    job.save()
+    job = forced_alignment_worker.job_started(job_id)
 
     with open(book_filepath, 'rb') as f:
        data = f.read()
@@ -1179,9 +1177,8 @@ def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
     import logging
     logger = logging.getLogger('long_task_logger')
     
-    job = models.Job.objects.get(job_id=job_id)
-    job.status = 'processing'
-    job.save()
+    job = forced_alignment_worker.job_started(job_id)
+    
     try:
         # Get job record
         # There should only ever be one, nevertheless, grab the "first"

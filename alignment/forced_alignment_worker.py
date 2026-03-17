@@ -92,19 +92,6 @@ def add_job_to_queue(func_name, *args):
     print("Async job started, returning job_id")
     return job_id
 
-def job_ended(job_id, e: Exception = None):
-    job = Job.objects.get(job_id=job_id)
-    status: str  = job.status
-    result: str  = job.result 
-    e = job.error
-    match status:
-        case 'completed':
-            print("yay")
-        case 'failed':
-            print("oh no")
-        case _:
-            print('weird')
-
 def job_started(job_id):
     job = Job.objects.get(job_id=job_id)
     job.status = 'processing'
@@ -242,7 +229,7 @@ def ffmpeg_mtime() -> int:
 
 # where to keep our cache
 CACHE_FILE = os.path.join(
-    MEDIA_ROOT,
+    TEMP_DIR,
     ".cache",
     "ffmpeg_supported_inputs.json"
 )
@@ -815,10 +802,7 @@ def cache_audiobook(job_id, book_path):
     '''
     try:
         # Get job record
-        job = Job.objects.get(job_id=job_id)
-        job.status = 'processing'
-        job.save()
-
+        job = job_started(job_id)
         print("Caching emissions for forced alignment")
         job = Job.objects.filter(arguments=book_path).first()
 

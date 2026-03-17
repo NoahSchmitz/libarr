@@ -730,8 +730,7 @@ class ForcedAlignment:
             full_word_level_cfis.append((full_cfi, word))
 
         return full_word_level_cfis
-    
-    
+
     def build_all_cfis(ebook_path: str) -> List[Tuple[int, str, str]]:
         """Load spine and build a flat list of (spine_index, item_id, html_str) CFIs."""
         spine_items = ForcedAlignment.load_spine_html(ebook_path)
