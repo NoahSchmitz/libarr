@@ -66,7 +66,7 @@ async function doSomethingWith(file) {
     const buf = await file.arrayBuffer();
 
     // 2. Load it with JSZip.
-    const zip = await JSZip.loadAsync(buf);           // ⇠ returns a JSZip instance :contentReference[oaicite:0]{index=0}
+    const zip = await JSZip.loadAsync(buf);           // ⇠ returns a JSZip instance :contentReference
     const extracted = [];
 
     // 3. Iterate over every file entry (skip folders).

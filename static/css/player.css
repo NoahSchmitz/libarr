@@ -645,3 +645,8 @@ input[type="number" i] {
         display: none;
     }
 }
+
+/* offline mode input */
+input#input {
+    float: right;
+}
