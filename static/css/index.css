@@ -40,6 +40,7 @@
 #right-nav {
     display: flex;
     align-items: flex-start;
+    background-color: rgba(var(--background-color), 1.0);
 }
 
 #homepage-library-grid {
@@ -99,4 +100,8 @@ h2 {
 
 h2:first-of-type {
     margin-top: 1rem;
+}
+
+#content-disabled-notice {
+    text-align: center;
 }

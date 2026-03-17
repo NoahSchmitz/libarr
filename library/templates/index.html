@@ -4,12 +4,26 @@
   <div class="centermain">
     <div id="left-nav">
       <div id="left-nav-arrows" class="nav-arrows">
-        <a id="row-one-prev" class="unselectable arrow" href="#">‹</a>
-        <a id="row-two-prev" class="unselectable arrow" href="#">‹</a>
-        <a id="row-three-prev" class="unselectable arrow" href="#">‹</a>
+        {% if row_one_visible %}
+          <a id="row-one-prev" class="unselectable arrow" href="#">‹</a>
+        {% endif %}
+        {% if row_two_visible %}
+          <a id="row-two-prev" class="unselectable arrow" href="#">‹</a>
+        {% endif %}
+        {% if row_three_visible %}
+          <a id="row-three-prev" class="unselectable arrow" href="#">‹</a>
+        {% endif %}
+        {% if row_four_visible %}
+          <a id="row-four-prev" class="unselectable arrow" href="#">‹</a>
+        {% endif %}
       </div>
     </div>
     <main class="homepage">
+      {% if not row_one_visible and not row_two_visible and not row_three_visible and not row_four_visible and not library_visible %}
+        <div id="content-disabled-notice">
+          All Homepage content disabled. You can customize Homepage content by visiting your <a href="/personal">Profile Settings</a>
+       </div>
+      {% endif %}
       {% if row_one_visible %}
         <h2>{{ row_one_title }}</h2>
         <div class="library-row minimal-scrollbar" id="row-one">
@@ -34,12 +48,29 @@
           {% endfor %}
         </div>
       {% endif %}
+      {% if row_four_visible %}
+        <h2>{{ row_four_title }}</h2>
+        <div class="library-row minimal-scrollbar" id="row-four">
+          {% for book in row_four %}            
+            {% include 'librarycard.html' %}
+          {% endfor %}
+        </div>
+      {% endif %}
     </main>
     <div id="right-nav">
       <div id="right-nav-arrows" class="nav-arrows pointer-important">
-        <a id="row-one-next" class="unselectable arrow" href="#">›</a>
-        <a id="row-two-next" class="unselectable arrow" href="#">›</a>
-        <a id="row-three-next" class="unselectable arrow" href="#">›</a>
+        {% if row_one_visible %}
+          <a id="row-one-next" class="unselectable arrow" href="#">›</a>
+        {% endif %}
+        {% if row_two_visible %}
+          <a id="row-two-next" class="unselectable arrow" href="#">›</a>
+        {% endif %}
+        {% if row_three_visible %}
+          <a id="row-three-next" class="unselectable arrow" href="#">›</a>
+        {% endif %}
+        {% if row_four_visible %}
+          <a id="row-four-next" class="unselectable arrow" href="#">›</a>
+        {% endif %}
       </div>
     </div>
   </div>

@@ -7,6 +7,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const rowOne = document.getElementById('row_one');
     const rowTwo = document.getElementById('row_two');
     const rowThree = document.getElementById('row_three');
+    const rowFour = document.getElementById('row_four');
     const libraryVisible = document.getElementById('library-visible').content;
     const square = document.getElementById('square');
     const round = document.getElementById('round');
@@ -18,6 +19,7 @@ document.addEventListener("DOMContentLoaded", function () {
         { id: rowOne.name, title: rowOne.title, visible: rowOne.content },
         { id: rowTwo.name, title: rowTwo.title, visible: rowTwo.content },
         { id: rowThree.name, title: rowThree.title, visible: rowThree.content },
+        { id: rowFour.name, title: rowFour.title, visible: rowFour.content },
     ];
 
     /**

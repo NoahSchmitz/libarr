@@ -33,11 +33,12 @@ class PersonalSettings(models.Model):
     recently_read_visible = models.BooleanField(default=True)
     recently_added_visible = models.BooleanField(default=True)
     recent_release_visible = models.BooleanField(default=True)
-    library_visible = models.BooleanField(default=False)
+    hearted_books_visible = models.BooleanField(default=False)
+    library_visible = models.BooleanField(default=False) # Homepage visibility
     curved_radius = models.BooleanField(default=True) 
     ui_font = models.CharField(max_length=255, default='Roboto Slab')
     custom_epub_default = models.BooleanField(default=False)
-    row_order = models.CharField(max_length=255, default='recently_read,recently_added,recent_release,library')
+    row_order = models.CharField(max_length=255, default='recently_read,recently_added,recent_release,hearted,library')
     class Meta:
         db_table = 'personalsettings'
         app_label = 'libarr'
@@ -352,7 +353,7 @@ class BookDisplaySettings(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='book_display_settings'
+        related_name='display_settings'
     )
     book = models.ForeignKey(
         Book,

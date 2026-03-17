@@ -213,11 +213,11 @@ def personal(request):
     context = determine_row_order(request.user, None)
 
     context['themes'] = themes
-
     try:
-        context['row_one'] = context['row_order'].split(',')[0]
-        context['row_two'] = context['row_order'].split(',')[1]
+        context['row_one']   = context['row_order'].split(',')[0]
+        context['row_two']   = context['row_order'].split(',')[1]
         context['row_three'] = context['row_order'].split(',')[2]
+        context['row_four']  = context['row_order'].split(',')[3]
 
     except:
       print('An exception occurred')
@@ -232,10 +232,11 @@ def homepage(request):
             row_order = request.POST.get('row_order')
         else:
             print('error')
-        recently_read_row = request.POST.get('recently_read')
+        recently_read_row  = request.POST.get('recently_read')
         recently_added_row = request.POST.get('recently_added')
         recent_release_row = request.POST.get('recent_release')
-        library_visible = request.POST.get('library')
+        hearted            = request.POST.get('hearted')
+        library_visible    = request.POST.get('library')
 
         if recently_read_row == 'on':
             recently_read_row = True
@@ -252,13 +253,17 @@ def homepage(request):
         else:
             recent_release_row = False
 
+        if hearted == 'on':
+            hearted = True
+        else:
+            hearted = False
+
         if library_visible == 'on':
             library_visible = True
         else:
             library_visible = False
         # print(row_order)
-        update_homescreen(recently_read_row, recently_added_row,
-                          recent_release_row, library_visible, row_order, user)
+        update_homescreen(recently_read_row, recently_added_row, recent_release_row, hearted, library_visible, row_order, user)
     return HttpResponse("Changed Homescreen!", status=200)
 
 @login_required
@@ -1148,7 +1153,6 @@ def media_range_serve(request, path):
     resp["Accept-Ranges"]  = "bytes"
     resp["Content-Type"]   = "audio/mp4"
     return resp
-
 
 @login_required
 def library_card(request, book_id):

@@ -26,7 +26,7 @@ from PIL import Image
 import subprocess
 from alignment import forced_alignment_worker
 from django.db.models import Max
-from libarr.models import Book
+from libarr.models import Book, BookDisplaySettings
 from django.core.files.base import ContentFile
 from dateutil import parser as date_parser
 from django.utils.text import slugify
@@ -34,16 +34,16 @@ import rarfile
 import json
 
 # v----- HOMESCREEN CUSTOMIZATION -----v
-def update_homescreen(recently_read_row, recently_added_row, recent_release_row, \
-                      library_visible, row_order, user):
+def update_homescreen(recently_read_row, recently_added_row, recent_release_row, hearted, library_visible, row_order, user):
     # Retrieve or create the PersonalSettings instance for the user
     user_settings, created = models.PersonalSettings.objects.get_or_create(
         user=user)
 
     # Update the visibility settings
-    user_settings.recently_read_visible = str(recently_read_row)
+    user_settings.recently_read_visible  = str(recently_read_row)
     user_settings.recently_added_visible = str(recently_added_row)
     user_settings.recent_release_visible = str(recent_release_row)
+    user_settings.hearted_books_visible  = str(hearted)
     user_settings.library_visible = str(library_visible)
     user_settings.row_order = row_order
     # Save the changes to the database
@@ -56,6 +56,7 @@ def determine_row_order(user, books):
         recently_read_visible    = user_settings.recently_read_visible
         recently_added_visible   = user_settings.recently_added_visible
         recently_release_visible = user_settings.recent_release_visible
+        hearted_visible          = user_settings.hearted_books_visible
 
         recently_read = None
         # Determine if recently read is visible
@@ -80,8 +81,19 @@ def determine_row_order(user, books):
             # Determine if last read is visible
             recent_release = books.order_by('-publication_date')[:20]
             convert_last_read_at_to_hours(recent_release)
-        print(user_settings.row_order)
-        row_order_v = user_settings.row_order or "recently_read,recently_added,recent_release,library,"
+
+        hearted = None
+        if hearted_visible and books != None:
+            # Filter the annotated `books` queryset
+            hearted = books.filter(
+                display_settings__user=user, 
+                display_settings__favourite=True
+            )
+            
+            convert_last_read_at_to_hours(hearted)
+            
+
+        row_order_v = user_settings.row_order or "recently_read,recently_added,recent_release,hearted,library,"
         rows = row_order_v.split(',')
 
         context = {
@@ -99,12 +111,15 @@ def determine_row_order(user, books):
             'row_one': None,
             'row_two': None,
             'row_three': None,
+            'row_four': None,
             'row_one_title': "",
             'row_two_title': "",
             'row_three_title': "",
+            'row_four_title': "",
             'row_one_visible': False,
             'row_two_visible': False,
             'row_three_visible': False,
+            'row_four_visible': False,
             'row_order': row_order_v,
         }
 
@@ -124,14 +139,19 @@ def determine_row_order(user, books):
                 'data': recent_release,
                 'title': "Recent Releases",
                 'visible': recently_release_visible
+            },
+            'hearted': {
+                'data': hearted,
+                'title': "Favourites",
+                'visible': hearted_visible
             }
         }
-        for idx, row_key in enumerate(rows[:3], start=1):
+        for idx, row_key in enumerate(rows[:4], start=1):
             row_config = content_mapping.get(row_key)
             if row_config:
-                context[f'row_{["one", "two", "three"][idx-1]}'] = row_config['data']
-                context[f'row_{["one", "two", "three"][idx-1]}_title'] = row_config['title']
-                context[f'row_{["one", "two", "three"][idx-1]}_visible'] = row_config['visible']
+                context[f'row_{["one", "two", "three", "four"][idx-1]}'] = row_config['data']
+                context[f'row_{["one", "two", "three", "four"][idx-1]}_title'] = row_config['title']
+                context[f'row_{["one", "two", "three", "four"][idx-1]}_visible'] = row_config['visible']
     except Exception as e:
         print(f'Error fetching user homepage row settings: {str(e)}')
         # defaults
@@ -145,6 +165,9 @@ def determine_row_order(user, books):
         context['row_three'] = recent_release
         context['row_three_title'] = "Recent Releases"
         context['row_three_visible'] = True
+        context['row_four'] = hearted
+        context['row_four_title'] = "Favourites"
+        context['row_four_visible'] = False
     return context
 
 def update_theme(theme, user):
