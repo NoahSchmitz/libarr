@@ -1,4 +1,4 @@
-import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken } from './utils.js';
+import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken, closeModal, hideHeader, showHeader } from './utils.js';
 // epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
 // Player transient states
@@ -711,52 +711,6 @@ function updateButtons(selectedText, cfiRange) {
     }
 }
 // -----^ POP-UP/BUTTONS ^-----
-
-function showHeader() {
-    const header = document.querySelector("header");
-    const timeRemaining = document.getElementById("time_remaining");
-    const percent_progress = document.getElementById("percent-progress");
-    header.style.backgroundColor = "rgba(var(--background-color), .95)"
-    header.style.boxShadow = "var(--custom-drop-shadow)";
-    document.getElementById("navigation").style.display = "flex";
-    if (getDeviceType() === "desktop") {
-        timeRemaining.style.alignSelf = "unset";
-        timeRemaining.style.opacity = "1.0";
-    } else {
-        timeRemaining.style.opacity = "0";
-    }
-    percent_progress.style.alignSelf = "unset";
-    percent_progress.style.opacity = "1.0";
-}
-
-function hideHeader() {
-    const timeRemaining = document.getElementById("time_remaining");
-    const percent_progress = document.getElementById("percent-progress");
-    const header = document.querySelector("header");
-    header.style.backgroundColor = "transparent";
-    header.style.boxShadow = "none";
-
-    document.getElementById("navigation").style.display = "none";
-
-    timeRemaining.style.alignSelf = "start";
-    timeRemaining.style.opacity = "0.5";
-    percent_progress.style.alignSelf = "start";
-    percent_progress.style.opacity = "0.5";
-}
-
-function closeModal() {
-    // console.log("Hiding Modal!");
-    
-    const settingsOverlay = document.getElementById("settings-overlay");
-    const textSearchResults = document.getElementById("search-results");
-    let allModals = document.querySelectorAll('.modal');
-    for (const modal of allModals) {
-        modal.style.display = 'none';
-    }
-    settingsOverlay.style.display = 'none';
-    textSearchResults.innerHTML = '';
-    hideHeader();
-}
 
 function openModal() {
     let modalOpen = false;
@@ -2321,7 +2275,7 @@ if (epubPresent) {
                 }
                 return false;
             };
-            
+
             const listItems = document.getElementById('annotations-list').children;
             // Loop over the <li> elements
             Array.from(listItems).forEach(function (li) {

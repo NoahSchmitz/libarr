@@ -525,13 +525,17 @@ def player(request, book_id):
     # for audio-only users, send them to the library instead
     if has_audio and not has_text:
         books = fetch_user_permitted_books_with_progress(request.user)
+        favourites = BookDisplaySettings.objects.filter(user=request.user)
+        fav_ids = { f.book for f in favourites if f.favourite }
+        for book in books:
+            book.is_favourite = book in fav_ids
         convert_last_read_at_to_hours(books)
         ctx['library'] = books
 
     return render(request, 'player.html', ctx)
 
 # Base directory for all comic caches
-COMIC_CACHE_ROOT = os.path.join(settings.MEDIA_ROOT, '.cache', 'comics')
+COMIC_CACHE_ROOT = os.path.join(settings.TEMP_DIR, '.cache', 'comics')
 
 def get_cache_dir(path: str) -> str:
     """
