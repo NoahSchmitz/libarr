@@ -322,8 +322,13 @@ def is_epub(file_content):
         return False
 
 def move_file(old_path, new_path):
+    if old_path == new_path:
+        logger.info("same file, skipping...")
+        print("same file, skipping...")
+        return
     copy_file(old_path, new_path)
     # print("Delete old one")
+    logger.info("Delete old one: " + old_path)  
     # 3) delete the old one
     default_storage.delete(old_path)
 
@@ -335,12 +340,10 @@ def copy_file(old_path, new_path):
     if old_path == new_path:
         return
     # print("opening file")
-    # 1) open the old file
+    # open the old file
     with default_storage.open(old_path, 'rb') as f:
-        data = f.read()
-    # print("saving w/ new name")
-    # 2) save it to the new location
-    default_storage.save(new_path, ContentFile(data))
+            # File(f) ensures Django handles it as a proper file object for chunking
+            default_storage.save(new_path, File(f))
     
 def clear_comic_cache(book_id: int) -> None:
     """

@@ -1150,7 +1150,7 @@ def restore_lbrr(job_id, lbrr_file_path):
         os.remove(lbrr_file_path)
 
     except Exception as e:
-        print('An exception occurred: ', e.__str__)
+        print('An exception occurred: ' + str(e) )
         job.result = 'An exception occurred'
         job.status = 'failed'
         job.save()
@@ -1234,10 +1234,8 @@ def attempt_merge_pair(job_id, book_a_id: int, book_b_id: int) -> None:
             logger.info(f"Alignment confidence: {score}")
             if score >= ForcedAlignment.confidence_match_threshold:
                 base = default_storage.path(audiobook.audio_filefield.name)
-                ForcedAlignment.write_string_to_file(
-                    vtt_text, forced_alignment_worker.get_vtt_path(base))
-                ForcedAlignment.write_string_to_file(
-                    json_text, forced_alignment_worker.get_json_path(base))
+                ForcedAlignment.write_string_to_file(vtt_text, forced_alignment_worker.get_vtt_path(base))
+                ForcedAlignment.write_string_to_file(json_text, forced_alignment_worker.get_json_path(base))
                 print('VTT + JSON Complete...')
                 logger.info('VTT + JSON Complete...')
                 if (job.human_reference_note and job.human_reference_note != None):
