@@ -420,7 +420,7 @@ class BookDisplaySettings(models.Model):
 
 class ReadingState(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
-    bookId = models.IntegerField(max_length=255)
+    bookId = models.IntegerField()
     previous_locations = models.JSONField(default=list)
     last_updated = models.DateTimeField(auto_now=True)
 
