@@ -31,6 +31,8 @@ from pathlib import Path
 from django.db.models import Max
 import rarfile
 from django.urls import reverse
+from django.utils.dateparse import parse_datetime
+from libarr.models import ReadingState
 
 @login_required
 def index(request):
@@ -1229,3 +1231,65 @@ def book_modal(request, book_id):
     }
 
     return render(request, 'bookmodal.html', ctx)
+
+@login_required
+@require_POST
+def sync_locations(request):
+    try:
+        data = json.loads(request.body)
+        book_id = data.get('book_id')
+        incoming_locations = data.get('locations', []) # List of [location_string, date_string]
+
+        # Get the existing state from the database
+        state, created = ReadingState.objects.get_or_create(
+            user=request.user,
+            bookId=book_id
+        )
+        existing_locations = state.previous_locations
+
+        # Merge and deduplicate using a dictionary
+        merged_dict = {}
+        
+        # Combine both lists and iterate
+        for loc, date_str in (existing_locations + incoming_locations):
+            dt = parse_datetime(date_str)
+            if not dt:
+                continue # Skip invalid dates
+                
+            # If the location is new, or the new timestamp is more recent, update it
+            if loc not in merged_dict or dt > merged_dict[loc]:
+                merged_dict[loc] = dt
+
+        # Sort by timestamp (newest first) and keep only the top 24
+        sorted_locations = sorted(merged_dict.items(), key=lambda x: x[1], reverse=True)[:24]
+
+        # Format back to standard strings for the frontend
+        final_list = [[loc, dt.isoformat()] for loc, dt in sorted_locations]
+
+        # Save the authoritative list to the database
+        state.previous_locations = final_list
+        state.save()
+
+        # Return the merged list to the frontend
+        return JsonResponse({
+            'status': 'success', 
+            'locations': final_list
+        })
+
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    
+
+@login_required
+@require_GET
+def get_locations(request, book_id):
+    try:
+        # Fetch the state, but don't create it if it doesn't exist yet
+        state = ReadingState.objects.filter(user=request.user, bookId=book_id).first()
+        
+        # If state exists, return the locations; otherwise, return an empty array
+        locations = state.previous_locations if state else []
+        
+        return JsonResponse({'status': 'success', 'locations': locations})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=400)

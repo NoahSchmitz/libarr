@@ -28,6 +28,12 @@
     {% if audiobook != None  and audiobook != '' %}
       {% include 'audioplayer.html' %}
     {% endif %}
+
+    <div id="history-modal" class="history-modal-content modal">
+        <h2>Previous Locations</h2>
+        <ul id="history-list"></ul>
+    </div>
+
     <div id="toast" class="toast hidden">Sleep timer started!</div>
   </main>
 

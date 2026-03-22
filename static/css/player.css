@@ -650,3 +650,26 @@ input[type="number" i] {
 input#input {
     float: right;
 }
+
+.history-modal-content {
+    display: none;
+    /* background: #fff;
+    margin: 10% auto; padding: 20px;
+    width: 80%; max-width: 600px;
+    border-radius: 8px; font-family: sans-serif; */
+}
+
+#history-list { list-style-type: none; padding: 0; }
+#history-list li {
+    padding: .5rem;
+    border-bottom: 1px solid var(--text-or-stroke-color); 
+    display: flex;
+    justify-content: space-between; 
+    align-items: center; 
+    gap: .5rem;
+}
+.history-actions button {
+    margin-right: .5rem;
+    cursor: pointer;
+    padding: .5rem 1rem;
+}

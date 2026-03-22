@@ -232,6 +232,9 @@ export function showHeader() {
 }
 
 export function hideHeader() {
+    if (!document.getElementById("navigation")) {
+        return;
+    }
     const header = document.querySelector("header");
     header.style.backgroundColor = "transparent";
     header.style.boxShadow = "none";

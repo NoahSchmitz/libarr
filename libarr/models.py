@@ -416,3 +416,13 @@ class BookDisplaySettings(models.Model):
 
     def __str__(self):
         return f"{self.user}'s settings for {self.book}"
+
+
+class ReadingState(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    bookId = models.IntegerField(max_length=255)
+    previous_locations = models.JSONField(default=list)
+    last_updated = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('user', 'bookId')

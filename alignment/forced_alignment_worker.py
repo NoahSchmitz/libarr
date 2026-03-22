@@ -323,12 +323,10 @@ def is_epub(file_content):
 
 def move_file(old_path, new_path):
     if old_path == new_path:
-        logger.info("same file, skipping...")
         print("same file, skipping...")
         return
     copy_file(old_path, new_path)
     # print("Delete old one")
-    logger.info("Delete old one: " + old_path)  
     # 3) delete the old one
     default_storage.delete(old_path)
 
