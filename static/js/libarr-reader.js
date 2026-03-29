@@ -32,6 +32,8 @@ let correcting = false;
 // The wake lock sentinel.
 let wakeLock = null;
 
+let deviceType = getDeviceType();
+
 const settingsOverlay = document.getElementById("settings-overlay");
 settingsOverlay.addEventListener('click', closeModal);
 
@@ -42,18 +44,20 @@ const audioPresent = audio && audioFilepath && audioFilepath !== 'None'
 
 let mapping = null;
 const syncedTitle = epubPresent && audioPresent;
+let currentHistoryCursor = null;
+let pauseProgressUpdate = false;
 
 async function startReader() {
     try {
         // Wait for the mapping to finish completely
-        console.log("Fetching mapping...");
+        // console.log("Fetching mapping...");
         mapping = await loadSyncMapping();
         // console.log("Mapping finished!", mappingData);
 
         await initSavedLocations();
 
         // Trigger Audio and Epub at the exact same time-wait for BOTH
-        console.log("Starting Audio and Epub loads...");
+        // console.log("Starting Audio and Epub loads...");
         const [audioResult, ebookResult] = await Promise.all([
             initAudio(),
             initEpub()
@@ -63,12 +67,11 @@ async function startReader() {
             showToast("Failed to load media. Please refresh.");
         });
         
-        console.log("SUCCESS! Loading sequence complete.");
+        // console.log("SUCCESS! Loading sequence complete.");
 
         let lastSessionLocation = getLastVisitedLocation();
         if (lastSessionLocation) {
             let lastLocation = lastSessionLocation[0];
-            let lastDate     = lastSessionLocation[1]; 
             const parts = lastLocation.split(',');
             const lastPercent = parts.pop().trim();     // Plucks the last item
             const lastTimestamp = parts.pop().trim();   // Plucks the second to last item
@@ -77,12 +80,12 @@ async function startReader() {
             const lastSessionCFI = lastCfi;
 
             if (epubPresent && lastSessionCFI != "") {
-                console.log("Restoring previous EBOOK position!");
+                // console.log("Restoring previous EBOOK position!");
                 location = lastSessionCFI;
                 rendition.display(lastSessionCFI);
             }
             if (audioPresent) {
-                console.log("Restoring previous AUDIO position!");
+                // console.log("Restoring previous AUDIO position!");
                 jumpToTime(lastSessionTimestamp);
             }
         } 
@@ -94,7 +97,8 @@ async function startReader() {
         const updateInterval = 30000
         if (epubPresent) {
             // console.log("fixing spread...");
-            // determineSpread();
+            updateNavText();
+            determineSpread();
             setInterval(updatePercentageProgress, updateInterval);
         }
         setInterval(calculateTimeRemaining, updateInterval);
@@ -188,7 +192,7 @@ function initAudio() {
 
             // ---Audio Playback---
             const audioSrcUrl = document.getElementById('audio-src-url').content;
-            console.log("Loading audio from:", audioSrcUrl);
+            // console.log("Loading audio from:", audioSrcUrl);
             audio.src = audioSrcUrl;
 
             if (epubPresent) {
@@ -456,7 +460,7 @@ function initAudio() {
                 };
 
 
-                let undoNavBtn = document.getElementById("undo-nav");
+                const undoNavBtn = document.getElementById("undo-nav");
                 // ------ Long Press Handling ------
                 let timeoutId = 1;
                 // The function to start the timer
@@ -481,7 +485,7 @@ function initAudio() {
                     event.preventDefault();
                 });
                 // ------^ Long Press Handling ^------
-
+                undoNavBtn.addEventListener('click', undoNavigation);
                 function updateAudioProgressAndBar(e) {
                     // console.log("updating bar");
                     const rect = progressContainer.getBoundingClientRect();
@@ -945,7 +949,7 @@ function initEpub() {
                 });
 
                 rendition.on('relocated', () => {
-                    console.log('RELOCATED: ', rendition.currentLocation().start.cfi);
+                    // console.log('RELOCATED: ', rendition.currentLocation().start.cfi);
                     if ( firstPageLoad ) {
                         firstPageLoad = false;
                         console.log("First Page Load, Refreshing...");
@@ -1370,6 +1374,8 @@ function initEpub() {
                         });
                     }
 
+                    let readingHistory = document.getElementById("history-button")
+                    readingHistory.addEventListener('click', showPreviousLocationModal);
                 });
 
                 const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : "Modern-Light";
@@ -1499,8 +1505,8 @@ async function loadSyncMapping() {
     }
 }
 
-async function hydrateLocations() { // Added async
-    console.log("Restoring Previous Locations...");
+async function hydrateLocations() {
+    // console.log("Restoring Previous Locations...");
     const bookId = document.getElementById('book_id').content;
     const localDataString = localStorage.getItem('previousLocations_' + bookId);
     
@@ -1580,9 +1586,46 @@ function determineSpread() {
     }
 }
 
+function updateNavText() {
+    // console.log("FIXING...");
+    const tocSelect = document.getElementById('toc');
+    const bkmrkBtn = document.getElementById('bookmarks-button');
+    const historyBtn = document.getElementById('history-button');
+    deviceType = getDeviceType();
+    if (deviceType === 'phone') {
+        if (tocSelect) {
+            tocSelect.options[0].innerText = 'TOC';
+        }
+        
+        if (bkmrkBtn) {
+            bkmrkBtn.innerText = 'Bookmarks';
+        }
+        
+        if (historyBtn) {
+            historyBtn.innerText = 'History';
+        }
+    } else {
+        if (tocSelect) {
+            tocSelect.options[0].innerText = 'Table Of Contents';
+        }
+        
+        if (bkmrkBtn) {
+            bkmrkBtn.innerText = 'Bookmarks & Highlights';
+        }
+        
+        if (historyBtn) {
+            historyBtn.innerText = 'Reading History';
+        }
+    }
+}
+
 function refreshViewer() {
-    // console.log("Refreshing viewer...");
+    // console.log("Refreshing " + getDeviceType() + " viewer...");
     // console.log("Audiobar state: ", audioBarState);
+
+    if (getDeviceType() != deviceType) {
+        updateNavText();
+    }
     const viewer = document.getElementById("viewer");
     let shrinkHeightBy = 0;
     if (audioBarState === "expanded" && audio) {
@@ -1740,6 +1783,60 @@ function addToLocalHistoryItem(localHistoryItem, toAppend) {
     }
 }
 
+function getNextOlderLocation(locationsMap) {
+    if (!locationsMap || locationsMap.size === 0) return null;
+
+    // Convert and sort newest-to-oldest
+    const sortedEntries = Array.from(locationsMap.entries()).sort((a, b) => {
+        return b[1].localeCompare(a[1]);
+    });
+    // If no cursor yet, start at the absolute newest
+    if (!currentHistoryCursor) {
+        currentHistoryCursor = sortedEntries[1][1];
+        console.log("No Cursor, returning 2nd to newest: " + sortedEntries[1][0] + " : " + sortedEntries[1][1]);
+        return sortedEntries[1][0]; // Return the location key
+    }
+    // Find cursor's current index in the freshly sorted array
+    const currentIndex = sortedEntries.findIndex(entry => entry[1] === currentHistoryCursor);
+    // Edge Case: The cursor was pruned (e.g., fell off the 24-item limit)
+    if (currentIndex === -1) {
+        console.warn("Cursor date no longer exists. Resetting to newest.");
+        currentHistoryCursor = sortedEntries[0][1];
+        return sortedEntries[0][0];
+    }
+    // Edge Case: We hit the end of the history
+    if (currentIndex >= sortedEntries.length - 1) {
+        console.log("You have reached the oldest stored location.");
+        currentHistoryCursor = sortedEntries[0][1];
+        return sortedEntries[0][0];
+    }
+    // Success: Grab the next older item, update the cursor, and return
+    const nextOlderEntry = sortedEntries[currentIndex + 1];
+    currentHistoryCursor = nextOlderEntry[1]; // Update anchor
+    // console.log("Returning next oldest...");
+    return nextOlderEntry[0]; // Return the location key
+}
+
+function undoNavigation() {
+    const bookId = document.getElementById('book_id').content;
+    const storedData = localStorage.getItem('previousLocations_' + bookId);
+    if (!storedData) return null;
+    
+    const locationMap = new Map(JSON.parse(storedData));
+
+    const keyString = getNextOlderLocation(locationMap);
+    // --- Differentiate parts of string ---
+    const parts = keyString.split(',');
+    const rawPercent = parts.pop().trim();     // Plucks the last item
+    const rawTimestamp = parts.pop().trim();   // Plucks the second to last item
+    const cfi = parts.join(',').trim();        // Glues the rest back together for the CFI
+    console.log(rawPercent + "%");
+
+    if (cfi) {
+        jumpToCFI(cfi, false);
+    }
+}
+
 function getMostRecent(locationMap) {
   // Return null if the map is empty or invalid
   if (!locationMap || locationMap.size === 0) return null;
@@ -1889,7 +1986,11 @@ function showPreviousLocationModal() {
         if (epubPresent) {
             // epub.js Button
             const epubBtn = document.createElement('button');
-            epubBtn.textContent = '📖 Go to Text';
+            epubBtn.innerHTML = `<p style='display: flex'>
+                <svg xmlns="http://www.w3.org/2000/svg" class="one-rem-icon" fill="currentColor" viewBox="0 0 512 512" style="min-width: unset">
+                    <path d="M 256 455.1111111111111 Q 254.22222222222223 453.3333333333333 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 L 218.66666666666666 437.3333333333333 Q 182.22222222222223 422.22222222222223 128 419.55555555555554 Q 108.44444444444444 419.55555555555554 85.33333333333333 423.1111111111111 Q 63.111111111111114 425.77777777777777 42.666666666666664 430.22222222222223 Q 24 434.6666666666667 12.444444444444445 437.3333333333333 Q 0.8888888888888888 440.8888888888889 0 440.8888888888889 Q 0 440.8888888888889 0 440.8888888888889 L 0 396.44444444444446 L 0 396.44444444444446 L 0 92.44444444444444 L 0 92.44444444444444 Q 0.8888888888888888 90.66666666666667 39.111111111111114 74.66666666666667 Q 77.33333333333333 59.55555555555556 142.22222222222223 56.888888888888886 Q 191.11111111111111 58.666666666666664 223.11111111111111 67.55555555555556 Q 255.11111111111111 77.33333333333333 256 78.22222222222223 Q 257.77777777777777 77.33333333333333 291.55555555555554 67.55555555555556 Q 325.3333333333333 58.666666666666664 369.77777777777777 56.888888888888886 Q 434.6666666666667 59.55555555555556 472.8888888888889 74.66666666666667 Q 511.1111111111111 90.66666666666667 512 92.44444444444444 L 512 396.44444444444446 L 512 396.44444444444446 L 512 440.8888888888889 L 512 440.8888888888889 Q 512 440.8888888888889 499.55555555555554 437.3333333333333 Q 488 434.6666666666667 469.3333333333333 430.22222222222223 Q 448.8888888888889 425.77777777777777 426.6666666666667 423.1111111111111 Q 403.55555555555554 419.55555555555554 384 419.55555555555554 Q 329.77777777777777 422.22222222222223 293.3333333333333 437.3333333333333 Q 257.77777777777777 453.3333333333333 256 455.1111111111111 L 256 455.1111111111111 Z M 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 L 469.3333333333333 386.6666666666667 L 469.3333333333333 119.11111111111111 Q 464 117.33333333333333 458.6666666666667 114.66666666666667 Q 425.77777777777777 101.33333333333333 369.77777777777777 99.55555555555556 Q 332.44444444444446 100.44444444444444 302.22222222222223 109.33333333333333 Q 287.1111111111111 112.88888888888889 279.1111111111111 115.55555555555556 Q 279.1111111111111 115.55555555555556 279.1111111111111 115.55555555555556 Q 278.22222222222223 115.55555555555556 277.3333333333333 116.44444444444444 L 277.3333333333333 398.22222222222223 L 277.3333333333333 398.22222222222223 Q 277.3333333333333 398.22222222222223 278.22222222222223 398.22222222222223 Q 278.22222222222223 398.22222222222223 278.22222222222223 398.22222222222223 Q 297.77777777777777 390.22222222222223 325.3333333333333 384 Q 352 377.77777777777777 383.1111111111111 376.8888888888889 Q 404.44444444444446 376.8888888888889 426.6666666666667 379.55555555555554 Q 449.77777777777777 383.1111111111111 469.3333333333333 386.6666666666667 L 469.3333333333333 386.6666666666667 Z M 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 L 234.66666666666666 398.22222222222223 L 234.66666666666666 115.55555555555556 Q 233.77777777777777 115.55555555555556 232.88888888888889 115.55555555555556 Q 225.77777777777777 112 212.44444444444446 108.44444444444444 Q 184 100.44444444444444 142.22222222222223 99.55555555555556 Q 86.22222222222223 101.33333333333333 53.333333333333336 114.66666666666667 Q 47.111111111111114 117.33333333333333 42.666666666666664 119.11111111111111 L 42.666666666666664 386.6666666666667 L 42.666666666666664 386.6666666666667 Q 62.22222222222222 383.1111111111111 85.33333333333333 379.55555555555554 Q 107.55555555555556 376.8888888888889 128.88888888888889 376.8888888888889 Q 160 377.77777777777777 186.66666666666666 384 Q 213.33333333333334 390.22222222222223 233.77777777777777 398.22222222222223 Q 233.77777777777777 398.22222222222223 233.77777777777777 398.22222222222223 Q 234.66666666666666 398.22222222222223 234.66666666666666 398.22222222222223 L 234.66666666666666 398.22222222222223 Z">
+                    </path>
+                </svg>&nbsp;Read</p>`;
             epubBtn.onclick = () => {
                 jumpToCFI(cfi);
             };
@@ -1898,7 +1999,10 @@ function showPreviousLocationModal() {
         if (audioPresent) {
             // Audio Sync Button
             const audioBtn = document.createElement('button');
-            audioBtn.textContent = `🎧 Play Audio (${formatTime(timestamp)})`;
+            audioBtn.innerHTML = `
+                    <p style='display: flex'><svg xmlns="http://www.w3.org/2000/svg" class="one-rem-icon" viewBox="0 0 32 32" style='min-width: unset'>
+                        <path fill="currentColor" d="M16 5C9.937 5 5 9.938 5 16v8c0 1.645 1.355 3 3 3h3v-9H7v-2c0-4.984 4.016-9 9-9s9 4.016 9 9v2h-4v9h3c1.645 0 3-1.355 3-3v-8c0-6.063-4.938-11-11-11zM7 20h2v5H8c-.566 0-1-.434-1-1zm16 0h2v4c0 .566-.434 1-1 1h-1z"></path>
+                    </svg> Listen: (${formatTime(timestamp)}) </p>`;
             audioBtn.onclick = () => {
                 const audioEl = document.getElementById('audio-player'); 
                 if (audioEl) {
@@ -1922,7 +2026,13 @@ async function updateLastReadPosition() {
     if (!loadingComplete) {
         return;
     }
-    console.log("Updating last read position...");
+    if (pauseProgressUpdate) {
+        // console.log("Was paused, unpausing...");
+        pauseProgressUpdate = false;
+        return;
+    }
+    currentHistoryCursor = null;
+    // console.log("Updating last read position...");
     const last_read_data = new FormData();
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
     let localHistoryItem = null;
@@ -2003,7 +2113,7 @@ function updatePercentageProgress() {
 function playAudioAtCfi(cfiRange) {
     if(!mapping) return
     // Adjust back one second to ensure selected word itself played, not just subsequent audio.
-    jumpToTime(updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1);
+    jumpToTime((updateAudioTimestampFromTextLocation(cfiRange, mapping) - 1), false);
     hidePopup();
 }
 
@@ -2449,9 +2559,13 @@ function handleLinkClick(event) {
     jumpToCFI(cfi);
 }
 
-function jumpToCFI(cfi) {
+function jumpToCFI(cfi, updateProgress = true) {
     if (playing) {
         pauseAudio();   
+    }
+    if (!updateProgress) {
+        pauseProgressUpdate = true;
+        // console.log("Pausing prog updates...");
     }
     // console.log("Jumping to: ", cfi);
     rendition.display(cfi).then( () => {
@@ -2462,10 +2576,12 @@ function jumpToCFI(cfi) {
     closeModal();
 }
 
-function jumpToTime(time) {
+function jumpToTime(time, updateProgress = true) {
     audio.currentTime = time;
-    console.log("Time Jump...");
-    updateLastReadPosition();   
+    // console.log("Time Jump...");
+    if (updateProgress) {
+        updateLastReadPosition();
+    }
 }
 
 function processCues(track, rendition) {
@@ -2613,8 +2729,9 @@ function formatTime(seconds) {
     // Format to always show two digits for minutes and seconds
     const formattedMinutes = minutes < 10 ? '0' + minutes : minutes;
     const formattedSeconds = secondsRemaining < 10 ? '0' + secondsRemaining : secondsRemaining;
+    const formattedHours = hours < 10 ? '0' + hours : hours;
 
-    return `${hours}:${formattedMinutes}:${formattedSeconds}`;
+    return `${formattedHours}:${formattedMinutes}:${formattedSeconds}`;
 }
 
 // Utility function to delay the API call

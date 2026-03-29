@@ -323,7 +323,6 @@ main {
     min-width: 2rem;
     background: none;
     border: none;
-    padding: 0;
     margin: 0;
     z-index: var(--z-layered-on-main);
     transition: top 0.3s var(--ease-style);
@@ -355,6 +354,7 @@ main {
         min-width: 2.8rem;
         padding-left: 0;
         padding-right: 0;
+        padding-top: 0;
     }
 }
 
