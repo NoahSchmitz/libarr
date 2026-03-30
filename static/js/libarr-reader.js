@@ -465,7 +465,7 @@ function initAudio() {
                     jumpToTime(seekTime);
                     //console.log(formatTime(audio.currentTime))
                     if (epubPresent) {
-                        console.log("Ebook present");
+                        // console.log("Ebook present");
                         const trackElement = document.getElementById('textTrack');
                         if (trackElement) {
                             // console.log("track present");
@@ -1709,7 +1709,7 @@ function collapse() {
     barDropShadow.style.boxShadow = "unset";
     poster.style.display = "none";
     setAudioBarState("collapsed");
-    console.log("Collapsing audiobar and refreshing...");
+    // console.log("Collapsing audiobar and refreshing...");
     // if (epubPresent) {
     //     refreshViewer();   
     // }
@@ -1858,7 +1858,7 @@ function undoNavigation() {
     const rawPercent = parts.pop().trim();     // Plucks the last item
     const rawTimestamp = parts.pop().trim();   // Plucks the second to last item
     const cfi = parts.join(',').trim();        // Glues the rest back together for the CFI
-    console.log(rawPercent + "%");
+    // console.log(rawPercent + "%");
 
     if (cfi) {
         jumpToCFI(cfi, false);
@@ -2669,7 +2669,7 @@ function processCues(track, rendition) {
 
                 if (h_range) {
                     //console.log(document.getElementById("highlight-synced").checked);
-                    if (rendition && document.getElementById("highlight-synced").checked) {
+                    if (rendition && document.getElementById("highlight-synced").checked && loadingComplete) {
                         try {
                             rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
                         } catch (error) {

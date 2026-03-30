@@ -272,20 +272,21 @@ document.addEventListener("DOMContentLoaded", function () {
     //---END SCROLLING LOGIC---
 
     window.addEventListener('resize', debounce(
-        function () {
+        (function () {
                 const deviceType = getDeviceType();
-                console.log('Resizing ', deviceType, '...');
-                // Force phone to hidden state on resize
-                if (deviceType === "phone") {
-                    setSidebarState(this.localStorage.getItem("sidebarState") || "hidden");
+                const manuallySetState = this.localStorage.getItem("sidebarState");
+                // console.log('Resizing ', deviceType, '...');
+                // Force phone or player page(has el w/ book_id id) to hidden state on resize
+                if (deviceType === "phone" || (document.getElementById("book_id"))) {
+                    setSidebarState( manuallySetState || "hidden");
                 } else if (deviceType != "desktop") {
-                    setSidebarState(this.localStorage.getItem("sidebarState") || "collapsed");
+                    setSidebarState(manuallySetState || "collapsed");
                 }
-                else {
-                    setSidebarState(this.localStorage.getItem("sidebarState") || "expanded");
+                else {32
+                    setSidebarState(manuallySetState || "expanded");
                 }
-            },3000
-        ), false);
+            }), 300
+        ));
 
     // I gather sniffing the user agent isn't best practice, bc everyone lies in thier UA.
     // Nevertheless - If there is an erroneous positive, the select box focus won't end until you click off, 
