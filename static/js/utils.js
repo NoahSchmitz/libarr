@@ -247,3 +247,12 @@ export function hideHeader() {
     percent_progress.style.alignSelf = "start";
     percent_progress.style.opacity = "0.5";
 }
+
+// Utility function to delay the API call
+export function debounce(func, wait) {
+    let timeout;
+    return function(...args) {
+        clearTimeout(timeout);
+        timeout = setTimeout(() => func.apply(this, args), wait);
+    };
+}

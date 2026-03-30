@@ -1,4 +1,4 @@
-import { getDeviceType  } from './utils.js';
+import { getDeviceType, debounce } from './utils.js';
 
 /**
  * main.js
@@ -271,22 +271,21 @@ document.addEventListener("DOMContentLoaded", function () {
     });
     //---END SCROLLING LOGIC---
 
-
-    // TODO this captures size/device type at initiation of resizing, end of resizing would be more useful imo
-    // Add window resize event listener
-    window.addEventListener('resize', function () {
-        const deviceType = getDeviceType();
-        console.log('Resizing ', deviceType, '...');
-        // Force phone to hidden state on resize
-        if (deviceType === "phone") {
-            setSidebarState(this.localStorage.getItem("sidebarState") || "hidden");
-        } else if (deviceType != "desktop") {
-            setSidebarState(this.localStorage.getItem("sidebarState") || "collapsed");
-        }
-        else {
-            setSidebarState(this.localStorage.getItem("sidebarState") || "expanded");
-        }
-    }, false);
+    window.addEventListener('resize', debounce(
+        function () {
+                const deviceType = getDeviceType();
+                console.log('Resizing ', deviceType, '...');
+                // Force phone to hidden state on resize
+                if (deviceType === "phone") {
+                    setSidebarState(this.localStorage.getItem("sidebarState") || "hidden");
+                } else if (deviceType != "desktop") {
+                    setSidebarState(this.localStorage.getItem("sidebarState") || "collapsed");
+                }
+                else {
+                    setSidebarState(this.localStorage.getItem("sidebarState") || "expanded");
+                }
+            },3000
+        ), false);
 
     // I gather sniffing the user agent isn't best practice, bc everyone lies in thier UA.
     // Nevertheless - If there is an erroneous positive, the select box focus won't end until you click off, 

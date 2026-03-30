@@ -1824,7 +1824,7 @@ async function doSomethingWith(file) {
           updateProgress();
         }
       }
-      document.getElementById("undo-nav").addEventListener('click', navUndo);
+      // document.getElementById("undo-nav").addEventListener('click', navUndo);
       function updateAudioProgressAndBar(e) {
         const rect = progressContainer.getBoundingClientRect();
         const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar

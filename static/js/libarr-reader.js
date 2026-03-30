@@ -1,4 +1,4 @@
-import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken, closeModal, hideHeader, showHeader } from './utils.js';
+import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken, closeModal, hideHeader, showHeader, debounce } from './utils.js';
 // epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
 
 // Player transient states
@@ -7,6 +7,7 @@ let sleepTimerRunning = false;
 let audioBarState = localStorage.getItem('audioBarState') ? localStorage.getItem('audioBarState') : "expanded";
 let currentEOP = undefined;
 let currentBOP = undefined;
+let currentSpreadState = null;
 
 // Loading Conditionals
 let cuesProcessed = false;
@@ -23,6 +24,11 @@ if (bookFilepath !== 'None') {
 const book = bookFilepath !== 'None' ? ePub(bookFilepath) : undefined;
 const epubPresent = bookFilepath && bookFilepath !== 'None' && book && book != undefined;
 const totalWords = Number(document.getElementById('total-word-count')?.content ?? 0);
+
+const minSpreadWidthInput = document.getElementById("minSpreadWidth");
+const viewer = document.getElementById("viewer");
+const divider = document.getElementById("divider");
+const customEpubDefault = document.getElementById("custom-epub-default");
 
 // For drift determination
 let location = null;
@@ -88,7 +94,13 @@ async function startReader() {
                 // console.log("Restoring previous AUDIO position!");
                 jumpToTime(lastSessionTimestamp);
             }
-        } 
+        }
+
+        if (syncedTitle) {
+            if (audioBarState === "expanded") {
+                showHeader();
+            }
+        }
 
         // console.log("removing overlay");
         const loadingOverlay = document.getElementById("loading-overlay");
@@ -318,65 +330,13 @@ function initAudio() {
                 });
 
                 const moreMenuControls = document.getElementById('more-menu-controls');
-                const moreMenuBtn = document.getElementById("more-menu");
-                const collapseAudio = document.getElementById("collapse");
-                const expandAudio = document.getElementById("expand");
+                // const collapseAudio = document.getElementById("collapse");
+                // const expandAudio = document.getElementById("expand");
                 const progressContainer = document.getElementById('progress-container');
-                const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
-                const barDropShadow = document.getElementById('bar-drop-shadow');
-                const poster = document.getElementById("player-bar-poster");
-                const playerCenter = document.getElementById("player-center");
 
-                // -----v AUDIOBAR CONTROLS v-----
-                function setAudioBarState(collapsedBar) {
-                    localStorage.setItem("audioBarState", collapsedBar);
-                    audioBarState = collapsedBar;
-                }
-
-                function collapse() {
-                    barDropShadow.style.backdropFilter = "blur(0px)";
-                    barDropShadow.style.backgroundColor = "transparent";
-                    moreMenuControls.style.display = "none";
-                    progressBackgroundWrapper.style.display = "none";
-                    collapseAudio.style.display = "none";
-                    playerCenter.style.display = "none";
-                    moreMenuBtn.style.display = "none";
-                    expandAudio.style.display = "block";
-                    barDropShadow.style.boxShadow = "unset";
-                    poster.style.display = "none";
-                    setAudioBarState("collapsed");
-                    console.log("Collapsing audiobar and refreshing...");
-                    if (epubPresent) {
-                        refreshViewer();   
-                    }
-                }
-
-                function expand() {
-                    // console.log("Expanding auidiobar...");
-                    expandAudio.style.display = "none";
-                    collapseAudio.style.display = "block";
-                    progressBackgroundWrapper.style.display = "flex";
-                    playerCenter.style.display = "flex";
-                    moreMenuBtn.style.display = "block";
-                    poster.style.display = "block";
-                    barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.1)";
-                    barDropShadow.style.backdropFilter = "blur(5px)";
-                    barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
-                    // console.log("Setting state...");
-                    setAudioBarState("expanded");
-                    console.log("expanding audiobar and refreshing...");
-                    if (epubPresent) {
-                        refreshViewer();   
-                    }
-                }
-                
                 if (audioBarState === "collapsed") {
                     collapse();
                 }
-                collapseAudio.addEventListener("click", collapse);
-
-                expandAudio.addEventListener("click", expand);
-
                 let moreMenu = document.getElementById('more-menu');
 
                 moreMenu.addEventListener('click', function () {
@@ -912,13 +872,12 @@ function initEpub() {
                         hidePopup();
                     } else {
                         if (document.getElementById("navigation").style.display === "flex") {
-                            //console.log("shown, hiding...");
                             hideHeader();
+                            collapse();
                         } else {
-                            // console.log(selection);
                             if (selection.isCollapsed) {
-                                //console.log("hidden, showing...")
                                 showHeader();
+                                expand();
                             }
                         }
                     }
@@ -1103,7 +1062,7 @@ function initEpub() {
                 const redrawAnnotations = () =>
                     rendition.views().forEach(view => view.pane ? view.pane.render() : null)
 
-                rendition.on('rendered', redrawAnnotations)
+                rendition.on('rendered', redrawAnnotations);
 
                 // END RENDITION HANDLERS
                 displayPromise = rendition.display();
@@ -1438,13 +1397,15 @@ function initEpub() {
                     }
                 }
 
-                window.addEventListener("resize", () => {
-                    // console.log("Window Resizing...");
-                    setTimeout(() => {
-                        refreshViewer();
-                    }, 100);
-                });
-
+                // A debounced version of function that waits 300ms after user stops resizing
+                const debouncedRefreshViewer = debounce(refreshViewer, 300);
+                window.addEventListener("resize", debouncedRefreshViewer);
+                // Greatly reduces crashing from edge cases resizeing, kinda annnoying.
+                // window.addEventListener("resize", () => {
+                //     if (playing) {
+                //         pauseAudio();
+                //     }
+                // });
                 if (rendition && rendition != undefined && !cuesProcessed && document.getElementById('textTrack')) {
                     try {
                         const loadingOverlay = document.getElementById("loading-overlay");
@@ -1555,34 +1516,30 @@ function showToast(message) {
 
 // Loosley based around/inspired by: https://intity.github.io/epub-js/examples/layout.html
 function determineSpread() {
-    const minSpreadWidthInput = document.getElementById("minSpreadWidth");
-    const viewer = document.getElementById("viewer");
-    const divider = document.getElementById("divider");
-    const custom_epub_default = document.getElementById('custom-epub-default').content;
-    if (window.innerWidth > window.innerHeight) {
-        //console.log("Landscape!");
-        rendition.spread("auto", 0);
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+    const minSpreadWidth = parseInt(minSpreadWidthInput.value, 10) || 0;
+    const isCustomEpub = customEpubDefault.content === "True";
+
+    // Should we show the spread? Show spread IF it is landscape OR if portrait is wider than the minimum setting
+    const isLandscape = width > height;
+    const shouldShowSpread = isLandscape || (width >= minSpreadWidth);
+
+    const targetSpreadState = shouldShowSpread ? "auto" : "none";
+
+    // Only trigger Epub.js if the state actually changes
+    if (currentSpreadState !== targetSpreadState && rendition) {
+        rendition.spread(targetSpreadState, 0);
+        currentSpreadState = targetSpreadState;
+    }
+
+    // Apply CSS updates
+    if (shouldShowSpread) {
         divider.style.display = "block";
-        if (custom_epub_default != "True") {
-            viewer.style.backgroundImage = "var(--background-split-page)";
-        } else {
-            viewer.style.backgroundImage = "none"
-        }
+        viewer.style.backgroundImage = isCustomEpub ? "none" : "var(--background-split-page)";
     } else {
-        //console.log("Portrait!");
-        if (window.innerWidth < minSpreadWidthInput.value) {
-            rendition.spread("none", 0);
-            divider.style.display = "none";
-            viewer.style.backgroundImage = "none";
-        } else {
-            rendition.spread("auto", 0);
-            divider.style.display = "block";
-            if (custom_epub_default != "True") {
-                viewer.style.backgroundImage = "var(--background-split-page)";
-            } else {
-                viewer.style.backgroundImage = "none"
-            }
-        }
+        divider.style.display = "none";
+        viewer.style.backgroundImage = "none";
     }
 }
 
@@ -1622,31 +1579,26 @@ function updateNavText() {
 function refreshViewer() {
     // console.log("Refreshing " + getDeviceType() + " viewer...");
     // console.log("Audiobar state: ", audioBarState);
-
-    if (getDeviceType() != deviceType) {
-        updateNavText();
-    }
-    const viewer = document.getElementById("viewer");
-    let shrinkHeightBy = 0;
-    if (audioBarState === "expanded" && audio) {
-        // console.log("audiobar Expanded!");
-        shrinkHeightBy = 76;
-    } else {
-        // console.log("audiobar collapsed!");
-    }
-    const w = viewer.clientWidth;
-    const h = Math.min(viewer.clientHeight, ((window.visualViewport?.height ?? window.innerHeight))) - shrinkHeightBy;
-    // console.log(w, " x ", h);
-    if (rendition && rendition != undefined) {
-        try {
-            rendition.resize(w, h);
-        } catch (error) {
-            console.log(error);            
+    try {
+        const currentDeviceType = getDeviceType();
+        if (currentDeviceType !== deviceType) {
+            updateNavText();
+            deviceType = currentDeviceType; 
         }
+        if (rendition) {
+            try {
+                rendition.resize("100%", "100%");
+            } catch (error) {
+                console.error("Renderer resize failed:", error);
+            }
+        }
+
+        determineSpread();
+        // console.log("Just Resized!!!");
+        justResized = true; 
+    } catch (error) {
+        console.error("Viewer refresh failed:", error);
     }
-    determineSpread();
-    // console.log("Just Resized!!!");
-    justResized = true;
 }
 
 function playAudio() {
@@ -1715,6 +1667,66 @@ function fadeOutAudio() {
             audio.volume = initialVolume; // Reset volume for future
         }
     }, fadeStepTime);
+}
+
+// -----v AUDIOBAR CONTROLS v-----
+function setAudioBarState(collapsedBar) {
+    localStorage.setItem("audioBarState", collapsedBar);
+    audioBarState = collapsedBar;
+}
+
+function collapse() {
+    const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
+    const barDropShadow             = document.getElementById('bar-drop-shadow');
+    const poster                    = document.getElementById("player-bar-poster");
+    const playerCenter              = document.getElementById("player-center");
+    const moreMenuBtn               = document.getElementById("more-menu");
+    const moreMenuControls          = document.getElementById('more-menu-controls');
+    const undoNav                   = document.getElementById('undo-nav');
+
+    barDropShadow.style.backdropFilter = "blur(0px)";
+    barDropShadow.style.backgroundColor = "transparent";
+    moreMenuControls.style.display = "none";
+    undoNav.style.display = "none";
+    progressBackgroundWrapper.style.display = "none";
+    // collapseAudio.style.display = "none";
+    playerCenter.style.display = "none";
+    moreMenuBtn.style.display = "none";
+    // expandAudio.style.display = "block";
+    barDropShadow.style.boxShadow = "unset";
+    poster.style.display = "none";
+    setAudioBarState("collapsed");
+    console.log("Collapsing audiobar and refreshing...");
+    if (epubPresent) {
+        refreshViewer();   
+    }
+}
+
+function expand() {
+    const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
+    const barDropShadow             = document.getElementById('bar-drop-shadow');
+    const poster                    = document.getElementById("player-bar-poster");
+    const playerCenter              = document.getElementById("player-center");
+    const moreMenuBtn               = document.getElementById("more-menu");
+    const undoNav                   = document.getElementById('undo-nav');
+
+    // console.log("Expanding auidiobar...");
+    // expandAudio.style.display = "none";
+    // collapseAudio.style.display = "block";
+    progressBackgroundWrapper.style.display = "flex";
+    playerCenter.style.display = "flex";
+    moreMenuBtn.style.display = "block";
+    undoNav.style.display = "block";
+    poster.style.display = "block";
+    barDropShadow.style.backgroundColor = "rgba(var(--background-color), 0.4)";
+    barDropShadow.style.backdropFilter = "blur(5px)";
+    barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
+    // console.log("Setting state...");
+    setAudioBarState("expanded");
+    console.log("expanding audiobar and refreshing...");
+    if (epubPresent) {
+        refreshViewer();   
+    }
 }
 
 // ------v PROGRESS TRACKING v------
@@ -1886,7 +1898,7 @@ function removeOldest(locationMap) {
 function addToPreviousLocations(localHistoryItem, readAtDate) {
     const bookId = document.getElementById('book_id').content;
     const storedData = localStorage.getItem('previousLocations' + "_" + bookId);
-    console.log(localHistoryItem);
+    // console.log(localHistoryItem);
     const newParts      = localHistoryItem.split(',');
     const newPercent    = newParts.pop().trim();     // Plucks the last item
     const newTimestamp = newParts.pop().trim();   // Plucks the second to last item
@@ -2597,10 +2609,12 @@ function processCues(track, rendition) {
                 // Remove prev highlighted CFIs
                 //console.log("Removing: ", cfiRange);
                 try {
-                    rendition.annotations.remove(h_range, "highlight");
-                    rendition.annotations.remove(h_range, "underline");
+                    if (rendition) {
+                        rendition.annotations.remove(h_range, "highlight");
+                        rendition.annotations.remove(h_range, "underline");   
+                    }
                 } catch (error) {
-                    pass;
+                    console.log("cuechange error: ", error);
                 }
             });
             // To account for rapid DOM updating keep a log of the last several and ensure they have been removed
@@ -2732,15 +2746,6 @@ function formatTime(seconds) {
     const formattedHours = hours < 10 ? '0' + hours : hours;
 
     return `${formattedHours}:${formattedMinutes}:${formattedSeconds}`;
-}
-
-// Utility function to delay the API call
-function debounce(func, wait) {
-    let timeout;
-    return function(...args) {
-        clearTimeout(timeout);
-        timeout = setTimeout(() => func.apply(this, args), wait);
-    };
 }
 
 // The actual fetch call to Django

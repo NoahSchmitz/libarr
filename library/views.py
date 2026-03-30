@@ -452,7 +452,7 @@ def player(request, book_id):
         k: getattr(disp, k, default)
         for k, default in defaults.items()
     }
-    print(display_settings)
+    # print(display_settings)
     # common context entries
     ctx = {
         'book_id':     book_id,

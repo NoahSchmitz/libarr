@@ -89,6 +89,10 @@ main {
     background-size: 50% 100%, 50% 100%;
     background-position: right top, left top;
     background-repeat: no-repeat;
+
+    flex-grow: 1; 
+    overflow: hidden; 
+    position: relative;
 }
 
 #viewer>div {
@@ -231,7 +235,7 @@ audio {
 
 #control-row {
     display: flex;
-    /* Top: .5, L/R: 2 */
+    /* Top .5, L/R 2 */
     padding: .5rem 2rem 0;
     pointer-events: auto;
 }
@@ -274,10 +278,10 @@ audio {
     position: fixed;
     margin-top: 0;
     padding: 0;
-    padding-top: 1.25rem;
     color: var(--text-or-stroke-color);
     opacity: 0.5;
     font-size: .75rem;
+    z-index: var(--z-overlay);
 }
 
 #percent-progress {
@@ -389,7 +393,7 @@ audio {
     max-width: 8rem;
     position: relative;
     box-shadow: 0 2px 4px black;
-    transform: translateY(10rem);
+    transform: translateY(12rem);
     /* move it down so only a bit peeks out */
     transition: transform 0.3s var(--ease-style), z-index 0s linear;
     pointer-events: visiblePainted;
@@ -413,9 +417,7 @@ audio {
 }
 
 #undo-nav {
-    position: absolute;
-    left: 1rem;
-    opacity: .5;
+    min-height: 100%;
 }
 
 #textPopup {
