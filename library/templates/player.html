@@ -23,6 +23,11 @@
     {% else %}
       <div>
         {% include 'librarygrid.html' %}
+        {% comment %} This span is not visible, but keeps parity with expected elements for prog tracking {% endcomment %}
+        <span>
+          <div id="time_remaining"></div>
+          <div id="percent-progress">{{ progress_percentage }}%</div>
+        </span>
       </div>
     {% endif %}
     {% if audiobook != None  and audiobook != '' %}

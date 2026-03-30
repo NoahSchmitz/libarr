@@ -41,7 +41,10 @@ let wakeLock = null;
 let deviceType = getDeviceType();
 
 const settingsOverlay = document.getElementById("settings-overlay");
-settingsOverlay.addEventListener('click', closeModal);
+settingsOverlay.addEventListener('click', () => {
+    closeModal();
+    collapse();
+});
 
 // Audio
 const audio = document.getElementById("audio-player");
@@ -334,7 +337,7 @@ function initAudio() {
                 // const expandAudio = document.getElementById("expand");
                 const progressContainer = document.getElementById('progress-container');
 
-                if (audioBarState === "collapsed") {
+                if (audioBarState === "collapsed" && epubPresent) {
                     collapse();
                 }
                 let moreMenu = document.getElementById('more-menu');
@@ -693,6 +696,7 @@ function initEpub() {
                 // Attach to Done/Save button
                 document.getElementById("donewsettings").addEventListener('click', async () => {
                     closeModal();
+                    collapse();
                     const payload = collectDisplaySettings();
                     const bookId = document.getElementById('book_id').content;
                     const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -757,6 +761,7 @@ function initEpub() {
                                 console.log("Displaying search result at: ", result.cfi);
                                 rendition.display(result.cfi);
                                 closeModal();
+                                collapse();
                             });
 
                             // Append the link to the results div
@@ -1268,6 +1273,7 @@ function initEpub() {
                                     //console.log("Re-highlighted", e.target);
                                     showPopup(e.target.getBoundingClientRect().left, e.target.getBoundingClientRect().top, "clickedhighlight", cfi);
                                     hideHeader();
+                                    collapse();
                                 });
                             }
                         }
@@ -1526,6 +1532,10 @@ function determineSpread() {
     const shouldShowSpread = isLandscape || (width >= minSpreadWidth);
 
     const targetSpreadState = shouldShowSpread ? "auto" : "none";
+    // console.log("Width:     ", width, ", Height: ", height);
+    // console.log("MinSpread: ", minSpreadWidth);
+    // console.log("Landscape: ", isLandscape);
+    // console.log("Spread: ", shouldShowSpread);
 
     // Only trigger Epub.js if the state actually changes
     if (currentSpreadState !== targetSpreadState && rendition) {
@@ -1676,6 +1686,9 @@ function setAudioBarState(collapsedBar) {
 }
 
 function collapse() {
+    if (!document.getElementById("player-bar")) {
+        return;
+    }
     const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
     const barDropShadow             = document.getElementById('bar-drop-shadow');
     const poster                    = document.getElementById("player-bar-poster");
@@ -1697,12 +1710,15 @@ function collapse() {
     poster.style.display = "none";
     setAudioBarState("collapsed");
     console.log("Collapsing audiobar and refreshing...");
-    if (epubPresent) {
-        refreshViewer();   
-    }
+    // if (epubPresent) {
+    //     refreshViewer();   
+    // }
 }
 
 function expand() {
+    if (!document.getElementById("player-bar")) {
+        return;
+    }
     const progressBackgroundWrapper = document.getElementById("progress-background-wrapper");
     const barDropShadow             = document.getElementById('bar-drop-shadow');
     const poster                    = document.getElementById("player-bar-poster");
@@ -1723,10 +1739,10 @@ function expand() {
     barDropShadow.style.boxShadow = "var(--custom-drop-shadow)";
     // console.log("Setting state...");
     setAudioBarState("expanded");
-    console.log("expanding audiobar and refreshing...");
-    if (epubPresent) {
-        refreshViewer();   
-    }
+    // console.log("expanding audiobar and refreshing...");
+    // if (epubPresent) {
+    //     refreshViewer();   
+    // }
 }
 
 // ------v PROGRESS TRACKING v------
@@ -2021,6 +2037,7 @@ function showPreviousLocationModal() {
                     audioEl.currentTime = timestamp;
                     playAudio();
                     closeModal();
+                    collapse();
                 }
             };
             actionsDiv.appendChild(audioBtn);   
@@ -2294,6 +2311,7 @@ function saveHighlight(selectedText, cfiRange) {
                 // console.log("link: ", link);
                 rendition.display(cfi);
                 closeModal();
+                collapse();
             });
             annotation.append(annotationLink);
 
@@ -2405,6 +2423,7 @@ function bookmark(bookmarkText, cfiRange) {
                 // console.log("link: ", link);
                 rendition.display(cfi);
                 closeModal();
+                collapse();
             });
             annotation.append(annotationLink);
 
@@ -2578,6 +2597,9 @@ function jumpToCFI(cfi, updateProgress = true) {
     if (!updateProgress) {
         pauseProgressUpdate = true;
         // console.log("Pausing prog updates...");
+    } else { // If not a navigationUndo, hide ui
+        closeModal();
+        collapse();
     }
     // console.log("Jumping to: ", cfi);
     rendition.display(cfi).then( () => {
@@ -2585,7 +2607,6 @@ function jumpToCFI(cfi, updateProgress = true) {
         updatePercentageProgress();
     }
     );
-    closeModal();
 }
 
 function jumpToTime(time, updateProgress = true) {

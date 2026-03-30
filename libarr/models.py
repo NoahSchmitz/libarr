@@ -391,7 +391,7 @@ class BookDisplaySettings(models.Model):
         default=Spread.NONE
     )
     min_spread_width = models.PositiveIntegerField(
-        default=1000,
+        default=1030,
         help_text=_('Minimum width for two-page spread')
     )
     direction = models.CharField(
