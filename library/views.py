@@ -276,8 +276,11 @@ def users(request):
 
     groups_and_permissions = get_groups_and_group_permissions()
 
+    user_log_content = models.UserLog.objects.all()
+
     context = {
         'title': 'User Settings',
+        'user_log_content' : user_log_content,
         'user_perms': check_user_permissions(request.user),
         'ui_font': determine_font(request.user),
         'rounded_corners': determine_corners(request.user),
@@ -534,6 +537,11 @@ def player(request, book_id):
         convert_last_read_at_to_hours(books)
         ctx['library'] = books
 
+    bookOpenedEvent, created = models.UserLog.objects.get_or_create(
+        user=request.user,
+        bookId=book_id,
+        verb=f'opening: {book.title}'
+    )
     return render(request, 'player.html', ctx)
 
 # Base directory for all comic caches
@@ -695,6 +703,11 @@ def login_form(request):
         if user is not None:
             login(request, user)
             if url_has_allowed_host_and_scheme(request.POST.get('next'), None):
+                logOnEvent, created = models.UserLog.objects.get_or_create(
+                    user=request.user,
+                    bookId=None,
+                    verb='login'
+                )
                 return redirect(request.POST.get('next'))
             else:
                 return redirect("/profile/")
@@ -745,6 +758,11 @@ def register(request):
     return render(request, "register.html", context)
 
 def logout_form(request):
+    logOutEvent, created = models.UserLog.objects.get_or_create(
+    user=request.user,
+    bookId=None,
+    verb='logout'
+    )
     logout(request)
     return redirect("/profile/login/")
 

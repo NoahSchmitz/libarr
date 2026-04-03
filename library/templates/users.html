@@ -129,6 +129,31 @@
         </form>
       </div>
     </span>
+    <h2>User Log</h2>
+    <div>
+        <table>
+          <thead>
+            <th class="sort-column" role="columnheader">User</th>
+            <th class="sort-column" role="columnheader">Action</th>
+            <th class="sort-column" role="columnheader">Time</th>
+          </thead>
+          <tbody>
+            {% for event in user_log_content %}
+              <tr>
+                <td>{{ event.user }}</td>
+                <td>
+                    {% if event.bookId != null %}
+                      <a href="/player/{{ event.bookId }}">{{ event.verb }}</a>
+                    {% else %}
+                      {{ event.verb }}
+                    {% endif %}
+                </td>
+                <td>{{ event.dateTime }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+    </div>
   </main>
   <link rel="stylesheet" type="text/css" href="/static/css/settings.css" />
   <link rel="stylesheet" type="text/css" href="/static/css/users.css" />

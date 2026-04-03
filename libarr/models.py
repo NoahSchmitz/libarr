@@ -417,7 +417,6 @@ class BookDisplaySettings(models.Model):
     def __str__(self):
         return f"{self.user}'s settings for {self.book}"
 
-
 class ReadingState(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     bookId = models.IntegerField()
@@ -426,3 +425,9 @@ class ReadingState(models.Model):
 
     class Meta:
         unique_together = ('user', 'bookId')
+
+class UserLog(models.Model):
+    user   = models.ForeignKey(User, on_delete=models.CASCADE)
+    bookId = models.IntegerField(blank=True, null=True)
+    verb   = models.CharField(max_length=255)
+    dateTime = models.DateTimeField(auto_now=True)
