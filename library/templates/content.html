@@ -2,30 +2,52 @@
 {% block content %}
   <div class="overlay" id="overlay"></div>
   <main>
-    <div id="ContentDescription">
-      <h2>Content</h2>
+    <h1 class="page-title">Content</h1>
     {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
-      <h3>Recently uploaded files may still be proccesing for compatibility or alignment, you can see status in <a href="/jobs">Jobs</a>, or check back later!</h3>
-      <output>{{ error_message }}</output>
-    </div>
-      <form action="/upload/" id="async-form" method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        <label for="books" class="drop-container" id="dropcontainer">
-          <span id="drop-title">Click or Drop files here</span>
-          <input type="file" id="books" name="books" multiple />
-        </label>
-        <button id="content_upload" title="content_upload" type="submit">Upload Selected Files</button>
-      </form>
-      <h3>Click on any library book below to edit it's Metadata.</h3>
+      <details open>
+        <summary>File Upload</summary>
+        <div id="ContentDescription">
+            <h3 class="info">Recently uploaded files may still be proccesing for compatibility or alignment, you can see status in <a href="/jobs">Jobs</a>, or check back later!</h3>
+            <output>{{ error_message }}</output>
+        </div>
+
+        <form action="/upload/" id="async-form" method="post" enctype="multipart/form-data">
+          {% csrf_token %}
+          <label for="books" class="drop-container" id="dropcontainer">
+            <span id="drop-title">Click or Drop files here</span>
+            <input type="file" id="books" name="books" multiple />
+          </label>
+          <button id="content_upload" title="content_upload" type="submit">Upload Selected Files</button>
+        </form>
+      </details>
+
+      <details open>
+        <summary>Upload Options</summary>
+        <div>
+          <input type="checkbox" name="" id="">
+          <input type="checkbox" name="" id="">
+        </div>
+      </details>
+
     {% endif %}
-    <div id="book-settings-content">
-      {% include 'librarygrid.html' %}
-    </div>
+
+    <details open>
+      <summary>Title Options</summary>
+      {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
+        <h3 class="info">Click on any library book below to edit it's Metadata.</h3>  
+      {% endif %}
+      <div id="book-settings-content">
+        {% include 'librarygrid.html' %}
+      </div>
+    </details>
+  
   </main>
+  
   <div id="editwindow">
     {% include 'editwindow.html' %}
   </div>
   <div id="toast" class="toast hidden"></div>
+  
   <link rel="stylesheet" type="text/css" href="/static/css/settings.css" />
   <link rel="stylesheet" type="text/css" href="/static/css/content.css" />
   <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>

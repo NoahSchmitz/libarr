@@ -1,3 +1,16 @@
+.info {
+    font-size: .75rem;
+    opacity: .5;
+    padding-top: .25rem;
+}
+
+h1.page-title {
+    margin-bottom: 1rem;
+}
+
+details {
+    margin-bottom: .75rem;
+}
 .rounded-rectangle .select-checkbox {
     position: relative;
     top: 1rem;
