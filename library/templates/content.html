@@ -2,11 +2,11 @@
 {% block content %}
   <div class="overlay" id="overlay"></div>
   <main>
-    <h1 class="page-title">Content</h1>
+    <h1 id="content-title">Content</h1>
     {% if user_perms.is_superuser or user_perms.can_add_books or user_perms.can_delete_books %} 
       <details open>
         <summary>File Upload</summary>
-        <div id="ContentDescription">
+        <div>
             <h3 class="info">Recently uploaded files may still be proccesing for compatibility or alignment, you can see status in <a href="/jobs">Jobs</a>, or check back later!</h3>
             <output>{{ error_message }}</output>
         </div>
@@ -28,7 +28,6 @@
           <input type="checkbox" name="" id="">
         </div>
       </details>
-
     {% endif %}
 
     <details open>

@@ -6,6 +6,7 @@
     width: 7.25rem;
     overflow: hidden;
     margin-top: 2.5rem;
+    z-index: -1;
 }
 
 #sidebar {

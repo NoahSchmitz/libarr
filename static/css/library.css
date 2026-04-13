@@ -9,6 +9,16 @@ main {
     }
 }
 
+#select-mode-btn {
+    padding: .33rem;
+    width: 2.3rem;
+    height: 2.3rem;
+}
+
+#favsBtn {
+    padding: .33rem;
+}
+
 #library-title {
     display: flex;
     align-items: baseline;

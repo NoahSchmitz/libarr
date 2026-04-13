@@ -14,9 +14,9 @@
 }
 
 @media screen and (max-width: 600px){
-#users-parent {
-    flex-direction: column;
-}
+    #users-parent {
+        flex-direction: column;
+    }
 }
 
 th,

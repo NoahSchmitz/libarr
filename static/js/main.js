@@ -140,7 +140,7 @@ document.addEventListener("DOMContentLoaded", function () {
             toggleButton.classList.remove("pinned");
             setSidebarState("hidden");
             // Move beneath ui, eg page turn buttons.
-            document.getElementById('sidebar-wrapper').style.zIndex = 'var(--z-layered-on-main)';
+            document.getElementById('sidebar-wrapper').style.zIndex = '-1';
         } else {
             pinOpenSidebar();
         }
@@ -159,7 +159,7 @@ document.addEventListener("DOMContentLoaded", function () {
         if (!sidebarHovered && !sidebarPinnedOpen && !toggleHovered) {
             setSidebarState('hidden');
             // Move beneath ui, eg page turn buttons.
-            document.getElementById('sidebar-wrapper').style.zIndex = 'var(--z-layered-on-main)';
+            document.getElementById('sidebar-wrapper').style.zIndex = '-1';
         }
     }
 
@@ -228,9 +228,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 let currentScrollY = window.scrollY;
                 // console.log('current scrollY: ' + currentScrollY)
                 if (currentScrollY < 1 && document.title === "Content Settings") {
-                    document.getElementById("ContentDescription").style.zIndex = "var(--z-floating)";
+                    document.getElementById("content-title").style.zIndex = "var(--z-floating)";
                 } else if (document.title === "Content Settings"){
-                    document.getElementById("ContentDescription").style.zIndex = "unset";
+                    document.getElementById("content-title").style.zIndex = "unset";
                 }
                 if (currentScrollY > lastScrollY + SCROLL_HIDE_THRESHOLD) {
                     // Scrolling down
