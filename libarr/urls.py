@@ -73,6 +73,7 @@ urlpatterns = [
     path("bookmodal/<int:book_id>/", views.book_modal),
     path('api/locations/<str:book_id>/', views.get_locations, name='get_locations'),
     path('api/sync-locations/', views.sync_locations, name='sync_locations'),
+    path('vr-library/', views.vr_library),
 ]
 
 

@@ -1311,3 +1311,61 @@ def get_locations(request, book_id):
         return JsonResponse({'status': 'success', 'locations': locations})
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
+    
+
+
+@login_required
+def vr_library(request):
+    books = fetch_user_permitted_books_with_progress(request.user)
+    favourites = BookDisplaySettings.objects.filter(user=request.user)
+    fav_ids = { f.book for f in favourites if f.favourite }
+    
+    MAX_SHELF_WIDTH = 1.65  # Total physical width of the wooden plank
+    SHELF_SPACING = 0.45    # Height between shelves
+    
+    current_x = 0.0
+    current_y = 0.0
+    
+    for index, book in enumerate(books):
+            book.is_favourite = book in fav_ids
+            
+            # Dynamically scale physical thickness AND scale the font down for longer text
+            title_len = len(book.title)
+            if title_len > 50:
+                book.vr_thickness = 0.10     # Thick book (10cm)
+                book.vr_wrap_count = 40      # HIGHER wrap count = SMALLER font size. 
+            elif title_len > 25:
+                book.vr_thickness = 0.075    # Medium book (7.5cm)
+                book.vr_wrap_count = 32      # Medium font size.
+            else:
+                book.vr_thickness = 0.05     # Standard thin book (5cm)
+                book.vr_wrap_count = 24      # Largest font size, fits nicely on one line.
+                
+            # Check if this book pushes us off the edge of the shelf
+            if current_x + book.vr_thickness > MAX_SHELF_WIDTH:
+                current_x = 0.0              
+                current_y += SHELF_SPACING   
+                
+            book.needs_shelf = (current_x == 0.0) 
+                
+            # Calculate anchor positions
+            book.vr_x = current_x + (book.vr_thickness / 2.0)
+            book.vr_shelf_y = current_y
+            book.vr_book_y = current_y + 0.16 
+            book.vr_cover_x = (book.vr_thickness / 2.0) + 0.001
+            
+            # Advance cursor
+            current_x += book.vr_thickness + 0.003
+
+    convert_last_read_at_to_hours(books)
+    
+    context = {
+        'library': books,
+        'title': 'VR Library - Libarr',
+        'description': 'Immersive VR Library access for Libarr.',
+        'ui_font': determine_font(request.user),
+        'user_perms': check_user_permissions(request.user),
+        'rounded_corners': determine_corners(request.user),
+    }
+
+    return render(request, 'vr-library.html', context)
