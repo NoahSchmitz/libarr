@@ -1320,42 +1320,62 @@ def vr_library(request):
     favourites = BookDisplaySettings.objects.filter(user=request.user)
     fav_ids = { f.book for f in favourites if f.favourite }
     
-    MAX_SHELF_WIDTH = 1.65  # Total physical width of the wooden plank
-    SHELF_SPACING = 0.45    # Height between shelves
+    # --- ORGANIC LIBRARY MATH ---
+    MAX_SHELF_WIDTH = 1.65  
+    SHELF_SPACING = 0.45    
+    MAX_ROWS_PER_CASE = 4   # Cap the height at 4 shelves
+    BOOKCASE_GAP = 0.4      # 40cm gap between side-by-side bookcases
+
+    BOOK_HEIGHT = 0.32
+    BOOK_DEPTH = 0.214   # 0.32 * (107/160 aspect ratio)
+    SHELF_THICKNESS = 0.02
     
     current_x = 0.0
     current_y = 0.0
+    current_row = 0
+    current_case_offset_x = 0.0
     
     for index, book in enumerate(books):
-            book.is_favourite = book in fav_ids
+        book.is_favourite = book in fav_ids
+        
+        # 1. Dynamically scale physical thickness and font
+        title_len = len(book.title)
+        if title_len > 50:
+            book.vr_thickness = 0.10     
+            book.vr_wrap_count = 40      
+        elif title_len > 25:
+            book.vr_thickness = 0.075    
+            book.vr_wrap_count = 32      
+        else:
+            book.vr_thickness = 0.05     
+            book.vr_wrap_count = 24      
             
-            # Dynamically scale physical thickness AND scale the font down for longer text
-            title_len = len(book.title)
-            if title_len > 50:
-                book.vr_thickness = 0.10     # Thick book (10cm)
-                book.vr_wrap_count = 40      # HIGHER wrap count = SMALLER font size. 
-            elif title_len > 25:
-                book.vr_thickness = 0.075    # Medium book (7.5cm)
-                book.vr_wrap_count = 32      # Medium font size.
-            else:
-                book.vr_thickness = 0.05     # Standard thin book (5cm)
-                book.vr_wrap_count = 24      # Largest font size, fits nicely on one line.
-                
-            # Check if this book pushes us off the edge of the shelf
-            if current_x + book.vr_thickness > MAX_SHELF_WIDTH:
-                current_x = 0.0              
-                current_y += SHELF_SPACING   
-                
-            book.needs_shelf = (current_x == 0.0) 
-                
-            # Calculate anchor positions
-            book.vr_x = current_x + (book.vr_thickness / 2.0)
-            book.vr_shelf_y = current_y
-            book.vr_book_y = current_y + 0.16 
-            book.vr_cover_x = (book.vr_thickness / 2.0) + 0.001
+        # 2. Horizontal Wrap: Check if we are off the edge of the shelf
+        if current_x + book.vr_thickness > MAX_SHELF_WIDTH:
+            current_x = 0.0              
+            current_y += SHELF_SPACING   
+            current_row += 1             # We moved up a row
             
-            # Advance cursor
-            current_x += book.vr_thickness + 0.003
+            # 3. Vertical Wrap: Check if we exceeded the max height
+            if current_row >= MAX_ROWS_PER_CASE:
+                current_row = 0          # Reset to bottom shelf
+                current_y = 0.0          # Reset Y height
+                # Shift everything to the right to start a new bookcase
+                current_case_offset_x += (MAX_SHELF_WIDTH + BOOKCASE_GAP)
+                
+        # Flag to draw a wooden plank only on the first book of a shelf
+        book.needs_shelf = (current_x == 0.0) 
+        # Calculate exactly where the center of this specific shelf should be
+        book.vr_shelf_center_x = current_case_offset_x + (MAX_SHELF_WIDTH / 2.0)
+            
+        # 4. Calculate anchor positions (adding the bookcase offset)
+        book.vr_x = current_case_offset_x + current_x + (book.vr_thickness / 2.0)
+        book.vr_shelf_y = current_y
+        book.vr_book_y = current_y + (SHELF_THICKNESS / 2.0) + (BOOK_HEIGHT / 2.0) 
+        
+        book.vr_cover_x = (book.vr_thickness / 2.0) + 0.001
+        
+        current_x += book.vr_thickness + 0.003
 
     convert_last_read_at_to_hours(books)
     
@@ -1367,5 +1387,5 @@ def vr_library(request):
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
     }
-
+    
     return render(request, 'vr-library.html', context)
