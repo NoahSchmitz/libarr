@@ -1,5 +1,5 @@
-import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken, closeModal, hideHeader, showHeader, debounce } from './utils.js';
 // epub.js code modeled partly around sample code from: https://futurepress.github.io/epub.js/examples/spreads.html
+import { adjustPopupPlacement, getDeviceType, setSidebarState, getCSRFToken, closeModal, hideHeader, showHeader, debounce } from './utils.js';
 
 // Player transient states
 let playing = false;
@@ -8,8 +8,9 @@ let audioBarState = localStorage.getItem('audioBarState') ? localStorage.getItem
 let currentEOP = undefined;
 let currentBOP = undefined;
 let currentSpreadState = null;
+let deviceType = getDeviceType();
 
-// Loading Conditionals
+// Loading Boolean Conditionals
 let cuesProcessed = false;
 let loadingComplete = false; // Medium agnostic
 let firstPageLoad = true;
@@ -35,23 +36,25 @@ let location = null;
 let justResized = false;
 let correcting = false;
 
-// The wake lock sentinel.
-let wakeLock = null;
-
-let deviceType = getDeviceType();
+let wakeLock = null; // The wake lock sentinel.
 
 // Audio
 const audio = document.getElementById("audio-player");
 const audioFilepath = document.getElementById('audio-src-url')?.content ?? 'None';
 let audioPresent = audio && audioFilepath && audioFilepath !== 'None'
 
+// Synced Titles
 let mapping = null;
 const syncedTitle = epubPresent && audioPresent;
 let currentHistoryCursor = null;
 let pauseProgressUpdate = false;
+
+// Offline Mode Info
 let offlineMode = false;
 let offlineMetadata = null;
 let offlineVTT = null;
+
+let bookId = null;
 
 async function startReader() {
     // If book_id present on pageload we are not offline
@@ -80,6 +83,9 @@ async function startReader() {
 
         await initSavedLocations();
     }
+
+    bookId = document.getElementById('book_id')?.content ?? (offlineMetadata[0]?.bookId + '_' + offlineMetadata[0]?.title) ?? 0;
+    console.log("BookId: ", bookId);
 
     // Trigger Audio and Epub at the exact same time-wait for BOTH
     // console.log("Starting Audio and Epub loads...");
@@ -170,8 +176,6 @@ async function startReader() {
 }
 
 startReader();
-const bookId = document.getElementById('book_id')?.content ?? offlineMetadata?.book_id ?? 0;
-
 
 function pickFile() {
   const input = document.getElementById('input');
@@ -194,50 +198,46 @@ async function offlineModeLoader(file) {
     if (!file) return false;
     try {
         if (file.name.substr(-5) === '.lbrr') {
-        // 1. Read the uploaded ZIP as an ArrayBuffer.
-        const buf = await file.arrayBuffer();
+            // 1. Read the uploaded ZIP as an ArrayBuffer.
+            const buf = await file.arrayBuffer();
 
-        // 2. Load it with JSZip.
-        const zip = await JSZip.loadAsync(buf);           // ⇠ returns a JSZip instance :contentReference
-        const extracted = [];
+            // 2. Load it with JSZip.
+            const zip = await JSZip.loadAsync(buf);           // ⇠ returns a JSZip instance :contentReference
+            const extracted = [];
 
-        // 3. Iterate over every file entry (skip folders).
-        await Promise.all(
-            Object.values(zip.files).map(async (entry) => {
-            if (entry.dir) return;                         // ignore directory stubs
-            const blob = await entry.async("blob");        // pull file data out
-            extracted.push(new File([blob], entry.name));  // wrap as File
-            })
-        );
+            // 3. Iterate over every file entry (skip folders).
+            await Promise.all(
+                Object.values(zip.files).map(async (entry) => {
+                if (entry.dir) return;                         // ignore directory stubs
+                const blob = await entry.async("blob");        // pull file data out
+                extracted.push(new File([blob], entry.name));  // wrap as File
+                })
+            );
 
-        // 4. Do something with the extracted files.
-        // console.log("Extracted:", extracted);
-        // simple UI demo
-        extracted.forEach(f => {
-            if (f.name.substr(-5) === '.json' && f.name != "metadata.json") {
-                mapping = f;
-            } else {
-                offlineMetadata = f;
-                // console.log(offlineMetadata);
-            }
-            if (f.name.substr(-5) === '.epub') {
-                epubPresent = true;
-                book = ePub(f);
-            }
-            if (f.name.substr(-4) === '.m4b') {
-                audioPresent = true;
-                const audioUrl = URL.createObjectURL(f);
-                audio.src = audioUrl;
-            }
-            if (f.name.substr(-4) === '.vtt') {
-                offlineVTT = URL.createObjectURL(f);
-            }
-            if (f.name.substr(-5) === '.webp') {
-                const posterUrl = URL.createObjectURL(f);
-                poster.src = posterUrl;
+            // 4. Do something with the extracted files.
+            // console.log("Extracted:", extracted);
+            for (const f of extracted) {
+                if (f.name.endsWith('.json') && f.name !== "metadata.json") {
+                    mapping = f;
+                } else if (f.name === "metadata.json") {
+                    const textData = await f.text(); 
+                    offlineMetadata = JSON.parse(textData); 
+                    // console.log('offline metadata: ', offlineMetadata);
+                } else if (f.name.endsWith('.epub')) {
+                    epubPresent = true;
+                    book = ePub(f);
+                } else if (f.name.endsWith('.m4b')) {
+                    audioPresent = true;
+                    const audioUrl = URL.createObjectURL(f);
+                    audio.src = audioUrl;
+                } else if (f.name.endsWith('.vtt')) {
+                    offlineVTT = URL.createObjectURL(f);
+                } else if (f.name.endsWith('.webp')) {
+                    const posterUrl = URL.createObjectURL(f);
+                    poster.src = posterUrl;
+                }
             }
 
-        });
         } else if (file.name.substr(-5) === '.epub') {
         // console.log("Settign ePub file...");
         epubPresent = true;
@@ -646,7 +646,11 @@ function initAudio() {
             // -- MEDIA SESSION API CONFIG ---
             if ('mediaSession' in navigator) {
                 let title = document.querySelector('title').textContent;
-                const author = document.getElementById('author')?.content;
+                let author = document.getElementById('author')?.content;
+                if (offlineMode) {
+                    title = offlineMetadata[0]?.title;
+                    author = offlineMetadata[0]?.author
+                }
                 let imgsrc = document.getElementById("player-bar-poster").src;
                 // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
                 navigator.mediaSession.metadata = new MediaMetadata({
@@ -1620,7 +1624,9 @@ async function loadSyncMapping() {
 
 async function hydrateLocations() {
     // console.log("Restoring Previous Locations...");
-    const localDataString = localStorage.getItem('previousLocations_' + bookId);
+    // In Online Mode, the bookId will always be present at pageload via element.
+    const onlineBookId = document.getElementById('book_id')?.content;
+    const localDataString = localStorage.getItem('previousLocations_' + onlineBookId);
     
     const localLocationsArray = localDataString ? JSON.parse(localDataString) : [];
     const localMap = new Map(localLocationsArray);
