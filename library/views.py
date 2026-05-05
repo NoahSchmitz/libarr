@@ -1326,14 +1326,19 @@ def vr_library(request):
     MAX_ROWS_PER_CASE = 4   # Cap the height at 4 shelves
     BOOKCASE_GAP = 0.4      # 40cm gap between side-by-side bookcases
 
-    BOOK_HEIGHT = 0.32
-    BOOK_DEPTH = 0.214   # 0.32 * (107/160 aspect ratio)
-    SHELF_THICKNESS = 0.02
+    MAX_CASES_PER_AISLE = 4 # How many bookcases wide before starting a new aisle
+    AISLE_GAP = 2.5         # 2.5 meters of walking space between aisles
     
     current_x = 0.0
     current_y = 0.0
     current_row = 0
+    current_case_count = 0
     current_case_offset_x = 0.0
+    current_aisle_offset_z = 0.0 # Tracks how deep we are into the room
+    
+    BOOK_HEIGHT = 0.32
+    BOOK_DEPTH = 0.214  # 0.32 * (107/160 aspect ratio)
+    SHELF_THICKNESS = 0.02
     
     for index, book in enumerate(books):
         book.is_favourite = book in fav_ids
@@ -1350,32 +1355,41 @@ def vr_library(request):
             book.vr_thickness = 0.05     
             book.vr_wrap_count = 24      
             
-        # 2. Horizontal Wrap: Check if we are off the edge of the shelf
+        # Horizontal Wrap
         if current_x + book.vr_thickness > MAX_SHELF_WIDTH:
             current_x = 0.0              
             current_y += SHELF_SPACING   
-            current_row += 1             # We moved up a row
+            current_row += 1             
             
-            # 3. Vertical Wrap: Check if we exceeded the max height
+            # Vertical Wrap (New Bookcase)
             if current_row >= MAX_ROWS_PER_CASE:
                 current_row = 0          # Reset to bottom shelf
                 current_y = 0.0          # Reset Y height
                 # Shift everything to the right to start a new bookcase
                 current_case_offset_x += (MAX_SHELF_WIDTH + BOOKCASE_GAP)
+                current_case_count += 1
+                
+                # Depth Wrap (New Aisle)
+                if current_case_count >= MAX_CASES_PER_AISLE:
+                    current_case_count = 0          # Reset bookcase counter
+                    current_case_offset_x = 0.0     # Reset back to the left wall
+                    current_aisle_offset_z -= AISLE_GAP # Push the aisle backward into the room
                 
         # Flag to draw a wooden plank only on the first book of a shelf
         book.needs_shelf = (current_x == 0.0) 
-        # Calculate exactly where the center of this specific shelf should be
         book.vr_shelf_center_x = current_case_offset_x + (MAX_SHELF_WIDTH / 2.0)
+        book.vr_shelf_z = current_aisle_offset_z  # NEW: Shelf plank Z position
             
-        # 4. Calculate anchor positions (adding the bookcase offset)
+        # Calculate final 3D anchor positions
         book.vr_x = current_case_offset_x + current_x + (book.vr_thickness / 2.0)
         book.vr_shelf_y = current_y
         book.vr_book_y = current_y + (SHELF_THICKNESS / 2.0) + (BOOK_HEIGHT / 2.0) 
+        book.vr_z = current_aisle_offset_z        # NEW: Book Z position
         
         book.vr_cover_x = (book.vr_thickness / 2.0) + 0.001
         
-        current_x += book.vr_thickness + 0.003
+        # Advance the cursor
+        current_x += book.vr_thickness + 0.003 
 
     convert_last_read_at_to_hours(books)
     

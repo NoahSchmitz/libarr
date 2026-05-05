@@ -128,7 +128,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // }
 
     const initiallyPinned = localStorage.getItem('sidebarPinnedOpen');
-    console.log("Initially Pinned: ", initiallyPinned);
+    // console.log("Initially Pinned: ", initiallyPinned);
     if (initiallyPinned != "" && initiallyPinned != null && initiallyPinned === 'true') {
         pinOpenSidebar();
     }

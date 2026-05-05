@@ -2,9 +2,9 @@
 
 {% block content %}
   <div class="overlay" id="loading-overlay">
-    <div id="loading">Please Wait While The Syncing Loads...</div>
+    <div id="loading" hidden>Please Wait While The Syncing Loads...</div>
   </div>
-  <div class="overlay" id="overlay"></div>
+  <div class="overlay" id="settings-overlay"></div>
 
   <main>
       {% include 'epubplayer.html' %}
@@ -16,6 +16,6 @@
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.1.5/jszip.min.js"></script>
   <script type="module" src="/static/js/epub.min.js"></script>
-  <script type="module" src="/static/js/offline-reader.js"></script>
+  <script type="module" src="/static/js/libarr-reader.js"></script>
   <link rel="stylesheet" type="text/css" href="/static/css/player.css" />
 {% endblock content %}

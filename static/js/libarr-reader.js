@@ -17,12 +17,12 @@ let firstPageLoad = true;
 // ePub
 let rendition = undefined;
 let displayPromise;
-const bookFilepath = document.getElementById('bookFilepath')?.content ?? 'None';
+const bookFilepath = document.getElementById('bookFilepath')?.content ?? null;
 if (bookFilepath !== 'None') {
     console.log("Loading epub from:", bookFilepath);    
 }
-const book = bookFilepath !== 'None' ? ePub(bookFilepath) : undefined;
-const epubPresent = bookFilepath && bookFilepath !== 'None' && book && book != undefined;
+let book = bookFilepath !== 'None' ? ePub(bookFilepath) : undefined;
+let epubPresent = (bookFilepath !== null && bookFilepath !== undefined && bookFilepath != "");
 const totalWords = Number(document.getElementById('total-word-count')?.content ?? 0);
 
 const minSpreadWidthInput = document.getElementById("minSpreadWidth");
@@ -40,44 +40,59 @@ let wakeLock = null;
 
 let deviceType = getDeviceType();
 
-const settingsOverlay = document.getElementById("settings-overlay");
-settingsOverlay.addEventListener('click', () => {
-    closeModal();
-    collapse();
-});
-
 // Audio
 const audio = document.getElementById("audio-player");
 const audioFilepath = document.getElementById('audio-src-url')?.content ?? 'None';
-const audioPresent = audio && audioFilepath && audioFilepath !== 'None'
+let audioPresent = audio && audioFilepath && audioFilepath !== 'None'
 
 let mapping = null;
 const syncedTitle = epubPresent && audioPresent;
 let currentHistoryCursor = null;
 let pauseProgressUpdate = false;
+let offlineMode = false;
+let offlineMetadata = null;
+let offlineVTT = null;
 
 async function startReader() {
-    try {
+    // If book_id present on pageload we are not offline
+    if (!document.getElementById('book_id')) {
+        offlineMode = true;
+        // console.log("Offline Mode!!! Before picker");
+        const files = await pickFile();
+        if (files.length === 0) {
+            console.log('User canceled');
+            return;
+        }
+        // console.log('User picked:', files[0]);
+        document.getElementById('loading').hidden = false;
+        const loadedOffline = await offlineModeLoader(files[0]);
+        // console.log(loadedOffline);
+        if (!loadedOffline) {
+            console.warn("Error loading local files!");
+            showToast("Error loading local files!");
+        }
+    } else {
+        console.log("Online Mode");
         // Wait for the mapping to finish completely
         // console.log("Fetching mapping...");
         mapping = await loadSyncMapping();
         // console.log("Mapping finished!", mappingData);
 
         await initSavedLocations();
+    }
 
-        // Trigger Audio and Epub at the exact same time-wait for BOTH
-        // console.log("Starting Audio and Epub loads...");
-        const [audioResult, ebookResult] = await Promise.all([
-            initAudio(),
-            initEpub()
-        ]).catch((error) => {
-            // If EITHER the audio or the ebook triggers a reject(), this runs immediately
-            console.error("Fatal error during initialization:", error);
-            showToast("Failed to load media. Please refresh.");
-        });
-        
-        // console.log("SUCCESS! Loading sequence complete.");
+    // Trigger Audio and Epub at the exact same time-wait for BOTH
+    // console.log("Starting Audio and Epub loads...");
+    const [audioResult, ebookResult] = await Promise.all([
+        initAudio(),
+        initEpub()
+    ]).catch((error) => {
+        // If EITHER the audio or the ebook triggers a reject(), this runs immediately
+        console.error("Fatal error during initialization:", error);
+        showToast("Failed to load media. Please refresh.");
+    });
 
+    try {
         let lastSessionLocation = getLastVisitedLocation();
         if (lastSessionLocation) {
             let lastLocation = lastSessionLocation[0];
@@ -87,45 +102,163 @@ async function startReader() {
             const lastSessionTimestamp = lastTimestamp;
             const lastCfi = parts.join(',').trim();        // Glues the rest back together for the CFI
             const lastSessionCFI = lastCfi;
-
-            if (epubPresent && lastSessionCFI != "") {
-                // console.log("Restoring previous EBOOK position!");
-                location = lastSessionCFI;
-                rendition.display(lastSessionCFI);
+            if (epubPresent && lastSessionCFI !== "") {
+                console.log("Restoring previous EBOOK position: ", lastSessionCFI);
+                
+                // rendition.display() returns a Promise. 
+                // We must chain a .catch() to handle async rendering failures.
+                rendition.display(lastSessionCFI).catch((displayError) => {
+                    console.warn("Failed to load exact CFI. Attempting fallback...", displayError);
+                    
+                    // Fallback Strategy: Strip the deep node traversal and just load the chapter
+                    // Turns: epubcfi(/6/22[chapter-8.xhtml]!/4/2/50/1:221) 
+                    // Into:  epubcfi(/6/22[chapter-8.xhtml])
+                    const baseSpineMatch = lastSessionCFI.match(/(epubcfi\([^!]+)/);
+                    
+                    if (baseSpineMatch && baseSpineMatch[1]) {
+                        const fallbackCFI = baseSpineMatch[1] + ")";
+                        console.log("Falling back to base chapter:", fallbackCFI);
+                        
+                        rendition.display(fallbackCFI).catch((fallbackError) => {
+                            console.error("Fallback failed, loading book start.", fallbackError);
+                            rendition.display(); // Absolute fallback: load the start of the book
+                        });
+                    } else {
+                        // If Regex fails, just load the start of the book
+                        rendition.display(); 
+                    }
+                });
             }
+            
             if (audioPresent) {
-                // console.log("Restoring previous AUDIO position!");
-                jumpToTime(lastSessionTimestamp);
+                jumpToTime(lastTimestamp);
             }
-        }
-
-        if (syncedTitle) {
-            if (audioBarState === "expanded") {
-                showHeader();
-            }
-        }
-
-        // console.log("removing overlay");
-        const loadingOverlay = document.getElementById("loading-overlay");
-        loadingOverlay.style.display = 'none';
-
-        const updateInterval = 30000
-        if (epubPresent) {
-            // console.log("fixing spread...");
-            updateNavText();
-            determineSpread();
-            setInterval(updatePercentageProgress, updateInterval);
-        }
-        setInterval(calculateTimeRemaining, updateInterval);
-
-        loadingComplete = true;
+        }   
     } catch (error) {
-        // This catches errors from the mapping, the audio, OR the epub
-        console.error("Fatal error during boot-up:", error);
+        // This will now only catch synchronous errors (like split() failing on a null value)
+        console.error("Synchronous setup error:", error);
     }
+
+    if (syncedTitle) {
+        if (audioBarState === "expanded") {
+            showHeader();
+        }
+    }
+
+    const settingsOverlay = document.getElementById("settings-overlay");
+    if (settingsOverlay) {
+        settingsOverlay.addEventListener('click', () => {
+            closeModal();
+            collapse();
+        });        
+    }
+
+    // console.log("removing overlay");
+    const loadingOverlay = document.getElementById("loading-overlay");
+    loadingOverlay.style.display = 'none';
+
+    const updateInterval = 30000
+    if (epubPresent) {
+        // console.log("fixing spread...");
+        updateNavText();
+        determineSpread();
+        setInterval(updatePercentageProgress, updateInterval);
+    }
+    setInterval(calculateTimeRemaining, updateInterval);
+
+    loadingComplete = true;
 }
 
 startReader();
+const bookId = document.getElementById('book_id')?.content ?? offlineMetadata?.book_id ?? 0;
+
+
+function pickFile() {
+  const input = document.getElementById('input');
+  return new Promise(resolve => {
+    input.addEventListener('change', () => {
+      // resolves with a FileList (or you could grab input.files[0])
+      resolve(input.files);
+      closeModal();
+      const loadingOverlay = document.getElementById("loading-overlay");
+      loadingOverlay.style.display = 'block';
+    }, { once: true });
+  });
+}
+
+async function offlineModeLoader(file) {
+    let posterImg = null;
+    let audioTimestampToCFI = undefined;
+    const poster = document.getElementById("player-bar-poster");
+    
+    if (!file) return false;
+    try {
+        if (file.name.substr(-5) === '.lbrr') {
+        // 1. Read the uploaded ZIP as an ArrayBuffer.
+        const buf = await file.arrayBuffer();
+
+        // 2. Load it with JSZip.
+        const zip = await JSZip.loadAsync(buf);           // ⇠ returns a JSZip instance :contentReference
+        const extracted = [];
+
+        // 3. Iterate over every file entry (skip folders).
+        await Promise.all(
+            Object.values(zip.files).map(async (entry) => {
+            if (entry.dir) return;                         // ignore directory stubs
+            const blob = await entry.async("blob");        // pull file data out
+            extracted.push(new File([blob], entry.name));  // wrap as File
+            })
+        );
+
+        // 4. Do something with the extracted files.
+        // console.log("Extracted:", extracted);
+        // simple UI demo
+        extracted.forEach(f => {
+            if (f.name.substr(-5) === '.json' && f.name != "metadata.json") {
+                mapping = f;
+            } else {
+                offlineMetadata = f;
+                // console.log(offlineMetadata);
+            }
+            if (f.name.substr(-5) === '.epub') {
+                epubPresent = true;
+                book = ePub(f);
+            }
+            if (f.name.substr(-4) === '.m4b') {
+                audioPresent = true;
+                const audioUrl = URL.createObjectURL(f);
+                audio.src = audioUrl;
+            }
+            if (f.name.substr(-4) === '.vtt') {
+                offlineVTT = URL.createObjectURL(f);
+            }
+            if (f.name.substr(-5) === '.webp') {
+                const posterUrl = URL.createObjectURL(f);
+                poster.src = posterUrl;
+            }
+
+        });
+        } else if (file.name.substr(-5) === '.epub') {
+        // console.log("Settign ePub file...");
+        epubPresent = true;
+        book = ePub(file);
+        document.getElementById('player-bar').style.display = 'none';
+        } else if (file.name.substr(-4) === '.m4b') {
+        // console.log("Making Audio URL");
+        audioPresent = true;
+        const audioUrl = await URL.createObjectURL(file);
+        audio.src = audioUrl;
+        document.getElementsByClassName('player-and-controls')[0].style.display = "none";
+        document.getElementById('more-menu-controls').style.display = "flex";
+        document.getElementById('player-bar-poster').style.display = "none";
+        }
+    } catch (error) {
+        console.log(error);
+        return false;
+    }
+    // console.log("Done Loading offline content...");
+    return true;
+}
 
 async function initSavedLocations() {
     const success = await hydrateLocations();
@@ -138,10 +271,12 @@ async function initSavedLocations() {
 }
 
 function initAudio() {
+    // console.log("Initializing Audio...");
     return new Promise((resolve, reject) => {
         // If there is no audio, resolve immediately so we don't hold up the app
         if (!audioPresent) {
             resolve("No audio needed.");
+            // console.log("No Audio present...");
             return; 
         }
         if (audioPresent) {
@@ -206,13 +341,23 @@ function initAudio() {
             // -----^ Sleep Timer ^----- 
 
             // ---Audio Playback---
-            const audioSrcUrl = document.getElementById('audio-src-url').content;
-            // console.log("Loading audio from:", audioSrcUrl);
-            audio.src = audioSrcUrl;
+            if (!offlineMode) {
+                const audioSrcTag = document.getElementById('audio-src-url');
+                if (audioSrcTag && audioSrcTag.content) {
+                    audio.src = audioSrcTag.content;
+                }
+            }
 
             if (epubPresent) {
-
-                const vttUrlPath = document.getElementById('vtt-src-url').content;
+                // console.log("Audio has synced text...");
+                let vttUrlPath = null; 
+                if (offlineMode) {
+                    // console.log(offlineVTT)
+                    vttUrlPath = offlineVTT;
+                } else {            
+                    vttUrlPath = document.getElementById('vtt-src-url').content;    
+                }
+                // console.log("Offline Mode: ", offlineMode, " - VTT Path: ", vttUrlPath);
                 const trackElement = document.createElement('track');
                 trackElement.id = 'textTrack';
                 trackElement.kind = 'subtitles';
@@ -377,7 +522,7 @@ function initAudio() {
 
                 // Handle progress bar clicks
                 progressContainer.addEventListener('mousedown', (e) => {
-                    // console.log("progress CONTAINER click");
+                    console.log("progress CONTAINER click");
                     updateAudioProgressAndBar(e);
                 });
 
@@ -450,27 +595,26 @@ function initAudio() {
                 // ------^ Long Press Handling ^------
                 undoNavBtn.addEventListener('click', undoNavigation);
                 function updateAudioProgressAndBar(e) {
-                    // console.log("updating bar");
+                    console.log("updating bar");
                     const rect = progressContainer.getBoundingClientRect();
                     const clickX = e.clientX - rect.left; // X position of the click relative to the progress bar
                     const progressBarWidth = rect.width; // Total width of the progress bar
-                    //console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
+                    console.log("seeking to: " + formatTime(clickX / progressBarWidth * audio.duration) + ", " + (clickX / progressBarWidth) * 100 + "%");
                     const currentTime = audio.currentTime;
-                    // previousLocations.push(currentTime);
                     const seekTime = clickX / progressBarWidth * audio.duration; // Calculate the seek time
 
-                    //console.log(formatTime(audio.currentTime))
+                    console.log(formatTime(audio.currentTime))
                     // Ensure the seek time is within valid bounds
                     // audio.currentTime = seekTime;//Math.max(0, Math.min(seekTime, audio.duration));
-                    jumpToTime(seekTime);
-                    //console.log(formatTime(audio.currentTime))
+                    jumpToTime(Math.max(0, Math.min(seekTime, audio.duration)));
+                    console.log(formatTime(audio.currentTime))
                     if (epubPresent) {
-                        // console.log("Ebook present");
+                        console.log("Ebook present on audio update");
                         const trackElement = document.getElementById('textTrack');
                         if (trackElement) {
-                            // console.log("track present");
+                            console.log("track present");
                             let ebookPos = CfiFromTimestamp(trackElement.track, audio.currentTime);
-                            // console.log(ebookPos);
+                            console.log(ebookPos);
                             rendition.display(ebookPos);
                         }
                     }
@@ -488,7 +632,7 @@ function initAudio() {
 
                 document.addEventListener('keyup', event => {
                     if (event.code === 'Space') {
-                        console.log('Space pressed');
+                        // console.log('Space pressed');
                         if (playing) {
                             pauseAudio();
                         } else {
@@ -498,11 +642,11 @@ function initAudio() {
                 });
 
             }
-
+            // console.log("onloadedmetadata done...");
             // -- MEDIA SESSION API CONFIG ---
             if ('mediaSession' in navigator) {
                 let title = document.querySelector('title').textContent;
-                const author = document.getElementById('author').content;
+                const author = document.getElementById('author')?.content;
                 let imgsrc = document.getElementById("player-bar-poster").src;
                 // 1. Set metadata so lock‐screen/notification UI shows title, artist, artwork.
                 navigator.mediaSession.metadata = new MediaMetadata({
@@ -550,13 +694,13 @@ function initAudio() {
                 audio.addEventListener('pause', updateState);
             }
             // -- END MEDIA SESSION API CONFIG ---
-
+            // console.log("Done w media session setup...");
             audio.addEventListener('canplaythrough', () => {
                 // console.log('Enough buffered to play through without interruption');
                 resolve("Audio is ready!");
             });
             audio.addEventListener('error', (e) => {
-                console.error('Audio failed to load', e);
+                console.error('Audio failed to load', e.error);
                 reject(e); // If it breaks, tell the Promise it failed
             });
             audio.addEventListener('stalled', () => {
@@ -570,9 +714,11 @@ function initAudio() {
 }
 
 function initEpub() {
+    console.log("Initializing Text...");
     return new Promise((resolve, reject) => {
         // If there is no epub, resolve immediately
         if (!epubPresent) {
+            // console.log("No Text...");
             resolve("No epub needed.");
             // TODO: ENSURE EXPANDED
             let poster = document.getElementById("player-bar-poster");
@@ -583,7 +729,7 @@ function initEpub() {
         }
         // If there IS epub...
         else {
-            const time_remaining_on_pageload = document.getElementById("prev_time_remaining").content;
+            const time_remaining_on_pageload = document.getElementById("prev_time_remaining")?.content;
             if (time_remaining_on_pageload && time_remaining_on_pageload != "-1" && time_remaining_on_pageload != "None") {
                 formatTimeRemaining(time_remaining_on_pageload)
             }
@@ -599,7 +745,6 @@ function initEpub() {
 
             // When the book is ready, setup, display, and define navigation gui and buttons
             book.ready.then(() => {
-                const bookId = document.getElementById('book_id').content;
                 async function fetchOrGenerateLocations(bookId) {
                     var locations = undefined
                     // Make the GET request
@@ -637,13 +782,14 @@ function initEpub() {
                                 })
                             })
                         }
-                    })
-                        .catch(error => {
+                    }).catch(error => {
                             console.error('Error fetching or sending locations:', error);
-                        });
+                    });
 
                 }
-                fetchOrGenerateLocations(bookId);
+                if (!offlineMode) {
+                    fetchOrGenerateLocations(bookId);   
+                }
 
                 const flowSelect = document.getElementById("flow");
                 const layoutSelect = document.getElementById("layout");
@@ -693,38 +839,39 @@ function initEpub() {
                     };
                 }
 
-                // Attach to Done/Save button
-                document.getElementById("donewsettings").addEventListener('click', async () => {
-                    closeModal();
-                    collapse();
-                    const payload = collectDisplaySettings();
-                    const bookId = document.getElementById('book_id').content;
-                    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
-                    // console.log(bookId)
-                    try {
-                        const response = await fetch(`/player/display-settings/${bookId}/`, {
-                            method: 'POST',
-                            headers: {
-                                'Content-Type': 'application/json',
-                                'X-CSRFToken': csrfToken,
-                            },
-                            body: JSON.stringify(payload)
-                        });
+                if (!offlineMode) {
+                    // Attach to Done/Save button
+                    document.getElementById("donewsettings").addEventListener('click', async () => {
+                        closeModal();
+                        collapse();
+                        const payload = collectDisplaySettings();
+                        const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+                        // console.log(bookId)
+                        try {
+                            const response = await fetch(`/player/display-settings/${bookId}/`, {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': csrfToken,
+                                },
+                                body: JSON.stringify(payload)
+                            });
 
-                        if (!response.ok) {
-                            const err = await response.json();
-                            console.error('Save failed:', err);
-                            // alert('Failed to save settings.');
-                            return;
+                            if (!response.ok) {
+                                const err = await response.json();
+                                console.error('Save failed:', err);
+                                // alert('Failed to save settings.');
+                                return;
+                            }
+
+                            // alert('Settings saved successfully!');
+                            console.log('Settings saved successfully!');
+                        } catch (error) {
+                            console.error('Network error:', error);
+                            // alert('Could not communicate with server.');
                         }
-
-                        // alert('Settings saved successfully!');
-                        console.log('Settings saved successfully!');
-                    } catch (error) {
-                        console.error('Network error:', error);
-                        // alert('Could not communicate with server.');
-                    }
-                });
+                    });   
+                }
 
                 let settingsBtn = document.getElementById("ebook-settings-btn");
                 let modal = document.getElementById("modal");
@@ -1008,7 +1155,7 @@ function initEpub() {
                         isBookmarked.style.display = "none";
                     }
 
-                    if (!firstPageLoad && rendition.currentLocation().start != undefined) {
+                    if (!firstPageLoad && rendition.currentLocation().start != undefined && !offlineMode) {
                         try {
                             updateLastReadPosition();
                         } catch (error) {
@@ -1345,7 +1492,7 @@ function initEpub() {
 
                 const currentTheme = localStorage.getItem('theme') ? localStorage.getItem('theme') : "Modern-Light";
                 // Now that the view manager exists, these methods work:
-                const custom_epub_default = document.getElementById('custom-epub-default').content;
+                const custom_epub_default = document.getElementById('custom-epub-default')?.content;
                 if (custom_epub_default) {
                     if (custom_epub_default === 'True') {
                         //console.log("Custom epub default set, using custom theme.");
@@ -1406,7 +1553,7 @@ function initEpub() {
                 // A debounced version of function that waits 300ms after user stops resizing
                 const debouncedRefreshViewer = debounce(refreshViewer, 300);
                 window.addEventListener("resize", debouncedRefreshViewer);
-                // Greatly reduces crashing from edge cases resizeing, kinda annnoying.
+                // Greatly reduces crashing from edge cases resizeing, kinda annnoying tho.
                 // window.addEventListener("resize", () => {
                 //     if (playing) {
                 //         pauseAudio();
@@ -1449,10 +1596,9 @@ function initEpub() {
             }).then(() => {
                 resolve("Ebook is ready!");
             }).catch((error) => {
-            console.error("Ebook failed to load:", error);
-            reject(error);
-        });
-
+                console.error("Ebook failed to load:", error);
+                reject(error);
+            });
         }
     });
 }
@@ -1474,7 +1620,6 @@ async function loadSyncMapping() {
 
 async function hydrateLocations() {
     // console.log("Restoring Previous Locations...");
-    const bookId = document.getElementById('book_id').content;
     const localDataString = localStorage.getItem('previousLocations_' + bookId);
     
     const localLocationsArray = localDataString ? JSON.parse(localDataString) : [];
@@ -1525,7 +1670,7 @@ function determineSpread() {
     const width = window.innerWidth;
     const height = window.innerHeight;
     const minSpreadWidth = parseInt(minSpreadWidthInput.value, 10) || 0;
-    const isCustomEpub = customEpubDefault.content === "True";
+    const isCustomEpub = customEpubDefault?.content === "True" || false;
 
     // Should we show the spread? Show spread IF it is landscape OR if portrait is wider than the minimum setting
     const isLandscape = width > height;
@@ -1573,7 +1718,9 @@ function updateNavText() {
         }
     } else {
         if (tocSelect) {
-            tocSelect.options[0].innerText = 'Table Of Contents';
+            if (tocSelect.options.length > 0) {
+                tocSelect.options[0].innerText = 'Table Of Contents';   
+            }
         }
         
         if (bkmrkBtn) {
@@ -1846,7 +1993,6 @@ function getNextOlderLocation(locationsMap) {
 }
 
 function undoNavigation() {
-    const bookId = document.getElementById('book_id').content;
     const storedData = localStorage.getItem('previousLocations_' + bookId);
     if (!storedData) return null;
     
@@ -1885,7 +2031,6 @@ function getMostRecent(locationMap) {
 }
 
 function getLastVisitedLocation() {
-    const bookId = document.getElementById('book_id').content;
     const storedData = localStorage.getItem('previousLocations_' + bookId);
     if (!storedData) return null;
     
@@ -1912,7 +2057,6 @@ function removeOldest(locationMap) {
 }
 
 function addToPreviousLocations(localHistoryItem, readAtDate) {
-    const bookId = document.getElementById('book_id').content;
     const storedData = localStorage.getItem('previousLocations' + "_" + bookId);
     // console.log(localHistoryItem);
     const newParts      = localHistoryItem.split(',');
@@ -1957,7 +2101,9 @@ function addToPreviousLocations(localHistoryItem, readAtDate) {
     
     // Save back to localStorage
     localStorage.setItem('previousLocations' + "_" + bookId, JSON.stringify(arrayToSave));
-    sendToDjango(bookId, arrayToSave);
+    if (!offlineMode) {
+        sendToDjango(bookId, arrayToSave);
+    }
 }
 
 function showPreviousLocationModal() {
@@ -1966,7 +2112,6 @@ function showPreviousLocationModal() {
     const listContainer = document.getElementById('history-list');
     listContainer.innerHTML = ''; // Clear old data
 
-    const bookId = document.getElementById('book_id').content;
     const storedData = localStorage.getItem('previousLocations' + "_" + bookId);
     if (!storedData) {
         listContainer.innerHTML = '<p>No history found.</p>';
@@ -2096,11 +2241,13 @@ async function updateLastReadPosition() {
     last_read_data.append('time_remaining', isFinite(document.getElementById("time_remaining").content) ? document.getElementById("time_remaining").content : -1)
     last_read_data.append('last_read_at', readAtDate);
 
-    try {
-        //send http request to update database
-        navigator.sendBeacon(`/progress/${document.getElementById('book_id').content}/`, last_read_data);
-    } catch (error) {
-        console.log("Error sending progress update: ", error);
+    if (!offlineMode) {
+        try {
+            //send http request to update database
+            navigator.sendBeacon(`/progress/${document.getElementById('book_id').content}/`, last_read_data);
+        } catch (error) {
+            console.log("Error sending progress update: ", error);
+        }   
     }
     // Update local History
     addToPreviousLocations(localHistoryItem, readAtDate);
@@ -2443,7 +2590,6 @@ function bookmark(bookmarkText, cfiRange) {
 
 function removeTitleLocation(bookmark_type, cfiRange) {
     // console.log("Deleting...");
-    const bookId = document.getElementById('book_id').content;
     var data = new FormData();
     data.append('csrfmiddlewaretoken', getCSRFToken());
     data.append('text_location', cfiRange);
@@ -2568,6 +2714,9 @@ function doneEditingAnnotation(button) {
 
 // Helper function to send bookmark/highlight data to the backend (TitleLocation model)
 function saveTitleLocation(bookmark_type, cfiRange, displayText) {
+    if (offlineMode) {
+        return;
+    }
     // console.log("Saving...");
     var data = new FormData();
     data.append('csrfmiddlewaretoken', getCSRFToken());
@@ -2578,7 +2727,6 @@ function saveTitleLocation(bookmark_type, cfiRange, displayText) {
     data.append('audio_location', 0);
     data.append('progress_percentage', 0);
     data.append('comic_location', 0);
-    const bookId = document.getElementById('book_id').content;
     navigator.sendBeacon(`/bookmarks/${bookId}/`, data);
 }
 
@@ -2610,6 +2758,13 @@ function jumpToCFI(cfi, updateProgress = true) {
 }
 
 function jumpToTime(time, updateProgress = true) {
+    // console.log(time);
+    if (Number.isNaN(time)) {
+        return;
+    }
+    if (time < 0) {
+        time = 0;
+    }
     audio.currentTime = time;
     // console.log("Time Jump...");
     if (updateProgress) {
@@ -2618,10 +2773,11 @@ function jumpToTime(time, updateProgress = true) {
 }
 
 function processCues(track, rendition) {
+    // console.log('in Proccess cues');
     if (track && rendition) {
-        //console.log('vtt track Ready');
+        // console.log('vtt track Ready');
         // var cues = track.cues;
-        //console.log("Number of Cues: ", cues.length);
+        // console.log("Number of Cues: ", cues.length);
 
         var old_word_highlights = [];
         track.addEventListener('cuechange', () => {

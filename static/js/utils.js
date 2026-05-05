@@ -203,8 +203,10 @@ export function closeModal() {
     for (const modal of allModals) {
         modal.style.display = 'none';
     }
-    const settingsOverlay = document.getElementById("settings-overlay");
-    settingsOverlay.style.display = 'none';
+    if (document.getElementById("settings-overlay") != null) {
+        const settingsOverlay = document.getElementById("settings-overlay");
+        settingsOverlay.style.display = 'none';
+    }
     if (document.getElementById("search-results") != null) {
         const textSearchResults = document.getElementById("search-results");
         textSearchResults.innerHTML = '';   

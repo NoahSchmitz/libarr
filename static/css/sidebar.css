@@ -233,7 +233,8 @@ Probably will be removed.*/
 }
 
 #ibarr {
-    margin-left: -.25rem;
-    align-self: self-end;
-    padding-bottom: .5rem;
+  margin-left: -.4rem;
+  align-self: self-end;
+  padding-bottom: .33rem;
+  font-size: 1.75rem;
 }
