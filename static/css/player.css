@@ -418,7 +418,8 @@ audio {
 }
 
 #undo-nav {
-    min-height: 100%;
+    min-height: 3rem;
+    min-width: fit-content;
 }
 
 #textPopup {
@@ -694,4 +695,23 @@ input#input {
     padding-bottom: 0.25rem;
     padding-left: .5rem;
     margin-bottom: .25rem;
+}
+
+#control-row.driving-mode {
+    padding: 0;
+}
+
+.driving-mode #audioplayer {
+    min-height: 33vh;
+    flex-direction: column !important;
+}
+
+.driving-mode #audioplayer #player-center {
+    min-width: 100%;
+    /* min-height: 10rem; */
+}
+
+.driving-mode #audioplayer #player-center svg {
+    width: 7rem;
+    height: 6rem;
 }

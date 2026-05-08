@@ -9,6 +9,7 @@ let currentEOP = undefined;
 let currentBOP = undefined;
 let currentSpreadState = null;
 let deviceType = getDeviceType();
+let timeoutId = null;
 
 // Loading Boolean Conditionals
 let cuesProcessed = false;
@@ -485,15 +486,36 @@ function initAudio() {
                 if (audioBarState === "collapsed" && epubPresent) {
                     collapse();
                 }
-                let moreMenu = document.getElementById('more-menu');
+                let moreMenuBtn = document.getElementById('more-menu');
 
-                moreMenu.addEventListener('click', function () {
+                moreMenuBtn.addEventListener('click', function () {
                     if (moreMenuControls.style.display === "none" || moreMenuControls.style.display !== "flex") {
                         moreMenuControls.style.display = "flex";
                     } else {
                         moreMenuControls.style.display = "none";
                     }
                 });
+                // ------ Long Press Handling ------
+                // Bind the "Start" events (Mouse down + Touch start)
+                ['mousedown', 'touchstart'].forEach(eventType => {
+                    moreMenuBtn.addEventListener(eventType, function(event){
+                        // console.log("starting...");
+                        startHold(event, toggleCarMode);
+                    });
+                });
+                //  "Cancel" events (Mouse up/leave + Touch end/cancel)
+                ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(eventType => {
+                    moreMenuBtn.addEventListener(eventType, function(event){
+                        // console.log("canceling....");
+                        cancelHold(event, timeoutId);
+                    });
+                });
+                // Prevent the native right-click/long-press menu from appearing
+                moreMenuBtn.addEventListener('contextmenu', function(event) {
+                    event.preventDefault();
+                });
+                // ------^ Long Press Handling ^------
+
                 // -----^ AUDIOBAR CONTROLS ^-----
                 
                 // Progress bar elements
@@ -570,23 +592,19 @@ function initAudio() {
 
                 const undoNavBtn = document.getElementById("undo-nav");
                 // ------ Long Press Handling ------
-                let timeoutId = 1;
                 // The function to start the timer
-                function startHold(event) {
-                    timeoutId = setTimeout(showPreviousLocationModal, 1000);
-                }
-                // Function to cancel the timer
-                function cancelHold(event) {
-                    clearTimeout(timeoutId);
-                }
                 // Bind the "Start" events (Mouse down + Touch start)
                 ['mousedown', 'touchstart'].forEach(eventType => {
-                    undoNavBtn.addEventListener(eventType, startHold);
+                    undoNavBtn.addEventListener(eventType, function(event){
+                        startHold(event,showPreviousLocationModal);
+                    });
                 });
 
                 //  "Cancel" events (Mouse up/leave + Touch end/cancel)
                 ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(eventType => {
-                    undoNavBtn.addEventListener(eventType, cancelHold);
+                    undoNavBtn.addEventListener(eventType, function(event){
+                        cancelHold(event, timeoutId);
+                    });
                 });
                 // Prevent the native right-click/long-press menu from appearing
                 undoNavBtn.addEventListener('contextmenu', function(event) {
@@ -1439,30 +1457,10 @@ function initEpub() {
                         settingsOverlay.style.display = 'block';
                     });
 
-                    // ------ Long Press Handling ------
-                    let timeoutId = 0;
-                    // The function to start the timer
-                    function startHold(event) {
-                        timeoutId = setTimeout(showPreviousLocationModal, 1000);
-                    }
-                    // Function to cancel the timer
-                    function cancelHold(event) {
-                        clearTimeout(timeoutId);
-                    }
-                    // Bind the "Start" events (Mouse down + Touch start)
-                    ['mousedown', 'touchstart'].forEach(eventType => {
-                        bookmarksModalButton.addEventListener(eventType, startHold);
-                    });
-
-                    //  "Cancel" events (Mouse up/leave + Touch end/cancel)
-                    ['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(eventType => {
-                        bookmarksModalButton.addEventListener(eventType, cancelHold);
-                    });
                     // Prevent the native right-click/long-press menu from appearing
                     bookmarksModalButton.addEventListener('contextmenu', function(event) {
                         event.preventDefault();
                     });
-                    // ------^ Long Press Handling ^------
 
                     let bookmarksAndHighlights = document.querySelectorAll('.bookmarkOrHighlightLink');
                     for (const link of bookmarksAndHighlights) {
@@ -2960,3 +2958,28 @@ const sendToDjango = debounce((bookId, locationsArray) => {
     })
     .catch(error => console.error('Sync failed:', error));
 }, 3000); // Waits 3 seconds after the last update to send
+
+// ------ Long Press Handling ------
+// The function to start the timer
+function startHold(event, func) {
+    // Prevent right-clicks from triggering the long press
+    if (event.type === 'mousedown' && event.button !== 0) return;
+    if (timeoutId) {
+        clearTimeout(timeoutId);
+    }
+    timeoutId = setTimeout(func, 1000);
+}
+
+// Function to cancel the timer
+function cancelHold(event) {
+    if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+    }
+}
+// ------^ Long Press Handling ^------
+
+function toggleCarMode() {
+    // console.log("Toggling!!!!");
+    document.getElementById("control-row").classList.toggle("driving-mode");
+}
