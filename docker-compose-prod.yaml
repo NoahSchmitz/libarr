@@ -24,7 +24,10 @@ services:
     build:
       dockerfile: libarr.Dockerfile
     command: >
-      bash -c "python manage.py migrate && python manage.py collectstatic --no-input && gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120"
+      bash -c "python manage.py migrate && 
+              python manage.py collectstatic --no-input && 
+              python manage.py qcluster & 
+              exec gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120 --workers 1 --threads 4"
     volumes:
     # This maps local machine <-> docker container. You may pick any folder on your local machine, this is provided as an example.
       - /opt/appdata/libarr:/app/volume:rw
@@ -54,37 +57,37 @@ services:
       - .env
     restart: unless-stopped
 
-  libarr-worker:
-    container_name: libarr-worker
-    build:
-      dockerfile: libarr.Dockerfile
-    command: python manage.py qcluster
-    depends_on:
-      - db
-      - libarr
-    volumes:
-      - /opt/appdata/libarr:/app/volume:rw
-      - /etc/localtime:/etc/localtime:ro
-    networks:
-      - net
-    environment:
-      DEBUG: ${DEBUG}
-      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
-      DB_ENGINE: ${DB_ENGINE}
-      DB_NAME: ${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
-      DB_HOST: ${DB_HOST}
-      DB_PORT: 3306
-      DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME}
-      DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD}
-      DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL}
-      USE_ALIGN: ${USE_ALIGN}
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
-      EDIT_DISTANCE: ${EDIT_DISTANCE}
-    env_file:
-      - .env
-    restart: unless-stopped
+  # libarr-worker:
+  #   container_name: libarr-worker
+  #   build:
+  #     dockerfile: libarr.Dockerfile
+  #   command: python manage.py qcluster
+  #   depends_on:
+  #     - db
+  #     - libarr
+  #   volumes:
+  #     - /opt/appdata/libarr:/app/volume:rw
+  #     - /etc/localtime:/etc/localtime:ro
+  #   networks:
+  #     - net
+  #   environment:
+  #     DEBUG: ${DEBUG}
+  #     DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
+  #     DB_ENGINE: ${DB_ENGINE}
+  #     DB_NAME: ${DB_NAME}
+  #     DB_USER: ${DB_USER}
+  #     DB_PASSWORD: ${DB_PASSWORD}
+  #     DB_HOST: ${DB_HOST}
+  #     DB_PORT: 3306
+  #     DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME}
+  #     DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD}
+  #     DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL}
+  #     USE_ALIGN: ${USE_ALIGN}
+  #     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
+  #     EDIT_DISTANCE: ${EDIT_DISTANCE}
+  #   env_file:
+  #     - .env
+  #   restart: unless-stopped
 
   nginx:
     build:
