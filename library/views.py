@@ -8,7 +8,7 @@ from alignment import forced_alignment_worker
 from libarr import models
 from libarr.models import Book
 from libarr.models import BookDisplaySettings
-from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS, TEMP_DIR
+from libarr.settings import MEDIA_ROOT, STATICFILES_DIRS, TEMP_DIR, DEBUG
 from library.controller import cache_image_from_binary, cache_online_cover_locally, delete_book, update_theme, get_cover_options, \
     update_or_create_last_read_bookmark, update_homescreen, fetch_user_permitted_books_with_progress, convert_last_read_at_to_hours, check_user_permissions, \
     get_groups_and_group_permissions, create_new_perms_role, delete_perms_role, edit_perms_role, edit_user_roles, get_users_and_groups, \
@@ -336,6 +336,10 @@ def content(request):
         'ui_font': determine_font(request.user),
         'user_perms': check_user_permissions(request.user),
         'rounded_corners': determine_corners(request.user),
+        'reencode_audio_uploads': settings.REENCODE_AUDIO_UPLOADS,
+        'debug': DEBUG,
+        'use_google_books_api': settings.USE_GOOGLE_BOOKS_API,
+        'use_open_library_api': settings.USE_OPEN_LIBRARY_API,
     }
 
     if request.user.is_superuser:
@@ -1253,6 +1257,8 @@ def book_modal(request, book_id):
 @login_required
 @require_POST
 def sync_locations(request):
+    # print("Syncing...")
+    # print(request)
     try:
         data = json.loads(request.body)
         book_id = data.get('book_id')
@@ -1276,6 +1282,7 @@ def sync_locations(request):
                 
             # If the location is new, or the new timestamp is more recent, update it
             if loc not in merged_dict or dt > merged_dict[loc]:
+                print("New Progress Found!")
                 merged_dict[loc] = dt
 
         # Sort by timestamp (newest first) and keep only the top 24
@@ -1289,6 +1296,7 @@ def sync_locations(request):
         state.save()
 
         # Return the merged list to the frontend
+        # print("Synced.")
         return JsonResponse({
             'status': 'success', 
             'locations': final_list
@@ -1297,7 +1305,6 @@ def sync_locations(request):
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
     
-
 @login_required
 @require_GET
 def get_locations(request, book_id):
@@ -1312,8 +1319,6 @@ def get_locations(request, book_id):
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
     
-
-
 @login_required
 def vr_library(request):
     books = fetch_user_permitted_books_with_progress(request.user)

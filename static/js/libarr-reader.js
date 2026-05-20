@@ -49,6 +49,7 @@ let mapping = null;
 const syncedTitle = epubPresent && audioPresent;
 let currentHistoryCursor = null;
 let pauseProgressUpdate = false;
+let highlightCuesProccessing = false;
 
 // Offline Mode Info
 let offlineMode = false;
@@ -646,7 +647,6 @@ function initAudio() {
                     progressBar.style.width = `${progress}%`;
                     currentTimeDisplay.textContent = formatTime(audio.currentTime);
                 }
-
 
                 document.addEventListener('keyup', event => {
                     if (event.code === 'Space') {
@@ -2802,6 +2802,11 @@ function processCues(track, rendition) {
             if (old_word_highlights.length > 10) {
                 old_word_highlights = [];
             }
+
+            if (document.visibilityState === 'hidden') {
+                    return; 
+            }
+
             const activeCue = track.activeCues[0];
             if (activeCue && playing) {
                 const h_range = activeCue.text;
@@ -2809,41 +2814,55 @@ function processCues(track, rendition) {
                 // console.log("Range: ", h_range);
                 // console.log("BOP: ", currentBOP);
                 // console.log("EOP: ", currentEOP);
-                // If current EOP is before the currently highlighted/playing range, then display the new range
-                try {
-                    if (EpubCFI && EpubCFI != undefined) {
-                        if (EpubCFI.compare(currentEOP, h_range) !== 1) {
-                            // console.log("1 - Displaying Range: ", h_range);
-                            rendition.display(h_range);
-                        }
-                        // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
-                        if (EpubCFI.compare(h_range, currentBOP) !== 1) {
-                            // console.log("2 - Displaying Range: ", h_range);
-                            rendition.display(h_range);
-                        }
-                    }
-                } catch (error) {
-                    console.log("Eror with cfi <> timestamp: ", error);
-                    // rendition.display(saved) ? rendition.display(saved) : rendition.display();
-                }
+                if (!highlightCuesProccessing) {
+                    highlightCuesProccessing = true;
 
-                if (h_range) {
-                    //console.log(document.getElementById("highlight-synced").checked);
-                    if (rendition && document.getElementById("highlight-synced").checked && loadingComplete) {
-                        try {
-                            rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
-                        } catch (error) {
-                            console.error("Error highlighting range:", error);
-                        }
+
+                    function pageHighlightUpdates() {
+                        return new Promise((resolve, reject) => {
+                            // If current EOP is before the currently highlighted/playing range, then display the new range
+                            try {
+                                if (EpubCFI && EpubCFI != undefined) {
+                                    if (EpubCFI.compare(currentEOP, h_range) !== 1) {
+                                        // console.log("1 - Displaying Range: ", h_range);
+                                        rendition.display(h_range);
+                                    }
+                                    // If the currently highlighted/playing range is before the beggining of the current page, then display the new range
+                                    if (EpubCFI.compare(h_range, currentBOP) !== 1) {
+                                        // console.log("2 - Displaying Range: ", h_range);
+                                        rendition.display(h_range);
+                                    }
+                                }
+                            } catch (error) {
+                                console.log("Eror with cfi <> timestamp: ", error);
+                                // rendition.display(saved) ? rendition.display(saved) : rendition.display();
+                            }
+
+                            if (h_range) {
+                                //console.log(document.getElementById("highlight-synced").checked);
+                                if (rendition && document.getElementById("highlight-synced").checked && loadingComplete) {
+                                    try {
+                                        rendition.annotations.highlight(h_range, {}, (e) => { /*  */ });
+                                    } catch (error) {
+                                        console.error("Error highlighting range:", error);
+                                    }
+                                }
+                                if (rendition && document.getElementById("underline-synced").checked) {
+                                    try {
+                                        rendition.annotations.underline(h_range, {}, (e) => { /*  */ });
+                                    } catch (error) {
+                                        console.error("Error underlining range:", error);
+                                    }
+                                }
+                                old_word_highlights.push(h_range);
+                            }
+                        });
                     }
-                    if (rendition && document.getElementById("underline-synced").checked) {
-                        try {
-                            rendition.annotations.underline(h_range, {}, (e) => { /*  */ });
-                        } catch (error) {
-                            console.error("Error underlining range:", error);
-                        }
-                    }
-                    old_word_highlights.push(h_range);
+                    pageHighlightUpdates().then((result) => {
+                        console.log("The promise returned:", result);
+                        highlightCuesProccessing = false;
+                    });
+
                 }
             }
         });

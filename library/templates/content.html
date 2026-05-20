@@ -24,8 +24,46 @@
       <details open>
         <summary>Upload Options</summary>
         <div>
-          <input type="checkbox" name="" id="">
-          <input type="checkbox" name="" id="">
+
+          <label class="option-check" for="REENCODE_AUDIO_UPLOADS">
+            <input type="checkbox" name="REENCODE_AUDIO_UPLOADS" id="REENCODE_AUDIO_UPLOADS" 
+              {% if reencode_audio_uploads == True %}
+                checked
+              {% endif %}
+              disabled
+            >
+            <p>Re-encode M4B  Audio Uploads?</p>
+          </label>
+          
+          <label class="option-check" for="debug">
+            <input type="checkbox" name="debug" id="debug" 
+              {% if debug == True %}
+                checked
+              {% endif %}
+              disabled
+            >
+            <p>Debug?</p>
+          </label>
+          
+          <label class="option-check" for="use_google_books_api">
+            <input type="checkbox" name="use_google_books_api" id="use_google_books_api" 
+              {% if use_google_books_api == True %}
+                checked
+              {% endif %}
+              disabled
+            >
+            <p>Use Google Books API?</p>
+          </label>
+
+          <label class="option-check" for="use_open_librabry_api">
+            <input type="checkbox" name="use_google_books_api" id="use_open_librabry_api" 
+              {% if use_open_librabry_api == True %}
+                checked
+              {% endif %}
+              disabled
+            >
+            <p>Use Open Libabry API?</p>
+          </label>
         </div>
       </details>
     {% endif %}
