@@ -27,7 +27,7 @@ services:
       bash -c "python manage.py migrate && 
               python manage.py collectstatic --no-input && 
               python manage.py qcluster & 
-              exec gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120 --workers 1 --threads 4"
+              exec gunicorn libarr.wsgi:application --bind 0.0.0.0:8000 --timeout 120 --workers 2 --threads 4 --max-requests 1000 --max-requests-jitter 50"
     volumes:
     # This maps local machine <-> docker container. You may pick any folder on your local machine, this is provided as an example.
       - /opt/appdata/libarr:/app/volume:rw
