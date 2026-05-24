@@ -709,6 +709,7 @@ input#input {
 .driving-mode #audioplayer #player-center {
     min-width: 100%;
     /* min-height: 10rem; */
+    justify-content: center;
 }
 
 .driving-mode #audioplayer #player-center svg {
