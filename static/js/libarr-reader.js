@@ -83,11 +83,18 @@ async function startReader() {
         mapping = await loadSyncMapping();
         // console.log("Mapping finished!", mappingData);
 
+        // Set bookId BEFORE hydrateLocations uses it for API call
+        bookId = document.getElementById('book_id')?.content ?? 0;
+        console.log("BookId: ", bookId);
+
         await initSavedLocations();
     }
 
-    bookId = document.getElementById('book_id')?.content ?? (offlineMetadata[0]?.bookId + '_' + offlineMetadata[0]?.title) ?? 0;
-    console.log("BookId: ", bookId);
+    // Re-set bookId for offline mode
+    if (offlineMode) {
+        bookId = document.getElementById('book_id')?.content ?? (offlineMetadata[0]?.bookId + '_' + offlineMetadata[0]?.title) ?? 0;
+        console.log("BookId: ", bookId);
+    }
 
     // Trigger Audio and Epub at the exact same time-wait for BOTH
     // console.log("Starting Audio and Epub loads...");
