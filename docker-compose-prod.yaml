@@ -57,38 +57,6 @@ services:
       - .env
     restart: unless-stopped
 
-  # libarr-worker:
-  #   container_name: libarr-worker
-  #   build:
-  #     dockerfile: libarr.Dockerfile
-  #   command: python manage.py qcluster
-  #   depends_on:
-  #     - db
-  #     - libarr
-  #   volumes:
-  #     - /opt/appdata/libarr:/app/volume:rw
-  #     - /etc/localtime:/etc/localtime:ro
-  #   networks:
-  #     - net
-  #   environment:
-  #     DEBUG: ${DEBUG}
-  #     DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS}
-  #     DB_ENGINE: ${DB_ENGINE}
-  #     DB_NAME: ${DB_NAME}
-  #     DB_USER: ${DB_USER}
-  #     DB_PASSWORD: ${DB_PASSWORD}
-  #     DB_HOST: ${DB_HOST}
-  #     DB_PORT: 3306
-  #     DJANGO_SUPERUSER_USERNAME: ${DJANGO_SUPERUSER_USERNAME}
-  #     DJANGO_SUPERUSER_PASSWORD: ${DJANGO_SUPERUSER_PASSWORD}
-  #     DJANGO_SUPERUSER_EMAIL: ${DJANGO_SUPERUSER_EMAIL}
-  #     USE_ALIGN: ${USE_ALIGN}
-  #     DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY}
-  #     EDIT_DISTANCE: ${EDIT_DISTANCE}
-  #   env_file:
-  #     - .env
-  #   restart: unless-stopped
-
   nginx:
     build:
       context: nginx
