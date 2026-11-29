@@ -1,67 +1,59 @@
-# Use the official Python runtime image
-FROM python:3.12-bookworm AS builder
- 
+FROM python:3.12-trixie AS builder
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
 # Create the app directory
 RUN mkdir /app
- 
-# Set the working directory inside the container
 WORKDIR /app
- 
-# Prevents Python from writing pyc files to disk
-ENV PYTHONDONTWRITEBYTECODE=1
-#Prevents Python from buffering stdout and stderr
-ENV PYTHONUNBUFFERED=1 
- 
-# Upgrade pip
-RUN pip install --upgrade pip 
- 
-# Copy the Django project  and install dependencies
-COPY requirements.txt  /app/
- 
-# run this command to install all dependencies 
+
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+RUN pip install --no-cache-dir --upgrade pip
+COPY requirements.txt /app/
 RUN pip install --no-cache-dir -r requirements.txt
 
-FROM python:3.12
 
-RUN apt-get -y update
-RUN apt-get -y upgrade
-RUN apt-get install -y ffmpeg calibre imagemagick libarchive-tools unar
+FROM python:3.12-slim-trixie
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    DEBIAN_FRONTEND=noninteractive \
+    PATH="/opt/venv/bin:$PATH" \
+    TORCH_HOME="/app/volume/torch_cache"
+
+RUN apt-get update && \
+    apt-get upgrade -y && \
+    apt-get install -y \
+        ffmpeg \
+        calibre \
+        imagemagick \
+        libarchive-tools \
+        unar \
+        libmariadb3 \
+        libmagic1t64 && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY unrardll.py /usr/lib/calibre/unrardll.py
 RUN chmod 644 /usr/lib/calibre/unrardll.py
 
 RUN useradd -m -r appuser && \
-    mkdir /app&& \
-    mkdir /app/volume&& \
-    mkdir /app/volume/uploads&& \
-    mkdir /app/volume/converted&& \
-    mkdir /app/volume/staticfiles&& \
-    mkdir /app/volume/books&& \
-    mkdir /app/volume/temp&& \
-    chown -R appuser /app
+    mkdir -p /app/volume/uploads \
+             /app/volume/converted \
+             /app/volume/staticfiles \
+             /app/volume/books \
+             /app/volume/temp \
+             /app/volume/torch_cache \
+             /app/nltk_data && \
+    chown -R appuser:appuser /app
 
+COPY --from=builder --chown=appuser:appuser /opt/venv /opt/venv
 
-# Copy the Python dependencies from the builder stage
-COPY --from=builder /usr/local/lib/python3.12/site-packages/ /usr/local/lib/python3.12/site-packages/
-COPY --from=builder /usr/local/bin/ /usr/local/bin/
-
-
-
-# Set the working directory
 WORKDIR /app
+USER appuser
 
-# Copy application code
+RUN python -c "import nltk; nltk.download('stopwords', download_dir='/app/nltk_data')"
+
 COPY --chown=appuser:appuser . .
 
-# Set environment variables to optimize Python
-ENV PYTHONDONTWRITEBYTECODE=1
-ENV PYTHONUNBUFFERED=1 
-
-# Switch to non-root user
-USER appuser
- 
-# Expose the Django port
 EXPOSE 8000
-
-RUN mkdir -p /app/nltk_data && \
-   python -c "import nltk; nltk.download('stopwords', download_dir='/app/nltk_data')"
