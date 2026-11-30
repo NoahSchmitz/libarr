@@ -8,7 +8,7 @@ import libarr
 from libarr.models import Job
 from libarr.models import Book
 from django.conf import settings
-from libarr.settings import MEDIA_ROOT, UPLOAD_ROOT, CONV_DIR, TEMP_DIR
+from libarr.settings import MEDIA_ROOT, UPLOAD_ROOT, CONV_DIR, TEMP_DIR, REENCODE_AUDIO_UPLOADS
 import threading
 import time
 import random
@@ -676,8 +676,9 @@ def convert_to_compatible_format(job_id, old_path, old_file_ext, valid_audiobook
               job.status = 'completed'
         elif file_type == 'audiobook':
             new_path = temp_m4b
+            print('Re-encoding is enabled: ' + REENCODE_AUDIO_UPLOADS)
             try:
-                if old_file_ext != ".m4b" or libarr.settings.REENCODE_AUDIO_UPLOADS == "True":
+                if old_file_ext != ".m4b" or REENCODE_AUDIO_UPLOADS == "True":
                     print("Trying ffmpeg...")
                     subprocess.run([
                         "ffmpeg",
