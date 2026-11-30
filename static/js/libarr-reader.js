@@ -119,36 +119,18 @@ async function startReader() {
             const lastSessionCFI = lastCfi;
             if (epubPresent && lastSessionCFI !== "") {
                 console.log("Restoring previous EBOOK position: ", lastSessionCFI);
-                
-                // rendition.display() returns a Promise. 
-                // We must chain a .catch() to handle async rendering failures.
-                rendition.display(lastSessionCFI).catch((displayError) => {
-                    console.warn("Failed to load exact CFI. Attempting fallback...", displayError);
-                    
-                    // Fallback Strategy: Strip the deep node traversal and just load the chapter
-                    // Turns: epubcfi(/6/22[chapter-8.xhtml]!/4/2/50/1:221) 
-                    // Into:  epubcfi(/6/22[chapter-8.xhtml])
-                    const baseSpineMatch = lastSessionCFI.match(/(epubcfi\([^!]+)/);
-                    
-                    if (baseSpineMatch && baseSpineMatch[1]) {
-                        const fallbackCFI = baseSpineMatch[1] + ")";
-                        console.log("Falling back to base chapter:", fallbackCFI);
-                        
-                        rendition.display(fallbackCFI).catch((fallbackError) => {
-                            console.error("Fallback failed, loading book start.", fallbackError);
-                            rendition.display(); // Absolute fallback: load the start of the book
-                        });
-                    } else {
-                        // If Regex fails, just load the start of the book
-                        rendition.display(); 
-                    }
-                });
+                restoreEpubPosition(lastSessionCFI);
             }
-            
+
             if (audioPresent) {
                 jumpToTime(lastTimestamp);
             }
-        }   
+        } else {
+            // No local/synced history (fresh device, cleared cache, or a book
+            // whose history sync failed). Seed the resume from the server's
+            // last_read_position, which the player view renders into the page.
+            restoreFromServerPosition();
+        }
     } catch (error) {
         // This will now only catch synchronous errors (like split() failing on a null value)
         console.error("Synchronous setup error:", error);
@@ -1228,6 +1210,7 @@ function initEpub() {
                         // console.log("Visibility change...");
                         updateLastReadPosition();
                         updatePercentageProgress();
+                        flushHistorySync();
                     }
                 });
 
@@ -1237,6 +1220,7 @@ function initEpub() {
                     // console.log("Page hidden...");
                     updateLastReadPosition();
                     updatePercentageProgress();
+                    flushHistorySync();
                 });
 
                 // https://github.com/johnfactotum/epubjs-tips
@@ -2768,6 +2752,61 @@ function jumpToCFI(cfi, updateProgress = true) {
     );
 }
 
+// Display an ePub CFI with a chapter-level fallback: if the deep node path is
+// broken (e.g. a re-epubbed file), load the chapter, then the book start.
+function restoreEpubPosition(cfi) {
+    // rendition.display() returns a Promise.
+    // We must chain a .catch() to handle async rendering failures.
+    rendition.display(cfi).catch((displayError) => {
+        console.warn("Failed to load exact CFI. Attempting fallback...", displayError);
+
+        // Fallback Strategy: Strip the deep node traversal and just load the chapter
+        // Turns: epubcfi(/6/22[chapter-8.xhtml]!/4/2/50/1:221)
+        // Into:  epubcfi(/6/22[chapter-8.xhtml])
+        const baseSpineMatch = cfi.match(/(epubcfi\([^!]+)/);
+
+        if (baseSpineMatch && baseSpineMatch[1]) {
+            const fallbackCFI = baseSpineMatch[1] + ")";
+            console.log("Falling back to base chapter:", fallbackCFI);
+
+            rendition.display(fallbackCFI).catch((fallbackError) => {
+                console.error("Fallback failed, loading book start.", fallbackError);
+                rendition.display(); // Absolute fallback: load the start of the book
+            });
+        } else {
+            // If Regex fails, just load the start of the book
+            rendition.display();
+        }
+    });
+}
+
+// Used when there is no local/synced history at all: seed the resume from the
+// server's last_read_position (rendered into the page by the player view as
+// the ebook_location / audio_location metas). Without this, a fresh device
+// opened every book at the start even when the database held the real
+// position.
+function restoreFromServerPosition() {
+    const cfiMeta = document.getElementById('ebook_location');
+    const audioMeta = document.getElementById('audio_location');
+    // The template renders None as the literal string "None"; treat that and
+    // empty content as "no saved position".
+    const serverCfi = (cfiMeta && cfiMeta.content && cfiMeta.content !== 'None')
+        ? cfiMeta.content : null;
+    const serverAudio = Number(audioMeta ? audioMeta.content : "");
+    let restored = false;
+    if (epubPresent && serverCfi) {
+        console.log("No local history; restoring server EBOOK position: ", serverCfi);
+        restoreEpubPosition(serverCfi);
+        restored = true;
+    }
+    if (audioPresent && Number.isFinite(serverAudio) && serverAudio > 0) {
+        console.log("No local history; restoring server AUDIO position: ", serverAudio);
+        jumpToTime(serverAudio);
+        restored = true;
+    }
+    return restored;
+}
+
 function jumpToTime(time, updateProgress = true) {
     // console.log(time);
     if (Number.isNaN(time)) {
@@ -2957,7 +2996,15 @@ function formatTime(seconds) {
 
 // The actual fetch call to Django
 const sendToDjango = debounce((bookId, locationsArray) => {
-    const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+    // Read the token from the csrftoken cookie rather than a form input:
+    // audio-only player pages have no csrfmiddlewaretoken input, and the old
+    // querySelector threw before the fetch could run, so those books never
+    // synced their reading history across devices.
+    const csrfToken = getCSRFToken();
+    if (!csrfToken) {
+        console.error('Sync skipped: no CSRF token available.');
+        return;
+    }
 
     fetch('/api/sync-locations/', {
         method: 'POST',
@@ -2980,10 +3027,51 @@ const sendToDjango = debounce((bookId, locationsArray) => {
             localStorage.setItem('previousLocations_' + bookId, JSON.stringify(serverLocations));
             
             console.log('Successfully merged and synced with backend.');
+        } else {
+            console.error('Sync rejected by server:', data.message || data.status);
         }
     })
     .catch(error => console.error('Sync failed:', error));
 }, 3000); // Waits 3 seconds after the last update to send
+
+// Push the current history to the server immediately using sendBeacon. The
+// debounced fetch above is lost if the tab closes inside its 3 second window,
+// which kept the last pages read out of the cross-device resume history while
+// the /progress/ beacon (which uses sendBeacon) survived. sendBeacon also
+// survives page teardown. It cannot set custom headers, so the CSRF token
+// travels in the form body (the server accepts that shape).
+function flushHistorySync() {
+    if (offlineMode || !bookId) {
+        return;
+    }
+    const csrfToken = getCSRFToken();
+    if (!csrfToken) {
+        return;
+    }
+    const storedData = localStorage.getItem('previousLocations_' + bookId);
+    if (!storedData) {
+        return;
+    }
+    const payload = new FormData();
+    payload.append('csrfmiddlewaretoken', csrfToken);
+    payload.append('book_id', bookId);
+    payload.append('locations', storedData);
+    let queued = false;
+    try {
+        queued = navigator.sendBeacon('/api/sync-locations/', payload);
+    } catch (error) {
+        console.log("Error flushing history sync:", error);
+    }
+    if (!queued) {
+        // Beacon not queued (rare); fall back to an immediate keepalive fetch
+        fetch('/api/sync-locations/', {
+            method: 'POST',
+            keepalive: true,
+            body: payload
+        })
+        .catch(error => console.error('History flush failed:', error));
+    }
+}
 
 // ------ Long Press Handling ------
 // The function to start the timer

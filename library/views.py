@@ -1260,9 +1260,19 @@ def sync_locations(request):
     # print("Syncing...")
     # print(request)
     try:
-        data = json.loads(request.body)
-        book_id = data.get('book_id')
-        incoming_locations = data.get('locations', []) # List of [location_string, date_string]
+        if (request.content_type or "").startswith("application/json"):
+            data = json.loads(request.body)
+            book_id = data.get('book_id')
+            incoming_locations = data.get('locations', []) # List of [location_string, date_string]
+        else:
+            # Beacon flush from the reader: navigator.sendBeacon cannot set
+            # custom headers, so the CSRF token travels in the form body and
+            # the location list arrives as a JSON-encoded field.
+            book_id = request.POST.get('book_id')
+            try:
+                incoming_locations = json.loads(request.POST.get('locations') or "[]")
+            except json.JSONDecodeError:
+                incoming_locations = []
 
         # Get the existing state from the database
         state, created = ReadingState.objects.get_or_create(
