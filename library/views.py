@@ -32,6 +32,9 @@ from django.db.models import Max
 import rarfile
 from django.urls import reverse
 from django.utils.dateparse import parse_datetime
+from django.utils import timezone
+from django.db import transaction, OperationalError
+import time
 from libarr.models import ReadingState
 
 @login_required
@@ -1254,6 +1257,74 @@ def book_modal(request, book_id):
 
     return render(request, 'bookmodal.html', ctx)
 
+def _normalize_location_timestamp(value):
+    """
+    Parse a location-history timestamp into an aware UTC datetime.
+
+    Accepts 'Z'-suffixed (client toISOString), offset-suffixed, and naive
+    ISO-8601 strings (naive is assumed to be UTC), plus real datetime
+    objects from previously stored JSON. Returns None when unparseable so
+    callers can skip the entry instead of aborting the whole sync: one
+    malformed entry must not poison the book's history forever.
+    """
+    if value is None:
+        return None
+    if isinstance(value, datetime.datetime):
+        dt = value
+    else:
+        text = str(value).strip()
+        if not text:
+            return None
+        if text.endswith(('Z', 'z')):
+            text = text[:-1] + '+00:00'
+        try:
+            dt = parse_datetime(text)
+        except (TypeError, ValueError):
+            return None
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = timezone.make_aware(dt, datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
+
+
+def _format_location_timestamp(dt):
+    """
+    Serialize as UTC with millisecond precision and a 'Z' suffix — exactly
+    the format the client's Date.toISOString() produces — so stored strings
+    keep the same shape after a server round-trip and any lexicographic
+    comparison between client and server strings stays format-consistent.
+    """
+    return dt.strftime('%Y-%m-%dT%H:%M:%S.') + f"{dt.microsecond // 1000:03d}Z"
+
+
+def _normalize_location_entries(entries):
+    """
+    Reduce a raw [location, timestamp] list to {location: aware-UTC-dt},
+    dropping malformed entries and keeping the newest timestamp per
+    location. Comparison happens on real datetimes, never on strings, so
+    '2026-01-01T10:00:00.500Z' and '2026-01-01T10:00:00.500000+00:00'
+    (same instant, different serializations) compare equal.
+    """
+    merged = {}
+    if not isinstance(entries, (list, tuple)):
+        return merged
+    for entry in entries:
+        if not isinstance(entry, (list, tuple)) or len(entry) < 2:
+            continue
+        location, dt = str(entry[0]), _normalize_location_timestamp(entry[1])
+        if dt is None:
+            continue
+        if location not in merged or dt > merged[location]:
+            merged[location] = dt
+    return merged
+
+
+# Retries for the optimistic sync merge (concurrent devices merging the
+# same ReadingState row).
+SYNC_MERGE_MAX_ATTEMPTS = 5
+
+
 @login_required
 @require_POST
 def sync_locations(request):
@@ -1274,36 +1345,71 @@ def sync_locations(request):
             except json.JSONDecodeError:
                 incoming_locations = []
 
-        # Get the existing state from the database
-        state, created = ReadingState.objects.get_or_create(
+        try:
+            book_id = int(book_id)
+        except (TypeError, ValueError):
+            return JsonResponse({'status': 'error', 'message': 'Invalid book_id'}, status=400)
+
+        # Get (or create) the state row, then merge under a lock.
+        state, _created = ReadingState.objects.get_or_create(
             user=request.user,
             bookId=book_id
         )
-        existing_locations = state.previous_locations
 
-        # Merge and deduplicate using a dictionary
-        merged_dict = {}
-        
-        # Combine both lists and iterate
-        for loc, date_str in (existing_locations + incoming_locations):
-            dt = parse_datetime(date_str)
-            if not dt:
-                continue # Skip invalid dates
-                
-            # If the location is new, or the new timestamp is more recent, update it
-            if loc not in merged_dict or dt > merged_dict[loc]:
-                print("New Progress Found!")
-                merged_dict[loc] = dt
+        incoming = _normalize_location_entries(incoming_locations)
 
-        # Sort by timestamp (newest first) and keep only the top 24
-        sorted_locations = sorted(merged_dict.items(), key=lambda x: x[1], reverse=True)[:24]
+        # Merge with optimistic concurrency control: read the row (row-locked
+        # on backends that support SELECT ... FOR UPDATE), merge, then apply
+        # the write only if last_updated is still the value we read. If a
+        # concurrent device wrote in between, retry with its data. This works
+        # on MariaDB (row lock + CAS) and on lock-less backends like SQLite
+        # (CAS alone), so two devices syncing at once keep each other's
+        # entries instead of last-writer-wins clobbering.
+        final_list = None
+        for _attempt in range(SYNC_MERGE_MAX_ATTEMPTS):
+            try:
+                with transaction.atomic():
+                    locked_state = ReadingState.objects.select_for_update().get(
+                        pk=state.pk)
+                    read_last_updated = locked_state.last_updated
 
-        # Format back to standard strings for the frontend
-        final_list = [[loc, dt.isoformat()] for loc, dt in sorted_locations]
+                    merged = _normalize_location_entries(
+                        locked_state.previous_locations)
+                    for location, dt in incoming.items():
+                        if location not in merged or dt > merged[location]:
+                            print("New Progress Found!")
+                            merged[location] = dt
 
-        # Save the authoritative list to the database
-        state.previous_locations = final_list
-        state.save()
+                    # Sort by timestamp (newest first) and keep only the top 24
+                    sorted_locations = sorted(
+                        merged.items(), key=lambda x: x[1], reverse=True)[:24]
+
+                    # Format back to standard strings for the frontend
+                    final_list = [[loc, _format_location_timestamp(dt)]
+                                  for loc, dt in sorted_locations]
+
+                    rows = ReadingState.objects.filter(
+                        pk=state.pk, last_updated=read_last_updated
+                    ).update(
+                        previous_locations=final_list,
+                        last_updated=timezone.now(),
+                    )
+                if rows == 1:
+                    break
+            except OperationalError as e:
+                # Transient lock contention (e.g. SQLite's immediate-lock
+                # behavior under concurrent writes): back off briefly and
+                # re-read fresh data on the next attempt.
+                if _attempt >= SYNC_MERGE_MAX_ATTEMPTS - 1:
+                    raise
+                print(f"sync merge retry after lock contention: {e}")
+                time.sleep(0.05 * (_attempt + 1))
+
+        if final_list is None:
+            return JsonResponse({
+                'status': 'error',
+                'message': 'Concurrent sync conflict; please retry.',
+            }, status=503)
 
         # Return the merged list to the frontend
         # print("Synced.")

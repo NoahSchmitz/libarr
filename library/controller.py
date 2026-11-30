@@ -1,5 +1,6 @@
-from math import floor
+from math import floor, isfinite
 from pathlib import Path
+import datetime
 import zipfile
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
@@ -10,6 +11,8 @@ from django.db.models import Max, ExpressionWrapper, Subquery, Value, \
 from django.db.models.functions import Coalesce
 from django.contrib.auth.models import Group, Permission, User
 from django.utils import timezone
+from django.db import transaction, OperationalError
+import time
 from mutagen.mp4 import MP4, MutagenError, MP4Cover
 import ebooklib
 from ebooklib import epub
@@ -897,6 +900,90 @@ def validate_isbn(isbn):
         print("Not a 10 or 13 digit number")
     return False
 
+# Tolerance for the stale-beacon guard: a beacon whose client timestamp is
+# this far behind the stored one is treated as an out-of-order duplicate and
+# skipped. Covers network reordering and modest clock skew between devices.
+STALE_BEACON_TOLERANCE_SECONDS = 15
+
+# Values clients send when a medium isn't present on the current page.
+_INVALID_LOCATION_VALUES = {'', 'null', 'none', 'nan'}
+
+
+def _parse_client_timestamp(value):
+    """
+    Parse a client-reported ISO-8601 timestamp into an aware UTC datetime.
+    Accepts 'Z'-suffixed, offset-suffixed, and naive strings (naive = UTC).
+    Returns None when the value is missing or unparseable.
+    """
+    if not value:
+        return None
+    if isinstance(value, datetime.datetime):
+        dt = value
+    else:
+        text = str(value).strip()
+        if not text:
+            return None
+        if text.endswith(('Z', 'z')):
+            text = text[:-1] + '+00:00'
+        try:
+            dt = date_parser.parse(text)
+        except (ValueError, OverflowError, TypeError):
+            return None
+    if dt.tzinfo is None:
+        dt = timezone.make_aware(dt, datetime.timezone.utc)
+    return dt.astimezone(datetime.timezone.utc)
+
+
+def _parse_audio_location(value):
+    """Audio position in seconds; 0/blank means 'no audio on this device'."""
+    try:
+        seconds = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not isfinite(seconds) or seconds <= 0:
+        return None
+    return seconds
+
+
+def _parse_text_location(value):
+    """CFI string; blank/null sent by pages without an epub."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    if text.lower() in _INVALID_LOCATION_VALUES:
+        return None
+    return text[:255]
+
+
+def _parse_comic_location(value):
+    """Page number; 0 means 'no comic on this device'."""
+    try:
+        page = int(float(value))
+    except (TypeError, ValueError):
+        return None
+    return page if page > 0 else None
+
+
+def _parse_progress_percentage(value):
+    try:
+        percent = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not isfinite(percent):
+        return None
+    return max(0, min(100, int(percent)))
+
+
+def _parse_time_remaining(value):
+    try:
+        seconds = int(float(value))
+    except (TypeError, ValueError):
+        return None
+    if not isfinite(seconds):
+        return None
+    return seconds
+
+
 def update_or_create_last_read_bookmark(data):
     """
     Takes data from most recent position of current book being read, and either creates a bookmark at the last read position
@@ -905,34 +992,128 @@ def update_or_create_last_read_bookmark(data):
         data: Dict containing all relevant information for bookmark
     Returns:
         True if successfully updated/created, False otherwise
+
+    Concurrency and safety notes:
+      - The whole read-modify-write runs in a transaction that locks the
+        Book row, so two devices beconing the same book can't both see
+        "no row" and create duplicates. A final dedupe sweep is a
+        backstop for backends without row locks (e.g. SQLite in tests).
+      - A beacon whose client timestamp (last_read_at) is older than the
+        stored one, beyond a small skew tolerance, is skipped so an
+        out-of-order beacon can't overwrite a newer position.
+      - Each field is validated independently and only valid, present
+        fields are written: a text-only reader no longer wipes the stored
+        audio position, and 0/'null'/NaN values are ignored instead of
+        corrupting or aborting the save.
     """
     try:
-        existing_last_read_bookmark = models.TitleLocation.objects.filter(
-            user_id=data['user'].id).filter(book=data['book']).filter(bookmark_type="last_read_position")
-        progress_percent = int(float(data['progress_percentage'] or 0))
-        time_remain = int(float(data['time_remaining'] or 0))
-        if len(existing_last_read_bookmark) == 0:
-            new_last_read_bookmark = models.TitleLocation(
-                audio_location=data['audio_location'],
-                text_location=data['text_location'],
-                comic_location=data['comic_location'],
-                user=data['user'],
-                book=data['book'],
-                bookmark_type='last_read_position',
-                progress_percentage=progress_percent,
-                time_remaining=time_remain
-            )
-            new_last_read_bookmark.save()
-            # print("successfully saved")
-        else:
-            old_last_read_bookmark = existing_last_read_bookmark[0]
-            old_last_read_bookmark.audio_location = data['audio_location']
-            old_last_read_bookmark.text_location = data['text_location']
-            old_last_read_bookmark.comic_location = data['comic_location']
-            old_last_read_bookmark.progress_percentage = progress_percent
-            old_last_read_bookmark.time_remaining = time_remain
-            old_last_read_bookmark.save()
-        return True
+        book = data['book']
+        user = data['user']
+        if book is None or user is None:
+            return False
+
+        incoming_ts = _parse_client_timestamp(data.get('last_read_at'))
+
+        # Validate fields up front; invalid ones are simply not applied.
+        updates = {}
+        text_loc = _parse_text_location(data.get('text_location'))
+        if text_loc is not None:
+            updates['text_location'] = text_loc
+        audio_loc = _parse_audio_location(data.get('audio_location'))
+        if audio_loc is not None:
+            updates['audio_location'] = audio_loc
+        comic_loc = _parse_comic_location(data.get('comic_location'))
+        if comic_loc is not None:
+            updates['comic_location'] = comic_loc
+        progress = _parse_progress_percentage(data.get('progress_percentage'))
+        if progress is not None:
+            updates['progress_percentage'] = progress
+        time_rem = _parse_time_remaining(data.get('time_remaining'))
+        if time_rem is not None:
+            updates['time_remaining'] = time_rem
+        if incoming_ts is not None:
+            updates['last_reported_at'] = incoming_ts
+
+        # Retry on transient lock contention: a progress beacon that loses
+        # a lock race should retry rather than 500 and drop the update.
+        # Backends without row-lock waits (SQLite) can also fail a write
+        # instantly when two writers deadlock on lock upgrades; the winner
+        # commits in milliseconds, so exponential backoff lands the retry
+        # after it.
+        for _attempt in range(5):
+            try:
+                with transaction.atomic():
+                    # Serialize last-read writes for this book across devices/users.
+                    models.Book.objects.select_for_update().filter(pk=book.pk).first()
+
+                    existing_last_read_bookmark = models.TitleLocation.objects.filter(
+                        user_id=user.id, book=book, bookmark_type="last_read_position"
+                    )
+
+                    # Stale-beacon guard: skip out-of-order beacons.
+                    if existing_last_read_bookmark.exists():
+                        latest = existing_last_read_bookmark.order_by(
+                            '-last_reported_at', '-last_read_at').first()
+                        if (latest.last_reported_at is not None
+                                and incoming_ts is not None
+                                and latest.last_reported_at > incoming_ts
+                                + datetime.timedelta(seconds=STALE_BEACON_TOLERANCE_SECONDS)):
+                            print(f"Skipped stale progress beacon for book {book.pk}: "
+                                  f"stored {latest.last_reported_at} is newer than "
+                                  f"reported {incoming_ts}")
+                            return True
+
+                    old_last_read_bookmark = existing_last_read_bookmark.first()
+                    if old_last_read_bookmark is not None:
+                        for field, value in updates.items():
+                            setattr(old_last_read_bookmark, field, value)
+                        old_last_read_bookmark.save()
+                        created_pk = old_last_read_bookmark.pk
+                    else:
+                        # Nothing valid to store yet (e.g. all fields were 0/null).
+                        if not updates:
+                            return True
+                        # Don't create a row from a beacon that carries no actual
+                        # position: at least one location, or real progress, is
+                        # required (time_remaining alone is not a position).
+                        has_location = any(k in updates for k in
+                                           ('text_location', 'audio_location',
+                                            'comic_location'))
+                        if not has_location and updates.get('progress_percentage', 0) <= 0:
+                            return True
+                        new_last_read_bookmark = models.TitleLocation(
+                            audio_location=updates.get('audio_location'),
+                            text_location=updates.get('text_location'),
+                            comic_location=updates.get('comic_location', 0),
+                            user=user,
+                            book=book,
+                            bookmark_type='last_read_position',
+                            progress_percentage=updates.get('progress_percentage', 0),
+                            time_remaining=updates.get('time_remaining', -1),
+                            last_reported_at=updates.get('last_reported_at'),
+                        )
+                        new_last_read_bookmark.save()
+                        created_pk = new_last_read_bookmark.pk
+
+                    # Backstop dedupe: if a concurrent create slipped past the lock
+                    # (backends without FOR UPDATE support), collapse to one row,
+                    # keeping the most recent.
+                    duplicates = models.TitleLocation.objects.filter(
+                        user_id=user.id, book=book,
+                        bookmark_type='last_read_position'
+                    ).exclude(pk=created_pk)
+                    if duplicates.exists():
+                        keeper = existing_last_read_bookmark.order_by(
+                            '-last_reported_at', '-last_read_at').first()
+                        duplicates.exclude(pk=keeper.pk).delete()
+
+                return True
+            except OperationalError as e:
+                if _attempt >= 4:
+                    raise
+                print(f"Progress save retry after lock contention "
+                      f"({_attempt + 1}/4): {e}")
+                time.sleep(min(0.8, 0.1 * (2 ** _attempt)))
     except Exception as e:
         print("Error updating or creating bookmark: ", e)
         return False

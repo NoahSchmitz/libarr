@@ -1631,10 +1631,16 @@ async function hydrateLocations() {
             const serverMostRecent = getMostRecent(serverMap);
             const serverNewestTime = serverMostRecent ? serverMostRecent[1] : "";
 
-            if (serverNewestTime > localNewestTime) {
+            const serverNewer = serverNewestTime !== "" &&
+                (localNewestTime === "" ||
+                 compareLocationTimes(serverNewestTime, localNewestTime) > 0);
+            const localNewer = !serverNewer && localNewestTime !== "" &&
+                (serverNewestTime === "" ||
+                 compareLocationTimes(localNewestTime, serverNewestTime) > 0);
+            if (serverNewer) {
                 console.log("Server data is newer. Hydrating local storage.");
                 localStorage.setItem('previousLocations_' + bookId, JSON.stringify(data.locations));
-            } else if (localNewestTime > serverNewestTime) {
+            } else if (localNewer) {
                 console.log("Local offline data is newer.");
             } else {
                 console.log("Data is already perfectly in sync.");
@@ -1956,9 +1962,9 @@ function addToLocalHistoryItem(localHistoryItem, toAppend) {
 function getNextOlderLocation(locationsMap) {
     if (!locationsMap || locationsMap.size === 0) return null;
 
-    // Convert and sort newest-to-oldest
+    // Convert and sort newest-to-oldest (compared as instants, not strings)
     const sortedEntries = Array.from(locationsMap.entries()).sort((a, b) => {
-        return b[1].localeCompare(a[1]);
+        return compareLocationTimes(b[1], a[1]);
     });
     // If no cursor yet, start at the absolute newest
     if (!currentHistoryCursor) {
@@ -2006,6 +2012,20 @@ function undoNavigation() {
     }
 }
 
+// Compare two ISO-8601 timestamps as real instants rather than strings:
+// '2026-01-01T10:00:00.500Z' and '2026-01-01T10:00:00.500000+00:00' encode
+// the same instant but compare "wrong" lexicographically, which made the
+// client and server disagree on which copy of the history was newer.
+function compareLocationTimes(a, b) {
+  const msA = Date.parse(a);
+  const msB = Date.parse(b);
+  if (!Number.isNaN(msA) && !Number.isNaN(msB)) {
+    return msA - msB;
+  }
+  // Unparseable entries fall back to the old lexicographic comparison.
+  return a < b ? -1 : (a > b ? 1 : 0);
+}
+
 function getMostRecent(locationMap) {
   // Return null if the map is empty or invalid
   if (!locationMap || locationMap.size === 0) return null;
@@ -2014,9 +2034,10 @@ function getMostRecent(locationMap) {
   let newestTime = null;
 
   for (const [location, isoString] of locationMap.entries()) {
-    // If we haven't set a time yet, OR if the current string is alphabetically 
-    // "greater" (which means newer in ISO 8601 format), update our trackers.
-    if (newestTime === null || isoString > newestTime) {
+    // If we haven't set a time yet, OR if the current timestamp is more
+    // recent (compared as an instant, see compareLocationTimes), update
+    // our trackers.
+    if (newestTime === null || compareLocationTimes(isoString, newestTime) > 0) {
       newestTime = isoString;
       newestKey = location;
     }
@@ -2206,7 +2227,9 @@ async function updateLastReadPosition() {
     last_read_data.append('csrfmiddlewaretoken', getCSRFToken());
     let localHistoryItem = null;
 
-    // Epub location
+    // Epub location. Only sent when an epub is on this page: the backend
+    // treats a missing field as "leave the stored value alone", so a
+    // text-less reader can no longer wipe the CFI another device saved.
     if (epubPresent) {
         const currentEpubCFI = updateEpubProgress();
         // console.log("New ePub location: ", currentEpubCFI);
@@ -2214,7 +2237,6 @@ async function updateLastReadPosition() {
         localHistoryItem = addToLocalHistoryItem(localHistoryItem, currentEpubCFI);
     } else {
         // console.log("NO EPUB ON PAGE");
-        last_read_data.append('text_location', "");
         localHistoryItem = addToLocalHistoryItem(localHistoryItem, "")
     }
 
@@ -2223,7 +2245,8 @@ async function updateLastReadPosition() {
         last_read_data.append('audio_location', timestampOrEquiv);
         localHistoryItem = addToLocalHistoryItem(localHistoryItem, timestampOrEquiv);
     } else {
-        last_read_data.append('audio_location', 0);
+        // 0 in the history item keeps its 3-part format (cfi, time, percent);
+        // the backend ignores audio_location=0 as "no audio on this page".
         localHistoryItem = addToLocalHistoryItem(localHistoryItem, 0);
     }
     // Included to satisfy backend API. Comic Locations are tracked in thier player, comics.js 
@@ -2232,7 +2255,11 @@ async function updateLastReadPosition() {
     let curr_progress_percentage = getPercentageProgress(audio, rendition);
     localHistoryItem = addToLocalHistoryItem(localHistoryItem, curr_progress_percentage);
     let readAtDate = new Date().toISOString();
-    last_read_data.append('progress_percentage', curr_progress_percentage);
+    // Only send a finite percentage: NaN used to abort the entire save
+    // server-side ("cannot convert float NaN to integer").
+    if (Number.isFinite(curr_progress_percentage)) {
+        last_read_data.append('progress_percentage', curr_progress_percentage);
+    }
     last_read_data.append('time_remaining', isFinite(document.getElementById("time_remaining").content) ? document.getElementById("time_remaining").content : -1)
     last_read_data.append('last_read_at', readAtDate);
 

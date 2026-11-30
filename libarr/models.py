@@ -254,6 +254,9 @@ class TitleLocation(models.Model):
     book = models.ForeignKey(Book, on_delete=models.CASCADE, related_name='title_locations')
     progress_percentage = models.IntegerField(null=True)
     last_read_at = models.DateTimeField(auto_now=True)
+    # Timestamp (client-reported, normalized to UTC) of the last progress
+    # beacon that updated this row. Used to reject out-of-order/stale beacons.
+    last_reported_at = models.DateTimeField(null=True, blank=True)
     bookmark_type = models.CharField(
         max_length=18,
                 choices=[('bookmark', 'bookmark'), ('highlight', 'cfi'), ('last_read_position', 'last_read_position')]
