@@ -15,6 +15,7 @@ from library.controller import cache_image_from_binary, cache_online_cover_local
     can_access_jobs_page, can_access_permissions_page, determine_row_order, delete_user, can_access_book, attempt_merge_pair, determine_corners, determine_font
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_exempt
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 from mutagen.mp4 import MP4
@@ -1435,6 +1436,27 @@ def get_locations(request, book_id):
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=400)
     
+@csrf_exempt
+@require_POST
+def vr_debug(request):
+    """Dev-only raw gamepad telemetry sink for the VR library.
+
+    vr-library.js POSTs raw WebXR gamepad snapshots (2 Hz per controller)
+    while in VR so axis/button mapping can be verified on the real Frame.
+    Gated on DEBUG so the endpoint does not exist in production.
+    """
+    if not DEBUG:
+        return JsonResponse({'error': 'disabled'}, status=403)
+    try:
+        payload = json.loads(request.body)
+    except (ValueError, UnicodeDecodeError):
+        return JsonResponse({'error': 'bad json'}, status=400)
+    path = os.path.join(settings.BASE_DIR, 'volume', 'vr-debug.log')
+    with open(path, 'a') as f:
+        f.write(json.dumps(payload) + '\n')
+    return JsonResponse({'ok': True})
+
+
 @login_required
 def vr_library(request):
     books = fetch_user_permitted_books_with_progress(request.user)

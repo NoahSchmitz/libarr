@@ -6,8 +6,26 @@
     <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
     <script src="https://unpkg.com/aframe-layout-component@5.3.0/dist/aframe-layout-component.min.js"></script>
     <script src="https://unpkg.com/aframe-environment-component@1.3.3/dist/aframe-environment-component.min.js"></script>
+    <style>
+      #enter-vr-btn {
+        position: fixed;
+        bottom: 1.5rem;
+        right: 1.5rem;
+        z-index: 10;
+        padding: 0.6rem 1.4rem;
+        font-size: 1rem;
+        font-family: inherit;
+        color: #E0E0E0;
+        background: rgba(20, 28, 22, 0.85);
+        border: 1px solid #66c0f4;
+        border-radius: 0.5rem;
+        cursor: pointer;
+      }
+      #enter-vr-btn:hover { background: rgba(30, 44, 35, 0.95); }
+    </style>
   </head>
   <body>
+    <button id="enter-vr-btn" type="button">Enter VR</button>
     <a-scene>
       <a-assets>
         {% for book in library %}
@@ -53,9 +71,9 @@
                   class="clickable"
                   depth="0.214" height="0.32" width="{{ book.vr_thickness }}" 
                   color="#{% cycle '4A3B32' '3A4045' '5C4033' '2F3A4C' '3E2723' %}"
-                  data-medium="{{ book.medium }}"
-                  animation__mouseenter="property: position; to: 0 0 0.15; dur: 200; startEvents: mouseenter"
-                  animation__mouseleave="property: position; to: 0 0 0; dur: 200; startEvents: mouseleave">
+                  data-book-id="{{ book.bookId }}"
+                  data-book-title="{{ book.title|escapejs }}"
+                  data-medium="{{ book.medium }}">
                   
                   <a-text 
                       value="{{ book.title|escape }}" 
@@ -94,17 +112,41 @@
         {% endfor %}
       </a-entity>
 
-      <a-entity camera look-controls wasd-controls position="0 1.6 0">
-        <a-entity cursor="rayOrigin: mouse;"
-                  raycaster="objects: .clickable"
-                  position="0 0 -1"
-                  geometry="primitive: ring; radiusInner: 0.015; radiusOuter: 0.025"
-                  material="color: #4CAF50; shader: flat; opacity: 0.8">
+      <a-entity id="player" position="0 0 0" sf-locomotion="bounds: 18.5">
+        <a-entity camera look-controls wasd-controls position="0 1.6 0">
+          <a-entity cursor="rayOrigin: mouse;"
+                    raycaster="objects: .clickable"
+                    position="0 0 -1"
+                    geometry="primitive: ring; radiusInner: 0.015; radiusOuter: 0.025"
+                    material="color: #4CAF50; shader: flat; opacity: 0.8">
+          </a-entity>
         </a-entity>
       </a-entity>
-      
-      <a-entity laser-controls="hand: left" raycaster="objects: .clickable"></a-entity>
-      <a-entity laser-controls="hand: right" raycaster="objects: .clickable"></a-entity>
+
+      <a-entity id="sf-ctrl-left"
+                tracked-controls="hand: left"
+                raycaster="objects: .clickable; showLine: true; lineColor: #66c0f4; lineOpacity: 0.55; far: 25"
+                steamframe-controller="hand: left"></a-entity>
+      <a-entity id="sf-ctrl-right"
+                tracked-controls="hand: right"
+                raycaster="objects: .clickable; showLine: true; lineColor: #66c0f4; lineOpacity: 0.55; far: 25"
+                steamframe-controller="hand: right"></a-entity>
+
+      <a-entity id="vr-focus-label" visible="false">
+        <a-plane width="1.5" height="0.28" color="#101418" opacity="0.88" shader="flat"></a-plane>
+        <a-text value="" width="1.4" align="center" baseline="middle" color="#66c0f4" position="0 0 0.01"></a-text>
+      </a-entity>
+
+      <a-entity position="1.6 1.5 -1.2" rotation="0 -53 0">
+        <a-plane width="1.2" height="0.62" color="#101418" opacity="0.8" shader="flat"></a-plane>
+        <a-text value="Libarr VR
+
+Left stick — move
+Right stick — turn
+Trigger — open book
+Desktop: WASD + mouse" width="1.1" align="center" color="#E0E0E0" position="0 0 0.01"></a-text>
+      </a-entity>
     </a-scene>
+    <script type="module" src="/static/js/vr-library.js"></script>
   </body>
 </html>
