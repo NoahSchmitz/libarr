@@ -29,8 +29,11 @@
  *     flies to the selecting controller and opens as a two-page spread
  *     rendered from /vr-book-text/<id>/ onto page textures (no DOM exists
  *     in immersive VR, so the text is drawn to canvases, not embedded).
- *     Trigger = next page, grip = previous, trigger+grip (within 250 ms)
- *     closes and returns the book to its shelf slot.
+ *     Face buttons steer the reader (xr-standard gamepad indices, verify
+ *     with ?debug=1): buttons[4] primary face = close & return to shelf
+ *     (verified on hardware), buttons[5] secondary face = next page,
+ *     buttons[3] thumbstick click = previous. Trigger = next, grip =
+ *     previous as alternates.
  *   - Books without an ebook (audio/comic) fall back to /player/<id>/.
  *   - Mouse click does the same navigation on desktop (no reader there).
  */
@@ -38,7 +41,6 @@
 (function () {
   'use strict';
 
-  const AIM_BIAS = 0; // radians; nudge if the laser/model mismatch on hardware
   // Hardware fit (Steam Frame, verified by the user in-headset): the tracked
   // pose origin sits a couple of cm ahead of the model, and the derived aim
   // leaves the trigger end slightly high. Both are single-value tweaks:
@@ -69,6 +71,9 @@
       vrCloseBook: function () {
         reader.closeBook();
       },
+      vrFocusState: function () {
+        return focusDebug ? focusDebug() : null;
+      },
     };
   }
   // Node loads this file without a DOM: stop here so the hook above works
@@ -88,6 +93,10 @@
 
   const V3 = () => new THREE.Vector3();
 
+  // Filled by initSelection() with a closure over the live focus state, so
+  // headless tests can read which book each raycaster currently points at.
+  let focusDebug = null;
+
   /* ------------------------------------------------------------------ *
    * Geometry -> controller pose
    * ------------------------------------------------------------------ */
@@ -104,9 +113,9 @@
    * from the loaded geometry (see deriveFromTriangles).
    *
    * The aim is the front-of-head diagonal: halfway between the head-top
-   * direction and the trigger side. This is the one knob: if the model looks
-   * tilted relative to the laser on real hardware, tweak AIM_BIAS (positive
-   * tilts the face plate further back/up).
+   * direction and the trigger side. If the model looks tilted relative to
+   * the laser on real hardware, tweak MODEL_PITCH_BIAS / MODEL_Z_OFFSET
+   * (applied at model load).
    */
 
   function deriveControllerRotation (modelRoot) {
@@ -272,19 +281,6 @@
     ];
     const R = mul3m(E, transpose3(M));
 
-    // Optional aim bias: extra rotation about the pose-frame X axis, applied
-    // AFTER R (mul3m(Rx, R) => rotate in pose space). Positive tilts the face
-    // plate further back/up. (Applying Rx before R would rotate about the raw
-    // CAD axis, which is not the aligned forward axis.)
-    if (AIM_BIAS) {
-      const c = Math.cos(AIM_BIAS), s = Math.sin(AIM_BIAS);
-      const Rx = [
-        [1, 0, 0],
-        [0, c, -s],
-        [0, s, c],
-      ];
-      return mul3m(Rx, R);
-    }
     return R;
   }
 
@@ -603,6 +599,90 @@
       if (label) { label.setAttribute('visible', 'false'); }
     }
 
+    // Aim-assist scoring ------------------------------------------------
+    // The hitbox volumes are only ~5 cm wider than each spine, but from
+    // an oblique angle a book's VISIBLE silhouette (thickness +
+    // depth·sin θ) is much wider, so a beam landing on the book's
+    // apparent edge can miss the volume entirely (or cross a
+    // neighbour's overlapping volume first). Focus is therefore decided
+    // by proximity to each book's STATIONARY spine axis — the vertical
+    // line on the spine face — not by which volume surface the ray
+    // crosses first. The thin spines make the nearest-axis test
+    // unambiguous even where the oversized hitboxes overlap, and the
+    // axis stays put while the visual pops forward, so the beam never
+    // loses a book mid-pop.
+    const AIM_TOL = 0.07;        // m: beam must be within 7 cm of a spine
+    const SPINE_HALF_H = 0.16;   // half of the visual's 0.32 m height
+    const SPINE_Z_OFF = 0.017;   // spine face = hitbox centre + 0.017 m
+                                 // (visual front 0.107 − hitbox offset 0.09)
+    const allHitboxes = Array.from(document.querySelectorAll('.book-hitbox'));
+    const aimP1 = new THREE.Vector3();
+    const aimV = new THREE.Vector3(0, 2 * SPINE_HALF_H, 0);
+    const aimW = new THREE.Vector3();
+    const aimC = new THREE.Vector3();
+
+    // Distance from the ray (origin o, unit dir d) to the spine segment
+    // of the book centred at c (closed form, clamped segment parameter).
+    // The ray is scored only UP TO sPlane — the distance at which it
+    // crosses the shelf's spine plane. A raw infinite ray pierces the
+    // target book and keeps going, passing closer to a NEIGHBOUR'S spine
+    // behind the shelf than to the aimed one; the beam physically stops
+    // at the book, so scoring stops there too.
+    function raySpineDist (o, d, c, sPlane) {
+      aimP1.set(c.x, c.y - SPINE_HALF_H, c.z + SPINE_Z_OFF);
+      aimW.copy(o).sub(aimP1);
+      const b = d.dot(aimV);
+      const cSq = aimV.dot(aimV);
+      const dDot = d.dot(aimW);
+      const e = aimV.dot(aimW);
+      const denom = cSq - b * b; // |d|=1: |d|²|v|² − (d·v)²
+      let s, t;
+      if (denom < 1e-12) {
+        s = 0;
+        t = cSq > 1e-12 ? Math.min(1, Math.max(0, e / cSq)) : 0;
+      } else {
+        s = (b * e - cSq * dDot) / denom;
+        t = (e - b * dDot) / denom;
+        if (s < 0) {
+          s = 0;
+          t = cSq > 1e-12 ? Math.min(1, Math.max(0, e / cSq)) : 0;
+        } else if (t < 0) {
+          t = 0;
+          s = Math.max(0, -dDot);
+        } else if (t > 1) {
+          t = 1;
+          s = Math.max(0, (dDot + b) / cSq);
+        }
+      }
+      s = Math.min(s, sPlane);
+      // |(o + d·s) − (p1 + v·t)|
+      return aimW.copy(o).addScaledVector(d, s)
+        .sub(aimP1).sub(aimV.clone().multiplyScalar(t)).length();
+    }
+
+    function bestBookForRay (ownerEl) {
+      const rc = ownerEl && ownerEl.components && ownerEl.components.raycaster;
+      if (!rc || !rc.data || rc.data.enabled === false) { return null; }
+      const ray = rc.raycaster && rc.raycaster.ray;
+      if (!ray) { return null; }
+      const o = ray.origin;
+      const d = ray.direction;
+      let best = null;
+      let bestD = AIM_TOL;
+      for (const box of allHitboxes) {
+        if (box.dataset.checkedOut || !box.object3D) { continue; }
+        box.object3D.getWorldPosition(aimC);
+        // All books share the shelf's spine plane; the beam stops when it
+        // reaches it (scoring beyond it is phantom — see raySpineDist).
+        const sPlane = d.z < -1e-6
+          ? Math.max(0, (aimC.z + SPINE_Z_OFF - o.z) / d.z)
+          : 0;
+        const dist = raySpineDist(o, d, aimC, sPlane);
+        if (dist < bestD) { bestD = dist; best = box; }
+      }
+      return best;
+    }
+
     function setFocus (box, owner) {
       if (box.dataset.checkedOut) { return; }
       // While a book is open in the reader, shelf focus stays off:
@@ -610,15 +690,9 @@
       // the title label over the pages.
       if (reader.active) { return; }
       if (!box.object3D) { return; }
-      // Hitboxes overlap their neighbours by the selection slack, so a
-      // single ray can intersect several. three sorts intersections by
-      // distance — only the CLOSEST one to the ray gets focus.
-      const rc = owner && owner.components && owner.components.raycaster;
-      if (rc && rc.intersections && rc.intersections.length) {
-        const closestEl = rc.intersections[0].object.el;
-        const closestBook = closestEl && closestEl.closest ? closestEl.closest('.book-hitbox') : closestEl;
-        if (closestBook !== box) { return; }
-      }
+      // (Which book a ray points at is decided by recomputeFocus() via
+      // bestBookForRay — the nearest-spine aim assist — not by the first
+      // surface the ray crosses.)
       const v = vis(box);
       // Capture the visual's own position once, at first focus — by then
       // the entity is initialized (reading object3D at script-load time,
@@ -662,6 +736,40 @@
       releaseVisual();
     }
 
+    // Single re-evaluation entry point: every event (and the 100 ms tick)
+    // funnels here with the owner's aim-assist winner as `best`.
+    function applyFocusChange (ownerEl, best) {
+      const prev = focusByRay.get(ownerEl);
+      if (best === prev) { return; }
+      if (prev) { focusByRay.delete(ownerEl); }
+      if (best) { focusByRay.set(ownerEl, best); }
+      // The highlighted book belongs to whichever ray focused it most
+      // recently; if no ray keeps it, hand the highlight to a live ray's
+      // book (or release).
+      if (focused && focused !== best) {
+        let stillOwned = false;
+        for (const b of focusByRay.values()) {
+          if (b === focused) { stillOwned = true; break; }
+        }
+        if (!stillOwned) {
+          // Release FIRST, while `focused` still names the old book —
+          // releaseVisual() is a no-op once focused is null, and the old
+          // book's highlight would otherwise stick (the every-hop leak).
+          releaseVisual();
+          if (focusByRay.size > 0) {
+            setFocus(focusByRay.values().next().value, null);
+          }
+        }
+      }
+      if (best && focused !== best) { setFocus(best, ownerEl); }
+    }
+
+    function recomputeFocus (ownerEl) {
+      let best = bestBookForRay(ownerEl);
+      if (best && reader.active) { best = null; } // shelf focus off while reading
+      applyFocusChange(ownerEl, best);
+    }
+
     function selectBook (box, ctrlEl) {
       if (navigating || box.dataset.checkedOut) { return; }
       const id = box.getAttribute('data-book-id');
@@ -688,14 +796,12 @@
     // with no set change — the raycaster's closest-changed event covers
     // that transition (it also re-fires on first hit / all-cleared, which
     // the per-book listeners already handle idempotently).
+    // Raycaster events are only triggers: the nearest-spine aim assist
+    // (recomputeFocus) is the sole arbiter of which book a beam points at.
     function wireRaycasterFocus (ownerEl) {
       if (!ownerEl) { return; }
-      ownerEl.addEventListener('raycaster-closest-entity-changed', (e) => {
-        const els = e.detail && e.detail.els;
-        const el = els && els.length ? els[0] : null;
-        const box = el && el.closest ? el.closest('.book-hitbox') : null;
-        if (box) { setFocus(box, ownerEl); }
-        else { clearFocusFor(ownerEl, focusByRay.get(ownerEl)); }
+      ownerEl.addEventListener('raycaster-closest-entity-changed', () => {
+        recomputeFocus(ownerEl);
       });
     }
 
@@ -721,19 +827,20 @@
 
       const wire = (node) => {
         // A-Frame's raycaster emits raycaster-intersected(-cleared) on the
-        // hit entity; e.detail.el is the raycaster owner. The box is a solid
-        // volume — it stays intersected whenever any of its child surfaces
-        // is — so the box's OWN events are authoritative for focus.
-        // (There is no 'rayhit'/'rayout' in A-Frame 1.5 — those never fired.)
+        // hit entity; e.detail.el is the raycaster owner. The events are
+        // used only to trigger a re-evaluation — bestBookForRay decides
+        // (there is no 'rayhit'/'rayout' in A-Frame 1.5 — those never fired).
         node.addEventListener('raycaster-intersected', (e) => {
-          if (e.detail && e.detail.el) { setFocus(box, e.detail.el); }
+          if (e.detail && e.detail.el) { recomputeFocus(e.detail.el); }
         });
         node.addEventListener('raycaster-intersected-cleared', (e) => {
-          if (e.detail && e.detail.el) { clearFocusFor(e.detail.el, box); }
+          if (e.detail && e.detail.el) { recomputeFocus(e.detail.el); }
         });
-        // Desktop path (mouse cursor + click).
-        node.addEventListener('mouseenter', () => setFocus(box, e.detail.el));
-        node.addEventListener('mouseleave', () => clearFocusFor(null, box));
+        // Desktop hover comes from the mouse raycaster: the cursor's
+        // raycaster-closest-entity-changed (wired in wireRaycasterFocus).
+        // DOM mouseenter/mouseleave are the wrong signal for 3D hover, and
+        // the old handler referenced an undefined `e` (ReferenceError on
+        // first hover). Clicks still arrive on the hovered entity.
         node.addEventListener('click', () => selectBook(box, null));
       };
       wire(box);
@@ -768,6 +875,33 @@
         dc.setAttribute('raycaster', 'enabled', true);
       });
     }
+
+    // Aim assist is computed from the raw ray (nearest spine within a
+    // tolerance), which changes as the head moves even when the
+    // intersected-SET is unchanged — so re-evaluate on a slow tick as well
+    // as on raycaster events. 10 Hz is plenty for hover feel; each pass is
+    // a handful of ray-segment distance tests.
+    const aimOwners = [
+      document.getElementById('sf-ctrl-left'),
+      document.getElementById('sf-ctrl-right'),
+      document.querySelector('[cursor]'),
+    ].filter(Boolean);
+    setInterval(() => {
+      aimOwners.forEach((o) => recomputeFocus(o));
+    }, 100);
+
+    // Test hook (headless): which book each raycaster currently points at.
+    focusDebug = function () {
+      return {
+        focused: focused ? focused.getAttribute('data-book-id') : null,
+        byRay: Object.fromEntries(
+          Array.from(focusByRay.entries()).map((kv) => [
+            (kv[0] && (kv[0].id || kv[0].tagName)) || 'unknown',
+            kv[1] ? kv[1].getAttribute('data-book-id') : null,
+          ]),
+        ),
+      };
+    };
   }
 
   /* ------------------------------------------------------------------ *
@@ -795,26 +929,31 @@
     const ov = document.createElement('a-entity');
     ov.id = 'vr-debug-overlay';
     ov.setAttribute('visible', 'false');
+    // Keep the panel well inside the per-eye FOV (roughly ±27° H, ±19° V
+    // on the Frame): at z=-1.1 a 0.88×0.22 panel spans ~±22° H and
+    // ~12..18° V, so it is never clipped when the head tilts toward the
+    // shelf. (The old 1.15 m panel at x=-0.45 sat at the FOV edge and its
+    // top/left corners ran off-frame.)
     const plane = document.createElement('a-plane');
-    plane.setAttribute('width', '1.15');
-    plane.setAttribute('height', '0.30');
+    plane.setAttribute('width', '0.88');
+    plane.setAttribute('height', '0.22');
     plane.setAttribute('color', '#000000');
     plane.setAttribute('opacity', '0.55');
     plane.setAttribute('shader', 'flat');
     const txt = document.createElement('a-text');
     txt.setAttribute('value', '');
-    txt.setAttribute('width', '1.05');
+    txt.setAttribute('width', '0.80');
     txt.setAttribute('align', 'left');
     txt.setAttribute('color', '#9ff09f');
-    txt.setAttribute('position', '-0.52 0 0.01');
+    txt.setAttribute('position', '-0.40 0 0.01');
     ov.appendChild(plane);
     ov.appendChild(txt);
     // Set the transform via attributes, not object3D: A-Frame's default
     // position/rotation components initialize from attributes when the
     // entity attaches and would clobber direct object3D writes made before
     // cam.appendChild(ov).
-    ov.setAttribute('position', '-0.45 0.27 -0.95');
-    ov.setAttribute('rotation', '-4.6 8 0'); // degrees, Euler XYZ
+    ov.setAttribute('position', '0 0.24 -1.1');
+    ov.setAttribute('rotation', '0 0 0');
     cam.appendChild(ov);
     debugState.overlay = ov;
     debugState.overlayText = txt;
@@ -919,6 +1058,14 @@
     });
   }
 
+  // The visual's resting LOCAL position inside its hitbox (dataset.basePos,
+  // captured at first focus) — the fly-back destination. (0 0 0 unless the
+  // visual has a non-zero resting offset inside the hitbox.)
+  function slotLocalPos (box) {
+    const bp = (box && box.dataset.basePos || '0 0 0').trim().split(/\s+/).map(Number);
+    return new THREE.Vector3(bp[0] || 0, bp[1] || 0, bp[2] || 0);
+  }
+
   const reader = {
     active: null,
 
@@ -940,6 +1087,13 @@
           r.mats = true;
           r.texL = new THREE.CanvasTexture(r.cvsL);
           r.texR = new THREE.CanvasTexture(r.cvsR);
+          // The canvas holds sRGB pixels — declare it (A-Frame 1.5's Three
+          // is color-managed) or the paper color washes out; anisotropy
+          // keeps the serif sharp at head-tilt angles.
+          [r.texL, r.texR].forEach((t) => {
+            if (THREE.SRGBColorSpace) { t.colorSpace = THREE.SRGBColorSpace; }
+            t.anisotropy = 4;
+          });
           [[meshL, r.texL], [meshR, r.texR]].forEach(([mesh, tex], i) => {
             // Clone so the two pages (identical material attributes) can't
             // share one material instance — they must show different maps.
@@ -955,22 +1109,15 @@
         }
       }
       if (r.phase === 'fly') {
+        // The closed book stays hidden at the shelf for the whole flight
+        // (see the fly-start note) — nothing to move; r.world still tracks
+        // the hand so a mid-flight close can reverse from the current spot.
         r.t += dt / FLY_MS;
         const pr = Math.min(r.t, 1);
         const e = pr < 0.5 ? 2 * pr * pr : 1 - Math.pow(-2 * pr + 2, 2) / 2;
-        // Target tracks the (moving) hand every frame.
         const target = r.anchorEl.object3D.localToWorld(READER_POS.clone());
         r.world.copy(r.from).lerp(target, e);
-        r.visEl.object3D.position.copy(r.hitbox.object3D.worldToLocal(r.world.clone()));
         if (pr >= 1) {
-          // Park the closed book under the anchor in THREE-SPACE. Not a DOM
-          // reparent: A-Frame's disconnectedCallback tears the subtree's
-          // components down and never re-inits them on reconnect, so a DOM
-          // move would permanently kill the spine text/cover and then crash
-          // on the return move (text remove() on already-nulled geometry).
-          r.visEl.object3D.parent = r.anchorEl.object3D;
-          r.visEl.object3D.position.copy(r.anchorEl.object3D.worldToLocal(r.world.clone()));
-          r.visEl.setAttribute('visible', 'false');
           r.rbEl.setAttribute('visible', 'true');
           r.phase = 'open';
           r.t = 0;
@@ -1044,7 +1191,6 @@
       const r = {
         box, anchorEl, hitbox: box, phase: 'fetch', page: 1, t: 0,
         from: new THREE.Vector3(), world: new THREE.Vector3(),
-        lastTrigger: 0, lastGrip: 0,
       };
       this.active = r;
       // Hide the laser lines while the book is open (they'd cross the
@@ -1156,7 +1302,9 @@
       spine.setAttribute('width', '0.024');
       spine.setAttribute('height', String(PAGE_H));
       spine.setAttribute('depth', '0.012');
-      spine.setAttribute('position', '0 ' + PAGE_H / 2 + ' 0');
+      // z=-0.009 keeps the spine flush with the paper block (the pages
+      // meet at z=0) — at z=0 it poked 6 mm through the gutter.
+      spine.setAttribute('position', '0 ' + PAGE_H / 2 + ' -0.009');
       spine.setAttribute('color', '#3a2c1c');
       rb.appendChild(spine);
       const mkPage = (side) => {
@@ -1170,7 +1318,21 @@
         plane.setAttribute('height', String(PAGE_H));
         plane.setAttribute('position', (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' 0');
         plane.setAttribute('color', PAPER);
+        // Unlit: the pages carry their own paper color + ink texture; room
+        // lighting would add specular glare and darken pages in shadow.
+        plane.setAttribute('shader', 'flat');
         pivot.appendChild(plane);
+        // Page-edge thickness: a slab directly behind THIS page half, in
+        // the same pivot so its edges follow the page's angle (one flat
+        // block behind both pages didn't match the chevron). 3 mm behind
+        // the page plane; the cover boards frame it from outside.
+        const slab = document.createElement('a-box');
+        slab.setAttribute('width', String(PAGE_W));
+        slab.setAttribute('height', String(PAGE_H - 0.015));
+        slab.setAttribute('depth', '0.012');
+        slab.setAttribute('position', (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' -0.009');
+        slab.setAttribute('color', PAPER);
+        pivot.appendChild(slab);
         rb.appendChild(pivot);
         return plane;
       };
@@ -1182,21 +1344,16 @@
       r.cvsR.width = CANVAS_W; r.cvsR.height = CANVAS_H;
       r.draw(r.cvsL, 0);
       r.draw(r.cvsR, 1);
-      // --- page block + covers --------------------------------------------
-      // The page planes are zero-thickness, so from the edge the book
-      // vanishes — a paper-colored block just behind them supplies the
-      // visible page-edge thickness. Layering (reader is at +Z):
-      //   pages z=0 > page block > front cover > back cover (faces -Z).
-      const block = document.createElement('a-box');
-      block.setAttribute('width', String(PAGE_W * 2 - 0.015));
-      block.setAttribute('height', String(PAGE_H - 0.015));
-      block.setAttribute('depth', '0.012');
-      block.setAttribute('position', '0 ' + PAGE_H / 2 + ' -0.009');
-      block.setAttribute('color', PAPER);
-      rb.appendChild(block);
-      // Front cover wears the same image the book has on the shelf; the
-      // back cover is a solid slab facing AWAY, so looking at the back of
-      // the open book shows cover board, not the page text mirrored.
+      // --- covers ----------------------------------------------------------
+      // Layering (reader is at +Z): pages z=0 > page slabs > inner board
+      // > outer boards (faces -Z).
+      // Front view: the inner board shows as a solid border around the
+      // spread. Back view (a real open book): the front cover is the LEFT
+      // wing in reading view, so from behind the solid back cover is on
+      // the viewer's left and the front-cover art on the viewer's right —
+      // the art therefore sits on the book's -X half. The art is the same
+      // image the book has on the shelf; pages are FrontSide so the back
+      // shows cover board, not mirrored text.
       // (r.visEl isn't assigned until flight start — resolve it here; the
       // RAW attribute is the "#cover-<id>" string — A-Frame's parsed
       // getAttribute would hand back the resolved HTMLImageElement.)
@@ -1206,29 +1363,36 @@
         ? window.HTMLElement.prototype.getAttribute.call(coverPlane, 'src')
         : null;
       const coverBase = (box.dataset.baseColor) || '#4A3B32';
-      const mkCover = (z, ry, image) => {
+      const mkCover = (z, ry, image, x, w) => {
         const c = document.createElement('a-plane');
-        c.setAttribute('width', String(PAGE_W * 2 + 0.06));
+        c.setAttribute('width', String(w));
         c.setAttribute('height', String(PAGE_H + 0.03));
-        c.setAttribute('position', '0 ' + PAGE_H / 2 + ' ' + z);
+        c.setAttribute('position', x + ' ' + PAGE_H / 2 + ' ' + z);
         if (ry) { c.setAttribute('rotation', '0 ' + ry + ' 0'); }
         if (image && coverSrc) { c.setAttribute('src', coverSrc); }
         else { c.setAttribute('color', coverBase); }
         c.setAttribute('shader', 'flat');
         rb.appendChild(c);
       };
-      mkCover(-0.016, 0, true);    // front cover (image, solid if the book has none)
-      mkCover(-0.019, 180, false); // back cover, faces away from the reader
+      // Inner board (facing the reader, +Z): solid cover behind the pages,
+      // visible as the border around the spread. Outer boards (facing
+      // away, -Z): solid on the back-cover half (+X), portrait cover art
+      // on the front-cover half (-X) at its natural aspect ratio.
+      mkCover(-0.016, 0, false, '0', PAGE_W * 2 + 0.06);
+      mkCover(-0.0195, 180, false, String(PAGE_W / 2), PAGE_W + 0.03);
+      mkCover(-0.0195, 180, true, String(-PAGE_W / 2), PAGE_W + 0.03);
       rb.setAttribute('position', READER_POS.x + ' ' + READER_POS.y + ' ' + READER_POS.z);
       rb.setAttribute('rotation', READER_TILT_X + ' 0 0');
       r.rbEl = rb;
       anchorEl.appendChild(rb);
       // --- in-book controls on the anchor controller ---------------------
-      // Face-button mapping: the Frame's gamepad reports 0=trigger,
-      // 1=grip, face buttons from index 2 (press each face button with the
-      // ?debug=1 overlay up if a mapping ever feels off, and adjust the
-      // indices here).
-      const READER_BTNS = { next: 2, prev: 3, close: 4 };
+      // Face-button mapping under the WebXR xr-standard profile (SteamVR's
+      // runtime maps to it): 0=trigger 1=grip, 2=touchpad (dead slot on
+      // stick-only controllers), 3=thumbstick click, 4=primary face
+      // button, 5=secondary face button. 4=close is verified on hardware;
+      // if next/prev ever feel off, press each button with the ?debug=1
+      // overlay up and adjust the indices here.
+      const READER_BTNS = { next: 5, prev: 3, close: 4 };
       r.onTrigger = () => { reader.next(); };
       r.onGrip = () => { reader.prev(); };
       r.onBtnNext = () => { reader.next(); };
@@ -1245,12 +1409,19 @@
       // --- start the flight -------------------------------------------------
       r.visEl = box.querySelector('.book-visual') || box;
       // releaseVisual() may have just started the 200 ms pop/scale
-      // animations — strip them before fly starts driving position/scale,
-      // or the animation component keeps overwriting position mid-flight.
+      // animations — strip them, or the animation component keeps
+      // overwriting position/scale once the open book appears.
       r.visEl.removeAttribute('animation__pop');
       r.visEl.removeAttribute('animation__focus');
       r.visEl.setAttribute('scale', '1 1 1');
       if (r.visEl.object3D) { r.visEl.object3D.getWorldPosition(r.from); }
+      // The closed book REMAINS a DOM child of its hitbox for its whole
+      // life: A-Frame's disconnectedCallback tears every component down on
+      // a reparent and never re-inits them, so the vis is never moved in
+      // the DOM — while open it is simply hidden at the shelf, the open
+      // spread appears at the hand, and fly-back reveals the closed book
+      // again.
+      r.visEl.setAttribute('visible', 'false');
       r.phase = 'fly';
       r.t = 0;
     },
@@ -1266,17 +1437,20 @@
         if (this.active === r) { this.active = null; }
         return;
       }
-      // Start from where the open spread actually is.
-      const from = r.anchorEl.object3D.localToWorld(READER_POS.clone());
+      // Start from where the book actually is: a mid-flight close reverses
+      // from the flight's current world position; an open book sits at
+      // READER_POS under its anchor.
+      const fromWorld = (r.phase === 'fly')
+        ? r.world.clone()
+        : r.anchorEl.object3D.localToWorld(READER_POS.clone());
       // Both endpoints in the hitbox's LOCAL frame (the hitbox carries no
-      // rotation, so this is a straight world-space line); the shelf slot
-      // is the hitbox's local origin.
-      r.from = r.hitbox.object3D.worldToLocal(from.clone());
-      r.to = new THREE.Vector3(0, 0, 0);
-      r.world = from.clone();
-      // Back under the shelf hitbox in three-space (NOT a DOM move — see
-      // the fly-end note: A-Frame destroys component state on reparent).
-      r.visEl.object3D.parent = r.hitbox.object3D;
+      // rotation, so this is a straight world-space line); the destination
+      // is the visual's resting offset inside the hitbox (slotLocalPos).
+      r.from = r.hitbox.object3D.worldToLocal(fromWorld.clone());
+      r.to = slotLocalPos(r.box);
+      r.world = r.from.clone();
+      // The vis is still a child of the hitbox (it was never reparented) —
+      // just place it and reveal it; fly-back animates the local position.
       r.visEl.object3D.position.copy(r.from);
       r.visEl.setAttribute('visible', 'true'); // closed book visible during fly-back
       r.rbEl.setAttribute('visible', 'false');
@@ -1316,19 +1490,20 @@
           reader.step(dt || 16);
         } catch (e) {
           console.error('[vr-library] reader step error:', e);
+          // Best-effort cleanup: put the closed book back in its slot, then
+          // route through teardown() so the anchor listeners come off and
+          // the laser lines come back on (doing it inline leaked both).
           const bad = reader.active;
           if (bad) {
-            // Best-effort cleanup: remove the open-book entity and make the
-            // closed book visible again where it belongs.
             if (bad.rbEl && bad.rbEl.parentNode) { bad.rbEl.parentNode.removeChild(bad.rbEl); }
             if (bad.visEl && bad.hitbox) {
-              bad.visEl.object3D.parent = bad.hitbox.object3D;
+              if (bad.visEl.object3D) {
+                bad.visEl.object3D.position.copy(slotLocalPos(bad.box));
+              }
               bad.visEl.setAttribute('visible', 'true');
-              bad.visEl.object3D && bad.visEl.object3D.position.set(0, 0, 0);
             }
-            delete bad.box.dataset.checkedOut;
-            reader.active = null;
             reader.disposePageGfx(bad);
+            reader.teardown(bad); // listeners, lasers, checkedOut, active
           }
         }
       }
