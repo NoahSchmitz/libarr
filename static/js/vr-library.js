@@ -8,9 +8,10 @@
  *       (documents-controller/Valve_Steam_Frame_Controller_20260925.zip)
  *     License: CC BY-NC-SA 4.0, (c) 2026 Valve Corporation — see
  *     static/models/STEAM_FRAME_CONTROLLER_LICENSE.txt.
- *     The GLB files are centered on the laser origin and pre-scaled to meters;
- *     the pose (face up, grip down, laser along local -Z) is derived at runtime
- *     from the mesh geometry below.
+ *     The GLB files are centered near the head (laser) end and
+ *     pre-scaled to meters; the pose (face up, grip down, laser along
+ *     local -Z) is derived at runtime from the mesh geometry below, with
+ *     small hardware-fit tweaks (MODEL_Z_OFFSET / MODEL_PITCH_BIAS).
  *   - A-Frame 1.5 has no Steam Frame input profile, so the raw WebXR gamepad
  *     is polled directly:
  *       axes[0..1] = thumbstick   (or axes[2..3] if the driver reports a
@@ -32,11 +33,22 @@
   'use strict';
 
   const AIM_BIAS = 0; // radians; nudge if the laser/model mismatch on hardware
+  // Hardware fit (Steam Frame, verified by the user in-headset): the tracked
+  // pose origin sits a couple of cm ahead of the model, and the derived aim
+  // leaves the trigger end slightly high. Both are single-value tweaks:
+  // positive MODEL_Z_OFFSET moves the model toward the user (+Z is the
+  // laser's opposite); negative MODEL_PITCH_BIAS tips the trigger end down
+  // and the grip end up. Tune these, not the derivation.
+  const MODEL_Z_OFFSET = 0.025;
+  const MODEL_PITCH_BIAS = -0.25;
 
   // Test hook: expose the pure geometry->pose math to Node unit tests
   // (the browser path is unaffected). Placed before the scene guard so it
   // exists even when no a-scene is present.
   if (typeof globalThis !== 'undefined') { globalThis.__sfLib = { deriveFromTriangles }; }
+  // Node loads this file without a DOM: stop here so the hook above works
+  // even though everything below needs document.
+  if (typeof document === 'undefined') { return; }
 
   const sceneEl = document.querySelector('a-scene');
   if (!sceneEl) { return; }
@@ -92,8 +104,16 @@
       const idx = o.geometry.index;
       if (!p || !n) { return; }
       m4.copy(inv).multiply(o.matrixWorld);
+      // Normals are direction vectors: transform them with the normal matrix
+      // (rotation+scale, no translation) — applyMatrix4 would treat them as
+      // points and corrupt them on any glTF node with an offset. And three
+      // separate scratch vectors: fromBufferAttribute() mutates in place and
+      // returns `this`, so a single vector would alias all three corners.
+      const nm = new THREE.Matrix3().getNormalMatrix(m4);
       const v = V3();
-      const nn = V3();
+      const na = V3();
+      const nb = V3();
+      const nc = V3();
       const N = idx ? idx.count : p.count;
       for (let i = 0; i < N; i += 3) {
         const a = idx ? idx.getX(i) : i;
@@ -102,9 +122,9 @@
         const va = v.fromBufferAttribute(p, a).applyMatrix4(m4).clone();
         const vb = v.fromBufferAttribute(p, b).applyMatrix4(m4).clone();
         const vc = v.fromBufferAttribute(p, c).applyMatrix4(m4).clone();
-        const na = nn.fromBufferAttribute(n, a).applyMatrix4(m4).normalize();
-        const nb = nn.fromBufferAttribute(n, b).applyMatrix4(m4).normalize();
-        const nc = nn.fromBufferAttribute(n, c).applyMatrix4(m4).normalize();
+        na.fromBufferAttribute(n, a).applyMatrix3(nm).normalize();
+        nb.fromBufferAttribute(n, b).applyMatrix3(nm).normalize();
+        nc.fromBufferAttribute(n, c).applyMatrix3(nm).normalize();
         const e1 = vb.clone().sub(va);
         const e2 = vc.clone().sub(va);
         const A = 0.5 * e1.clone().cross(e2).length();
@@ -152,8 +172,11 @@
     // per-slice transverse footprint and compare the outer 25% at each end:
     // the head end is far wider than the handle end.
     const N_SL = 16;
-    const t0 = (1 - longAxis + 3) % 3;
-    const t1 = (2 - longAxis + 3) % 3;
+    // The two axes perpendicular to the long axis (the old
+    // (1-longAxis)%3 / (2-longAxis)%3 formula returned the long axis itself
+    // for longAxis 1 and 2, measuring slice thickness instead of width).
+    const t0 = (longAxis + 1) % 3;
+    const t1 = (longAxis + 2) % 3;
     const slMin = [];
     const slMax = [];
     const slW = new Array(N_SL).fill(0);
@@ -182,7 +205,7 @@
     let nx = 0, ny = 0, nz = 0;
     for (let i = 0; i < count; i++) {
       const t = (cen[i][longAxis] - mn[longAxis]) / span;
-      const inHead = headSign > 0 ? t >= 0.45 : t <= 0.55;
+      const inHead = headSign > 0 ? t >= 0.55 : t <= 0.45;
       if (!inHead) { continue; }
       if (Math.abs(nrm[i][longAxis]) > 0.3) { continue; }
       nx += nrm[i][0] * area[i];
@@ -300,6 +323,11 @@
           R[2][0], R[2][1], R[2][2], 0,
           0, 0, 0, 1,
         );
+        // Hardware fit pitch: extra rotation about the entity X axis,
+        // applied in pose space (premultiply) AFTER the derived R.
+        if (MODEL_PITCH_BIAS) {
+          m.premultiply(new THREE.Matrix4().makeRotationX(MODEL_PITCH_BIAS));
+        }
         modelEl.object3D.rotation.setFromRotationMatrix(m);
         evt.detail.model.traverse((o) => {
           if (o.isMesh && o.material) { this.materials.push(o.material); }
@@ -348,7 +376,7 @@
       this.triggerValue = b[0] ? (b[0].value || 0) : 0;
       this.gripValue = b[1] ? (b[1].value || 0) : 0;
       if (this.modelEl) {
-        this.modelEl.object3D.position.z = 0.006 * this.triggerValue;
+        this.modelEl.object3D.position.z = MODEL_Z_OFFSET + 0.006 * this.triggerValue;
         for (let i = 0; i < this.materials.length; i++) {
           const mat = this.materials[i];
           if (mat && mat.emissive) {
@@ -408,8 +436,8 @@
       this._fwd = V3();
       this._right = V3();
       this._target = V3();
-      this._p0 = null; // rig position at snap start (pivot)
-      this._h = V3(); // head XZ at snap start (pivot)
+      this._p0 = V3(); // rig position at snap start (permanent scratch)
+      this._h = V3(); // head XZ at snap start (permanent scratch)
     },
 
     tick: function (_, dt) {
@@ -436,7 +464,10 @@
       };
 
       // --- smooth walk (left stick), view-relative, yaw only ---
-      // WebXR standard gamepad mapping: stick up (away from user) = +Y.
+      // Frame/SteamVR runtime reports stick-up (forward) as NEGATIVE Y —
+      // verified on hardware: pushing the stick away made us walk backward,
+      // so forward = -ls.y. (The WebXR standard mapping says +Y; the
+      // SteamVR runtime inverts it.)
       this._target.set(0, 0, 0);
       const lsScale = radialScale(ls.x, ls.y);
       if (lsScale > 0 && cam.parent) {
@@ -446,7 +477,7 @@
         if (this._fwd.lengthSq() > 1e-6) { this._fwd.normalize(); }
         this._right.set(-this._fwd.z, 0, this._fwd.x);
         this._target
-          .addScaledVector(this._fwd, ls.y * lsScale)
+          .addScaledVector(this._fwd, -ls.y * lsScale)
           .addScaledVector(this._right, ls.x * lsScale)
           .multiplyScalar(this.data.speed);
       }
@@ -475,13 +506,14 @@
             this._h.z - dx * s + dz0 * c,
           );
         }
-        if (pr >= 1) {
-          this.snap = null;
-          this._p0 = null;
-          this._h = null;
-        }
-      } else if (Math.abs(rsX) > 0.5) {
-        if (this.stickArmed) {
+        if (pr >= 1) { this.snap = null; }
+      } else {
+        if (!this.stickArmed && Math.abs(rsX) < 0.15) {
+          // Hysteresis: snap fires above 0.5, but only re-arms when the stick
+          // is nearly recentered — otherwise thumb jitter near the halfway
+          // point re-triggers rapid snaps.
+          this.stickArmed = true;
+        } else if (this.stickArmed && Math.abs(rsX) > 0.5) {
           // three.js is right-handed: +rotation.y turns LEFT, so pushing the
           // stick RIGHT must turn right (negative yaw).
           const dir = rsX > 0 ? -1 : 1;
@@ -493,12 +525,10 @@
           const p = this.el.object3D.position;
           cam.getWorldPosition(this._h);
           this._h.set(this._h.x, p.y, this._h.z);
-          this._p0 = p.clone();
+          this._p0.copy(p); // scratch vector — never null, getWorldPosition(_h) is safe on every trigger
           this.stickArmed = false;
           if (R && R.pulse) { R.pulse(0.3, 30); }
         }
-      } else {
-        this.stickArmed = true;
         this.yaw = this.el.object3D.rotation.y;
       }
 
@@ -540,14 +570,26 @@
       box.setAttribute('animation__focus', {
         property: 'scale', to: '1 1 1', dur: 100, easing: 'easeOutQuad',
       });
-      box.setAttribute('animation__focusPop', {
-        property: 'position', to: '0 0 0', dur: 200, easing: 'easeOutQuad',
+      // Animate back to the box's captured base position, not a hardcoded
+      // '0 0 0' — the box sits at the origin of its positioned parent today,
+      // but the animation must not assume that.
+      box.setAttribute('animation__pop', {
+        property: 'position', to: box.dataset.basePos, dur: 200, easing: 'easeOutQuad',
       });
       if (label) { label.setAttribute('visible', 'false'); }
     }
 
     function setFocus (box, owner) {
       if (!box.object3D) { return; }
+      // Capture the box's own position once, at first focus — by then the
+      // entity is initialized (reading object3D at script-load time, before
+      // A-Frame has initialized the scene, would throw). The pop animation
+      // goes to baseZ + 0.15 and back to base, never a hardcoded origin.
+      if (box.dataset.basePos === undefined) {
+        const bp = box.object3D.position;
+        box.dataset.basePos = bp.x + ' ' + bp.y + ' ' + bp.z;
+        box.dataset.popPos = bp.x + ' ' + bp.y + ' ' + (bp.z + 0.15);
+      }
       if (owner) { focusByRay.set(owner, box); }
       if (focused === box) { showLabel(box); return; }
       releaseVisual();
@@ -558,8 +600,8 @@
       box.setAttribute('animation__focus', {
         property: 'scale', to: '1.05 1.05 1.05', dur: 100, easing: 'easeOutQuad',
       });
-      box.setAttribute('animation__focusPop', {
-        property: 'position', to: '0 0 0.15', dur: 200, easing: 'easeOutQuad',
+      box.setAttribute('animation__pop', {
+        property: 'position', to: box.dataset.popPos, dur: 200, easing: 'easeOutQuad',
       });
       showLabel(box);
     }
@@ -607,8 +649,9 @@
 
       const wire = (node) => {
         // A-Frame's raycaster emits raycaster-intersected(-cleared) on the
-        // hit entity (the box or its child cover/text planes); e.detail.el
-        // is the raycaster owner. Everything resolves to the box.
+        // hit entity; e.detail.el is the raycaster owner. The box is a solid
+        // volume — it stays intersected whenever any of its child surfaces
+        // is — so the box's OWN events are authoritative for focus.
         // (There is no 'rayhit'/'rayout' in A-Frame 1.5 — those never fired.)
         node.addEventListener('raycaster-intersected', (e) => {
           if (e.detail && e.detail.el) { setFocus(box, e.detail.el); }
@@ -622,8 +665,33 @@
         node.addEventListener('click', () => selectBook(box, null));
       };
       wire(box);
-      box.querySelectorAll('a-text, a-plane, a-sphere').forEach(wire);
+      // Child cover/text planes sit flush on the box faces and fire their
+      // own raycaster-intersected-cleared as the beam slides between the
+      // child surface and the box — listening to them would drop focus
+      // (and flicker) while the beam is still on the book. Children only
+      // forward desktop clicks (they're the visible face).
+      box.querySelectorAll('a-text, a-plane, a-sphere').forEach((node) => {
+        node.addEventListener('click', () => selectBook(box, null));
+      });
     });
+
+    // Desktop cursor lifecycle across VR transitions: three's raycaster
+    // ignores visibility, so a hidden mouse cursor would keep a frozen ray
+    // holding a stale highlight in VR. Disable (not remove) the raycaster —
+    // removal loses the template config — and drop the cursor's focus entry
+    // so nothing stale survives the transition.
+    const dc = document.querySelector('[cursor]');
+    if (dc) {
+      sceneEl.addEventListener('enter-vr', () => {
+        dc.setAttribute('visible', 'false');
+        dc.setAttribute('raycaster', 'enabled', false);
+        if (focusByRay.has(dc)) { clearFocusFor(dc, focusByRay.get(dc)); }
+      });
+      sceneEl.addEventListener('exit-vr', () => {
+        dc.setAttribute('visible', 'true');
+        dc.setAttribute('raycaster', 'enabled', true);
+      });
+    }
   }
 
   /* ------------------------------------------------------------------ *
@@ -665,38 +733,33 @@
     txt.setAttribute('position', '0 0 0.01');
     ov.appendChild(plane);
     ov.appendChild(txt);
-    ov.object3D.position.set(-0.45, 0.27, -0.95);
-    ov.object3D.rotation.set(-0.08, 0.14, 0);
+    // Set the transform via attributes, not object3D: A-Frame's default
+    // position/rotation components initialize from attributes when the
+    // entity attaches and would clobber direct object3D writes made before
+    // cam.appendChild(ov).
+    ov.setAttribute('position', '-0.45 0.27 -0.95');
+    ov.setAttribute('rotation', '-4.6 8 0'); // degrees, Euler XYZ
     cam.appendChild(ov);
     debugState.overlay = ov;
     debugState.overlayText = txt;
     sceneEl.addEventListener('enter-vr', () => {
       debugState.shownAt = Date.now();
       ov.setAttribute('visible', 'true');
-      // The mouse cursor keeps a frozen ray in VR that would hold a stale
-      // highlight on whatever book the mouse last touched. Three's raycaster
-      // ignores visibility, so drop the raycaster, not just the pixels.
-      const dc = document.querySelector('[cursor]');
-      if (dc) {
-        dc.setAttribute('visible', 'false');
-        dc.removeAttribute('raycaster');
-      }
     });
     sceneEl.addEventListener('exit-vr', () => {
       ov.setAttribute('visible', 'false');
-      const dc = document.querySelector('[cursor]');
-      if (dc) {
-        dc.setAttribute('visible', 'true');
-        dc.setAttribute('raycaster', 'objects: .clickable');
-      }
     });
   }
 
   function vrDebugSample (hand, gp, stick, trig, grip) {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
-    // Server-side snapshot, throttled to 2 Hz per hand.
-    if (now - (debugState.lastSent[hand] || 0) >= 500) {
+    // Server-side snapshot: OPT-IN via ?debug=1 (throttled to 2 Hz per
+    // hand). The axis/button mapping is confirmed on hardware, so don't keep
+    // POSTing 4 req/s for the life of every session — the local overlay
+    // below still shows live values for the first 90 s of each VR session.
+    const debugMode = /[?&]debug=1/.test(window.location.search);
+    if (debugMode && now - (debugState.lastSent[hand] || 0) >= 500) {
       debugState.lastSent[hand] = now;
       const payload = {
         ts: new Date().toISOString(),

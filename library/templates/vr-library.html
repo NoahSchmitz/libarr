@@ -121,16 +121,28 @@
                     material="color: #4CAF50; shader: flat; opacity: 0.8">
           </a-entity>
         </a-entity>
+        <!--
+          Controller entities are children of #player, NOT scene children.
+          WebXR writes both the head pose (three.js WebXRManager) and the
+          hand poses (tracked-controls-webxr) as LOCAL matrices in
+          reference-space values. The camera composes #player x head-pose;
+          if the controllers stayed scene children (parent = identity) they
+          would be frozen in the reference space while stick-walking moved
+          #player x camera, leaving the models behind ("controllers don't
+          move with the camera"). With the shared parent, world = P x X for
+          hands and P x H for the head, so the head-relative hand geometry
+          (H^-1 X) is exactly the physical one in every case: walking,
+          head turns, hand moves, and snap turns.
+        -->
+        <a-entity id="sf-ctrl-left"
+                  tracked-controls="hand: left"
+                  raycaster="objects: .clickable; showLine: true; lineColor: #66c0f4; lineOpacity: 0.55; far: 25"
+                  steamframe-controller="hand: left"></a-entity>
+        <a-entity id="sf-ctrl-right"
+                  tracked-controls="hand: right"
+                  raycaster="objects: .clickable; showLine: true; lineColor: #66c0f4; lineOpacity: 0.55; far: 25"
+                  steamframe-controller="hand: right"></a-entity>
       </a-entity>
-
-      <a-entity id="sf-ctrl-left"
-                tracked-controls="hand: left"
-                raycaster="objects: .clickable; showLine: true; lineColor: #66c0f4; lineOpacity: 0.55; far: 25"
-                steamframe-controller="hand: left"></a-entity>
-      <a-entity id="sf-ctrl-right"
-                tracked-controls="hand: right"
-                raycaster="objects: .clickable; showLine: true; lineColor: #66c0f4; lineOpacity: 0.55; far: 25"
-                steamframe-controller="hand: right"></a-entity>
 
       <a-entity id="vr-focus-label" visible="false">
         <a-plane width="1.5" height="0.28" color="#101418" opacity="0.88" shader="flat"></a-plane>
