@@ -17,7 +17,8 @@
  *     in-headset) — the two hands report ASYMMETRIC mappings:
  *       axes[0..1] = thumbstick   (or axes[2..3] if the driver reports a
  *                                  4-axis touchpad+stick layout)
- *       both hands:  0 = trigger
+ *       both hands:  0 = trigger (registers as pressed only past a 0.9
+ *                    value — a full squeeze, so half-pulls don't select)
  *       left hand:   1 = grip, 3 = stick click, 7/8/9/10 = d-pad
  *                    up/down/left/right, 12 = menu
  *       right hand:  3 = stick click, 4/5/7/8 = face A/B/X/Y,
@@ -39,7 +40,7 @@
  *     X (7) = previous, face B (5) = next, face Y (8) = close & return to
  *     shelf; left hand d-pad left (9) = previous, d-pad right (10) =
  *     next, d-pad up (7) = close & return. Trigger (0, either hand) opens
- *     a book in selection mode and turns the next page while reading.
+ *     a book in selection mode; while reading the trigger is inert.
  *   - Books without an ebook (audio/comic) fall back to /player/<id>/.
  *   - Mouse click does the same navigation on desktop (no reader there).
  */
@@ -73,6 +74,11 @@
         return reader.active
           ? { phase: reader.active.phase, page: reader.active.page, pages: reader.active.pages.length }
           : null;
+      },
+      // READER_POS is tuned live in-headset — expose it so headless tests
+      // can assert against the current value instead of a hardcoded one.
+      vrReaderPos: function () {
+        return READER_POS ? [READER_POS.x, READER_POS.y, READER_POS.z] : null;
       },
       vrCloseBook: function () {
         reader.closeBook();
@@ -400,7 +406,9 @@
       // is emitted by raw index as sf-b<i> (right face A/B/X/Y = 4/5/7/8,
       // left d-pad up/down/left/right = 7/8/9/10, left menu = 12).
       const b = gp.buttons || [];
-      this.updateButton(b[0], 'sf-trigger');
+      // Trigger: full-squeeze only (value >= 0.9) so a half pull doesn't
+      // select/open.
+      this.updateButton(b[0], 'sf-trigger', 0.9, 0.75); // press >= 0.9, release < 0.75
       this.updateButton(b[1], 'sf-grip');
       if (this.data.hand === 'right') { this.updateButton(b[10], 'sf-gripalt'); }
       for (let i = 2; i < b.length; i++) { this.updateButton(b[i], 'sf-b' + i); }
@@ -426,9 +434,20 @@
       vrDebugSample(this.data.hand, gp, this.stick, this.triggerValue, this.gripValue);
     },
 
-    updateButton: function (btn, name) {
+    updateButton: function (btn, name, threshold = null, releaseThreshold = null) {
       if (!btn) { return; }
-      const pressed = !!btn.pressed;
+      // threshold == null: trust the driver's `pressed` flag. Otherwise
+      // hysteresis: press at `threshold`, release only below
+      // `releaseThreshold` (defaults to the press threshold) — a trigger
+      // hovered right on the stop chatters without a release margin.
+      let pressed;
+      if (threshold == null) {
+        pressed = !!btn.pressed;
+      } else if (this.btnState[name]) {
+        pressed = (btn.value || 0) >= (releaseThreshold == null ? threshold : releaseThreshold);
+      } else {
+        pressed = (btn.value || 0) >= threshold;
+      }
       if (this.btnState[name] === pressed) { return; }
       this.btnState[name] = pressed;
       this.el.emit(pressed ? name + 'down' : name + 'up');
@@ -627,25 +646,29 @@
     const SPINE_Z_OFF = 0.017;   // spine face = hitbox centre + 0.017 m
                                  // (visual front 0.107 − hitbox offset 0.09)
     const allHitboxes = Array.from(document.querySelectorAll('.book-hitbox'));
+    const aimQ = new THREE.Quaternion();
+    const aimN = new THREE.Vector3();
+    const aimP0 = new THREE.Vector3();
     const aimP1 = new THREE.Vector3();
-    const aimV = new THREE.Vector3(0, 2 * SPINE_HALF_H, 0);
+    const aimV = new THREE.Vector3(0, 2 * SPINE_HALF_H, 0); // world Y: an
+                                                            // upright book's spine is vertical
+    const AIM_C_SQ = aimV.dot(aimV);
     const aimW = new THREE.Vector3();
     const aimC = new THREE.Vector3();
+    const aimTmp = new THREE.Vector3();
 
-    // Distance from the ray (origin o, unit dir d) to the spine segment
-    // of the book centred at c (closed form, clamped segment parameter).
-    // The ray is scored only UP TO sPlane — the distance at which it
-    // crosses the shelf's spine plane. A raw infinite ray pierces the
-    // target book and keeps going, passing closer to a NEIGHBOUR'S spine
-    // behind the shelf than to the aimed one; the beam physically stops
-    // at the book, so scoring stops there too.
-    function raySpineDist (o, d, c, sPlane) {
-      aimP1.set(c.x, c.y - SPINE_HALF_H, c.z + SPINE_Z_OFF);
-      aimW.copy(o).sub(aimP1);
-      const b = d.dot(aimV);
-      const cSq = aimV.dot(aimV);
+    // Perpendicular distance from the ray (origin o, unit dir d) to the
+    // spine segment (bottom p1, direction v), scored only UP TO sPlane —
+    // the distance at which the ray crosses this shelf's spine plane. An
+    // unclamped ray pierces the target book and keeps going, passing
+    // closer to a NEIGHBOUR'S spine behind the shelf than to the aimed
+    // one; the beam physically stops at the book, so scoring stops there.
+    function raySpineDist (o, d, p1, v, sPlane) {
+      aimW.copy(o).sub(p1);
+      const b = d.dot(v);
+      const cSq = AIM_C_SQ;
       const dDot = d.dot(aimW);
-      const e = aimV.dot(aimW);
+      const e = v.dot(aimW);
       const denom = cSq - b * b; // |d|=1: |d|²|v|² − (d·v)²
       let s, t;
       if (denom < 1e-12) {
@@ -655,20 +678,33 @@
         s = (b * e - cSq * dDot) / denom;
         t = (e - b * dDot) / denom;
         if (s < 0) {
+          // Minimize |w − v·t|² over t → t = e/|v|².
           s = 0;
           t = cSq > 1e-12 ? Math.min(1, Math.max(0, e / cSq)) : 0;
         } else if (t < 0) {
+          // Minimize |w + d·s|² over s → s = −d·w.
           t = 0;
           s = Math.max(0, -dDot);
         } else if (t > 1) {
+          // Minimize |(w − v) + d·s|² over s → s = −d·(w − v) = b − dDot.
+          // (s is a distance along the UNIT ray — no /cSq here; dDot is
+          // negative when the ray points toward the shelf, so the old
+          // (dDot + b)/cSq collapsed to 0 or overshot for beams that
+          // arrive just above a spine's top edge.)
           t = 1;
-          s = Math.max(0, (dDot + b) / cSq);
+          s = Math.max(0, b - dDot);
         }
       }
+      const sClamped = s > sPlane;
       s = Math.min(s, sPlane);
-      // |(o + d·s) − (p1 + v·t)|
-      return aimW.copy(o).addScaledVector(d, s)
-        .sub(aimP1).sub(aimV.clone().multiplyScalar(t)).length();
+      if (sClamped) {
+        // t was optimal for the unclamped s — re-project it onto the
+        // spine segment for the clamped one (t*(s) = (e + (d·v)s)/|v|²).
+        t = Math.min(1, Math.max(0, (e + b * s) / cSq));
+      }
+      // |(o + d·s) − (p1 + v·t)| — scratch vector, no per-call clone.
+      aimTmp.copy(v).multiplyScalar(t);
+      return aimW.copy(o).addScaledVector(d, s).sub(p1).sub(aimTmp).length();
     }
 
     function bestBookForRay (ownerEl) {
@@ -679,17 +715,39 @@
       const o = ray.origin;
       const d = ray.direction;
       let best = null;
+      let bestS = Infinity;
       let bestD = AIM_TOL;
       for (const box of allHitboxes) {
         if (box.dataset.checkedOut || !box.object3D) { continue; }
         box.object3D.getWorldPosition(aimC);
-        // All books share the shelf's spine plane; the beam stops when it
-        // reaches it (scoring beyond it is phantom — see raySpineDist).
-        const sPlane = d.z < -1e-6
-          ? Math.max(0, (aimC.z + SPINE_Z_OFF - o.z) / d.z)
-          : 0;
-        const dist = raySpineDist(o, d, aimC, sPlane);
-        if (dist < bestD) { bestD = dist; best = box; }
+        // Outward spine normal from the book's world orientation (local
+        // +Z is the spine face) — works for shelves rotated in any
+        // direction, not just world +Z. A ray that isn't travelling
+        // toward this spine face (facing away / parallel) can't aim it.
+        box.object3D.getWorldQuaternion(aimQ);
+        aimN.set(0, 0, 1).applyQuaternion(aimQ);
+        const denomN = d.dot(aimN);
+        if (denomN >= -1e-6) { continue; }
+        // Spine plane = box centre offset along the normal; sPlane is
+        // where the ray crosses it — the beam stops at the book, so
+        // scoring beyond is phantom (see raySpineDist).
+        aimP0.copy(aimC).addScaledVector(aimN, SPINE_Z_OFF);
+        const sPlane = Math.max(0, aimW.copy(aimP0).sub(o).dot(aimN) / denomN);
+        aimP1.copy(aimP0);
+        aimP1.y -= SPINE_HALF_H;
+        const dist = raySpineDist(o, d, aimP1, aimV, sPlane);
+        if (dist >= AIM_TOL) { continue; }
+        // Aisle occlusion: the ray crosses the NEARER spine plane first,
+        // so when two books both score, the front one wins even if an
+        // occluded spine behind it happens to be closer to the beam line.
+        // Same-plane ties (books on one shelf) break on perpendicular
+        // distance.
+        if (!best || sPlane < bestS - 1e-4 ||
+            (sPlane >= bestS - 1e-4 && dist < bestD)) {
+          best = box;
+          bestS = sPlane;
+          bestD = dist;
+        }
       }
       return best;
     }
@@ -776,8 +834,10 @@
     }
 
     function recomputeFocus (ownerEl) {
-      let best = bestBookForRay(ownerEl);
-      if (best && reader.active) { best = null; } // shelf focus off while reading
+      // No aim-assist work while a book is open (lasers are off anyway) —
+      // otherwise the 10 Hz tick scores every book in the library for
+      // nothing.
+      const best = reader.active ? null : bestBookForRay(ownerEl);
       applyFocusChange(ownerEl, best);
     }
 
@@ -1012,7 +1072,7 @@
     // unknown indices stay raw. (The two hands map differently.)
     const NAMES = {
       left: { 0: 'trig', 1: 'grip', 3: 'stick', 7: 'dU', 8: 'dD', 9: 'dL', 10: 'dR', 12: 'menu' },
-      right: { 0: 'trig', 3: 'stick', 4: 'A', 5: 'B', 7: 'X', 8: 'Y' },
+      right: { 0: 'trig', 3: 'stick', 4: 'A', 5: 'B', 7: 'X', 8: 'Y', 10: 'grip' },
     }[hand] || {};
     const pressed = (gp.buttons || []).map((x, i) => (x && x.pressed ? i : -1)).filter((i) => i >= 0);
     debugState.lines[hand] = hand.toUpperCase() + ' stick(' + stick.x.toFixed(2) + ',' +
@@ -1047,10 +1107,11 @@
    *   left:  d-pad left (9)   previous page
    *   left:  d-pad right (10) next page
    *   left:  d-pad up (7)     close & return the book to its shelf slot
-   *   either: trigger (0)     next page (alternative)
    * ------------------------------------------------------------------ */
 
-  const READER_POS = new THREE.Vector3(0, 0.02, -0.22); // in controller space
+  // Reading anchor in controller space 0 cm in front of the palm
+  // (was -0.22; moved closer at the user's request). Tune here if needed.
+  const READER_POS = new THREE.Vector3(0, 0.02, 0); // in controller space
   const READER_TILT_X = -16; // tilt the spread back toward the face (deg)
   const PAGE_W = 0.30, PAGE_H = 0.40, PAGE_ANGLE = 8; // per-side V-open (deg)
   const CANVAS_W = 1024, CANVAS_H = 1360, FONT = '36px Georgia, serif';
@@ -1130,15 +1191,21 @@
         }
       }
       if (r.phase === 'fly') {
-        // The closed book stays hidden at the shelf for the whole flight
-        // (see the fly-start note) — nothing to move; r.world still tracks
-        // the hand so a mid-flight close can reverse from the current spot.
         r.t += dt / FLY_MS;
         const pr = Math.min(r.t, 1);
         const e = pr < 0.5 ? 2 * pr * pr : 1 - Math.pow(-2 * pr + 2, 2) / 2;
         const target = r.anchorEl.object3D.localToWorld(READER_POS.clone());
         r.world.copy(r.from).lerp(target, e);
+        // Closed book follows the world-space path in its parent
+        // (hitbox) LOCAL frame — the same trick fly-back uses; no
+        // reparenting, no world write.
+        r.visEl.object3D.position.copy(r.hitbox.object3D.worldToLocal(r.world.clone()));
         if (pr >= 1) {
+          // Hand off at the hand: hide the closed book and reveal the
+          // open spread at the 'open' phase's starting scale (0.6), so
+          // there's no 1-frame full-size flash before it grows to 1.0.
+          r.visEl.setAttribute('visible', 'false');
+          r.rbEl.object3D.scale.set(0.6, 0.6, 0.6);
           r.rbEl.setAttribute('visible', 'true');
           r.phase = 'open';
           r.t = 0;
@@ -1218,23 +1285,51 @@
       // pages); restored on close/teardown.
       setRaycasterLines(false);
       let data;
-      try {
-        const res = await fetch('/vr-book-text/' + id + '/');
-        if (!res.ok) { throw new Error('HTTP ' + res.status); }
-        data = await res.json();
-        // A 200 with missing text would otherwise throw OUTSIDE the
-        // try/catch (data.text.split) and wedge the book checked out.
-        if (!data || !data.text) { throw new Error('empty text'); }
-      } catch (e) {
-        console.warn('[vr-library] reader fetch failed:', e);
+      // /vr-book-text/ semantics: 404 = book has no text file (permanent
+      // -> classic player page); 500 with a JSON {error} = EPUB has no
+      // extractable text (also permanent). Anything else — dropped
+      // connections while the dev server restarts, 5xx, empty bodies —
+      // is transient: retry a few times before giving up, so a network
+      // blip doesn't yank the user out of VR mid-session.
+      let lastErr = null;
+      for (let attempt = 0; attempt < 4 && !data; attempt++) {
         if (this.active !== r) { return; } // cancelled while in flight
+        try {
+          const res = await fetch('/vr-book-text/' + id + '/', { cache: 'no-store' });
+          if (!res.ok) {
+            let body = null;
+            try { body = await res.json(); } catch (e) { /* not JSON */ }
+            if (res.status === 404 || (res.status >= 500 && body && body.error)) {
+              throw { permanent: true, message: 'HTTP ' + res.status };
+            }
+            throw new Error('HTTP ' + res.status);
+          }
+          const parsed = await res.json();
+          // A 200 with missing text would otherwise throw OUTSIDE any
+          // try/catch (data.text.split) and wedge the book checked out.
+          if (!parsed || !parsed.text) { throw { permanent: true, message: 'empty text' }; }
+          data = parsed;
+        } catch (e) {
+          lastErr = e;
+          if (e && e.permanent) { break; }
+          console.warn('[vr-library] reader fetch attempt ' + (attempt + 1) +
+            ' failed, retrying:', e);
+          await new Promise((resolve) => { setTimeout(resolve, 800 * (attempt + 1)); });
+        }
+      }
+      if (this.active !== r) { return; } // cancelled while in flight
+      if (!data) {
+        console.warn('[vr-library] reader fetch failed:', lastErr);
+        // Lasers were hidden for the whole retry window — put them back.
+        setRaycasterLines(true);
         delete box.dataset.checkedOut;
         this.active = null;
-        // No extractable text (audio/comic book): classic player page.
-        window.location.href = '/player/' + id + '/';
+        if (lastErr && lastErr.permanent) {
+          // No extractable text (audio/comic book): classic player page.
+          window.location.href = '/player/' + id + '/';
+        }
         return;
       }
-      if (this.active !== r) { return; } // cancelled while the request was in flight
       // --- wrap the text into lines, then chunk lines into pages ---------
       const meas = document.createElement('canvas').getContext('2d');
       meas.font = FONT;
@@ -1319,15 +1414,85 @@
       // --- build the open-book entity (child of the anchor) ---------------
       const rb = document.createElement('a-entity');
       rb.setAttribute('visible', 'false');
+      const vis = box.querySelector('.book-visual') || box;
+      const coverPlane = vis.querySelector('a-plane');
+      const coverSrc = coverPlane
+        ? window.HTMLElement.prototype.getAttribute.call(coverPlane, 'src')
+        : null;
+      const coverBase = (box.dataset.baseColor) || '#4A3B32';
+      // Spine between the back covers: matches the closed book's shelf
+      // spine — same thickness and color, vertical title on the back
+      // face. Full cover height (PAGE_H+0.03) so the gutter shows no
+      // window above/below the spine; its z span is exactly the gap
+      // between the inner-board plane (-0.016) and the outer-board plane
+      // (-0.0195), so each face meets the tilted cover halves only along
+      // the seam line — no coplanar overlap, no Z-fight.
       const spine = document.createElement('a-box');
-      spine.setAttribute('width', '0.024');
-      spine.setAttribute('height', String(PAGE_H));
-      spine.setAttribute('depth', '0.012');
-      // z=-0.009 keeps the spine flush with the paper block (the pages
-      // meet at z=0) — at z=0 it poked 6 mm through the gutter.
-      spine.setAttribute('position', '0 ' + PAGE_H / 2 + ' -0.009');
-      spine.setAttribute('color', '#3a2c1c');
+      const visGeom = vis.components && vis.components.geometry;
+      const spineW = (visGeom && visGeom.data && visGeom.data.width) || 0.034;
+      const spineH = PAGE_H + 0.03;
+      spine.setAttribute('width', String(spineW));
+      spine.setAttribute('height', String(spineH));
+      spine.setAttribute('depth', '0.0035');
+      spine.setAttribute('position', '0 ' + PAGE_H / 2 + ' -0.01775');
+      spine.setAttribute('color', coverBase);
+      // Vertical title on the back face, same style as the shelf spine.
+      // The shelf text (0 0 -90) reads top-to-bottom from the front;
+      // (0 180 -90) is the same look mirrored onto the -Z face so it is
+      // un-mirrored when the open book is viewed from behind.
+      const spineText = document.createElement('a-text');
+      spineText.setAttribute('value', box.dataset.bookTitle || '');
+      spineText.setAttribute('rotation', '0 180 -90');
+      spineText.setAttribute('position', '0 0 -0.00275');
+      spineText.setAttribute('align', 'center');
+      spineText.setAttribute('baseline', 'center');
+      spineText.setAttribute('color', '#E0E0E0');
+      spineText.setAttribute('width', '0.34');
+      const shelfText = vis.querySelector('a-text');
+      const wrapN = shelfText ? shelfText.getAttribute('wrap-count') : null;
+      if (wrapN) { spineText.setAttribute('wrap-count', String(wrapN)); }
+      spineText.setAttribute('zOffset', '0.002');
+      spine.appendChild(spineText);
       rb.appendChild(spine);
+      // Cover halves live INSIDE each page pivot so they rotate with the
+      // page. The ±8° pivots swing the page outer edges ~4.2 cm forward
+      // (+Z) of a flat board, which left a visible air gap behind the
+      // chevron; and the old two flat outer boards (each 0.33 m wide,
+      // centred at ±0.15) overlapped a 3 cm strip across the centre at
+      // the same z — Z-fighting down the middle of the back. Per-pivot
+      // halves (each PAGE_W+0.03 wide, centred at ±(PAGE_W+0.03)/2) touch
+      // at the gutter with no overlap and follow the page angle.
+      // Layering (reader at +Z): pages z=0 > slabs (-0.009) > inner board
+      // (-0.016, faces +Z) > outer board (-0.0195, faces -Z).
+      // Back view (a real open book): the front cover is the LEFT wing in
+      // reading view, so the cover art sits on the LEFT pivot's outer
+      // board and the solid back cover on the RIGHT pivot's. The art is
+      // the same image the book has on the shelf; pages are FrontSide so
+      // the back shows cover board, not mirrored text.
+      // (r.visEl isn't assigned until flight start — resolve the cover
+      // image here; the RAW attribute is the "#cover-<id>" string —
+      // A-Frame's parsed getAttribute would hand back the resolved
+      // HTMLImageElement.)
+      const mkCoverHalf = (pivot, side) => {
+        const wHalf = PAGE_W + 0.03;
+        const xC = (side === 'right' ? 1 : -1) * wHalf / 2;
+        const inner = document.createElement('a-plane');
+        inner.setAttribute('width', String(wHalf));
+        inner.setAttribute('height', String(PAGE_H + 0.03));
+        inner.setAttribute('position', xC + ' ' + PAGE_H / 2 + ' -0.016');
+        inner.setAttribute('color', coverBase);
+        inner.setAttribute('shader', 'flat');
+        pivot.appendChild(inner);
+        const outer = document.createElement('a-plane');
+        outer.setAttribute('width', String(wHalf));
+        outer.setAttribute('height', String(PAGE_H + 0.03));
+        outer.setAttribute('position', xC + ' ' + PAGE_H / 2 + ' -0.0195');
+        outer.setAttribute('rotation', '0 180 0');
+        if (side === 'left' && coverSrc) { outer.setAttribute('src', coverSrc); }
+        else { outer.setAttribute('color', coverBase); }
+        outer.setAttribute('shader', 'flat');
+        pivot.appendChild(outer);
+      };
       const mkPage = (side) => {
         const pivot = document.createElement('a-entity');
         // Hinge around the VERTICAL spine (Y), folding the outer edge
@@ -1354,6 +1519,7 @@
         slab.setAttribute('position', (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' -0.009');
         slab.setAttribute('color', PAPER);
         pivot.appendChild(slab);
+        mkCoverHalf(pivot, side);
         rb.appendChild(pivot);
         return plane;
       };
@@ -1365,43 +1531,7 @@
       r.cvsR.width = CANVAS_W; r.cvsR.height = CANVAS_H;
       r.draw(r.cvsL, 0);
       r.draw(r.cvsR, 1);
-      // --- covers ----------------------------------------------------------
-      // Layering (reader is at +Z): pages z=0 > page slabs > inner board
-      // > outer boards (faces -Z).
-      // Front view: the inner board shows as a solid border around the
-      // spread. Back view (a real open book): the front cover is the LEFT
-      // wing in reading view, so from behind the solid back cover is on
-      // the viewer's left and the front-cover art on the viewer's right —
-      // the art therefore sits on the book's -X half. The art is the same
-      // image the book has on the shelf; pages are FrontSide so the back
-      // shows cover board, not mirrored text.
-      // (r.visEl isn't assigned until flight start — resolve it here; the
-      // RAW attribute is the "#cover-<id>" string — A-Frame's parsed
-      // getAttribute would hand back the resolved HTMLImageElement.)
-      const vis = box.querySelector('.book-visual') || box;
-      const coverPlane = vis.querySelector('a-plane');
-      const coverSrc = coverPlane
-        ? window.HTMLElement.prototype.getAttribute.call(coverPlane, 'src')
-        : null;
-      const coverBase = (box.dataset.baseColor) || '#4A3B32';
-      const mkCover = (z, ry, image, x, w) => {
-        const c = document.createElement('a-plane');
-        c.setAttribute('width', String(w));
-        c.setAttribute('height', String(PAGE_H + 0.03));
-        c.setAttribute('position', x + ' ' + PAGE_H / 2 + ' ' + z);
-        if (ry) { c.setAttribute('rotation', '0 ' + ry + ' 0'); }
-        if (image && coverSrc) { c.setAttribute('src', coverSrc); }
-        else { c.setAttribute('color', coverBase); }
-        c.setAttribute('shader', 'flat');
-        rb.appendChild(c);
-      };
-      // Inner board (facing the reader, +Z): solid cover behind the pages,
-      // visible as the border around the spread. Outer boards (facing
-      // away, -Z): solid on the back-cover half (+X), portrait cover art
-      // on the front-cover half (-X) at its natural aspect ratio.
-      mkCover(-0.016, 0, false, '0', PAGE_W * 2 + 0.06);
-      mkCover(-0.0195, 180, false, String(PAGE_W / 2), PAGE_W + 0.03);
-      mkCover(-0.0195, 180, true, String(-PAGE_W / 2), PAGE_W + 0.03);
+      // --- covers: built per-pivot inside mkPage (see mkCoverHalf) -------
       rb.setAttribute('position', READER_POS.x + ' ' + READER_POS.y + ' ' + READER_POS.z);
       rb.setAttribute('rotation', READER_TILT_X + ' 0 0');
       r.rbEl = rb;
@@ -1412,14 +1542,13 @@
       //               close & return to shelf
       //   left hand:  d-pad left (9) = prev, d-pad right (10) = next,
       //               d-pad up (7) = close & return
-      //   trigger (0, either hand) opens books in selection mode and
-      //   doubles as next-page while reading.
+      //   trigger (0, either hand) opens books in selection mode only;
+      //   in the reader the trigger is inert (page turns are face/d-pad).
       // Driver quirk: pressing right-hand X/Y ALSO lights left gamepad
       // buttons 4/5 — unbound here, so it's harmless. Right index 10
       // (grip or menu) is likewise unbound.
       const RIGHT_BTNS = { prev: 7, next: 5, close: 8 };
       const LEFT_BTNS = { prev: 9, next: 10, close: 7 };
-      //r.onTrigger = () => { reader.next(); };
       r.onBtnNext = () => { reader.next(); };
       r.onBtnPrev = () => { reader.prev(); };
       r.onBtnClose = () => { reader.closeBook(); };
@@ -1427,6 +1556,8 @@
       // recorded as [el, name, fn] so teardown removes them per element.
       // Same event name on both hands is fine: e.g. left d-pad up (7)
       // and right face X (7) are distinct listeners on distinct elements.
+      // (The trigger is NOT bound while reading — page turns are
+      // face/d-pad buttons only.)
       r.listeners = [];
       [[document.getElementById('sf-ctrl-right'), RIGHT_BTNS],
        [document.getElementById('sf-ctrl-left'), LEFT_BTNS]]
@@ -1434,8 +1565,7 @@
         .forEach((c) => {
           const el = c[0];
           const btns = c[1];
-          [['sf-triggerdown', r.onTrigger],
-           ['sf-b' + btns.prev + 'down', r.onBtnPrev],
+          [['sf-b' + btns.prev + 'down', r.onBtnPrev],
            ['sf-b' + btns.next + 'down', r.onBtnNext],
            ['sf-b' + btns.close + 'down', r.onBtnClose]
           ].forEach((l) => {
@@ -1453,12 +1583,15 @@
       r.visEl.setAttribute('scale', '1 1 1');
       if (r.visEl.object3D) { r.visEl.object3D.getWorldPosition(r.from); }
       // The closed book REMAINS a DOM child of its hitbox for its whole
-      // life: A-Frame's disconnectedCallback tears every component down on
-      // a reparent and never re-inits them, so the vis is never moved in
-      // the DOM — while open it is simply hidden at the shelf, the open
-      // spread appears at the hand, and fly-back reveals the closed book
-      // again.
-      r.visEl.setAttribute('visible', 'false');
+      // life: A-Frame's disconnectedCallback tears every component down
+      // on a reparent and never re-inits them, so the vis is never moved
+      // in the DOM. It also stays VISIBLE during the fly — step() drives
+      // its hitbox-local position along the same world-space path the
+      // fly-back animates, so the book visibly travels to the hand
+      // instead of vanishing for the flight's 800 ms. r.world is
+      // initialized to r.from so a frame-0 closeBook() reverses from the
+      // shelf, not from (0,0,0).
+      r.world.copy(r.from);
       r.phase = 'fly';
       r.t = 0;
     },
