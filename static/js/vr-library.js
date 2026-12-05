@@ -35,10 +35,11 @@
  *     flies to the selecting controller and opens as a two-page spread
  *     rendered from /vr-book-text/<id>/ onto page textures (no DOM exists
  *     in immersive VR, so the text is drawn to canvases, not embedded).
- *     Reader controls (right hand, verified via ?debug=1): face A (4) =
- *     close & return to shelf, face B (5) = next page, stick click (3) =
- *     previous. Alternates: trigger (0) = next, grip (1, or 10 on the
- *     right hand) = previous.
+ *     Book controls (verified via ?debug=1 in-headset): right hand face
+ *     X (7) = previous, face B (5) = next, face Y (8) = close & return to
+ *     shelf; left hand d-pad left (9) = previous, d-pad right (10) =
+ *     next, d-pad up (7) = close & return. Trigger (0, either hand) opens
+ *     a book in selection mode and turns the next page while reading.
  *   - Books without an ebook (audio/comic) fall back to /player/<id>/.
  *   - Mouse click does the same navigation on desktop (no reader there).
  */
@@ -1040,11 +1041,13 @@
    * so the book's text (fetched from /vr-book-text/<id>/) is wrapped and
    * drawn onto canvas page textures.
    *
-   *   face A (btn 4)   close & return the book to its shelf slot
-   *   face B (btn 5)   next page
-   *   stick click (3)  previous page
-   *   trigger (0)      next page    (alternative)
-   *   grip (1, or 10 on the right hand)  previous page (alternative)
+   *   right: face X (7)    previous page
+   *   right: face B (5)    next page
+   *   right: face Y (8)    close & return the book to its shelf slot
+   *   left:  d-pad left (9)   previous page
+   *   left:  d-pad right (10) next page
+   *   left:  d-pad up (7)     close & return the book to its shelf slot
+   *   either: trigger (0)     next page (alternative)
    * ------------------------------------------------------------------ */
 
   const READER_POS = new THREE.Vector3(0, 0.02, -0.22); // in controller space
@@ -1403,27 +1406,43 @@
       rb.setAttribute('rotation', READER_TILT_X + ' 0 0');
       r.rbEl = rb;
       anchorEl.appendChild(rb);
-      // --- in-book controls on the anchor controller ---------------------
-      // Confirmed on the Frame via the ?debug=1 overlay (right hand):
-      // 3 = stick click, 4 = face A, 5 = face B (7/8 = face X/Y, 10 =
-      // grip or menu). Trigger = 0, grip = 1 (right also reports its
-      // grip at 10 — sf-gripalt). If next/prev ever feel off, press each
-      // button with the overlay up and adjust the indices here.
-      const READER_BTNS = { next: 5, prev: 3, close: 4 };
-      r.onTrigger = () => { reader.next(); };
-      r.onGrip = () => { reader.prev(); };
+      // --- in-book controls — both controllers ---------------------------
+      // Confirmed in-headset with the ?debug=1 overlay (user, Dec 2026):
+      //   right hand: face X (7) = prev, face B (5) = next, face Y (8) =
+      //               close & return to shelf
+      //   left hand:  d-pad left (9) = prev, d-pad right (10) = next,
+      //               d-pad up (7) = close & return
+      //   trigger (0, either hand) opens books in selection mode and
+      //   doubles as next-page while reading.
+      // Driver quirk: pressing right-hand X/Y ALSO lights left gamepad
+      // buttons 4/5 — unbound here, so it's harmless. Right index 10
+      // (grip or menu) is likewise unbound.
+      const RIGHT_BTNS = { prev: 7, next: 5, close: 8 };
+      const LEFT_BTNS = { prev: 9, next: 10, close: 7 };
+      //r.onTrigger = () => { reader.next(); };
       r.onBtnNext = () => { reader.next(); };
       r.onBtnPrev = () => { reader.prev(); };
       r.onBtnClose = () => { reader.closeBook(); };
-      r.listeners = [
-        ['sf-triggerdown', r.onTrigger],
-        ['sf-gripdown', r.onGrip],
-        ['sf-gripaltdown', r.onGrip], // right-hand grip (index 10)
-        ['sf-b' + READER_BTNS.next + 'down', r.onBtnNext],
-        ['sf-b' + READER_BTNS.prev + 'down', r.onBtnPrev],
-        ['sf-b' + READER_BTNS.close + 'down', r.onBtnClose],
-      ];
-      r.listeners.forEach((l) => { anchorEl.addEventListener(l[0], l[1]); });
+      // Attach to BOTH controllers (either hand can drive the book),
+      // recorded as [el, name, fn] so teardown removes them per element.
+      // Same event name on both hands is fine: e.g. left d-pad up (7)
+      // and right face X (7) are distinct listeners on distinct elements.
+      r.listeners = [];
+      [[document.getElementById('sf-ctrl-right'), RIGHT_BTNS],
+       [document.getElementById('sf-ctrl-left'), LEFT_BTNS]]
+        .filter((c) => c[0])
+        .forEach((c) => {
+          const el = c[0];
+          const btns = c[1];
+          [['sf-triggerdown', r.onTrigger],
+           ['sf-b' + btns.prev + 'down', r.onBtnPrev],
+           ['sf-b' + btns.next + 'down', r.onBtnNext],
+           ['sf-b' + btns.close + 'down', r.onBtnClose]
+          ].forEach((l) => {
+            el.addEventListener(l[0], l[1]);
+            r.listeners.push([el, l[0], l[1]]);
+          });
+        });
       // --- start the flight -------------------------------------------------
       r.visEl = box.querySelector('.book-visual') || box;
       // releaseVisual() may have just started the 200 ms pop/scale
@@ -1488,7 +1507,9 @@
     },
 
     teardown: function (r) {
-      (r.listeners || []).forEach((l) => { r.anchorEl.removeEventListener(l[0], l[1]); });
+      // listeners are [el, name, fn] tuples — both controllers carry
+      // bindings.
+      (r.listeners || []).forEach((l) => { l[0].removeEventListener(l[1], l[2]); });
       setRaycasterLines(true);
       delete r.box.dataset.checkedOut;
       if (this.active === r) { this.active = null; }
