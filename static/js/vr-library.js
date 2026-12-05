@@ -25,8 +25,14 @@
  *
  * Selection:
  *   - Either laser focusing a book highlights it + shows a title card
- *   - Trigger on a focused book opens it (/player/<id>/)
- *   - Mouse click does the same on desktop
+ *   - Trigger on a focused book opens the IMMERSIVE READER in VR: the book
+ *     flies to the selecting controller and opens as a two-page spread
+ *     rendered from /vr-book-text/<id>/ onto page textures (no DOM exists
+ *     in immersive VR, so the text is drawn to canvases, not embedded).
+ *     Trigger = next page, grip = previous, trigger+grip (within 250 ms)
+ *     closes and returns the book to its shelf slot.
+ *   - Books without an ebook (audio/comic) fall back to /player/<id>/.
+ *   - Mouse click does the same navigation on desktop (no reader there).
  */
 
 (function () {
@@ -40,12 +46,31 @@
   // laser's opposite); negative MODEL_PITCH_BIAS tips the trigger end down
   // and the grip end up. Tune these, not the derivation.
   const MODEL_Z_OFFSET = 0.025;
-  const MODEL_PITCH_BIAS = -0.25;
+  const MODEL_PITCH_BIAS = -0.4; // user: trigger a bit further toward the floor, grip toward the ceiling
 
-  // Test hook: expose the pure geometry->pose math to Node unit tests
-  // (the browser path is unaffected). Placed before the scene guard so it
-  // exists even when no a-scene is present.
-  if (typeof globalThis !== 'undefined') { globalThis.__sfLib = { deriveFromTriangles }; }
+  // Test hook: expose the pure geometry->pose math (and the reader test
+  // entry) to Node/headless unit tests (the browser path is unaffected).
+  // Placed before the scene guard so it exists even when no a-scene is
+  // present; `reader` is resolved at call time, after full initialization.
+  if (typeof globalThis !== 'undefined') {
+    globalThis.__sfLib = {
+      deriveFromTriangles,
+      vrOpenBook: function (id) {
+        const box = document.querySelector('.book-hitbox[data-book-id="' + id + '"]');
+        if (box && sceneEl) {
+          reader.openBook(box, sceneEl.querySelector('[camera]'));
+        }
+      },
+      vrReaderState: function () {
+        return reader.active
+          ? { phase: reader.active.phase, page: reader.active.page, pages: reader.active.pages.length }
+          : null;
+      },
+      vrCloseBook: function () {
+        reader.closeBook();
+      },
+    };
+  }
   // Node loads this file without a DOM: stop here so the hook above works
   // even though everything below needs document.
   if (typeof document === 'undefined') { return; }
@@ -420,14 +445,12 @@
       turnDegrees: { type: 'number', default: 45 },
       smoothing: { type: 'number', default: 9 },
       deadzone: { type: 'number', default: STICK_DEADZONE },
-      snapDuration: { type: 'number', default: 0.24 },
       bounds: { type: 'number', default: 18.5 },
     },
 
     init: function () {
       this.vel = V3();
       this.yaw = 0;
-      this.snap = null; // {from, to, t}
       this.stickArmed = true;
       this.camEl = this.el.querySelector('[camera]');
       this.leftEl = document.getElementById('sf-ctrl-left');
@@ -436,8 +459,7 @@
       this._fwd = V3();
       this._right = V3();
       this._target = V3();
-      this._p0 = V3(); // rig position at snap start (permanent scratch)
-      this._h = V3(); // head XZ at snap start (permanent scratch)
+      this._h = V3(); // head XZ at snap trigger (permanent scratch)
     },
 
     tick: function (_, dt) {
@@ -485,58 +507,46 @@
       this.vel.x += (this._target.x - this.vel.x) * k;
       this.vel.z += (this._target.z - this.vel.z) * k;
 
-      // --- snap turn (right stick x), pivoted at the head ---
+      // --- snap turn (right stick x), INSTANT, pivoted at the head ---
+      // The full turn is applied in a single frame — animating a snap turn
+      // over time reads as slow rotation and is nauseating in VR; an
+      // atomic 45-degree step reads as a deliberate head turn.
       const rsScale = radialScale(rs.x, rs.y);
       const rsX = rs.x * rsScale;
-      if (this.snap) {
-        this.snap.t += dt / this.data.snapDuration;
-        const pr = Math.min(this.snap.t, 1);
-        const e = 1 - Math.pow(1 - pr, 3); // ease-out cubic
-        this.yaw = this.snap.from + (this.snap.to - this.snap.from) * e;
+      if (!this.stickArmed && Math.abs(rsX) < 0.15) {
+        // Hysteresis: snap fires above 0.5, but only re-arms when the stick
+        // is nearly recentered — otherwise thumb jitter near the halfway
+        // point re-triggers rapid snaps.
+        this.stickArmed = true;
+      } else if (this.stickArmed && Math.abs(rsX) > 0.5) {
+        // three.js is right-handed: +rotation.y turns LEFT, so pushing the
+        // stick RIGHT must turn right (negative yaw).
+        const dir = rsX > 0 ? -1 : 1;
+        const a = dir * THREE.MathUtils.degToRad(this.data.turnDegrees);
+        this.yaw += a;
         this.el.object3D.rotation.y = this.yaw;
-        // Rotate around the head, not the rig origin, so room-scale users
-        // who have walked away from their spawn pivot in place.
-        if (this._p0 && this._h) {
-          const a = this.yaw - this.snap.from;
-          const c = Math.cos(a), s = Math.sin(a);
-          const dx = this._p0.x - this._h.x, dz0 = this._p0.z - this._h.z;
-          this.el.object3D.position.set(
-            this._h.x + dx * c + dz0 * s,
-            this._p0.y,
-            this._h.z - dx * s + dz0 * c,
-          );
-        }
-        if (pr >= 1) { this.snap = null; }
-      } else {
-        if (!this.stickArmed && Math.abs(rsX) < 0.15) {
-          // Hysteresis: snap fires above 0.5, but only re-arms when the stick
-          // is nearly recentered — otherwise thumb jitter near the halfway
-          // point re-triggers rapid snaps.
-          this.stickArmed = true;
-        } else if (this.stickArmed && Math.abs(rsX) > 0.5) {
-          // three.js is right-handed: +rotation.y turns LEFT, so pushing the
-          // stick RIGHT must turn right (negative yaw).
-          const dir = rsX > 0 ? -1 : 1;
-          this.snap = {
-            from: this.yaw,
-            to: this.yaw + dir * THREE.MathUtils.degToRad(this.data.turnDegrees),
-            t: 0,
-          };
-          const p = this.el.object3D.position;
-          cam.getWorldPosition(this._h);
-          this._h.set(this._h.x, p.y, this._h.z);
-          this._p0.copy(p); // scratch vector — never null, getWorldPosition(_h) is safe on every trigger
-          this.stickArmed = false;
-          if (R && R.pulse) { R.pulse(0.3, 30); }
-        }
-        this.yaw = this.el.object3D.rotation.y;
+        // Rotate the rig around the head, not the rig origin, so
+        // room-scale users who walked away from their spawn pivot in place.
+        const p = this.el.object3D.position;
+        cam.getWorldPosition(this._h);
+        this._h.set(this._h.x, p.y, this._h.z);
+        const c = Math.cos(a), s = Math.sin(a);
+        const dx = p.x - this._h.x, dz0 = p.z - this._h.z;
+        this.el.object3D.position.set(
+          this._h.x + dx * c + dz0 * s,
+          p.y,
+          this._h.z - dx * s + dz0 * c,
+        );
+        this.stickArmed = false;
+        if (R && R.pulse) { R.pulse(0.3, 30); }
       }
+      this.yaw = this.el.object3D.rotation.y;
 
       // --- room bounds ---
       const p = this.el.object3D.position;
       const b = this.data.bounds;
-      p.x = THREE.MathUtils.clamp(p.x + (this.snap ? 0 : this.vel.x * dt), -b, b);
-      p.z = THREE.MathUtils.clamp(p.z + (this.snap ? 0 : this.vel.z * dt), -b, b);
+      p.x = THREE.MathUtils.clamp(p.x + this.vel.x * dt, -b, b);
+      p.z = THREE.MathUtils.clamp(p.z + this.vel.z * dt, -b, b);
     },
   });
 
@@ -554,9 +564,18 @@
     let focused = null;
     let navigating = false;
 
+    // `box` is the invisible, STATIONARY hitbox volume (.clickable); the
+    // visible book is its .book-visual child. Focus tracking keys off the
+    // hitbox (so the beam never loses the book while the visual slides
+    // forward), while all visual effects (color, scale, pop) target the
+    // visual. A book that is "checked out" (flying to / open in the reader)
+    // ignores focus and selection entirely.
+    function vis (box) { return box.querySelector('.book-visual'); }
+
     function showLabel (box) {
       if (!label) { return; }
-      const wp = box.object3D.getWorldPosition(V3());
+      const v = vis(box);
+      const wp = ((v && v.object3D) ? v : box).object3D.getWorldPosition(V3());
       label.object3D.position.set(wp.x, wp.y + 0.34, wp.z);
       if (labelText) { labelText.setAttribute('value', box.getAttribute('data-book-title') || ''); }
       label.setAttribute('visible', 'true');
@@ -565,28 +584,45 @@
     function releaseVisual () {
       if (!focused) { return; }
       const box = focused;
+      const v = vis(box);
       focused = null;
-      box.setAttribute('color', box.dataset.baseColor);
-      box.setAttribute('animation__focus', {
-        property: 'scale', to: '1 1 1', dur: 100, easing: 'easeOutQuad',
-      });
-      // Animate back to the box's captured base position, not a hardcoded
-      // '0 0 0' — the box sits at the origin of its positioned parent today,
-      // but the animation must not assume that.
-      box.setAttribute('animation__pop', {
-        property: 'position', to: box.dataset.basePos, dur: 200, easing: 'easeOutQuad',
-      });
+      if (v) {
+        v.setAttribute('color', box.dataset.baseColor);
+        v.setAttribute('animation__focus', {
+          property: 'scale', to: '1 1 1', dur: 100, easing: 'easeOutQuad',
+        });
+        // Animate back to the visual's captured base position, not a
+        // hardcoded '0 0 0'.
+        v.setAttribute('animation__pop', {
+          property: 'position', to: box.dataset.basePos, dur: 200, easing: 'easeOutQuad',
+        });
+      }
       if (label) { label.setAttribute('visible', 'false'); }
     }
 
     function setFocus (box, owner) {
+      if (box.dataset.checkedOut) { return; }
+      // While a book is open in the reader, shelf focus stays off:
+      // otherwise pointing across the room pops other books out and floats
+      // the title label over the pages.
+      if (reader.active) { return; }
       if (!box.object3D) { return; }
-      // Capture the box's own position once, at first focus — by then the
-      // entity is initialized (reading object3D at script-load time, before
-      // A-Frame has initialized the scene, would throw). The pop animation
-      // goes to baseZ + 0.15 and back to base, never a hardcoded origin.
-      if (box.dataset.basePos === undefined) {
-        const bp = box.object3D.position;
+      // Hitboxes overlap their neighbours by the selection slack, so a
+      // single ray can intersect several. three sorts intersections by
+      // distance — only the CLOSEST one to the ray gets focus.
+      const rc = owner && owner.components && owner.components.raycaster;
+      if (rc && rc.intersections && rc.intersections.length) {
+        const closestEl = rc.intersections[0].object.el;
+        const closestBook = closestEl && closestEl.closest ? closestEl.closest('.book-hitbox') : closestEl;
+        if (closestBook !== box) { return; }
+      }
+      const v = vis(box);
+      // Capture the visual's own position once, at first focus — by then
+      // the entity is initialized (reading object3D at script-load time,
+      // before A-Frame has initialized the scene, would throw). The pop
+      // animation goes to baseZ + 0.15 and back to base.
+      if (v && v.object3D && box.dataset.basePos === undefined) {
+        const bp = v.object3D.position;
         box.dataset.basePos = bp.x + ' ' + bp.y + ' ' + bp.z;
         box.dataset.popPos = bp.x + ' ' + bp.y + ' ' + (bp.z + 0.15);
       }
@@ -594,15 +630,17 @@
       if (focused === box) { showLabel(box); return; }
       releaseVisual();
       focused = box;
-      box.setAttribute('color', FOCUS_COLOR);
-      // Single animation instance per property; changing `to` re-triggers it,
-      // so hover in/out never fights a second instance.
-      box.setAttribute('animation__focus', {
-        property: 'scale', to: '1.05 1.05 1.05', dur: 100, easing: 'easeOutQuad',
-      });
-      box.setAttribute('animation__pop', {
-        property: 'position', to: box.dataset.popPos, dur: 200, easing: 'easeOutQuad',
-      });
+      if (v) {
+        v.setAttribute('color', FOCUS_COLOR);
+        // Single animation instance per property; changing `to` re-triggers
+        // it, so hover in/out never fights a second instance.
+        v.setAttribute('animation__focus', {
+          property: 'scale', to: '1.05 1.05 1.05', dur: 100, easing: 'easeOutQuad',
+        });
+        v.setAttribute('animation__pop', {
+          property: 'position', to: box.dataset.popPos, dur: 200, easing: 'easeOutQuad',
+        });
+      }
       showLabel(box);
     }
 
@@ -621,15 +659,41 @@
       releaseVisual();
     }
 
-    function selectBook (box, ctrlComp) {
-      if (navigating) { return; }
+    function selectBook (box, ctrlEl) {
+      if (navigating || box.dataset.checkedOut) { return; }
       const id = box.getAttribute('data-book-id');
       if (!id) { return; }
+      if (ctrlEl) {
+        // VR: immersive reader. Release the highlight if this book was the
+        // focused one, then hand off. openBook falls back to /player/<id>/
+        // navigation for books without extractable text.
+        if (focused === box) { releaseVisual(); }
+        reader.openBook(box, ctrlEl);
+        return;
+      }
+      // Desktop: classic navigation.
       navigating = true; // until the page goes away; no double fire
-      if (ctrlComp && ctrlComp.pulse) { ctrlComp.pulse(0.8, 90); }
-      box.setAttribute('color', SELECT_COLOR);
+      const v = vis(box);
+      if (v) { v.setAttribute('color', SELECT_COLOR); }
       if (label) { label.setAttribute('visible', 'false'); }
       setTimeout(() => { window.location.href = '/player/' + id + '/'; }, 160);
+    }
+
+    // Hitboxes overlap by the selection slack, and the raycaster only
+    // emits per-book intersected/cleared when the intersected SET changes.
+    // The closest entity can flip between two already-intersected books
+    // with no set change — the raycaster's closest-changed event covers
+    // that transition (it also re-fires on first hit / all-cleared, which
+    // the per-book listeners already handle idempotently).
+    function wireRaycasterFocus (ownerEl) {
+      if (!ownerEl) { return; }
+      ownerEl.addEventListener('raycaster-closest-entity-changed', (e) => {
+        const els = e.detail && e.detail.els;
+        const el = els && els.length ? els[0] : null;
+        const box = el && el.closest ? el.closest('.book-hitbox') : null;
+        if (box) { setFocus(box, ownerEl); }
+        else { clearFocusFor(ownerEl, focusByRay.get(ownerEl)); }
+      });
     }
 
     // Trigger selects the book THIS controller's laser is on — no
@@ -638,14 +702,19 @@
     ['sf-ctrl-left', 'sf-ctrl-right'].forEach((id) => {
       const el = document.getElementById(id);
       if (!el) { return; }
+      wireRaycasterFocus(el);
       el.addEventListener('sf-triggerdown', () => {
         const box = focusByRay.get(el);
-        if (box) { selectBook(box, el.components['steamframe-controller']); }
+        // Pass the ENTITY, not the component — the reader reparents DOM
+        // nodes under it (anchorEl.appendChild / addEventListener /
+        // object3D.localToWorld all require a DOM element).
+        if (box) { selectBook(box, el); }
       });
     });
 
     document.querySelectorAll('.clickable[data-book-id]').forEach((box) => {
-      box.dataset.baseColor = box.getAttribute('color') || '#4A3B32';
+      const v = box.querySelector('.book-visual');
+      box.dataset.baseColor = (v && v.getAttribute('color')) || '#4A3B32';
 
       const wire = (node) => {
         // A-Frame's raycaster emits raycaster-intersected(-cleared) on the
@@ -674,6 +743,10 @@
         node.addEventListener('click', () => selectBook(box, null));
       });
     });
+    // Desktop hover: the cursor entity's raycaster drives the same
+    // closest-entity focus path as the VR lasers (covers closest flips
+    // inside the overlap slack that per-book events miss).
+    wireRaycasterFocus(document.querySelector('[cursor]'));
 
     // Desktop cursor lifecycle across VR transitions: three's raycaster
     // ignores visibility, so a hidden mouse cursor would keep a frozen ray
@@ -730,7 +803,7 @@
     txt.setAttribute('width', '1.05');
     txt.setAttribute('align', 'left');
     txt.setAttribute('color', '#9ff09f');
-    txt.setAttribute('position', '0 0 0.01');
+    txt.setAttribute('position', '-0.52 0 0.01');
     ov.appendChild(plane);
     ov.appendChild(txt);
     // Set the transform via attributes, not object3D: A-Frame's default
@@ -800,8 +873,420 @@
   }
 
   /* ------------------------------------------------------------------ *
-   * Enter VR button
+   * Immersive reader: the selected book flies to the selecting
+   * controller and opens into a two-page spread. Immersive VR has no DOM,
+   * so the book's text (fetched from /vr-book-text/<id>/) is wrapped and
+   * drawn onto canvas page textures.
+   *
+   *   trigger        next page
+   *   grip           previous page
+   *   trigger+grip   close (within 250 ms), book flies back to its shelf
    * ------------------------------------------------------------------ */
+
+  const READER_POS = new THREE.Vector3(0, 0.02, -0.30); // in controller space
+  const READER_TILT_X = -16; // tilt the spread back toward the face (deg)
+  const PAGE_W = 0.30, PAGE_H = 0.40, PAGE_ANGLE = 8; // per-side V-open (deg)
+  const CANVAS_W = 1024, CANVAS_H = 1360, FONT = '36px Georgia, serif';
+  const MARGIN = 64, LINE_H = 56;
+  const FLY_MS = 800, OPEN_MS = 300;
+  const PAPER = '#f6efe0', INK = '#2a2018';
+
+  // A-Frame 1.5 primitive entities (a-plane, a-box, ...) keep a bare
+  // THREE.Object3D as el.object3D and parent the actual Mesh inside it —
+  // el.object3D.material does NOT exist. This finds the real mesh.
+  function getMesh (el) {
+    if (!el || !el.object3D) { return null; }
+    if (el.object3D.isMesh) { return el.object3D; }
+    const kids = el.object3D.children || [];
+    for (let i = 0; i < kids.length; i++) {
+      if (kids[i].isMesh) { return kids[i]; }
+    }
+    return null;
+  }
+
+  const reader = {
+    active: null,
+
+    step: function (dt) {
+      const r = this.active;
+      // Skip once idle in 'read' — except while page materials are still
+      // unbound: A-Frame may initialize the plane meshes late, and if it
+      // does after we stopped stepping, the textures would never attach.
+      if (!r || (r.phase === 'read' && r.mats)) { return; }
+      // Materials attach as soon as the plane meshes exist. NOTE: A-Frame
+      // initializes the child Mesh asynchronously after appendChild, and
+      // the planes don't exist at all until the fetch resolves — so poll
+      // for the mesh (not object3D: that exists as a bare Object3D from the
+      // start, with no material).
+      if (!r.mats && r.planeL && r.planeR) {
+        const meshL = getMesh(r.planeL);
+        const meshR = getMesh(r.planeR);
+        if (meshL && meshR && meshL.material && meshR.material) {
+          r.mats = true;
+          r.texL = new THREE.CanvasTexture(r.cvsL);
+          r.texR = new THREE.CanvasTexture(r.cvsR);
+          [[meshL, r.texL], [meshR, r.texR]].forEach(([mesh, tex], i) => {
+            // Clone so the two pages (identical material attributes) can't
+            // share one material instance — they must show different maps.
+            const mat = mesh.material.clone();
+            mat.map = tex;
+            mat.side = THREE.DoubleSide;
+            mesh.material = mat;
+            if (i === 0) { r.matL = mat; } else { r.matR = mat; }
+          });
+          this.drawSpread();
+        }
+      }
+      if (r.phase === 'fly') {
+        r.t += dt / FLY_MS;
+        const pr = Math.min(r.t, 1);
+        const e = pr < 0.5 ? 2 * pr * pr : 1 - Math.pow(-2 * pr + 2, 2) / 2;
+        // Target tracks the (moving) hand every frame.
+        const target = r.anchorEl.object3D.localToWorld(READER_POS.clone());
+        r.world.copy(r.from).lerp(target, e);
+        r.visEl.object3D.position.copy(r.hitbox.object3D.worldToLocal(r.world.clone()));
+        if (pr >= 1) {
+          r.anchorEl.appendChild(r.visEl); // park the closed book, hidden
+          r.visEl.setAttribute('visible', 'false');
+          r.rbEl.setAttribute('visible', 'true');
+          r.phase = 'open';
+          r.t = 0;
+        }
+      } else if (r.phase === 'open') {
+        r.t += dt / OPEN_MS;
+        const pr = Math.min(r.t, 1);
+        const s = 0.6 + 0.4 * (1 - Math.pow(1 - pr, 3));
+        r.rbEl.object3D.scale.set(s, s, s);
+        if (pr >= 1) { r.phase = 'read'; }
+      } else if (r.phase === 'fly-back') {
+        r.t += dt / FLY_MS;
+        const pr = Math.min(r.t, 1);
+        const e = 1 - Math.pow(1 - pr, 3);
+        // r.from/r.to are both in the hitbox's local frame — interpolate
+        // locally, no world<->local conversion on the fly-back path.
+        r.world.copy(r.from).lerp(r.to, e);
+        r.visEl.object3D.position.copy(r.world);
+        if (pr >= 1) {
+          r.visEl.setAttribute('visible', 'true');
+          this.teardown(r);
+        }
+      }
+    },
+
+    pulse: function () {
+      const r = this.active;
+      if (!r) { return; }
+      const comp = r.anchorEl.components && r.anchorEl.components['steamframe-controller'];
+      if (comp && comp.pulse) { comp.pulse(0.2, 20); }
+    },
+
+    next: function () {
+      const r = this.active;
+      if (!r || r.phase !== 'read') { return; }
+      // r.page is the RIGHT page of the spread (1, 3, 5...). Past the last
+      // page the trailing endpaper draws blank; don't stop short of it for
+      // even-length books (a 2-page book must still reach page 2).
+      if (r.page >= r.pages.length) { return; }
+      r.page += 2;
+      this.drawSpread();
+      this.pulse();
+    },
+
+    prev: function () {
+      const r = this.active;
+      if (!r || r.phase !== 'read') { return; }
+      if (r.page <= 1) { return; }
+      r.page -= 2;
+      this.drawSpread();
+      this.pulse();
+    },
+
+    drawSpread: function () {
+      const r = this.active;
+      if (!r || !r.mats) { return; }
+      const p = r.page;
+      // Spread rule (like a real book): right page is odd, left is even.
+      // Page 1 opens with the title page on the left.
+      if (p === 1) { r.draw(r.cvsL, 0); r.draw(r.cvsR, 1); }
+      else { r.draw(r.cvsL, p - 1); r.draw(r.cvsR, p); }
+      r.texL.needsUpdate = true;
+      r.texR.needsUpdate = true;
+    },
+
+    openBook: async function (box, anchorEl) {
+      if (this.active || !box || !anchorEl) { return; }
+      const id = box.getAttribute('data-book-id');
+      if (!id) { return; }
+      box.dataset.checkedOut = '1';
+      const r = {
+        box, anchorEl, hitbox: box, phase: 'fetch', page: 1, t: 0,
+        from: new THREE.Vector3(), world: new THREE.Vector3(),
+        lastTrigger: 0, lastGrip: 0,
+      };
+      this.active = r;
+      let data;
+      try {
+        const res = await fetch('/vr-book-text/' + id + '/');
+        if (!res.ok) { throw new Error('HTTP ' + res.status); }
+        data = await res.json();
+        // A 200 with missing text would otherwise throw OUTSIDE the
+        // try/catch (data.text.split) and wedge the book checked out.
+        if (!data || !data.text) { throw new Error('empty text'); }
+      } catch (e) {
+        console.warn('[vr-library] reader fetch failed:', e);
+        if (this.active !== r) { return; } // cancelled while in flight
+        delete box.dataset.checkedOut;
+        this.active = null;
+        // No extractable text (audio/comic book): classic player page.
+        window.location.href = '/player/' + id + '/';
+        return;
+      }
+      if (this.active !== r) { return; } // cancelled while the request was in flight
+      // --- wrap the text into lines, then chunk lines into pages ---------
+      const meas = document.createElement('canvas').getContext('2d');
+      meas.font = FONT;
+      const maxW = CANVAS_W - 2 * MARGIN;
+      const linesPerPage = Math.floor((CANVAS_H - 2 * MARGIN - 50) / LINE_H);
+      const wrapWords = (words) => {
+        const out = [];
+        let line = '';
+        for (let i = 0; i < words.length; i++) {
+          const w = words[i];
+          const test = line ? line + ' ' + w : w;
+          if (ctxW(meas, test) <= maxW || !line) { line = test; }
+          else { out.push(line); line = w; }
+        }
+        if (line) { out.push(line); }
+        return out;
+      };
+      const allLines = [];
+      data.text.split(/\n{2,}/).forEach((chunk, ci) => {
+        const ws = chunk.trim().split(/\s+/).filter(Boolean);
+        if (!ws.length) { return; }
+        if (ci > 0 && allLines.length) { allLines.push(''); } // chapter break
+        allLines.push.apply(allLines, wrapWords(ws));
+      });
+      const pages = [];
+      for (let i = 0; i < allLines.length; i += linesPerPage) {
+        pages.push(allLines.slice(i, i + linesPerPage));
+      }
+      r.pages = pages.length ? pages : [['(empty book)']];
+      r.title = data.title || '';
+      r.author = data.author || '';
+      // --- draw helpers ---------------------------------------------------
+      r.draw = (cvs, pageIndex) => {
+        const ctx = cvs.getContext('2d');
+        ctx.fillStyle = PAPER;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        if (pageIndex > r.pages.length) { return; } // blank trailing endpaper, no number
+        ctx.fillStyle = INK;
+        if (pageIndex === 0) {
+          // Title page.
+          ctx.textAlign = 'center';
+          ctx.font = '46px Georgia, serif';
+          const tw = r.title.split(/\s+/);
+          let line = '';
+          let y = 360;
+          for (let i = 0; i < tw.length; i++) {
+            const test = line ? line + ' ' + tw[i] : tw[i];
+            if (meas2(ctx, test) > maxW && line) {
+              ctx.fillText(line, CANVAS_W / 2, y);
+              y += 62;
+              line = tw[i];
+            } else { line = test; }
+          }
+          if (line) { ctx.fillText(line, CANVAS_W / 2, y); }
+          ctx.font = '32px Georgia, serif';
+          ctx.fillText(r.author, CANVAS_W / 2, y + 130);
+          return;
+        }
+        const lines = r.pages[pageIndex - 1] || [];
+        ctx.font = FONT;
+        ctx.textAlign = 'left';
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i]) { ctx.fillText(lines[i], MARGIN, MARGIN + 30 + i * LINE_H); }
+        }
+        ctx.font = '24px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(pageIndex), CANVAS_W / 2, CANVAS_H - 28);
+      };
+      function meas2 (ctx2, s) {
+        const prev = ctx2.font;
+        const w = ctx2.measureText(s).width;
+        ctx2.font = prev;
+        return w;
+      }
+      function ctxW (ctx2, s) {
+        const prev = ctx2.font;
+        ctx2.font = FONT;
+        const w = ctx2.measureText(s).width;
+        ctx2.font = prev;
+        return w;
+      }
+      // --- build the open-book entity (child of the anchor) ---------------
+      const rb = document.createElement('a-entity');
+      rb.setAttribute('visible', 'false');
+      const spine = document.createElement('a-box');
+      spine.setAttribute('width', '0.024');
+      spine.setAttribute('height', String(PAGE_H));
+      spine.setAttribute('depth', '0.012');
+      spine.setAttribute('position', '0 ' + PAGE_H / 2 + ' 0');
+      spine.setAttribute('color', '#3a2c1c');
+      rb.appendChild(spine);
+      const mkPage = (side) => {
+        const pivot = document.createElement('a-entity');
+        // Hinge around the VERTICAL spine (Y), folding the outer edge
+        // gently toward the reader — not Z, which would tilt the pages
+        // into a crooked screen-plane chevron.
+        pivot.setAttribute('rotation', '0 ' + (side === 'right' ? -PAGE_ANGLE : PAGE_ANGLE) + ' 0');
+        const plane = document.createElement('a-plane');
+        plane.setAttribute('width', String(PAGE_W));
+        plane.setAttribute('height', String(PAGE_H));
+        plane.setAttribute('position', (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' 0');
+        plane.setAttribute('color', PAPER);
+        pivot.appendChild(plane);
+        rb.appendChild(pivot);
+        return plane;
+      };
+      r.planeL = mkPage('left');
+      r.planeR = mkPage('right');
+      r.cvsL = document.createElement('canvas');
+      r.cvsL.width = CANVAS_W; r.cvsL.height = CANVAS_H;
+      r.cvsR = document.createElement('canvas');
+      r.cvsR.width = CANVAS_W; r.cvsR.height = CANVAS_H;
+      r.draw(r.cvsL, 0);
+      r.draw(r.cvsR, 1);
+      rb.setAttribute('position', READER_POS.x + ' ' + READER_POS.y + ' ' + READER_POS.z);
+      rb.setAttribute('rotation', READER_TILT_X + ' 0 0');
+      r.rbEl = rb;
+      anchorEl.appendChild(rb);
+      // --- page-turn input on the anchor controller ------------------------
+      // A single press turns a page, but each press is deferred ~80 ms so
+      // a fast trigger+grip CHORD closes the book instead of flipping a
+      // page (and firing haptics) right before closing.
+      const press = (which) => {
+        if (r.pending && r.pending.which !== which) {
+          clearTimeout(r.pending.t);
+          r.pending = null;
+          reader.closeBook();
+          return;
+        }
+        if (!r.pending) {
+          r.pending = {
+            which,
+            t: setTimeout(() => {
+              r.pending = null;
+              if (which === 'trigger') { reader.next(); } else { reader.prev(); }
+            }, 80),
+          };
+        }
+      };
+      r.onTrigger = () => press('trigger');
+      r.onGrip = () => press('grip');
+      anchorEl.addEventListener('sf-triggerdown', r.onTrigger);
+      anchorEl.addEventListener('sf-gripdown', r.onGrip);
+      // --- start the flight -------------------------------------------------
+      r.visEl = box.querySelector('.book-visual') || box;
+      // releaseVisual() may have just started the 200 ms pop/scale
+      // animations — strip them before fly starts driving position/scale,
+      // or the animation component keeps overwriting position mid-flight.
+      r.visEl.removeAttribute('animation__pop');
+      r.visEl.removeAttribute('animation__focus');
+      r.visEl.setAttribute('scale', '1 1 1');
+      if (r.visEl.object3D) { r.visEl.object3D.getWorldPosition(r.from); }
+      r.phase = 'fly';
+      r.t = 0;
+    },
+
+    closeBook: function () {
+      const r = this.active;
+      if (!r || r.phase === 'fly-back') { return; }
+      if (r.pending) { clearTimeout(r.pending.t); r.pending = null; }
+      if (r.phase === 'fetch') {
+        // Cancelled before the book left the shelf — nothing to fly back.
+        // The fetch continuation sees this.active !== r and bails.
+        delete r.box.dataset.checkedOut;
+        if (this.active === r) { this.active = null; }
+        return;
+      }
+      // Start from where the open spread actually is. (The vis's own
+      // world position is stale: it was reparented under the anchor at
+      // fly-end with its old shelf-local coords left in place.)
+      const from = r.anchorEl.object3D.localToWorld(READER_POS.clone());
+      r.hitbox.appendChild(r.visEl); // back under the shelf hitbox
+      // Both endpoints in the hitbox's LOCAL frame (the hitbox carries no
+      // rotation, so this is a straight world-space line); the shelf slot
+      // is the hitbox's local origin.
+      r.from = r.hitbox.object3D.worldToLocal(from.clone());
+      r.to = new THREE.Vector3(0, 0, 0);
+      r.world = from.clone();
+      r.visEl.setAttribute('visible', 'true'); // closed book visible during fly-back
+      r.rbEl.setAttribute('visible', 'false');
+      r.rbEl.parentNode && r.rbEl.parentNode.removeChild(r.rbEl);
+      this.disposePageGfx(r);
+      r.phase = 'fly-back';
+      r.t = 0;
+    },
+
+    // GPU cleanup for the page textures + cloned materials (a few MB of
+    // VRAM per open book; three never frees these on its own here).
+    disposePageGfx: function (r) {
+      if (r.texL) { r.texL.dispose(); r.texL = null; }
+      if (r.texR) { r.texR.dispose(); r.texR = null; }
+      if (r.matL) { r.matL.dispose(); r.matL = null; }
+      if (r.matR) { r.matR.dispose(); r.matR = null; }
+    },
+
+    teardown: function (r) {
+      r.anchorEl.removeEventListener('sf-triggerdown', r.onTrigger);
+      r.anchorEl.removeEventListener('sf-gripdown', r.onGrip);
+      delete r.box.dataset.checkedOut;
+      if (this.active === r) { this.active = null; }
+    },
+  };
+
+  // Per-frame driver for the flight/open/close animations. A component tick
+  // is the guaranteed per-frame callback (A-Frame 1.5 has no scene-level
+  // 'renderframe' event); the scene's own components are ticked too. The
+  // try/catch keeps a bad frame from killing A-Frame's whole render loop.
+  AFRAME.registerComponent('vr-reader-driver', {
+    tick: function (_, dt) {
+      // Also step while in 'read' until page materials are bound (late
+      // mesh init) — see step().
+      if (reader.active && (reader.active.phase !== 'read' || !reader.active.mats)) {
+        try {
+          reader.step(dt || 16);
+        } catch (e) {
+          console.error('[vr-library] reader step error:', e);
+          const bad = reader.active;
+          if (bad) {
+            // Best-effort cleanup: remove the open-book entity and make the
+            // closed book visible again where it belongs.
+            if (bad.rbEl && bad.rbEl.parentNode) { bad.rbEl.parentNode.removeChild(bad.rbEl); }
+            if (bad.visEl && bad.hitbox) {
+              bad.hitbox.appendChild(bad.visEl);
+              bad.visEl.setAttribute('visible', 'true');
+              bad.visEl.object3D && bad.visEl.object3D.position.set(0, 0, 0);
+            }
+            delete bad.box.dataset.checkedOut;
+            reader.active = null;
+            reader.disposePageGfx(bad);
+          }
+        }
+      }
+    },
+  });
+
+  function initReader () {
+    sceneEl.setAttribute('vr-reader-driver', '');
+    // Leaving VR with a book open would leave it hidden under the (hidden)
+    // desktop controller — fly it home.
+    sceneEl.addEventListener('exit-vr', () => { if (reader.active) { reader.closeBook(); } });
+  }
+
+  /* ------------------------------------------------------------------ *
+  * Enter VR button
+  * ------------------------------------------------------------------ */
 
   function initEnterVRButton () {
     const btn = document.getElementById('enter-vr-btn');
@@ -826,4 +1311,5 @@
   vrDebugOverlayInit();
   initEnterVRButton();
   initSelection();
+  initReader();
 })();

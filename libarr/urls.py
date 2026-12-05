@@ -75,6 +75,7 @@ urlpatterns = [
     path('api/sync-locations/', views.sync_locations, name='sync_locations'),
     path('vr-library/', views.vr_library),
     path('vr-debug/', views.vr_debug),
+    path('vr-book-text/<int:book_id>/', views.vr_book_text),
 ]
 
 

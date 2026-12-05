@@ -1458,6 +1458,44 @@ def vr_debug(request):
 
 
 @login_required
+@require_GET
+def vr_book_text(request, book_id):
+    """Plain text of a book's EPUB, for the in-VR immersive reader.
+
+    The VR scene is a WebGL canvas in immersive mode — DOM (and therefore
+    epub.js) cannot be shown there — so the reader renders this text onto
+    page textures. Same access rules as the player page.
+    """
+    if not can_access_book(request.user, book_id) and not request.user.is_superuser:
+        raise Http404
+    book = get_object_or_404(Book, bookId=book_id)
+    if not book.text_filefield:
+        return JsonResponse({'error': 'no text file'}, status=404)
+    try:
+        from ebooklib import epub as epublib
+        from bs4 import BeautifulSoup
+        e = epublib.read_epub(book.text_filefield.path)
+        parts = []
+        for idref, _linear in e.spine:
+            item = e.get_item_with_id(idref)
+            if item is None or item.media_type != 'application/xhtml+xml':
+                continue
+            soup = BeautifulSoup(item.get_content(), 'html.parser')
+            text = soup.get_text(separator='\n', strip=True)
+            if text:
+                parts.append(text)
+        if not parts:
+            return JsonResponse({'error': 'no extractable text'}, status=500)
+        return JsonResponse({
+            'title': book.title,
+            'author': book.author,
+            'text': '\n\n\n'.join(parts),
+        })
+    except Exception as exc:
+        return JsonResponse({'error': str(exc)}, status=500)
+
+
+@login_required
 def vr_library(request):
     books = fetch_user_permitted_books_with_progress(request.user)
     favourites = BookDisplaySettings.objects.filter(user=request.user)

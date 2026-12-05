@@ -66,14 +66,28 @@
         {% for book in library %}
             
             <a-entity position="{{ book.vr_x }} {{ book.vr_book_y }} {{ book.vr_z }}">
+              {#
+                book-hitbox: invisible, STATIONARY raycast target sized to
+                cover the book at rest AND the +15 cm pop offset (and aiming
+                slack). The raycaster hits this volume, so the visual box can
+                slide forward without the beam losing the book at grazing
+                angles (the old behavior looped: pop out -> beam off -> snap
+                back -> re-focus -> pop out). The hitbox must stay put.
+              #}
               <a-box 
-                  id="book-{{ book.bookId }}"
-                  class="clickable"
-                  depth="0.214" height="0.32" width="{{ book.vr_thickness }}" 
-                  color="#{% cycle '4A3B32' '3A4045' '5C4033' '2F3A4C' '3E2723' %}"
+                  class="clickable book-hitbox"
+                  depth="0.43" height="0.40" width="{{ book.vr_thickness|add:0.10 }}" 
+                  position="0 0 0.09"
+                  material="opacity: 0; color: #000; shader: flat; depthWrite: false"
                   data-book-id="{{ book.bookId }}"
                   data-book-title="{{ book.title|escapejs }}"
                   data-medium="{{ book.medium }}">
+
+                <a-box
+                    id="book-{{ book.bookId }}"
+                    class="book-visual"
+                    depth="0.214" height="0.32" width="{{ book.vr_thickness }}" 
+                    color="#{% cycle '4A3B32' '3A4045' '5C4033' '2F3A4C' '3E2723' %}">
                   
                   <a-text 
                       value="{{ book.title|escape }}" 
@@ -100,6 +114,7 @@
                     <a-sphere position="0 0.17 0.05" radius="0.015" color="#FFD700"></a-sphere>
                   {% endif %}
 
+                </a-box>
               </a-box>
             </a-entity>
 
@@ -156,6 +171,8 @@
 Left stick — move
 Right stick — turn
 Trigger — open book
+In book: trigger — next, grip — back
+Trigger+grip — close &amp; return
 Desktop: WASD + mouse" width="1.1" align="center" color="#E0E0E0" position="0 0 0.01"></a-text>
       </a-entity>
     </a-scene>
