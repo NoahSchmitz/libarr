@@ -13,10 +13,16 @@
  *     local -Z) is derived at runtime from the mesh geometry below, with
  *     small hardware-fit tweaks (MODEL_Z_OFFSET / MODEL_PITCH_BIAS).
  *   - A-Frame 1.5 has no Steam Frame input profile, so the raw WebXR gamepad
- *     is polled directly:
+ *     is polled directly. Button map (confirmed via the ?debug=1 overlay
+ *     in-headset) — the two hands report ASYMMETRIC mappings:
  *       axes[0..1] = thumbstick   (or axes[2..3] if the driver reports a
  *                                  4-axis touchpad+stick layout)
- *       buttons[0] = trigger, buttons[1] = grip
+ *       both hands:  0 = trigger
+ *       left hand:   1 = grip, 3 = stick click, 7/8/9/10 = d-pad
+ *                    up/down/left/right, 12 = menu
+ *       right hand:  3 = stick click, 4/5/7/8 = face A/B/X/Y,
+ *                    10 = grip (left reports it at 1; the right grip is
+ *                    accepted at 1 or 10)
  *
  * Locomotion (VR):
  *   - Left stick  -> smooth view-relative walk (left stick Y = forward)
@@ -29,11 +35,10 @@
  *     flies to the selecting controller and opens as a two-page spread
  *     rendered from /vr-book-text/<id>/ onto page textures (no DOM exists
  *     in immersive VR, so the text is drawn to canvases, not embedded).
- *     Face buttons steer the reader (xr-standard gamepad indices, verify
- *     with ?debug=1): buttons[4] primary face = close & return to shelf
- *     (verified on hardware), buttons[5] secondary face = next page,
- *     buttons[3] thumbstick click = previous. Trigger = next, grip =
- *     previous as alternates.
+ *     Reader controls (right hand, verified via ?debug=1): face A (4) =
+ *     close & return to shelf, face B (5) = next page, stick click (3) =
+ *     previous. Alternates: trigger (0) = next, grip (1, or 10 on the
+ *     right hand) = previous.
  *   - Books without an ebook (audio/comic) fall back to /player/<id>/.
  *   - Mouse click does the same navigation on desktop (no reader there).
  */
@@ -48,7 +53,7 @@
   // laser's opposite); negative MODEL_PITCH_BIAS tips the trigger end down
   // and the grip end up. Tune these, not the derivation.
   const MODEL_Z_OFFSET = 0.025;
-  const MODEL_PITCH_BIAS = -0.6; // user: trigger a bit further toward the floor, grip toward the ceiling
+  const MODEL_PITCH_BIAS = -0.8; // user: trigger a bit further toward the floor, grip toward the ceiling
 
   // Test hook: expose the pure geometry->pose math (and the reader test
   // entry) to Node/headless unit tests (the browser path is unaffected).
@@ -387,18 +392,23 @@
         this.el.emit('sf-stickmoved', this.stick);
       }
 
-      // Buttons: 0 = trigger, 1 = grip (confirmed on the Frame).
-      // The remaining physical buttons (face buttons) are emitted by index
-      // — the reader's mapping is adjustable against ?debug=1 overlay.
+      // Buttons — per-hand map, confirmed via the ?debug=1 overlay
+      // in-headset (the two hands report asymmetric mappings): trigger is
+      // 0 on both; the grip is 1 on the LEFT but 10 on the RIGHT (11 vs 12
+      // button arrays), so the right grip is accepted at 1 OR 10. The rest
+      // is emitted by raw index as sf-b<i> (right face A/B/X/Y = 4/5/7/8,
+      // left d-pad up/down/left/right = 7/8/9/10, left menu = 12).
       const b = gp.buttons || [];
       this.updateButton(b[0], 'sf-trigger');
       this.updateButton(b[1], 'sf-grip');
+      if (this.data.hand === 'right') { this.updateButton(b[10], 'sf-gripalt'); }
       for (let i = 2; i < b.length; i++) { this.updateButton(b[i], 'sf-b' + i); }
 
       // Trigger: subtle pull-back toward the user (+Z in the controller's
       // frame; -Z is the laser direction) + blue glow.
       this.triggerValue = b[0] ? (b[0].value || 0) : 0;
-      this.gripValue = b[1] ? (b[1].value || 0) : 0;
+      this.gripValue = Math.max(b[1] ? (b[1].value || 0) : 0,
+        (this.data.hand === 'right' && b[10]) ? (b[10].value || 0) : 0);
       if (this.modelEl) {
         this.modelEl.object3D.position.z = MODEL_Z_OFFSET + 0.006 * this.triggerValue;
         for (let i = 0; i < this.materials.length; i++) {
@@ -997,11 +1007,19 @@
     }
 
     if (!debugState.overlayText) { return; }
+    // Display names from the in-headset-confirmed mapping (file header);
+    // unknown indices stay raw. (The two hands map differently.)
+    const NAMES = {
+      left: { 0: 'trig', 1: 'grip', 3: 'stick', 7: 'dU', 8: 'dD', 9: 'dL', 10: 'dR', 12: 'menu' },
+      right: { 0: 'trig', 3: 'stick', 4: 'A', 5: 'B', 7: 'X', 8: 'Y' },
+    }[hand] || {};
     const pressed = (gp.buttons || []).map((x, i) => (x && x.pressed ? i : -1)).filter((i) => i >= 0);
     debugState.lines[hand] = hand.toUpperCase() + ' stick(' + stick.x.toFixed(2) + ',' +
       stick.y.toFixed(2) + ') trig=' + trig.toFixed(2) + ' grip=' + grip.toFixed(2) +
       ' btn=' + (gp.buttons || []).length +
-      (pressed.length ? ' down=[' + pressed.join(',') + ']' : '');
+      (pressed.length ? ' down=[' + pressed
+        .map((i) => (NAMES[i] ? NAMES[i] + '(' + i + ')' : String(i)))
+        .join(',') + ']' : '');
     const txt = (debugState.lines.left || 'L: (no gamepad yet)') + '\n' +
       (debugState.lines.right || 'R: (no gamepad yet)');
     if (txt !== debugState.lastTxt) {
@@ -1022,11 +1040,11 @@
    * so the book's text (fetched from /vr-book-text/<id>/) is wrapped and
    * drawn onto canvas page textures.
    *
-   *   face button 2  next page     (index 2 = first face button, see the
-   *   face button 3  previous page ?debug=1 overlay for live indices)
-   *   face button 4  close & return the book to its shelf slot
-   *   trigger        next page     (alternative)
-   *   grip           previous page (alternative)
+   *   face A (btn 4)   close & return the book to its shelf slot
+   *   face B (btn 5)   next page
+   *   stick click (3)  previous page
+   *   trigger (0)      next page    (alternative)
+   *   grip (1, or 10 on the right hand)  previous page (alternative)
    * ------------------------------------------------------------------ */
 
   const READER_POS = new THREE.Vector3(0, 0.02, -0.22); // in controller space
@@ -1386,12 +1404,11 @@
       r.rbEl = rb;
       anchorEl.appendChild(rb);
       // --- in-book controls on the anchor controller ---------------------
-      // Face-button mapping under the WebXR xr-standard profile (SteamVR's
-      // runtime maps to it): 0=trigger 1=grip, 2=touchpad (dead slot on
-      // stick-only controllers), 3=thumbstick click, 4=primary face
-      // button, 5=secondary face button. 4=close is verified on hardware;
-      // if next/prev ever feel off, press each button with the ?debug=1
-      // overlay up and adjust the indices here.
+      // Confirmed on the Frame via the ?debug=1 overlay (right hand):
+      // 3 = stick click, 4 = face A, 5 = face B (7/8 = face X/Y, 10 =
+      // grip or menu). Trigger = 0, grip = 1 (right also reports its
+      // grip at 10 — sf-gripalt). If next/prev ever feel off, press each
+      // button with the overlay up and adjust the indices here.
       const READER_BTNS = { next: 5, prev: 3, close: 4 };
       r.onTrigger = () => { reader.next(); };
       r.onGrip = () => { reader.prev(); };
@@ -1401,6 +1418,7 @@
       r.listeners = [
         ['sf-triggerdown', r.onTrigger],
         ['sf-gripdown', r.onGrip],
+        ['sf-gripaltdown', r.onGrip], // right-hand grip (index 10)
         ['sf-b' + READER_BTNS.next + 'down', r.onBtnNext],
         ['sf-b' + READER_BTNS.prev + 'down', r.onBtnPrev],
         ['sf-b' + READER_BTNS.close + 'down', r.onBtnClose],
