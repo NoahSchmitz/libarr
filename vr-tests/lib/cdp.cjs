@@ -116,39 +116,64 @@ async function launch (port, opts = {}) {
 async function openVrPage (c, pageUrl) {
   const base = new URL(pageUrl).origin;
   const user = process.env.LIBARR_USER;
-  if (user) {
-    if (!process.env.LIBARR_PASS) {
-      throw new Error('LIBARR_USER is set but LIBARR_PASS is missing');
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    if (user) {
+      if (!process.env.LIBARR_PASS) {
+        throw new Error('LIBARR_USER is set but LIBARR_PASS is missing');
+      }
+      await c.S('Page.navigate', { url: base + '/profile/login/?next=' + encodeURIComponent(new URL(pageUrl).pathname) });
+      // Wait for the login FORM (fixed sleeps raced a slow dev server,
+      // leaving the POST with no CSRF token and no session).
+      for (let i = 0; i < 30; i++) {
+        const ready = await c.ev(`!!document.querySelector('input[name="csrfmiddlewaretoken"]')`);
+        if (ready) { break; }
+        await sleep(500);
+      }
+      // awaitPromise: the login is an async IIFE; without it the eval
+      // returns a promise (useless in the log). The body carries `next`
+      // so the 302 lands on the VR page (200) — the view's default
+      // redirect target /profile/ does not exist (404), which used to
+      // make the logged status look like a login failure.
+      const res = (await c.S('Runtime.evaluate', {
+        expression: `(async () => {
+          const token = document.querySelector('input[name="csrfmiddlewaretoken"]');
+          if (!token) return 'NO_TOKEN: ' + location.href;
+          const body = new URLSearchParams({
+            csrfmiddlewaretoken: token.value,
+            username: ${JSON.stringify(user)},
+            password: ${JSON.stringify(process.env.LIBARR_PASS)},
+            next: ${JSON.stringify(new URL(pageUrl).pathname)},
+          });
+          const r = await fetch('/profile/login/', { method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: body.toString(), credentials: 'include' });
+          return 'status=' + r.status + ' redir=' + r.redirected;
+        })()`,
+        returnByValue: true, awaitPromise: true,
+      })).result.value;
+      console.log('  login (attempt ' + attempt + '):', res);
     }
-    await c.S('Page.navigate', { url: base + '/login/' });
-    await sleep(6000);
-    const res = await c.ev(`(async () => {
-      const token = document.querySelector('input[name="csrfmiddlewaretoken"]');
-      if (!token) return 'NO_TOKEN: ' + location.href;
-      const body = new URLSearchParams({
-        csrfmiddlewaretoken: token.value,
-        username: ${JSON.stringify(user)},
-        password: ${JSON.stringify(process.env.LIBARR_PASS)},
-      });
-      const r = await fetch('/login/', { method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: body.toString(), credentials: 'include' });
-      return 'status=' + r.status + ' redir=' + r.redirected;
-    })()`);
-    console.log('  login:', res);
-  }
-  await c.S('Page.navigate', { url: pageUrl });
-  const t0 = Date.now();
-  for (;;) {
-    const n = await c.ev(`document.querySelectorAll('.book-hitbox').length`);
-    if (n > 0) { return { base, bookCount: n }; }
-    if (Date.now() - t0 > 60000) {
+    await c.S('Page.navigate', { url: pageUrl });
+    // Poll for the shelf. If nothing shows up, one full retry (a
+    // transient dev-server hiccup during login — e.g. an auto-reload —
+    // used to cost a whole 60 s stall per suite).
+    const t0 = Date.now();
+    let n = 0;
+    for (;;) {
+      n = await c.ev(`document.querySelectorAll('.book-hitbox').length`);
+      if (n > 0) { return { base, bookCount: n }; }
+      if (Date.now() - t0 > 25000) { break; }
+      await sleep(1000);
+    }
+    if (attempt === 2) {
       const loc = await c.ev('location.href');
-      throw new Error('no books on the shelf after 60 s (auth failed, or wrong ' +
-        'page). page=' + loc + ' — check LIBARR_USER/LIBARR_PASS and pageUrl.');
+      throw new Error('no books on the shelf after two login attempts ' +
+        '(auth failed, or wrong page). page=' + loc +
+        ' — check LIBARR_USER/LIBARR_PASS and pageUrl.');
     }
-    await sleep(1000);
+    console.log('  no books after attempt 1 — retrying login…');
   }
+  throw new Error('unreachable');
 }
 
 // Poll __sfLib.vrReaderState() until phase === 'read' (the reader is

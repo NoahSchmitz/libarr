@@ -24,11 +24,11 @@ const BOOK_ID = process.env.BIG_BOOK_ID || '9999';
   try {
     const { base } = await cdp.openVrPage(c, pageUrl);
 
-    const info = JSON.parse(await ev(`(() => {
+    const info = JSON.parse(await ev(`JSON.stringify((() => {
       const b = Array.from(document.querySelectorAll('.book-hitbox'))
         .find((x) => x.getAttribute('data-book-id') === ${JSON.stringify(BOOK_ID)});
       return b ? { title: b.getAttribute('data-book-title') } : null;
-    })()`));
+    })())`));
     if (!info) {
       console.log(`SKIP bigbook: book ${BOOK_ID} not in this library —` +
         ' run vr-tests/fixtures/make-big-book.py to create it (see README).');
