@@ -1258,8 +1258,112 @@
     return Math.max(r.pages.length, Math.ceil(estLines / r.linesPerPage));
   }
 
+  const COVER_T = 0.0035;      // 3.5 mm hardcover boards & spine
+  const MIN_BOOK_T = 0.008;    // 8 mm thinnest page block (short works)
+  const MAX_BOOK_T = 0.038;    // 38 mm thickest page block (long tomes)
+  const MIN_SIDE_T = 0.0018;   // 1.8 mm minimum leaf stack per side
+  const STRIPE_UNIT = 0.016;   // 16 mm of paper per procedural stripe cycle
+
+  function computeBookThickness (totalWords) {
+    if (!totalWords || totalWords <= 0) { return MIN_BOOK_T; }
+    // ~0.18 mm per 1,000 words: 20k -> ~9.6 mm, 80k -> ~20.4 mm, 180k+ -> 38 mm
+    return THREE.MathUtils.clamp(0.006 + totalWords * 0.00000018, MIN_BOOK_T, MAX_BOOK_T);
+  }
+
+  // Cached procedural paper-edge stripe canvases (shared pixel source across books):
+  //   vert  (256x16): vertical stripes along U for +/-X fore-edge & gutter faces
+  //   horiz (16x256): horizontal stripes along V for +/-Y top & bottom faces
+  let pageEdgeCanvases = null;
+  function getPageEdgeCanvases () {
+    if (pageEdgeCanvases) { return pageEdgeCanvases; }
+    const N = 256;
+    const T = 16;
+    const vert = document.createElement('canvas');
+    vert.width = N; vert.height = T;
+    const horiz = document.createElement('canvas');
+    horiz.width = T; horiz.height = N;
+    const vCtx = vert.getContext('2d');
+    const hCtx = horiz.getContext('2d');
+    let seed = 0x51f15e;
+    const nextRand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return (seed & 0xff) / 255;
+    };
+    for (let i = 0; i < N; i++) {
+      // Soft signature banding + subtle per-leaf tonal drift around warm cream
+      const wave = Math.sin(i * 0.24) * 4;
+      const jitter = (nextRand() - 0.5) * 14;
+      const seam = (i % 5 === 0) ? -12 : (i % 13 === 0 ? -7 : 0);
+      const delta = Math.round(wave + jitter + seam);
+      const r = THREE.MathUtils.clamp(237 + delta, 195, 248);
+      const g = THREE.MathUtils.clamp(229 + delta, 186, 241);
+      const b = THREE.MathUtils.clamp(212 + delta, 168, 226);
+      const fill = 'rgb(' + r + ',' + g + ',' + b + ')';
+      vCtx.fillStyle = fill;
+      vCtx.fillRect(i, 0, 1, T);
+      hCtx.fillStyle = fill;
+      hCtx.fillRect(0, i, T, 1);
+    }
+    pageEdgeCanvases = { vert, horiz };
+    return pageEdgeCanvases;
+  }
+
+  // Resolve the shelf book's cover texture without duplicating VRAM when already loaded.
+  function resolveCoverTexture (coverPlane, coverSrc) {
+    const cm = getMesh(coverPlane);
+    if (cm && cm.material && cm.material.map) {
+      return { tex: cm.material.map, owned: false };
+    }
+    if (!coverSrc) { return null; }
+    if (coverSrc.charAt(0) === '#') {
+      const img = document.querySelector(coverSrc);
+      if (img) {
+        const tex = new THREE.Texture(img);
+        if (THREE.SRGBColorSpace) { tex.colorSpace = THREE.SRGBColorSpace; }
+        if (img.complete && img.naturalWidth) { tex.needsUpdate = true; }
+        else { img.addEventListener('load', () => { tex.needsUpdate = true; }, { once: true }); }
+        return { tex, owned: true };
+      }
+    }
+    const tex = new THREE.TextureLoader().load(coverSrc);
+    if (THREE.SRGBColorSpace) { tex.colorSpace = THREE.SRGBColorSpace; }
+    return { tex, owned: true };
+  }
+
   const reader = {
     active: null,
+
+    pulse: function () {
+      const r = this.active;
+      if (!r) { return; }
+      const comp = r.anchorEl.components && r.anchorEl.components['steamframe-controller'];
+      if (comp && comp.pulse) { comp.pulse(0.2, 20); }
+    },
+
+    next: function () {
+      const r = this.active;
+      if (!r || r.phase !== 'read') { return; }
+      // No turning while the text is still fetching (nothing to turn to
+      // yet) or after a failed fetch (error page).
+      if (r.textState === 'loading' || r.textState === 'error') { return; }
+      // Bound: exact count once wrapping is done, estimate while it runs
+      // (the estimate grows as text wraps, so the user can keep turning
+      // ahead of the wrap; overshooting lands on the blank endpaper).
+      const bound = r.wrapDone ? r.pages.length : estimatePages(r);
+      if (r.page >= bound) { return; }
+      r.page += 2;
+      this.drawSpread();
+      this.pulse();
+    },
+
+    prev: function () {
+      const r = this.active;
+      if (!r || r.phase !== 'read') { return; }
+      if (r.page <= 1) { return; }
+      r.page -= 2;
+      this.drawSpread();
+      this.pulse();
+    },
 
     step: function (dt) {
       const r = this.active;
@@ -1341,38 +1445,6 @@
           this.teardown(r);
         }
       }
-    },
-
-    pulse: function () {
-      const r = this.active;
-      if (!r) { return; }
-      const comp = r.anchorEl.components && r.anchorEl.components['steamframe-controller'];
-      if (comp && comp.pulse) { comp.pulse(0.2, 20); }
-    },
-
-    next: function () {
-      const r = this.active;
-      if (!r || r.phase !== 'read') { return; }
-      // No turning while the text is still fetching (nothing to turn to
-      // yet) or after a failed fetch (error page).
-      if (r.textState === 'loading' || r.textState === 'error') { return; }
-      // Bound: exact count once wrapping is done, estimate while it runs
-      // (the estimate grows as text wraps, so the user can keep turning
-      // ahead of the wrap; overshooting lands on the blank endpaper).
-      const bound = r.wrapDone ? r.pages.length : estimatePages(r);
-      if (r.page >= bound) { return; }
-      r.page += 2;
-      this.drawSpread();
-      this.pulse();
-    },
-
-    prev: function () {
-      const r = this.active;
-      if (!r || r.phase !== 'read') { return; }
-      if (r.page <= 1) { return; }
-      r.page -= 2;
-      this.drawSpread();
-      this.pulse();
     },
 
     drawSpread: function () {
