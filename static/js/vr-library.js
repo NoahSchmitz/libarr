@@ -1263,6 +1263,283 @@
   const MAX_BOOK_T = 0.038;    // 38 mm thickest page block (long tomes)
   const MIN_SIDE_T = 0.0018;   // 1.8 mm minimum leaf stack per side
   const STRIPE_UNIT = 0.016;   // 16 mm of paper per procedural stripe cycle
+  const TURN_MS = 560;          // page-turn animation duration (ms)
+  const LEAF_LIFT = 0.0006;     // 0.6 mm clearance above slab +Z surface
+  const LEAF_SEGS = 14;         // horizontal subdivisions along the curl axis
+  const LEAF_CURL_RAD = 0.3;   // peak mid-turn bend (~12.6 deg) from spine to fore-edge
+  const LEAF_HALF_T = 0.00015;  // half-thickness separating front/back leaf faces
+  const PAPER_BASE = '#f8f4ec'; // clean light paper base visible at outer edges
+
+  // Exact stops from --background-split-page, applied outer edge (0%) -> spine (100%).
+  const SPLIT_PAGE_STOPS = [
+    [0.00, 'rgba(245, 241, 230, 0.05)'],
+    [0.30, 'rgba(247, 238, 228, 0.10)'],
+    [0.50, 'rgba(249, 236, 226, 0.20)'],
+    [0.70, 'rgba(250, 234, 188, 0.40)'],
+    [0.90, 'rgba(252, 232, 190, 0.80)'],
+    [1.00, 'rgba(254, 230, 192, 0.90)'],
+  ];
+
+  function paintPageBackground (ctx, side) {
+    ctx.fillStyle = PAPER_BASE;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    const outerX = side === 'left' ? 0 : CANVAS_W;
+    const spineX = side === 'left' ? CANVAS_W : 0;
+    // Warm parchment gradient building from outer edge (0%) toward the spine (100%)
+    const warm = ctx.createLinearGradient(outerX, 0, spineX, 0);
+    for (let i = 0; i < SPLIT_PAGE_STOPS.length; i++) {
+      warm.addColorStop(SPLIT_PAGE_STOPS[i][0], SPLIT_PAGE_STOPS[i][1]);
+    }
+    ctx.fillStyle = warm;
+    ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    // Broad soft gutter shadow + narrow crease along the inner spine edge
+    const shadowW = Math.round(CANVAS_W * 0.22);
+    const sx0 = side === 'left' ? CANVAS_W - shadowW : shadowW;
+    const gutter = ctx.createLinearGradient(sx0, 0, spineX, 0);
+    gutter.addColorStop(0.00, 'rgba(92, 68, 46, 0.00)');
+    gutter.addColorStop(0.45, 'rgba(92, 68, 46, 0.04)');
+    gutter.addColorStop(0.78, 'rgba(92, 68, 46, 0.11)');
+    gutter.addColorStop(0.96, 'rgba(84, 60, 40, 0.20)');
+    gutter.addColorStop(1.00, 'rgba(72, 50, 32, 0.30)');
+    ctx.fillStyle = gutter;
+    ctx.fillRect(side === 'left' ? CANVAS_W - shadowW : 0, 0, shadowW, CANVAS_H);
+  }
+
+  // Arc-length-preserving curl along local X (spine=0 .. fore-edge=PAGE_W).
+  // bend < 0 bows into -Z (forward right->left turn); bend > 0 bows into +Z (backward).
+  function deformLeafGeometry (r, bend) {
+    if (!r.leafGeoF || !r.leafGeoB) { return; }
+    const cols = LEAF_SEGS + 1;
+    const segLen = PAGE_W / LEAF_SEGS;
+    const xs = r.leafCurveX;
+    const zs = r.leafCurveZ;
+    const nxs = r.leafCurveNX;
+    const nzs = r.leafCurveNZ;
+    let cx = 0;
+    let cz = 0;
+    xs[0] = 0;
+    zs[0] = 0;
+    nxs[0] = 0;
+    nzs[0] = 1;
+    for (let c = 1; c <= LEAF_SEGS; c++) {
+      const uMid = (c - 0.5) / LEAF_SEGS;
+      const uEnd = c / LEAF_SEGS;
+      // Slightly stiffer near the binding, more flex toward the outer edge
+      const midPhi = bend * Math.pow(uMid, 1.15);
+      const endPhi = bend * Math.pow(uEnd, 1.15);
+      cx += segLen * Math.cos(midPhi);
+      cz += segLen * Math.sin(midPhi);
+      xs[c] = cx;
+      zs[c] = cz;
+      nxs[c] = -Math.sin(endPhi);
+      nzs[c] = Math.cos(endPhi);
+    }
+    const posF = r.leafGeoF.attributes.position;
+    const posB = r.leafGeoB.attributes.position;
+    for (let row = 0; row < 2; row++) {
+      const base = row * cols;
+      for (let ix = 0; ix < cols; ix++) {
+        const idx = base + ix;
+        // Front plane: ix=0 at spine, ix=LEAF_SEGS at fore-edge
+        posF.setX(idx, xs[ix] + nxs[ix] * LEAF_HALF_T);
+        posF.setZ(idx, zs[ix] + nzs[ix] * LEAF_HALF_T);
+        // Back plane was rotated PI around Y: ix=0 is fore-edge, ix=LEAF_SEGS is spine
+        const bc = LEAF_SEGS - ix;
+        posB.setX(idx, xs[bc] - nxs[bc] * LEAF_HALF_T);
+        posB.setZ(idx, zs[bc] - nzs[bc] * LEAF_HALF_T);
+      }
+    }
+    posF.needsUpdate = true;
+    posB.needsUpdate = true;
+  }
+
+  const TURN_SOUND_GAIN = 0.155; // overall page-turn volume
+  // Procedural Web Audio paper-turn synth (lazy init, zero external assets).
+  let turnAudioCtx = null;
+  let paperTexBuf = null;
+  let paperBodyBuf = null;
+
+  function getTurnAudio () {
+    const AudioCtx = typeof window !== 'undefined' &&
+      (window.AudioContext || window.webkitAudioContext);
+    if (!AudioCtx) { return null; }
+    if (!turnAudioCtx) { turnAudioCtx = new AudioCtx(); }
+    if (!paperTexBuf) {
+      const sr = turnAudioCtx.sampleRate;
+      const len = Math.floor(sr * 1.6);
+      const tex = turnAudioCtx.createBuffer(1, len, sr);
+      const body = turnAudioCtx.createBuffer(1, len, sr);
+      const tOut = tex.getChannelData(0);
+      const bOut = body.getChannelData(0);
+
+      // Dry paper friction: differentiated white noise shaped by an irregular
+      // stick-slip roughness envelope + sparse micro-crinkle impulses.
+      let prevW = 0;
+      let roughEnv = 0.5;
+      let roughTarget = 0.5;
+      let roughCount = 0;
+      let crinkle = 0;
+      let lpState = 0;
+      const crinkleDecay = Math.exp(-1 / (sr * 0.00055));
+
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        // Differentiate to emphasize dry high-mid paper grain over low rumble
+        const diff = (w - prevW) * 0.5;
+        prevW = w;
+
+        // Choppy fiber-drag modulation (changes target every ~5-14 ms)
+        if (--roughCount <= 0) {
+          roughTarget = 0.25 + Math.random() * 0.75;
+          roughCount = Math.floor(sr * (0.005 + Math.random() * 0.009));
+        }
+        roughEnv += (roughTarget - roughEnv) * 0.006;
+
+        // Occasional tiny paper-stiffness micro-buckles
+        if (Math.random() < 0.0014) {
+          crinkle += (Math.random() * 2 - 1) * 0.7;
+        }
+        crinkle *= crinkleDecay;
+
+        tOut[i] = Math.max(-1, Math.min(1, diff * roughEnv * 0.85 + crinkle * 0.45));
+
+        // Soft low-passed noise for the subtle sheet-flex body layer
+        lpState += (w - lpState) * 0.08;
+        bOut[i] = lpState * 1.4;
+      }
+
+      paperTexBuf = tex;
+      paperBodyBuf = body;
+    }
+    return { ctx: turnAudioCtx, tex: paperTexBuf, body: paperBodyBuf };
+  }
+
+  function playPageTurnSound (dir) {
+    try {
+      const audio = getTurnAudio();
+      if (!audio) { return; }
+      const ctx = audio.ctx;
+      if (ctx.state === 'suspended') { ctx.resume().catch(() => {}); }
+
+      const now = ctx.currentTime + 0.005;
+      const jitter = 0.94 + Math.random() * 0.12;
+      const randOffset = (buf, dur) =>
+        Math.random() * Math.max(0.01, buf.duration - dur - 0.05);
+
+      // Master bus with gentle stereo pan following the turning leaf
+      const master = ctx.createGain();
+      master.gain.value = TURN_SOUND_GAIN;
+      if (typeof ctx.createStereoPanner === 'function') {
+        const pan = ctx.createStereoPanner();
+        const startPan = dir > 0 ? 0.22 : -0.22;
+        pan.pan.setValueAtTime(startPan, now);
+        pan.pan.linearRampToValueAtTime(-startPan, now + 0.26);
+        master.connect(pan);
+        pan.connect(ctx.destination);
+      } else {
+        master.connect(ctx.destination);
+      }
+
+      // Dry lift & slide friction (static broad band — no sweeping wind filter)
+      const slideDur = 0.21;
+      const slideSrc = ctx.createBufferSource();
+      slideSrc.buffer = audio.tex;
+      slideSrc.playbackRate.value = jitter;
+      const slideHP = ctx.createBiquadFilter();
+      slideHP.type = 'highpass';
+      slideHP.frequency.value = 1750;
+      const slideLP = ctx.createBiquadFilter();
+      slideLP.type = 'lowpass';
+      slideLP.frequency.value = 4200;
+      const slideGain = ctx.createGain();
+      slideGain.gain.setValueAtTime(0.0001, now);
+      // Initial crisp separation off the stack, brief dip, lighter mid-flip rustle
+      slideGain.gain.linearRampToValueAtTime(0.65, now + 0.016);
+      slideGain.gain.linearRampToValueAtTime(0.28, now + 0.068);
+      slideGain.gain.linearRampToValueAtTime(0.46, now + 0.125);
+      slideGain.gain.exponentialRampToValueAtTime(0.0001, now + slideDur);
+      slideSrc.connect(slideHP);
+      slideHP.connect(slideLP);
+      slideLP.connect(slideGain);
+      slideGain.connect(master);
+      slideSrc.start(now, randOffset(audio.tex, slideDur), slideDur + 0.02);
+
+      // Subtle low-mid sheet flex (gives paper weight without airflow hiss)
+      const bodyDur = 0.19;
+      const bodySrc = ctx.createBufferSource();
+      bodySrc.buffer = audio.body;
+      bodySrc.playbackRate.value = jitter;
+      const bodyBP = ctx.createBiquadFilter();
+      bodyBP.type = 'bandpass';
+      bodyBP.frequency.value = 420 * jitter;
+      bodyBP.Q.value = 0.65;
+      const bodyGain = ctx.createGain();
+      bodyGain.gain.setValueAtTime(0.0001, now + 0.025);
+      bodyGain.gain.linearRampToValueAtTime(0.3, now + 0.095);
+      bodyGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.025 + bodyDur);
+      bodySrc.connect(bodyBP);
+      bodyBP.connect(bodyGain);
+      bodyGain.connect(master);
+      bodySrc.start(now + 0.025, randOffset(audio.body, bodyDur), bodyDur + 0.02);
+
+      // Soft damped settle as the leaf lands flat on the opposite slab (~200-265 ms)
+      const landAt = now + 0.185;
+      const landDur = 0.085;
+      const landSrc = ctx.createBufferSource();
+      landSrc.buffer = audio.tex;
+      landSrc.playbackRate.value = 0.88 * jitter;
+      const landHP = ctx.createBiquadFilter();
+      landHP.type = 'highpass';
+      landHP.frequency.value = 380;
+      const landLP = ctx.createBiquadFilter();
+      landLP.type = 'lowpass';
+      landLP.frequency.value = 2300;
+      const landGain = ctx.createGain();
+      landGain.gain.setValueAtTime(0.0001, landAt);
+      landGain.gain.linearRampToValueAtTime(0.42, landAt + 0.014);
+      landGain.gain.exponentialRampToValueAtTime(0.0001, landAt + landDur);
+      landSrc.connect(landHP);
+      landHP.connect(landLP);
+      landLP.connect(landGain);
+      landGain.connect(master);
+      landSrc.start(landAt, randOffset(audio.tex, landDur), landDur + 0.02);
+    } catch (e) { /* audio is best-effort */ }
+  }
+
+  function slabDepthsFor (r, page) {
+    const backZ = r.totalT || MIN_BOOK_T;
+    const totalPages = r.wrapDone ? r.pages.length : estimatePages(r);
+    const frac = page <= 1
+      ? 0
+      : (totalPages <= 1
+        ? 0.5
+        : THREE.MathUtils.clamp((page - 1) / (totalPages - 1), 0, 1));
+    const movable = Math.max(0, backZ - 2 * MIN_SIDE_T);
+    return {
+      backZ,
+      dL: MIN_SIDE_T + movable * frac,
+      dR: MIN_SIDE_T + movable * (1 - frac),
+    };
+  }
+
+  // Spine-hinge position and Y-rotation in rb local space for a leaf lying flush
+  // on top of the left or right slab at its current stack height.
+  function leafHingeFor (backZ, slabDepth, side) {
+    const ang = THREE.MathUtils.degToRad(PAGE_ANGLE);
+    const zLocal = -backZ + slabDepth + LEAF_LIFT;
+    if (side === 'right') {
+      return {
+        x: -zLocal * Math.sin(ang),
+        z: zLocal * Math.cos(ang),
+        rotY: -ang,
+      };
+    }
+    return {
+      x: zLocal * Math.sin(ang),
+      z: zLocal * Math.cos(ang),
+      rotY: ang - Math.PI,
+    };
+  }
 
   function computeBookThickness (totalWords) {
     if (!totalWords || totalWords <= 0) { return MIN_BOOK_T; }
@@ -1351,8 +1628,7 @@
       // ahead of the wrap; overshooting lands on the blank endpaper).
       const bound = r.wrapDone ? r.pages.length : estimatePages(r);
       if (r.page >= bound) { return; }
-      r.page += 2;
-      this.drawSpread();
+      this.startTurn(r, r.page + 2, 1);
       this.pulse();
     },
 
@@ -1360,8 +1636,7 @@
       const r = this.active;
       if (!r || r.phase !== 'read') { return; }
       if (r.page <= 1) { return; }
-      r.page -= 2;
-      this.drawSpread();
+      this.startTurn(r, r.page - 2, -1);
       this.pulse();
     },
 
@@ -1370,13 +1645,13 @@
       // Skip once idle in 'read' — except while page materials are still
       // unbound: A-Frame may initialize the plane meshes late, and if it
       // does after we stopped stepping, the textures would never attach.
-      if (!r || (r.phase === 'read' && r.mats)) { return; }
+      if (!r || (r.phase === 'read' && r.mats && !r.turn)) { return; }
       // Materials attach as soon as the plane meshes exist. NOTE: A-Frame
       // initializes the child Mesh asynchronously after appendChild — the
       // book entity is built at open time (before the text arrives), so
       // poll for the mesh (not object3D: that exists as a bare Object3D
       // from the start, with no material).
-      if (!r.mats && r.planeL && r.planeR) {
+      if (!r.mats && r.planeL && r.planeR && r.coverL) {
         const meshL = getMesh(r.planeL);
         const meshR = getMesh(r.planeR);
         const coverMeshL = getMesh(r.coverL);
@@ -1403,13 +1678,15 @@
             r.disposables.push(tex, mat);
             return { tex, mat };
           };
-          r.texL = new THREE.CanvasTexture(r.cvsL);
-          r.texR = new THREE.CanvasTexture(r.cvsR);
-          [r.texL, r.texR].forEach((t) => {
+          const mkPageTex = (cvs) => {
+            const t = new THREE.CanvasTexture(cvs);
             if (THREE.SRGBColorSpace) { t.colorSpace = THREE.SRGBColorSpace; }
             t.anisotropy = aniso;
-          });
-          r.disposables.push(r.texL, r.texR);
+            r.disposables.push(t);
+            return t;
+          };
+          r.texL = mkPageTex(r.cvsL);
+          r.texR = mkPageTex(r.cvsR);
           const bindSlab = (mesh, pageTex, side) => {
             const pageMat = new THREE.MeshBasicMaterial({
               map: pageTex,
@@ -1428,7 +1705,43 @@
           };
           bindSlab(meshL, r.texL, 'left');
           bindSlab(meshR, r.texR, 'right');
-          // Left cover box: front cover art on face 5 (-Z), solid cover color on edges & inside
+          // Turning paper leaf (segmented for mid-turn curl, hinged along local Y)
+          r.leafCvsF = document.createElement('canvas');
+          r.leafCvsF.width = CANVAS_W; r.leafCvsF.height = CANVAS_H;
+          r.leafCvsB = document.createElement('canvas');
+          r.leafCvsB.width = CANVAS_W; r.leafCvsB.height = CANVAS_H;
+          r.leafTexF = mkPageTex(r.leafCvsF);
+          r.leafTexB = mkPageTex(r.leafCvsB);
+          const leafGeoF = new THREE.PlaneGeometry(PAGE_W, PAGE_H, LEAF_SEGS, 1);
+          leafGeoF.translate(PAGE_W / 2, PAGE_H / 2, 0);
+          const leafGeoB = new THREE.PlaneGeometry(PAGE_W, PAGE_H, LEAF_SEGS, 1);
+          leafGeoB.rotateY(Math.PI);
+          leafGeoB.translate(PAGE_W / 2, PAGE_H / 2, 0);
+          r.leafGeoF = leafGeoF;
+          r.leafGeoB = leafGeoB;
+          r.leafCurveX = new Float32Array(LEAF_SEGS + 1);
+          r.leafCurveZ = new Float32Array(LEAF_SEGS + 1);
+          r.leafCurveNX = new Float32Array(LEAF_SEGS + 1);
+          r.leafCurveNZ = new Float32Array(LEAF_SEGS + 1);
+          const leafMatF = new THREE.MeshBasicMaterial({
+            map: r.leafTexF,
+            side: THREE.FrontSide,
+          });
+          const leafMatB = new THREE.MeshBasicMaterial({
+            map: r.leafTexB,
+            side: THREE.FrontSide,
+          });
+          r.disposables.push(leafGeoF, leafGeoB, leafMatF, leafMatB);
+          const leafFront = new THREE.Mesh(leafGeoF, leafMatF);
+          const leafBack = new THREE.Mesh(leafGeoB, leafMatB);
+          leafFront.frustumCulled = false;
+          leafBack.frustumCulled = false;
+          deformLeafGeometry(r, 0);
+          r.leafPivot = new THREE.Group();
+          r.leafPivot.add(leafFront, leafBack);
+          r.leafPivot.visible = false;
+          r.rbEl.object3D.add(r.leafPivot);
+          // Left cover box: front cover art on face 5 (-Z)
           const cov = resolveCoverTexture(r.coverPlane, r.coverSrc);
           if (cov) {
             const boardMat = Array.isArray(coverMeshL.material)
@@ -1445,6 +1758,26 @@
           this.updateBookGeometry(r);
           this.drawSpread();
         }
+      }
+      if (r.turn && r.leafPivot) {
+        r.turn.t += dt / TURN_MS;
+        const pr = Math.min(r.turn.t, 1);
+        const e = pr < 0.5
+          ? 4 * pr * pr * pr
+          : 1 - Math.pow(-2 * pr + 2, 3) / 2;
+        const a = r.turn.from;
+        const b = r.turn.to;
+        const sinArc = Math.sin(Math.PI * e);
+        const archLift = sinArc * 0.003;
+        const bend = -r.turn.dir * LEAF_CURL_RAD * sinArc;
+        deformLeafGeometry(r, bend);
+        r.leafPivot.position.set(
+          a.x + (b.x - a.x) * e,
+          0,
+          a.z + (b.z - a.z) * e + archLift
+        );
+        r.leafPivot.rotation.y = a.rotY + (b.rotY - a.rotY) * e;
+        if (pr >= 1) { this.finishTurn(r); }
       }
       if (r.phase === 'fly') {
         r.t += dt / FLY_MS;
@@ -1488,18 +1821,12 @@
     },
 
     // Size both slabs, covers, spine Z, and edge-stripe repeats from r.totalT and reading progress.
-    updateBookGeometry: function (r) {
+    updateBookGeometry: function (r, dLOverride, dROverride) {
       if (!r || !r.mats || !r.planeL || !r.planeR) { return; }
-      const backZ = r.totalT || MIN_BOOK_T;
-      const totalPages = r.wrapDone ? r.pages.length : estimatePages(r);
-      const frac = r.page <= 1
-        ? 0
-        : (totalPages <= 1
-          ? 0.5
-          : THREE.MathUtils.clamp((r.page - 1) / (totalPages - 1), 0, 1));
-      const movable = Math.max(0, backZ - 2 * MIN_SIDE_T);
-      const dL = MIN_SIDE_T + movable * frac;
-      const dR = MIN_SIDE_T + movable * (1 - frac);
+      const d = slabDepthsFor(r, r.page);
+      const backZ = d.backZ;
+      const dL = dLOverride != null ? dLOverride : d.dL;
+      const dR = dROverride != null ? dROverride : d.dR;
       r.planeL.object3D.scale.z = dL;
       r.planeL.object3D.position.z = -backZ + dL / 2;
       r.planeR.object3D.scale.z = dR;
@@ -1521,8 +1848,8 @@
       const p = r.page;
       // Spread rule (like a real book): right page is odd, left is even.
       // Page 1 opens with the title page on the left.
-      if (p === 1) { r.draw(r.cvsL, 0); r.draw(r.cvsR, 1); }
-      else { r.draw(r.cvsL, p - 1); r.draw(r.cvsR, p); }
+      if (p === 1) { r.draw(r.cvsL, 0, 'left'); r.draw(r.cvsR, 1, 'right'); }
+      else { r.draw(r.cvsL, p - 1, 'left'); r.draw(r.cvsR, p, 'right'); }
       // Either spread page beyond what's wrapped: wrapStep() redraws
       // this spread the frame the page becomes ready.
       r.needPage = p > r.pages.length;
@@ -1582,10 +1909,10 @@
       r.wrapDone = false;
       r.needPage = false;
       // --- draw helpers --------------------------------------------------
-      r.draw = (cvs, pageIndex) => {
+      r.draw = (cvs, pageIndex, side) => {
         const ctx = cvs.getContext('2d');
-        ctx.fillStyle = PAPER;
-        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        const resolvedSide = side || ((cvs === r.cvsL || cvs === r.leafCvsB) ? 'left' : 'right');
+        paintPageBackground(ctx, resolvedSide);
         if (pageIndex > r.pages.length) {
           if (r.wrapDone) { return; } // blank trailing endpaper, no number
             // Page not wrapped yet (or the fetch failed): show a status
@@ -1728,8 +2055,8 @@
       r.cvsL.width = CANVAS_W; r.cvsL.height = CANVAS_H;
       r.cvsR = document.createElement('canvas');
       r.cvsR.width = CANVAS_W; r.cvsR.height = CANVAS_H;
-      r.draw(r.cvsL, 0);
-      r.draw(r.cvsR, 1);
+      r.draw(r.cvsL, 0, 'left');
+      r.draw(r.cvsR, 1, 'right');
       rb.setAttribute('position', READER_POS.x + ' ' + READER_POS.y + ' ' + READER_POS.z);
       rb.setAttribute('rotation', READER_TILT_X + ' 0 0');
       r.rbEl = rb;
@@ -1927,7 +2254,7 @@
           r.pendingLines = [];
         }
         r.wrapDone = true;
-        this.updateBookGeometry(r);
+        if (!r.turn) { this.updateBookGeometry(r); }
       }
       // If the user turned to a page that is still wrapping, redraw the
       // spread the frame it becomes ready (placeholder -> real text).
@@ -1936,10 +2263,65 @@
       // pages…" until the next manual page turn. wrapDone covers the user
       // having turned ahead of the TRUE final page count — draw the blank
       // endpaper instead of a stuck "Preparing pages…".
-      if (r.needPage && r.mats && (r.page <= r.pages.length || r.wrapDone)) {
+      if (r.needPage && r.mats && !r.turn && (r.page <= r.pages.length || r.wrapDone)) {
         r.needPage = false;
         this.drawSpread();
       }
+    },
+
+    startTurn: function (r, targetPage, dir) {
+      if (r.turn) { this.finishTurn(r); }
+      const oldPage = r.page;
+      const oldD = slabDepthsFor(r, oldPage);
+      r.page = targetPage;
+      const newD = slabDepthsFor(r, targetPage);
+      if (!r.mats || !r.leafPivot) {
+        this.drawSpread();
+        return;
+      }
+      const oldLeft = oldPage === 1 ? 0 : oldPage - 1;
+      const oldRight = oldPage;
+      const newLeft = targetPage === 1 ? 0 : targetPage - 1;
+      const newRight = targetPage;
+      let fromHinge, toHinge;
+      if (dir > 0) {
+        // Forward (right -> left): leaf carries old right on +Z and new left on -Z.
+        // Right slab drops immediately to reveal newRight; left slab waits for landing.
+        r.draw(r.leafCvsF, oldRight, 'right');
+        r.draw(r.leafCvsB, newLeft, 'left');
+        r.draw(r.cvsR, newRight, 'right');
+        r.texR.needsUpdate = true;
+        this.updateBookGeometry(r, oldD.dL, newD.dR);
+        fromHinge = leafHingeFor(oldD.backZ, oldD.dR, 'right');
+        toHinge = leafHingeFor(newD.backZ, newD.dL, 'left');
+      } else {
+        // Backward (left -> right): leaf carries old left on -Z and new right on +Z.
+        // Left slab drops immediately to reveal newLeft; right slab waits for landing.
+        r.draw(r.leafCvsB, oldLeft, 'left');
+        r.draw(r.leafCvsF, newRight, 'right');
+        r.draw(r.cvsL, newLeft, 'left');
+        r.texL.needsUpdate = true;
+        this.updateBookGeometry(r, newD.dL, oldD.dR);
+        fromHinge = leafHingeFor(oldD.backZ, oldD.dL, 'left');
+        toHinge = leafHingeFor(newD.backZ, newD.dR, 'right');
+      }
+      r.leafTexF.needsUpdate = true;
+      r.leafTexB.needsUpdate = true;
+      r.needPage = targetPage > r.pages.length;
+      deformLeafGeometry(r, 0);
+      r.leafPivot.position.set(fromHinge.x, 0, fromHinge.z);
+      r.leafPivot.rotation.y = fromHinge.rotY;
+      r.leafPivot.visible = true;
+      r.turn = { t: 0, dir: dir, from: fromHinge, to: toHinge };
+      playPageTurnSound(dir);
+    },
+
+    finishTurn: function (r) {
+      if (!r) { return; }
+      r.turn = null;
+      deformLeafGeometry(r, 0);
+      if (r.leafPivot) { r.leafPivot.visible = false; }
+      this.drawSpread();
     },
 
     closeBook: function () {
@@ -1971,6 +2353,8 @@
       // no-ops on r.mats === false), and step() must not (re)bind fresh
       // CanvasTextures to the detached planes during the fly-back.
       r.mats = false;
+      r.turn = null;
+      r.leafPivot = null;
       r.planeL = null;
       r.planeR = null;
       r.coverL = null;
@@ -1995,6 +2379,16 @@
       r.texR = null;
       r.matL = null;
       r.matR = null;
+      r.leafTexF = null;
+      r.leafTexB = null;
+      r.leafCvsF = null;
+      r.leafCvsB = null;
+      r.leafGeoF = null;
+      r.leafGeoB = null;
+      r.leafCurveX = null;
+      r.leafCurveZ = null;
+      r.leafCurveNX = null;
+      r.leafCurveNZ = null;
       r.edgeTexLX = null;
       r.edgeTexLY = null;
       r.edgeTexRX = null;
@@ -2038,7 +2432,7 @@
       if (!r) { return; }
       // Also step while in 'read' until page materials are bound (late
       // mesh init) — see step().
-      if (r.phase !== 'read' || !r.mats) {
+      if (r.phase !== 'read' || !r.mats || r.turn) {
         try {
           reader.step(dt || 16);
         } catch (e) {
