@@ -35,10 +35,16 @@ const BOOK_ID = process.env.BIG_BOOK_ID || '9999';
       c.close();
       process.exit(0);
     }
-    const m = String(info.title).match(/\[words=(\d+)\]/);
+    // The template renders the title through Django's escapejs filter,
+    // which \u-escapes characters like '=' inside the attribute value.
+    const unescapeJs = (s) => String(s)
+      .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+      .replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+    const title = unescapeJs(info.title);
+    const m = title.match(/\[words=(\d+)\]/);
     if (!m) {
       throw new Error('fixture title has no [words=N] tag — regenerate the fixture ' +
-        '(fixtures/make-big-book.py)');
+        '(fixtures/make-big-book.py). got: ' + title);
     }
     const EXPECT_WORDS = parseInt(m[1], 10);
     console.log('  fixture:', info.title, 'expected words:', EXPECT_WORDS);
@@ -151,14 +157,19 @@ const BOOK_ID = process.env.BIG_BOOK_ID || '9999';
     T.check('no long main-thread block (<1500 ms per frame, whole wrap)',
       frame && frame.max_ms < 1500 && frame.frames > 100, frame);
 
-    // 9. Warm text fetch is fast (server-side LRU cache).
-    const warm = await ev(`(async () => {
-      const t0 = performance.now();
-      const r = await fetch('/vr-book-text/${BOOK_ID}', { credentials: 'include' });
-      const j = await r.json();
-      return { ms: Math.round(performance.now() - t0), bytes: (j.text || '').length };
-    })()`);
-    T.check('warm text fetch < 3 s', warm.ms < 3000 && warm.bytes > 1000000, warm);
+    // 9. Warm text fetch is fast (server-side LRU cache). awaitPromise:
+    //    this is an async IIFE — a plain ev() would hand back a promise.
+    const warm = (await c.S('Runtime.evaluate', {
+      expression: `(async () => {
+        const t0 = performance.now();
+        const r = await fetch('/vr-book-text/${BOOK_ID}', { credentials: 'include' });
+        const j = await r.json();
+        return { ms: Math.round(performance.now() - t0), bytes: (j.text || '').length, status: r.status };
+      })()`,
+      returnByValue: true, awaitPromise: true,
+    })).result.value;
+    T.check('warm text fetch < 3 s', warm && warm.status === 200 &&
+      warm.ms < 3000 && warm.bytes > 1000000, warm);
 
     // 10. Close returns to the shelf cleanly.
     await ev(`__sfLib.vrCloseBook()`);

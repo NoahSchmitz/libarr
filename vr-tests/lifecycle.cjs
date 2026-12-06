@@ -38,45 +38,51 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'lifec
     const dbg = JSON.parse(await ev('JSON.stringify(__sfLib.vrReaderDebug())'));
     T.check('page canvas has wrapped text', typeof dbg.line1 === 'string' && dbg.line1.length > 0, dbg.line1);
 
-    // Cover + page geometry while open.
-    const geom = JSON.parse(await ev(`(() => {
-      const cam = document.querySelector('[camera]');
-      const planes = Array.from(cam.querySelectorAll('a-plane')).map((p) => {
-        const g = p.components.geometry ? p.components.geometry.data : {};
-        return {
-          x: p.components.position.data.x.toFixed(3),
-          z: p.components.position.data.z.toFixed(3),
-          ry: p.components.rotation.data.y,
-          src: p.getAttribute('src'),
-          mat: (p.components.material ? p.components.material.data : {}).shader,
-          hasMap: !!(p.components.material && p.components.material.data.map),
-          srgb: p.components.material && p.components.material.data.map
-            ? p.components.material.data.map.colorSpace === 'srgb' : null,
-          aniso: p.components.material && p.components.material.data.map
-            ? p.components.material.data.map.anisotropy : null,
-        };
-      });
-      return JSON.stringify(planes);
-    })()`));
+    // Cover + page geometry while open. Note: pages/cover halves live
+    // inside per-side PIVOT entities (the pivot carries the +-8 deg page
+    // angle), and A-Frame only instantiates components set via
+    // attributes — so read local positions from components and material
+    // state from the three.js mesh (el.object3D is a bare Object3D;
+    // the Mesh is its child).
+    const geom = JSON.parse(await ev(`JSON.stringify(Array.from(document.querySelectorAll('a-plane')).map((p) => {
+      const pos = p.components.position ? p.components.position.data : null;
+      const rot = p.components.rotation ? p.components.rotation.data : null;
+      const matAttr = p.components.material ? p.components.material.data : {};
+      const mesh = p.object3D && p.object3D.children
+        ? p.object3D.children.find((ch) => ch.isMesh) : null;
+      const tex = mesh && mesh.material ? mesh.material.map : null;
+      return {
+        x: pos ? pos.x : null,
+        z: pos ? pos.z : null,
+        ry: rot ? rot.y : null,
+        src: p.getAttribute('src'),
+        shader: matAttr.shader || null,
+        map: !!tex,
+        srgb: tex ? tex.colorSpace === 'srgb' : null,
+        aniso: tex ? tex.anisotropy : null,
+      };
+    }))`));
     const bySig = (x, z, ry) => geom.find((p) =>
-      Math.abs(parseFloat(p.x) - x) < 0.001 &&
-      Math.abs(parseFloat(p.z) - z) < 0.0015 &&
-      Math.abs(p.ry - ry) < 1e-6);
-    T.check('two page planes at +-0.15',
-      !!bySig(PAGE_X, 0, 0) && !!bySig(-PAGE_X, 0, 0),
-      geom.map((p) => p.x + ',' + p.z + ',ry' + p.ry).join(' | '));
+      p.x !== null &&
+      Math.abs(p.x - x) < 0.001 &&
+      Math.abs(p.z - z) < 0.0015 &&
+      (ry === null || Math.abs(p.ry - ry) < 1e-6));
+    T.check('two page planes at +-0.15, z=0',
+      !!bySig(PAGE_X, 0, null) && !!bySig(-PAGE_X, 0, null),
+      geom.map((p) => (p.x === null ? 'o' : p.x.toFixed(2) + ',' + p.z.toFixed(2) + ',ry' + p.ry)).join(' | '));
     T.check('inner cover halves at +-0.165 / -0.016',
-      !!bySig(HALF_X, INNER_Z, 0) && !!bySig(-HALF_X, INNER_Z, 0));
+      !!bySig(HALF_X, INNER_Z, null) && !!bySig(-HALF_X, INNER_Z, null));
     T.check('outer cover halves at +-0.165 / -0.0195 / ry180',
       !!bySig(HALF_X, OUTER_Z, 180) && !!bySig(-HALF_X, OUTER_Z, 180));
     const outerL = bySig(-HALF_X, OUTER_Z, 180);
     T.check('outer LEFT half carries the cover art texture',
       outerL && outerL.src === '#cover-' + BOOK_ID, outerL && outerL.src);
-    T.check('cover texture sRGB + anisotropy 4',
-      outerL && outerL.srgb === true && outerL.aniso === 4);
-    const pg = bySig(PAGE_X, 0, 0);
-    T.check('page material is basic shader with text map',
-      pg && pg.mat === 'flat' && pg.hasMap === true, pg);
+    T.check('cover texture is sRGB (app only sets anisotropy 4 on page canvases)',
+      outerL && outerL.srgb === true,
+      outerL && { srgb: outerL.srgb, aniso: outerL.aniso });
+    const pg = bySig(PAGE_X, 0, null);
+    T.check('page material unlit (flat) with ink canvas texture',
+      pg && pg.shader === 'flat' && pg.map === true, pg);
 
     await cdp.shot(c, OUT_DIR, 'open.png', 0, 1.7, 2.2, 0, 1.6, 0);
 
@@ -94,13 +100,20 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'lifec
             .find((x) => x.getAttribute('data-book-id') === ${JSON.stringify(BOOK_ID)});
           const v = b && b.querySelector('.book-visual');
           if (!v) { return 'NO_VIS'; }
+          // A-Frame 1.5 primitive: el.object3D is a bare Object3D; the
+          // real meshes are its children. 'visible' is a typed attribute
+          // so getAttribute returns a boolean — stringify it.
+          const mesh = v.object3D && v.object3D.children
+            ? v.object3D.children.find((ch) => ch.isMesh) : null;
+          const txt = v.querySelector('a-text');
+          const tMesh = txt && txt.object3D && txt.object3D.children
+            ? txt.object3D.children.find((ch) => ch.isMesh) : null;
           return {
             parent: v.parentNode && v.parentNode.tagName,
-            visible: v.getAttribute('visible'),
-            textGeom: !!(v.components.text && v.components.text.data && v.components.text.data.geometry),
-            textTex: !!(v.components.text && v.components.text.data && v.components.text.data.map),
-            mesh: !!(v.object3D && v.object3D.children &&
-              v.object3D.children.length > 0 && v.object3D.children[0].isMesh),
+            visible: String(v.getAttribute('visible')),
+            textGeom: !!(tMesh && tMesh.geometry),
+            textTex: !!(tMesh && tMesh.material && tMesh.material.map),
+            mesh: !!mesh,
           };
         })(),
       })`));
@@ -136,7 +149,7 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'lifec
           .find((x) => x.getAttribute('data-book-id') === ${JSON.stringify(BOOK_ID)});
         const v = b && b.querySelector('.book-visual');
         return v ? {
-          visible: v.getAttribute('visible'),
+          visible: String(v.getAttribute('visible')),
           pos: v.object3D.position.toArray().map((n) => n.toFixed(3)),
         } : 'NO_VIS';
       })(),

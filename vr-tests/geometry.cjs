@@ -3,9 +3,14 @@
 // The user-visible regressions: the spine poking above the cover top
 // edge (it was 15 mm too high: centred at spineH/2 instead of PAGE_H/2),
 // and the spine not sitting between the cover boards. Everything is
-// checked in the book's LOCAL frame (spine/cover position+size attrs)
-// so it is independent of the head pose, plus a world-frame no-overhang
+// checked in the book's LOCAL frame (spine position+size attributes) so
+// it is independent of the head pose, plus a world-frame no-overhang
 // check that captures exactly what the eye sees.
+//
+// Detection: the reader's spine is the ONLY a-box in the scene with
+// depth 0.0035 (shelf book boxes and page slabs are all thicker); its
+// parent is the open-book entity. Pages and cover halves live inside
+// per-side pivot entities, so plane lookups walk the subtree.
 'use strict';
 const cdp = require('./lib/cdp.cjs');
 const path = require('path');
@@ -27,73 +32,68 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'geome
     await ev(`__sfLib.vrOpenBook(${JSON.stringify(BOOK_ID)})`);
     await cdp.waitRead(c);
 
-    // Find the open book: the entity that owns the page planes. Works
-    // for the test hook path (vrOpenBook anchors rb under [camera]) and
-    // the real-VR path (rb under a controller entity).
-    const found = await ev(`(() => {
-      for (const ch of document.querySelectorAll('a-entity')) {
-        const n = ch.querySelectorAll(':scope > a-plane').length;
-        if (n >= 2) {
-          return {
-            id: ch.getAttribute('id') || '(no id)',
-            parent: ch.parentNode && ch.parentNode.getAttribute('id'),
-            planes: Array.from(ch.querySelectorAll(':scope > a-plane')).map((p) => ({
-              x: p.components.position.data.x,
-              z: p.components.position.data.z,
-              ry: p.components.rotation.data.y,
-            })),
-          };
-        }
-      }
-      return null;
-    })()`);
-    if (!found) { throw new Error('open book entity not found under controllers'); }
-    console.log('  open book entity:', JSON.stringify(found));
+    // ---- find the open book via its unique spine box -------------------
+    const found = JSON.parse(await ev(`JSON.stringify((() => {
+      const spineEl = Array.from(document.querySelectorAll('a-box'))
+        .find((b) => b.components.geometry &&
+          Math.abs(b.components.geometry.data.depth - ${SPINE_DEPTH}) < 1e-9);
+      const rb = spineEl ? spineEl.parentNode : null;
+      if (!rb || !rb.querySelectorAll) { return null; }
+      return {
+        id: rb.getAttribute('id') || '(no id)',
+        parent: rb.parentNode && rb.parentNode.getAttribute('id'),
+        planeCount: rb.querySelectorAll('a-plane').length,
+      };
+    })())`));
+    T.check('open book found (spine box depth 0.0035)', !!found, found);
+    if (!found) { throw new Error('no spine box — book not open'); }
+    T.check('open book has 6 planes (2 pages + 4 cover halves)',
+      found.planeCount === 6, found.planeCount);
 
     // ---- spine in the book's local frame -------------------------------
-    const spine = JSON.parse(await ev(`(() => {
-      for (const b of document.querySelectorAll('a-entity a-box')) {
-        const g = b.components.geometry && b.components.geometry.data;
-        const p = b.components.position && b.components.position.data;
-        if (g && Math.abs(g.depth - ${SPINE_DEPTH}) < 1e-9) {
-          const txt = b.querySelector('a-text');
-          return {
-            h: g.height, d: g.depth,
-            y: p.y, z: p.z,
-            title: txt ? txt.getAttribute('value') : null,
-          };
-        }
-      }
-      return null;
-    })()`));
-    T.check('spine a-box found (depth 0.0035)', !!spine, spine);
-    if (!spine) { throw new Error('no spine'); }
-    T.check('spine height = cover half height (0.43)', Math.abs(spine.h - HALF_H) < 1e-6, spine.h);
+    const spine = JSON.parse(await ev(`JSON.stringify((() => {
+      const spineEl = Array.from(document.querySelectorAll('a-box'))
+        .find((b) => b.components.geometry &&
+          Math.abs(b.components.geometry.data.depth - ${SPINE_DEPTH}) < 1e-9);
+      if (!spineEl) { return null; }
+      const g = spineEl.components.geometry.data;
+      const p = spineEl.components.position.data;
+      const txt = spineEl.querySelector('a-text');
+      return {
+        h: g.height, d: g.depth,
+        y: p.y, z: p.z,
+        title: txt ? txt.getAttribute('value') : null,
+      };
+    })())`));
+    T.check('spine height = cover half height (0.43)',
+      spine && Math.abs(spine.h - HALF_H) < 1e-6, spine && spine.h);
     T.check('spine centred at PAGE_H/2 (0.20) — the +15 mm bug',
-      Math.abs(spine.y - PAGE_H / 2) < 1e-6, spine.y);
+      spine && Math.abs(spine.y - PAGE_H / 2) < 1e-6, spine && spine.y);
     T.check('spine sits between the cover boards',
-      spine.z <= INNER_Z + 1e-6 && spine.z >= OUTER_Z - 1e-6, spine.z);
+      spine && spine.z <= INNER_Z + 1e-6 && spine.z >= OUTER_Z - 1e-6,
+      spine && spine.z);
     T.check('spine carries the book title text',
-      typeof spine.title === 'string' && spine.title.length > 0,
-      spine.title && spine.title.slice(0, 40));
+      spine && typeof spine.title === 'string' && spine.title.length > 0,
+      spine && spine.title && spine.title.slice(0, 40));
 
     // ---- world-frame: no overhang past the cover extent ----------------
-    const world = JSON.parse(await ev(`(() => {
+    const world = JSON.parse(await ev(`JSON.stringify((() => {
+      const spineEl = Array.from(document.querySelectorAll('a-box'))
+        .find((b) => b.components.geometry &&
+          Math.abs(b.components.geometry.data.depth - ${SPINE_DEPTH}) < 1e-9);
+      if (!spineEl) { return null; }
+      const rb = spineEl.parentNode;
       const box3 = new THREE.Box3();
-      const yrange = (el) => {
-        box3.setFromObject(el);
-        return [box3.min.y, box3.max.y];
-      };
-      let spineEl = null, coverEls = [];
-      for (const ch of document.querySelectorAll('a-entity')) {
-        if (ch.querySelectorAll(':scope > a-plane').length >= 2) {
-          coverEls = Array.from(ch.querySelectorAll(':scope > a-plane'));
-          spineEl = ch.querySelector('a-box');
-        }
-      }
-      if (!spineEl || coverEls.length < 4) { return null; }
-      return { spine: yrange(spineEl), cover: yrange(coverEls[0]) };
-    })()`));
+      // three.js needs Object3Ds, not A-Frame DOM elements.
+      const yrange = (el) => { box3.setFromObject(el.object3D); return [box3.min.y, box3.max.y]; };
+      // cover halves: subtree planes whose local z is behind the pages
+      const covers = Array.from(rb.querySelectorAll('a-plane')).filter((p) => {
+        const pos = p.components.position;
+        return pos && pos.data.z < -0.01;
+      });
+      if (covers.length < 4) { return null; }
+      return { spine: yrange(spineEl), cover: yrange(covers[0]) };
+    })())`));
     T.check('world geometry captured', !!world, world);
     if (world) {
       const [sMin, sMax] = world.spine;
@@ -102,7 +102,8 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'geome
         { spineTop: sMax.toFixed(4), coverTop: cMax.toFixed(4) });
       T.check('spine bottom not below cover bottom', sMin >= cMin - 0.005,
         { spineBot: sMin.toFixed(4), coverBot: cMin.toFixed(4) });
-      T.check('spine/cover vertical overlap > 30 cm', (Math.min(sMax, cMax) - Math.max(sMin, cMin)) > 0.30,
+      T.check('spine/cover vertical overlap > 30 cm',
+        (Math.min(sMax, cMax) - Math.max(sMin, cMin)) > 0.30,
         (Math.min(sMax, cMax) - Math.max(sMin, cMin)).toFixed(3));
     }
 
