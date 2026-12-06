@@ -778,9 +778,13 @@
         if (denomN >= -1e-6) { continue; }
         // Spine plane = box centre offset along the normal; sPlane is
         // where the ray crosses it — the beam stops at the book, so
-        // scoring beyond is phantom (see raySpineDist).
+        // scoring beyond is phantom (see raySpineDist). Raw value, NOT
+        // clamped: a spine behind the ray origin (sPlane <= 0) can't be
+        // aimed, and clamping to 0 used to let a shelf within a hand
+        // width BEHIND the origin win over the one actually aimed.
         aimP0.copy(aimC).addScaledVector(aimN, SPINE_Z_OFF);
-        const sPlane = Math.max(0, aimW.copy(aimP0).sub(o).dot(aimN) / denomN);
+        const sPlane = aimW.copy(aimP0).sub(o).dot(aimN) / denomN;
+        if (sPlane <= 0) { continue; }
         aimP1.copy(aimP0);
         aimP1.y -= SPINE_HALF_H;
         const dist = raySpineDist(o, d, aimP1, aimV, sPlane);
@@ -788,10 +792,15 @@
         // Aisle occlusion: the ray crosses the NEARER spine plane first,
         // so when two books both score, the front one wins even if an
         // occluded spine behind it happens to be closer to the beam line.
-        // Same-plane ties (books on one shelf) break on perpendicular
-        // distance.
-        if (!best || sPlane < bestS - 1e-4 ||
-            (sPlane >= bestS - 1e-4 && dist < bestD)) {
+        // "Same shelf" is a ~5 cm depth band around the best spine plane,
+        // not 1e-4: the unbounded old tie band let any farther aisle with
+        // a smaller dist steal focus through the front shelf, and the
+        // epsilon boundary made same-shelf books with different spine
+        // thicknesses compare at the edge. Inside the band, break ties on
+        // perpendicular distance; a spine more than 5 cm behind the best
+        // plane can never win.
+        if (!best || sPlane < bestS - 0.05 ||
+            (sPlane <= bestS + 0.05 && dist < bestD)) {
           best = box;
           bestS = sPlane;
           bestD = dist;
@@ -1400,27 +1409,17 @@
       // book used to freeze the whole scene). r.textState: 'loading' ->
       // 'ready' (wrapping under a per-frame time budget in wrapStep) ->
       // 'error' (transient fetch failure; stays in VR on an error page).
+      // measureText context for the wrap: the font is set ONCE — the old
+      // per-word font save/restore cost a CSS font-string parse per word
+      // (tens of thousands of layout passes on large books).
       const meas = document.createElement('canvas').getContext('2d');
+      meas.font = FONT;
       const maxW = CANVAS_W - 2 * MARGIN;
-      const wrapWords = (words) => {
-        const out = [];
-        let line = '';
-        for (let i = 0; i < words.length; i++) {
-          const w = words[i];
-          const test = line ? line + ' ' + w : w;
-          if (ctxW(meas, test) <= maxW || !line) { line = test; }
-          else { out.push(line); line = w; }
-        }
-        if (line) { out.push(line); }
-        return out;
-      };
-      r.wrapWords = wrapWords;
       // Streaming wrap state: chapters (blank-line chunks) can be huge —
       // a 30k-word chapter with no breaks — so wrapStep() consumes words
       // in windows and re-checks the time budget between windows; the
       // open line carries across windows so the output is identical to a
       // single-pass wrap.
-      r.ctxW = ctxW;
       r.meas = meas;
       r.maxW = maxW;
       r.ci = -1;
@@ -1498,13 +1497,6 @@
         ctx2.font = prev;
         return w;
       }
-      function ctxW (ctx2, s) {
-        const prev = ctx2.font;
-        ctx2.font = FONT;
-        const w = ctx2.measureText(s).width;
-        ctx2.font = prev;
-        return w;
-      }
       // --- build the open-book entity (child of the anchor) ---------------
       const rb = document.createElement('a-entity');
       rb.setAttribute('visible', 'false');
@@ -1545,7 +1537,11 @@
       const shelfText = vis.querySelector('a-text');
       const wrapN = shelfText ? shelfText.getAttribute('wrap-count') : null;
       if (wrapN) { spineText.setAttribute('wrap-count', String(wrapN)); }
-      spineText.setAttribute('zOffset', '0.002');
+      // z-offset (the primitive attribute is lowercased kebab-case; a
+      // camelCase 'zOffset' attribute is ignored by a-text). At
+      // z = -0.00275 the text already sits 1 mm proud of the spine's
+      // -0.00175 back face; the offset just guarantees no z-fight.
+      spineText.setAttribute('z-offset', '0.002');
       spine.appendChild(spineText);
       rb.appendChild(spine);
       // Cover halves live INSIDE each page pivot so they rotate with the
@@ -1704,7 +1700,11 @@
       let data;
       let lastErr = null;
       for (let attempt = 0; attempt < 4 && !data; attempt++) {
-        if (this.active !== r) { return; } // cancelled while in flight
+        // Cancelled (teardown clears active) or closed (fly-back in
+        // progress): stop — a late completion must not start wrapping a
+        // book that is flying home or redirect the user out of VR after
+        // they already closed it.
+        if (this.active !== r || r.phase === 'fly-back') { return; }
         try {
           const res = await fetch('/vr-book-text/' + id + '/', { cache: 'no-store' });
           if (!res.ok) {
@@ -1728,7 +1728,7 @@
           await new Promise((resolve) => { setTimeout(resolve, 800 * (attempt + 1)); });
         }
       }
-      if (this.active !== r) { return; } // cancelled while in flight
+      if (this.active !== r || r.phase === 'fly-back') { return; } // closed
       if (!data) {
         console.warn('[vr-library] reader fetch failed:', lastErr);
         if (lastErr && lastErr.permanent) {
@@ -1754,6 +1754,10 @@
       if (!r.chunks.length) {
         r.pages = [['(empty book)']];
         r.wrapDone = true;
+        // wrapStep() won't run (wrapDone) — draw '(empty book)' now.
+        // (No-op if the page meshes aren't bound yet: step() draws the
+        // spread the frame it binds them.)
+        this.drawSpread();
       } else {
         r.chunkWords = r.chunks.map((ws) => ws.length);
         r.totalWords = r.chunkWords.reduce((a, b) => a + b, 0);
@@ -1765,18 +1769,21 @@
     // Wrap the next slice of text, bounded to a few ms of main-thread
     // work per frame so the VR render loop never locks up — even for a
     // 3000-page book the wrap trickles in across frames while the user
-    // reads. Words are consumed in windows (4000 at a time) so a single
-    // huge chapter can't eat a whole frame on its own; the open line
-    // carries across windows, keeping the output identical to a
-    // one-pass wrap. The page stream (chapter break blank line between
-    // chunks, linesPerPage per page) matches the old one-shot wrap, so
-    // pagination and page numbers don't change.
+    // reads. Words are consumed in small windows (250 at a time) so the
+    // 6 ms budget check fires BETWEEN windows instead of after 4000
+    // words of work; the open line carries across windows, keeping the
+    // output identical to a one-pass wrap. The page stream (chapter
+    // break blank line between chunks, linesPerPage per page) matches
+    // the old one-shot wrap, so pagination and page numbers don't change.
     wrapStep: function () {
       const r = this.active;
-      if (!r || r.textState !== 'ready' || r.wrapDone) { return; }
+      // A closed book (fly-back in progress) must not keep consuming
+      // frame budget — loadText() bails on the same check.
+      if (!r || r.phase === 'fly-back' || r.textState !== 'ready' || r.wrapDone) { return; }
       const t0 = performance.now();
-      const WINDOW = 4000; // words between budget checks
-      while (this.active === r && performance.now() - t0 < 6) {
+      const WINDOW = 250; // words between budget checks
+      while (this.active === r && r.phase !== 'fly-back' &&
+             performance.now() - t0 < 6) {
         if (r.wrapNext >= r.chunks.length) { break; }
         if (r.wordPos === 0 && r.ci !== r.wrapNext) {
           // New chapter: chapter-break blank line, fresh open line.
@@ -1790,7 +1797,9 @@
         for (let i = r.wordPos; i < end; i++) {
           const w = ws[i];
           const test = line ? line + ' ' + w : w;
-          if (r.ctxW(r.meas, test) <= r.maxW || !line) { line = test; }
+          // meas.font is set once at openBook — no per-word font
+          // re-parse (8000+ layout passes per book used to land here).
+          if (r.meas.measureText(test).width <= r.maxW || !line) { line = test; }
           else { r.pendingLines.push(line); line = w; }
         }
         r.openLine = line;
@@ -1814,7 +1823,12 @@
       }
       // If the user turned to a page that is still wrapping, redraw the
       // spread the frame it becomes ready (placeholder -> real text).
-      if (r.needPage && r.page <= r.pages.length && r.phase === 'read' && r.mats) {
+      // No phase gate: a fast LAN fetch can finish the whole wrap during
+      // the 1.1 s fly+open window, and the canvas would sit on "Fetching
+      // pages…" until the next manual page turn. wrapDone covers the user
+      // having turned ahead of the TRUE final page count — draw the blank
+      // endpaper instead of a stuck "Preparing pages…".
+      if (r.needPage && r.mats && (r.page <= r.pages.length || r.wrapDone)) {
         r.needPage = false;
         this.drawSpread();
       }
@@ -1823,14 +1837,8 @@
     closeBook: function () {
       const r = this.active;
       if (!r || r.phase === 'fly-back') { return; }
-      if (r.phase === 'fetch') {
-        // Cancelled before the book left the shelf — nothing to fly back.
-        // The fetch continuation sees this.active !== r and bails.
-        setRaycasterLines(true);
-        delete r.box.dataset.checkedOut;
-        if (this.active === r) { this.active = null; }
-        return;
-      }
+      // (openBook() flips phase to 'fly' synchronously before returning,
+      // so there is no 'fetch' phase reachable here.)
       // Start from where the book actually is: a mid-flight close reverses
       // from the flight's current world position; an open book sits at
       // READER_POS under its anchor.
@@ -1850,6 +1858,13 @@
       r.rbEl.setAttribute('visible', 'false');
       r.rbEl.parentNode && r.rbEl.parentNode.removeChild(r.rbEl);
       this.disposePageGfx(r);
+      // Kill the page-pipeline handles too: loadText() may still be in
+      // flight (it bails on the fly-back check, and any late drawSpread
+      // no-ops on r.mats === false), and step() must not (re)bind fresh
+      // CanvasTextures to the detached planes during the fly-back.
+      r.mats = false;
+      r.planeL = null;
+      r.planeR = null;
       r.phase = 'fly-back';
       r.t = 0;
     },
@@ -1861,6 +1876,23 @@
       if (r.texR) { r.texR.dispose(); r.texR = null; }
       if (r.matL) { r.matL.dispose(); r.matL = null; }
       if (r.matR) { r.matR.dispose(); r.matR = null; }
+    },
+
+    // Emergency recovery from a bad frame in step()/wrapStep(): put the
+    // closed book back in its slot, dispose the page gfx, and route
+    // through teardown() so the anchor listeners come off and the laser
+    // lines come back on (doing it inline leaked both).
+    abort: function (bad) {
+      if (!bad) { return; }
+      if (bad.rbEl && bad.rbEl.parentNode) { bad.rbEl.parentNode.removeChild(bad.rbEl); }
+      if (bad.visEl && bad.hitbox) {
+        if (bad.visEl.object3D) {
+          bad.visEl.object3D.position.copy(slotLocalPos(bad.box));
+        }
+        bad.visEl.setAttribute('visible', 'true');
+      }
+      this.disposePageGfx(bad);
+      this.teardown(bad); // listeners, lasers, checkedOut, active
     },
 
     teardown: function (r) {
@@ -1888,44 +1920,20 @@
           reader.step(dt || 16);
         } catch (e) {
           console.error('[vr-library] reader step error:', e);
-          // Best-effort cleanup: put the closed book back in its slot, then
-          // route through teardown() so the anchor listeners come off and
-          // the laser lines come back on (doing it inline leaked both).
-          const bad = reader.active;
-          if (bad) {
-            if (bad.rbEl && bad.rbEl.parentNode) { bad.rbEl.parentNode.removeChild(bad.rbEl); }
-            if (bad.visEl && bad.hitbox) {
-              if (bad.visEl.object3D) {
-                bad.visEl.object3D.position.copy(slotLocalPos(bad.box));
-              }
-              bad.visEl.setAttribute('visible', 'true');
-            }
-            reader.disposePageGfx(bad);
-            reader.teardown(bad); // listeners, lasers, checkedOut, active
-          }
+          reader.abort(reader.active);
           return;
         }
       }
       // Incremental text wrap: a few ms of work per frame while a book's
       // text is still being wrapped, so large books never lock the render
-      // loop (same best-effort cleanup on a bad frame).
-      if (r.textState === 'ready' && !r.wrapDone) {
+      // loop. Skipped while fly-back: the book is being closed and its
+      // pipeline must not keep consuming frame budget.
+      if (r.textState === 'ready' && !r.wrapDone && r.phase !== 'fly-back') {
         try {
           reader.wrapStep();
         } catch (e) {
           console.error('[vr-library] wrap step error:', e);
-          const bad = reader.active;
-          if (bad) {
-            if (bad.rbEl && bad.rbEl.parentNode) { bad.rbEl.parentNode.removeChild(bad.rbEl); }
-            if (bad.visEl && bad.hitbox) {
-              if (bad.visEl.object3D) {
-                bad.visEl.object3D.position.copy(slotLocalPos(bad.box));
-              }
-              bad.visEl.setAttribute('visible', 'true');
-            }
-            reader.disposePageGfx(bad);
-            reader.teardown(bad);
-          }
+          reader.abort(reader.active);
         }
       }
     },
