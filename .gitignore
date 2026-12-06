@@ -13,3 +13,5 @@ volume/*
 .vscode/settings.json
 libarr.code-workspace
 long_tasks.log
+# VR test suite artifacts (screenshots)
+vr-tests/out/
