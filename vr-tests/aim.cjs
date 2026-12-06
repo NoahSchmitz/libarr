@@ -134,6 +134,32 @@ function poseExpr (bookTitle, tDx, tDy, eyeDx, eyeDy, eyeDz) {
     T.check('T8 after hops + leaving, nothing stays lit',
       r.state.focused === null && JSON.stringify(r.lit) === '[]');
 
+    // T9: single active laser — the hand that LAST PULLED THE TRIGGER
+    // owns the laser (raycaster enabled, line shown); the other hand's
+    // raycaster is disabled (and line hidden) until it pulls.
+    const rayState = async () => JSON.parse(await c.ev(`JSON.stringify({
+      active: (__sfLib.vrFocusState() || {}).active,
+      lEn: !!document.getElementById('sf-ctrl-left').components.raycaster.data.enabled,
+      rEn: !!document.getElementById('sf-ctrl-right').components.raycaster.data.enabled,
+      lLine: !!document.getElementById('sf-ctrl-left').components.raycaster.data.showLine,
+      rLine: !!document.getElementById('sf-ctrl-right').components.raycaster.data.showLine,
+    })`));
+    let rs9 = await rayState();
+    T.check('T9 laser starts on the right hand',
+      rs9.active === 'sf-ctrl-right' && rs9.rEn && !rs9.lEn && rs9.rLine && !rs9.lLine, rs9);
+    await c.ev(`document.getElementById('sf-ctrl-left')
+      .dispatchEvent(new CustomEvent('sf-triggerdown'))`);
+    await cdp.sleep(250);
+    rs9 = await rayState();
+    T.check('T9 left trigger pull switches the laser to left',
+      rs9.active === 'sf-ctrl-left' && rs9.lEn && !rs9.rEn && rs9.lLine && !rs9.rLine, rs9);
+    await c.ev(`document.getElementById('sf-ctrl-right')
+      .dispatchEvent(new CustomEvent('sf-triggerdown'))`);
+    await cdp.sleep(250);
+    rs9 = await rayState();
+    T.check('T9 right trigger pull switches it back',
+      rs9.active === 'sf-ctrl-right' && rs9.rEn && !rs9.lEn && rs9.rLine && !rs9.lLine, rs9);
+
     T.check('zero page exceptions', c.exceptions.length === 0, c.exceptions.slice(0, 3));
     c.exceptions.forEach((e) => console.log('  exception:', e.slice(0, 200)));
     const f = T.finish();

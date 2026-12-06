@@ -150,6 +150,13 @@
   // headless tests can read which book each raycaster currently points at.
   let focusDebug = null;
 
+  // Single active laser: the controller that LAST PULLED THE TRIGGER owns
+  // the visible laser — its raycaster stays enabled (line shown, aim
+  // assist running, trigger selecting) while the other hand's raycaster
+  // is disabled until it pulls. Default owner: the right hand. Set in
+  // initSelection(); consulted by setRaycasterLines().
+  let activeRayEl = null;
+
   /* ------------------------------------------------------------------ *
    * Geometry -> controller pose
    * ------------------------------------------------------------------ */
@@ -917,14 +924,51 @@
       });
     }
 
+    // --- Single active laser ----------------------------------------------
+    // Only one controller raycaster is live at a time. Ownership passes to
+    // whichever controller LAST PULLED THE TRIGGER (sf-triggerdown is the
+    // >=0.9 squeeze, hysteresis already applied upstream): its laser line
+    // is shown, its aim assist runs, and its trigger selects — while the
+    // other hand's raycaster is disabled. A disabled owner scores no books
+    // (bestBookForRay returns null), so any stale focus entry it left
+    // behind self-clears on the next 100 ms tick.
+    const raycastEls = ['sf-ctrl-left', 'sf-ctrl-right'].map(
+      (id) => document.getElementById(id)).filter(Boolean);
+    if (!activeRayEl) { activeRayEl = document.getElementById('sf-ctrl-right'); }
+    function setRayActive (el, on) {
+      if (!el) { return; }
+      el.setAttribute('raycaster', 'enabled', !!on);
+      // Line follows the active hand, but stays hidden while a book is
+      // open (setRaycasterLines(false) owns that state during reading).
+      el.setAttribute('raycaster', 'showLine', !!on && !reader.active);
+    }
+    function activateRaycast (el) {
+      if (!el || el === activeRayEl) { return; }
+      const old = activeRayEl;
+      activeRayEl = el;
+      setRayActive(old, false);
+      setRayActive(el, true);
+      // Recompute the incoming hand FIRST so clearFocusFor() sees its
+      // entry — when both hands were on the same book the highlight is
+      // kept alive instead of blinking out during the handoff.
+      recomputeFocus(el);
+      if (old && focusByRay.has(old)) {
+        clearFocusFor(old, focusByRay.get(old));
+      }
+    }
+    // Initial state: right hand owns the laser.
+    raycastEls.forEach((el) => setRayActive(el, el === activeRayEl));
+
     // Trigger selects the book THIS controller's laser is on — no
     // cross-hand misfires, and if both lasers share a book, only the
-    // triggering hand's haptics fire.
+    // triggering hand's haptics fire. Pulling the trigger also makes THIS
+    // hand the laser owner (single active raycaster, above).
     ['sf-ctrl-left', 'sf-ctrl-right'].forEach((id) => {
       const el = document.getElementById(id);
       if (!el) { return; }
       wireRaycasterFocus(el);
       el.addEventListener('sf-triggerdown', () => {
+        activateRaycast(el);
         const box = focusByRay.get(el);
         // Pass the ENTITY, not the component — the reader reparents DOM
         // nodes under it (anchorEl.appendChild / addEventListener /
@@ -1006,6 +1050,7 @@
     focusDebug = function () {
       return {
         focused: focused ? focused.getAttribute('data-book-id') : null,
+        active: (activeRayEl && activeRayEl.id) || null,
         byRay: Object.fromEntries(
           Array.from(focusByRay.entries()).map((kv) => [
             (kv[0] && (kv[0].id || kv[0].tagName)) || 'unknown',
@@ -1174,11 +1219,12 @@
     return null;
   }
 
-  // Hide/show the controllers' laser lines while a book is open.
+  // Hide/show the laser lines while a book is open. Only the ACTIVE
+  // raycaster (activeRayEl) ever shows a line.
   function setRaycasterLines (show) {
     ['sf-ctrl-left', 'sf-ctrl-right'].forEach((id) => {
       const el = document.getElementById(id);
-      if (el) { el.setAttribute('raycaster', 'showLine', show); }
+      if (el) { el.setAttribute('raycaster', 'showLine', show && el === activeRayEl); }
     });
   }
 
@@ -1562,7 +1608,7 @@
         // the page plane; the cover boards frame it from outside.
         const slab = document.createElement('a-box');
         slab.setAttribute('width', String(PAGE_W));
-        slab.setAttribute('height', String(PAGE_H - 0.015));
+        slab.setAttribute('height', String(PAGE_H));
         slab.setAttribute('depth', '0.012');
         slab.setAttribute('position', (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' -0.009');
         slab.setAttribute('color', PAPER);
