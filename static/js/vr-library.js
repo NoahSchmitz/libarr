@@ -1396,6 +1396,7 @@
       const r = {
         box, anchorEl, hitbox: box, phase: 'fetch', page: 1, t: 0,
         from: new THREE.Vector3(), world: new THREE.Vector3(),
+        disposed: false,
       };
       this.active = r;
       // Hide the laser lines while the book is open (they'd cross the
@@ -1438,74 +1439,105 @@
       r.linesPerPage = LINES_PER_PAGE;
       r.wrapDone = false;
       r.needPage = false;
-      // --- draw helpers ---------------------------------------------------
+      // --- canvases & textures -------------------------------------------
+      const renderer = anchorEl.sceneEl && anchorEl.sceneEl.renderer;
+      const aniso = renderer
+        ? Math.min(8, renderer.capabilities.getMaxAnisotropy())
+        : 1;
+      const mkPageCanvas = () => {
+        const cvs = document.createElement('canvas');
+        cvs.width = CANVAS_W;
+        cvs.height = CANVAS_H;
+        const tex = new THREE.CanvasTexture(cvs);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = aniso;
+        const mat = new THREE.MeshBasicMaterial({ map: tex });
+        return { cvs, tex, mat };
+      };
+      const leftRes = mkPageCanvas();
+      const rightRes = mkPageCanvas();
+      r.cvsL = leftRes.cvs; r.texL = leftRes.tex; r.pageMatL = leftRes.mat;
+      r.cvsR = rightRes.cvs; r.texR = rightRes.tex; r.pageMatR = rightRes.mat;
+      // A-Frame only disposes its own edge material when rb is removed;
+      // closeBook() should call r.disposePages() to free page textures.
+      r.disposePages = () => {
+        if (r.disposed) { return; }
+        r.disposed = true;
+        r.pageMatL.dispose();
+        r.pageMatR.dispose();
+        r.texL.dispose();
+        r.texR.dispose();
+      };
+      // --- draw helpers --------------------------------------------------
       r.draw = (cvs, pageIndex) => {
         const ctx = cvs.getContext('2d');
-        ctx.fillStyle = PAPER;
-        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-        if (pageIndex > r.pages.length) {
-          if (r.wrapDone) { return; } // blank trailing endpaper, no number
-          // Page not wrapped yet (or the fetch failed): show a status
-          // instead of a blank sheet. wrapStep() redraws the spread as
-          // soon as the page is ready (see r.needPage).
-          let msg = 'Preparing pages\u2026';
-          if (r.textState === 'loading') { msg = 'Fetching pages\u2026'; }
-          else if (r.textState === 'error') { msg = "Couldn't load this book's text."; }
+        const tex = (cvs === r.cvsL) ? r.texL : (cvs === r.cvsR ? r.texR : null);
+        try {
+          ctx.fillStyle = PAPER;
+          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+          if (pageIndex > r.pages.length) {
+            if (r.wrapDone) { return; } // blank trailing endpaper, no number
+            // Page not wrapped yet (or the fetch failed): show a status
+            // instead of a blank sheet. wrapStep() redraws the spread as
+            // soon as the page is ready (see r.needPage).
+            let msg = 'Preparing pages\u2026';
+            if (r.textState === 'loading') { msg = 'Fetching pages\u2026'; }
+            else if (r.textState === 'error') { msg = "Couldn't load this book's text."; }
+            ctx.fillStyle = INK;
+            ctx.font = '30px Georgia, serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(msg, CANVAS_W / 2, CANVAS_H / 2);
+            return;
+          }
           ctx.fillStyle = INK;
-          ctx.font = '30px Georgia, serif';
-          ctx.textAlign = 'center';
-          ctx.fillText(msg, CANVAS_W / 2, CANVAS_H / 2);
-          return;
-        }
-        ctx.fillStyle = INK;
-        if (pageIndex === 0) {
-          // Title page. The title is known from the shelf even while the
-          // text is still fetching; the author arrives with the text.
-          ctx.textAlign = 'center';
-          ctx.font = '46px Georgia, serif';
-          const tw = (r.title || box.dataset.bookTitle || '').split(/\s+/);
-          let line = '';
-          let y = 360;
-          for (let i = 0; i < tw.length; i++) {
-            const test = line ? line + ' ' + tw[i] : tw[i];
-            if (meas2(ctx, test) > maxW && line) {
-              ctx.fillText(line, CANVAS_W / 2, y);
-              y += 62;
-              line = tw[i];
-            } else { line = test; }
+          if (pageIndex === 0) {
+            // Title page. The title is known from the shelf even while the
+            // text is still fetching; the author arrives with the text.
+            ctx.textAlign = 'center';
+            ctx.font = '46px Georgia, serif';
+            const tw = (r.title || box.dataset.bookTitle || '').split(/\s+/);
+            let line = '';
+            let y = 360;
+            for (let i = 0; i < tw.length; i++) {
+              const test = line ? line + ' ' + tw[i] : tw[i];
+              if (ctx.measureText(test).width > maxW && line) {
+                ctx.fillText(line, CANVAS_W / 2, y);
+                y += 62;
+                line = tw[i];
+              } else { line = test; }
+            }
+            if (line) { ctx.fillText(line, CANVAS_W / 2, y); }
+            if (r.author) {
+              ctx.font = '32px Georgia, serif';
+              ctx.fillText(r.author, CANVAS_W / 2, y + 130);
+            }
+            return;
           }
-          if (line) { ctx.fillText(line, CANVAS_W / 2, y); }
-          if (r.author) {
-            ctx.font = '32px Georgia, serif';
-            ctx.fillText(r.author, CANVAS_W / 2, y + 130);
+          const lines = r.pages[pageIndex - 1] || [];
+          ctx.font = FONT;
+          ctx.textAlign = 'left';
+          for (let i = 0; i < lines.length; i++) {
+            if (lines[i]) { ctx.fillText(lines[i], MARGIN, MARGIN + 30 + i * LINE_H); }
           }
-          return;
+          ctx.font = '24px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(String(pageIndex), CANVAS_W / 2, CANVAS_H - 28);
+        } finally {
+          if (tex) { tex.needsUpdate = true; }
         }
-        const lines = r.pages[pageIndex - 1] || [];
-        ctx.font = FONT;
-        ctx.textAlign = 'left';
-        for (let i = 0; i < lines.length; i++) {
-          if (lines[i]) { ctx.fillText(lines[i], MARGIN, MARGIN + 30 + i * LINE_H); }
-        }
-        ctx.font = '24px Georgia, serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(String(pageIndex), CANVAS_W / 2, CANVAS_H - 28);
       };
-      function meas2 (ctx2, s) {
-        const prev = ctx2.font;
-        const w = ctx2.measureText(s).width;
-        ctx2.font = prev;
-        return w;
-      }
-      // --- build the open-book entity (child of the anchor) ---------------
+      // --- build the open-book entity (child of the anchor) --------------
       const rb = document.createElement('a-entity');
       rb.setAttribute('visible', 'false');
       const vis = box.querySelector('.book-visual') || box;
+      r.visEl = vis;
       const coverPlane = vis.querySelector('a-plane');
+      // Use the raw attribute ("#cover-<id>"); A-Frame's parsed
+      // getAttribute returns the resolved HTMLImageElement.
       const coverSrc = coverPlane
         ? window.HTMLElement.prototype.getAttribute.call(coverPlane, 'src')
         : null;
-      const coverBase = (box.dataset.baseColor) || '#4A3B32';
+      const coverBase = box.dataset.baseColor || '#4A3B32';
       // Spine between the back covers: matches the closed book's shelf
       // spine — same thickness and color, vertical title on the back
       // face. Full cover height (PAGE_H+0.03) so the gutter shows no
@@ -1545,24 +1577,16 @@
       spine.appendChild(spineText);
       rb.appendChild(spine);
       // Cover halves live INSIDE each page pivot so they rotate with the
-      // page. The ±8° pivots swing the page outer edges ~4.2 cm forward
-      // (+Z) of a flat board, which left a visible air gap behind the
-      // chevron; and the old two flat outer boards (each 0.33 m wide,
-      // centred at ±0.15) overlapped a 3 cm strip across the centre at
-      // the same z — Z-fighting down the middle of the back. Per-pivot
-      // halves (each PAGE_W+0.03 wide, centred at ±(PAGE_W+0.03)/2) touch
-      // at the gutter with no overlap and follow the page angle.
-      // Layering (reader at +Z): pages z=0 > slabs (-0.009) > inner board
-      // (-0.016, faces +Z) > outer board (-0.0195, faces -Z).
+      // page. Per-pivot halves (each PAGE_W+0.03 wide, centred at
+      // ±(PAGE_W+0.03)/2) touch at the gutter with no overlap and follow
+      // the page angle.
+      // Layering (reader at +Z): page slab [0 .. -0.016] (page ink on +Z
+      // face, shaded paper on side edges) > inner board (-0.016, faces
+      // +Z) > outer board (-0.0195, faces -Z).
       // Back view (a real open book): the front cover is the LEFT wing in
       // reading view, so the cover art sits on the LEFT pivot's outer
-      // board and the solid back cover on the RIGHT pivot's. The art is
-      // the same image the book has on the shelf; pages are FrontSide so
-      // the back shows cover board, not mirrored text.
-      // (r.visEl isn't assigned until flight start — resolve the cover
-      // image here; the RAW attribute is the "#cover-<id>" string —
-      // A-Frame's parsed getAttribute would hand back the resolved
-      // HTMLImageElement.)
+      // board and the solid back cover on the RIGHT pivot's.
+      const SLAB_DEPTH = 0.016;
       const mkCoverHalf = (pivot, side) => {
         const wHalf = PAGE_W + 0.03;
         const xC = (side === 'right' ? 1 : -1) * wHalf / 2;
@@ -1583,42 +1607,41 @@
         outer.setAttribute('shader', 'flat');
         pivot.appendChild(outer);
       };
-      const mkPage = (side) => {
+      const mkPage = (side, pageMat) => {
         const pivot = document.createElement('a-entity');
         // Hinge around the VERTICAL spine (Y), folding the outer edge
         // gently toward the reader — not Z, which would tilt the pages
         // into a crooked screen-plane chevron.
         pivot.setAttribute('rotation', '0 ' + (side === 'right' ? -PAGE_ANGLE : PAGE_ANGLE) + ' 0');
-        const plane = document.createElement('a-plane');
-        plane.setAttribute('width', String(PAGE_W));
-        plane.setAttribute('height', String(PAGE_H));
-        plane.setAttribute('position', (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' 0');
-        plane.setAttribute('color', PAPER);
-        // Unlit: the pages carry their own paper color + ink texture; room
-        // lighting would add specular glare and darken pages in shadow.
-        plane.setAttribute('shader', 'flat');
-        pivot.appendChild(plane);
-        // Page-edge thickness: a slab directly behind THIS page half, in
-        // the same pivot so its edges follow the page's angle (one flat
-        // block behind both pages didn't match the chevron). 3 mm behind
-        // the page plane; the cover boards frame it from outside.
+        // Single page-block mesh: +Z face (group 4) carries the unlit
+        // CanvasTexture directly at z = 0; side faces keep the lit matte
+        // paper material so page thickness catches room light.
         const slab = document.createElement('a-box');
         slab.setAttribute('width', String(PAGE_W));
         slab.setAttribute('height', String(PAGE_H));
-        slab.setAttribute('depth', '0.012');
-        slab.setAttribute('position', (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' -0.009');
-        slab.setAttribute('color', PAPER);
+        slab.setAttribute('depth', String(SLAB_DEPTH));
+        slab.setAttribute(
+          'position',
+          (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' ' + (-SLAB_DEPTH / 2)
+        );
+        slab.setAttribute('material', 'color: ' + PAPER + '; roughness: 0.95');
+        const attachPageFace = () => {
+          if (r.disposed) { return; }
+          const mesh = slab.getObject3D('mesh');
+          if (!mesh) { return; }
+          const edgeMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+          // BoxGeometry material order: [+x, -x, +y, -y, +z, -z]
+          mesh.material = [edgeMat, edgeMat, edgeMat, edgeMat, pageMat, edgeMat];
+        };
+        if (slab.hasLoaded) { attachPageFace(); }
+        else { slab.addEventListener('loaded', attachPageFace, { once: true }); }
         pivot.appendChild(slab);
         mkCoverHalf(pivot, side);
         rb.appendChild(pivot);
-        return plane;
+        return slab;
       };
-      r.planeL = mkPage('left');
-      r.planeR = mkPage('right');
-      r.cvsL = document.createElement('canvas');
-      r.cvsL.width = CANVAS_W; r.cvsL.height = CANVAS_H;
-      r.cvsR = document.createElement('canvas');
-      r.cvsR.width = CANVAS_W; r.cvsR.height = CANVAS_H;
+      r.planeL = mkPage('left', r.pageMatL);
+      r.planeR = mkPage('right', r.pageMatR);
       r.draw(r.cvsL, 0);
       r.draw(r.cvsR, 1);
       // --- covers: built per-pivot inside mkPage (see mkCoverHalf) -------
@@ -1639,15 +1662,13 @@
       // (grip or menu) is likewise unbound.
       const RIGHT_BTNS = { prev: 7, next: 5, close: 8 };
       const LEFT_BTNS = { prev: 9, next: 10, close: 7 };
-      r.onBtnNext = () => { reader.next(); };
-      r.onBtnPrev = () => { reader.prev(); };
-      r.onBtnClose = () => { reader.closeBook(); };
+      r.onBtnNext = () => { this.next(); };
+      r.onBtnPrev = () => { this.prev(); };
+      r.onBtnClose = () => { this.closeBook(); };
       // Attach to BOTH controllers (either hand can drive the book),
       // recorded as [el, name, fn] so teardown removes them per element.
       // Same event name on both hands is fine: e.g. left d-pad up (7)
       // and right face X (7) are distinct listeners on distinct elements.
-      // (The trigger is NOT bound while reading — page turns are
-      // face/d-pad buttons only.)
       r.listeners = [];
       [[document.getElementById('sf-ctrl-right'), RIGHT_BTNS],
        [document.getElementById('sf-ctrl-left'), LEFT_BTNS]]
@@ -1663,8 +1684,7 @@
             r.listeners.push([el, l[0], l[1]]);
           });
         });
-      // --- start the flight -------------------------------------------------
-      r.visEl = box.querySelector('.book-visual') || box;
+      // --- start the flight ----------------------------------------------
       // releaseVisual() may have just started the 200 ms pop/scale
       // animations — strip them, or the animation component keeps
       // overwriting position/scale once the open book appears.
