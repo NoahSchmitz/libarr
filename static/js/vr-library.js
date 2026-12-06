@@ -71,9 +71,50 @@
         }
       },
       vrReaderState: function () {
-        return reader.active
-          ? { phase: reader.active.phase, page: reader.active.page, pages: reader.active.pages.length }
-          : null;
+        if (!reader.active) { return null; }
+        const r = reader.active;
+        // Page count: 0 while fetching, estimate while the wrap is
+        // running, exact once wrapping is done.
+        const pages = r.textState === 'loading'
+          ? 0
+          : (r.wrapDone ? r.pages.length : estimatePages(r));
+        return {
+          phase: r.phase,
+          page: r.page,
+          pages: pages,
+          textState: r.textState,
+        };
+      },
+      // Raw reader internals for headless tests (text pipeline progress,
+      // wrapped line content) — not part of the UI contract.
+      vrReaderDebug: function () {
+        const r = reader.active;
+        if (!r) { return null; }
+        let wordCount = 0;
+        let fullPages = 0;
+        if (r.wrapDone) {
+          for (let i = 0; i < r.pages.length; i++) {
+            const pg = r.pages[i];
+            if (pg.length === r.linesPerPage) { fullPages++; }
+            for (let j = 0; j < pg.length; j++) {
+              if (pg[j]) { wordCount += pg[j].split(' ').length; }
+            }
+          }
+        }
+        return {
+          textState: r.textState,
+          wrapDone: r.wrapDone,
+          pagesReady: r.pages.length,
+          wrapNext: r.wrapNext,
+          chunks: r.chunks.length,
+          needPage: r.needPage,
+          wordCount: wordCount,
+          fullPages: fullPages,
+          line1: r.pages.length ? (r.pages[0] || [])[0] : null,
+          lastLine: r.pages.length
+            ? ((r.pages[r.pages.length - 1] || []).slice(-1) || [])[0]
+            : null,
+        };
       },
       // READER_POS is tuned live in-headset — expose it so headless tests
       // can assert against the current value instead of a hardcoded one.
@@ -1116,6 +1157,7 @@
   const PAGE_W = 0.30, PAGE_H = 0.40, PAGE_ANGLE = 8; // per-side V-open (deg)
   const CANVAS_W = 1024, CANVAS_H = 1360, FONT = '36px Georgia, serif';
   const MARGIN = 64, LINE_H = 56;
+  const LINES_PER_PAGE = Math.floor((CANVAS_H - 2 * MARGIN - 50) / LINE_H);
   const FLY_MS = 800, OPEN_MS = 300;
   const PAPER = '#f6efe0', INK = '#2a2018';
 
@@ -1148,6 +1190,17 @@
     return new THREE.Vector3(bp[0] || 0, bp[1] || 0, bp[2] || 0);
   }
 
+  // Total page count while a book is still wrapping: scale the lines
+  // wrapped so far by the fraction of the text consumed. Grows with
+  // wrapStep() and converges to the exact count when wrapping finishes.
+  function estimatePages (r) {
+    if (r.wrapDone) { return r.pages.length; }
+    const done = r.linesReady + (r.pendingLines ? r.pendingLines.length : 0);
+    if (!r.totalChars || !r.charsDone) { return r.pages.length; }
+    const est = Math.ceil(done * (r.totalChars / r.charsDone) / r.linesPerPage);
+    return Math.max(r.pages.length, est);
+  }
+
   const reader = {
     active: null,
 
@@ -1158,10 +1211,10 @@
       // does after we stopped stepping, the textures would never attach.
       if (!r || (r.phase === 'read' && r.mats)) { return; }
       // Materials attach as soon as the plane meshes exist. NOTE: A-Frame
-      // initializes the child Mesh asynchronously after appendChild, and
-      // the planes don't exist at all until the fetch resolves — so poll
-      // for the mesh (not object3D: that exists as a bare Object3D from the
-      // start, with no material).
+      // initializes the child Mesh asynchronously after appendChild — the
+      // book entity is built at open time (before the text arrives), so
+      // poll for the mesh (not object3D: that exists as a bare Object3D
+      // from the start, with no material).
       if (!r.mats && r.planeL && r.planeR) {
         const meshL = getMesh(r.planeL);
         const meshR = getMesh(r.planeR);
@@ -1241,10 +1294,14 @@
     next: function () {
       const r = this.active;
       if (!r || r.phase !== 'read') { return; }
-      // r.page is the RIGHT page of the spread (1, 3, 5...). Past the last
-      // page the trailing endpaper draws blank; don't stop short of it for
-      // even-length books (a 2-page book must still reach page 2).
-      if (r.page >= r.pages.length) { return; }
+      // No turning while the text is still fetching (nothing to turn to
+      // yet) or after a failed fetch (error page).
+      if (r.textState === 'loading' || r.textState === 'error') { return; }
+      // Bound: exact count once wrapping is done, estimate while it runs
+      // (the estimate grows as text wraps, so the user can keep turning
+      // ahead of the wrap; overshooting lands on the blank endpaper).
+      const bound = r.wrapDone ? r.pages.length : estimatePages(r);
+      if (r.page >= bound) { return; }
       r.page += 2;
       this.drawSpread();
       this.pulse();
@@ -1267,11 +1324,14 @@
       // Page 1 opens with the title page on the left.
       if (p === 1) { r.draw(r.cvsL, 0); r.draw(r.cvsR, 1); }
       else { r.draw(r.cvsL, p - 1); r.draw(r.cvsR, p); }
+      // Either spread page beyond what's wrapped: wrapStep() redraws
+      // this spread the frame the page becomes ready.
+      r.needPage = p > r.pages.length;
       r.texL.needsUpdate = true;
       r.texR.needsUpdate = true;
     },
 
-    openBook: async function (box, anchorEl) {
+    openBook: function (box, anchorEl) {
       if (this.active || !box || !anchorEl) { return; }
       const id = box.getAttribute('data-book-id');
       if (!id) { return; }
@@ -1284,57 +1344,16 @@
       // Hide the laser lines while the book is open (they'd cross the
       // pages); restored on close/teardown.
       setRaycasterLines(false);
-      let data;
-      // /vr-book-text/ semantics: 404 = book has no text file (permanent
-      // -> classic player page); 500 with a JSON {error} = EPUB has no
-      // extractable text (also permanent). Anything else — dropped
-      // connections while the dev server restarts, 5xx, empty bodies —
-      // is transient: retry a few times before giving up, so a network
-      // blip doesn't yank the user out of VR mid-session.
-      let lastErr = null;
-      for (let attempt = 0; attempt < 4 && !data; attempt++) {
-        if (this.active !== r) { return; } // cancelled while in flight
-        try {
-          const res = await fetch('/vr-book-text/' + id + '/', { cache: 'no-store' });
-          if (!res.ok) {
-            let body = null;
-            try { body = await res.json(); } catch (e) { /* not JSON */ }
-            if (res.status === 404 || (res.status >= 500 && body && body.error)) {
-              throw { permanent: true, message: 'HTTP ' + res.status };
-            }
-            throw new Error('HTTP ' + res.status);
-          }
-          const parsed = await res.json();
-          // A 200 with missing text would otherwise throw OUTSIDE any
-          // try/catch (data.text.split) and wedge the book checked out.
-          if (!parsed || !parsed.text) { throw { permanent: true, message: 'empty text' }; }
-          data = parsed;
-        } catch (e) {
-          lastErr = e;
-          if (e && e.permanent) { break; }
-          console.warn('[vr-library] reader fetch attempt ' + (attempt + 1) +
-            ' failed, retrying:', e);
-          await new Promise((resolve) => { setTimeout(resolve, 800 * (attempt + 1)); });
-        }
-      }
-      if (this.active !== r) { return; } // cancelled while in flight
-      if (!data) {
-        console.warn('[vr-library] reader fetch failed:', lastErr);
-        // Lasers were hidden for the whole retry window — put them back.
-        setRaycasterLines(true);
-        delete box.dataset.checkedOut;
-        this.active = null;
-        if (lastErr && lastErr.permanent) {
-          // No extractable text (audio/comic book): classic player page.
-          window.location.href = '/player/' + id + '/';
-        }
-        return;
-      }
-      // --- wrap the text into lines, then chunk lines into pages ---------
+      // --- text pipeline (incremental) -----------------------------------
+      // The book flies to the hand and opens on a placeholder page while
+      // loadText() fetches in the background — a slow EPUB parse on the
+      // server or a huge book on the client must never hold the flight or
+      // lock the main thread (synchronously word-wrapping a 2000-page
+      // book used to freeze the whole scene). r.textState: 'loading' ->
+      // 'ready' (wrapping under a per-frame time budget in wrapStep) ->
+      // 'error' (transient fetch failure; stays in VR on an error page).
       const meas = document.createElement('canvas').getContext('2d');
-      meas.font = FONT;
       const maxW = CANVAS_W - 2 * MARGIN;
-      const linesPerPage = Math.floor((CANVAS_H - 2 * MARGIN - 50) / LINE_H);
       const wrapWords = (words) => {
         const out = [];
         let line = '';
@@ -1347,32 +1366,46 @@
         if (line) { out.push(line); }
         return out;
       };
-      const allLines = [];
-      data.text.split(/\n{2,}/).forEach((chunk, ci) => {
-        const ws = chunk.trim().split(/\s+/).filter(Boolean);
-        if (!ws.length) { return; }
-        if (ci > 0 && allLines.length) { allLines.push(''); } // chapter break
-        allLines.push.apply(allLines, wrapWords(ws));
-      });
-      const pages = [];
-      for (let i = 0; i < allLines.length; i += linesPerPage) {
-        pages.push(allLines.slice(i, i + linesPerPage));
-      }
-      r.pages = pages.length ? pages : [['(empty book)']];
-      r.title = data.title || '';
-      r.author = data.author || '';
+      r.wrapWords = wrapWords;
+      r.textState = 'loading';
+      r.pages = [];
+      r.title = '';
+      r.author = '';
+      r.chunks = [];
+      r.pendingLines = [];
+      r.wrapNext = 0;
+      r.linesPerPage = LINES_PER_PAGE;
+      r.linesReady = 0;
+      r.charsDone = 0;
+      r.totalChars = 0;
+      r.wrapDone = false;
+      r.needPage = false;
       // --- draw helpers ---------------------------------------------------
       r.draw = (cvs, pageIndex) => {
         const ctx = cvs.getContext('2d');
         ctx.fillStyle = PAPER;
         ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-        if (pageIndex > r.pages.length) { return; } // blank trailing endpaper, no number
+        if (pageIndex > r.pages.length) {
+          if (r.wrapDone) { return; } // blank trailing endpaper, no number
+          // Page not wrapped yet (or the fetch failed): show a status
+          // instead of a blank sheet. wrapStep() redraws the spread as
+          // soon as the page is ready (see r.needPage).
+          let msg = 'Preparing pages\u2026';
+          if (r.textState === 'loading') { msg = 'Fetching pages\u2026'; }
+          else if (r.textState === 'error') { msg = "Couldn't load this book's text."; }
+          ctx.fillStyle = INK;
+          ctx.font = '30px Georgia, serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(msg, CANVAS_W / 2, CANVAS_H / 2);
+          return;
+        }
         ctx.fillStyle = INK;
         if (pageIndex === 0) {
-          // Title page.
+          // Title page. The title is known from the shelf even while the
+          // text is still fetching; the author arrives with the text.
           ctx.textAlign = 'center';
           ctx.font = '46px Georgia, serif';
-          const tw = r.title.split(/\s+/);
+          const tw = (r.title || box.dataset.bookTitle || '').split(/\s+/);
           let line = '';
           let y = 360;
           for (let i = 0; i < tw.length; i++) {
@@ -1384,8 +1417,10 @@
             } else { line = test; }
           }
           if (line) { ctx.fillText(line, CANVAS_W / 2, y); }
-          ctx.font = '32px Georgia, serif';
-          ctx.fillText(r.author, CANVAS_W / 2, y + 130);
+          if (r.author) {
+            ctx.font = '32px Georgia, serif';
+            ctx.fillText(r.author, CANVAS_W / 2, y + 130);
+          }
           return;
         }
         const lines = r.pages[pageIndex - 1] || [];
@@ -1594,6 +1629,115 @@
       r.world.copy(r.from);
       r.phase = 'fly';
       r.t = 0;
+      // Fetch + wrap in the background; the book is already in flight
+      // and the pages show a placeholder until the text arrives.
+      this.loadText(r, id);
+    },
+
+    // Background text load (called fire-and-forget from openBook).
+    // /vr-book-text/ semantics: 404 = book has no text file (permanent
+    // -> classic player page); 500 with a JSON {error} = EPUB has no
+    // extractable text (also permanent). Anything else — dropped
+    // connections while the dev server restarts, 5xx, empty bodies —
+    // is transient: retry a few times before giving up, so a network
+    // blip doesn't yank the user out of VR mid-session.
+    loadText: async function (r, id) {
+      let data;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 4 && !data; attempt++) {
+        if (this.active !== r) { return; } // cancelled while in flight
+        try {
+          const res = await fetch('/vr-book-text/' + id + '/', { cache: 'no-store' });
+          if (!res.ok) {
+            let body = null;
+            try { body = await res.json(); } catch (e) { /* not JSON */ }
+            if (res.status === 404 || (res.status >= 500 && body && body.error)) {
+              throw { permanent: true, message: 'HTTP ' + res.status };
+            }
+            throw new Error('HTTP ' + res.status);
+          }
+          const parsed = await res.json();
+          // A 200 with missing text would otherwise throw OUTSIDE any
+          // try/catch and wedge the book; treat it as permanent.
+          if (!parsed || !parsed.text) { throw { permanent: true, message: 'empty text' }; }
+          data = parsed;
+        } catch (e) {
+          lastErr = e;
+          if (e && e.permanent) { break; }
+          console.warn('[vr-library] reader fetch attempt ' + (attempt + 1) +
+            ' failed, retrying:', e);
+          await new Promise((resolve) => { setTimeout(resolve, 800 * (attempt + 1)); });
+        }
+      }
+      if (this.active !== r) { return; } // cancelled while in flight
+      if (!data) {
+        console.warn('[vr-library] reader fetch failed:', lastErr);
+        if (lastErr && lastErr.permanent) {
+          // No extractable text (audio/comic book): classic player page.
+          window.location.href = '/player/' + id + '/';
+          return;
+        }
+        // Transient: stay in VR. The open book shows an error page; the
+        // user closes it like any other (teardown restores lasers and
+        // clears checkedOut). No forced redirect mid-reading.
+        r.textState = 'error';
+        this.drawSpread();
+        return;
+      }
+      r.title = data.title || '';
+      r.author = data.author || '';
+      // Tokenize into chapter chunks now (splits are cheap); the
+      // expensive part — word-wrapping with measureText — runs
+      // incrementally in wrapStep() under a per-frame time budget.
+      r.chunks = data.text.split(/\n{2,}/)
+        .map((c) => c.trim().split(/\s+/).filter(Boolean))
+        .filter((ws) => ws.length);
+      if (!r.chunks.length) {
+        r.pages = [['(empty book)']];
+        r.wrapDone = true;
+      } else {
+        r.chunkChars = r.chunks.map((ws) => ws.join(' ').length);
+        r.totalChars = r.chunkChars.reduce((a, b) => a + b, 0);
+      }
+      r.textState = 'ready';
+      this.wrapStep(); // first burst: small books often finish here
+    },
+
+    // Wrap the next chunk(s) of text, bounded to a few ms of main-thread
+    // work per frame so the VR render loop never locks up — even for a
+    // 3000-page book the wrap trickles in across frames while the user
+    // reads. The page stream (chapter break blank line between chunks,
+    // linesPerPage per page) is identical to the old one-shot wrap, so
+    // pagination and page numbers don't change.
+    wrapStep: function () {
+      const r = this.active;
+      if (!r || r.textState !== 'ready' || r.wrapDone) { return; }
+      const t0 = performance.now();
+      while (r.wrapNext < r.chunks.length && this.active === r &&
+        performance.now() - t0 < 6) {
+        const ci = r.wrapNext++;
+        const lines = r.wrapWords(r.chunks[ci]);
+        r.linesReady += lines.length + (ci > 0 ? 1 : 0);
+        r.charsDone += r.chunkChars[ci];
+        if (ci > 0) { r.pendingLines.push(''); } // chapter break
+        for (let i = 0; i < lines.length; i++) { r.pendingLines.push(lines[i]); }
+        while (r.pendingLines.length >= r.linesPerPage) {
+          r.pages.push(r.pendingLines.splice(0, r.linesPerPage));
+        }
+      }
+      if (r.wrapNext >= r.chunks.length) {
+        if (r.pendingLines.length) {
+          r.pages.push(r.pendingLines);
+          r.pendingLines = [];
+        }
+        r.wrapDone = true;
+      }
+      // If the user turned to a page that is still wrapping, redraw the
+      // spread the frame it becomes ready (placeholder -> real text).
+      if (r.needPage && r.page <= r.pages.length && r.phase === 'read' && r.mats) {
+        r.needPage = false;
+        this.drawSpread();
+      }
     },
 
     closeBook: function () {
@@ -1655,9 +1799,11 @@
   // try/catch keeps a bad frame from killing A-Frame's whole render loop.
   AFRAME.registerComponent('vr-reader-driver', {
     tick: function (_, dt) {
+      const r = reader.active;
+      if (!r) { return; }
       // Also step while in 'read' until page materials are bound (late
       // mesh init) — see step().
-      if (reader.active && (reader.active.phase !== 'read' || !reader.active.mats)) {
+      if (r.phase !== 'read' || !r.mats) {
         try {
           reader.step(dt || 16);
         } catch (e) {
@@ -1676,6 +1822,29 @@
             }
             reader.disposePageGfx(bad);
             reader.teardown(bad); // listeners, lasers, checkedOut, active
+          }
+          return;
+        }
+      }
+      // Incremental text wrap: a few ms of work per frame while a book's
+      // text is still being wrapped, so large books never lock the render
+      // loop (same best-effort cleanup on a bad frame).
+      if (r.textState === 'ready' && !r.wrapDone) {
+        try {
+          reader.wrapStep();
+        } catch (e) {
+          console.error('[vr-library] wrap step error:', e);
+          const bad = reader.active;
+          if (bad) {
+            if (bad.rbEl && bad.rbEl.parentNode) { bad.rbEl.parentNode.removeChild(bad.rbEl); }
+            if (bad.visEl && bad.hitbox) {
+              if (bad.visEl.object3D) {
+                bad.visEl.object3D.position.copy(slotLocalPos(bad.box));
+              }
+              bad.visEl.setAttribute('visible', 'true');
+            }
+            reader.disposePageGfx(bad);
+            reader.teardown(bad);
           }
         }
       }

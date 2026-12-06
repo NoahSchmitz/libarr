@@ -1457,6 +1457,13 @@ def vr_debug(request):
     return JsonResponse({'ok': True})
 
 
+# In-process cache of extracted EPUB text for the VR reader:
+# (book_id, mtime_ns, size) -> response payload. Bounded; a file change
+# (re-upload) yields a new key, so stale text is never served.
+_VR_TEXT_CACHE = {}
+_VR_TEXT_CACHE_MAX = 8
+
+
 @login_required
 @require_GET
 def vr_book_text(request, book_id):
@@ -1465,16 +1472,34 @@ def vr_book_text(request, book_id):
     The VR scene is a WebGL canvas in immersive mode — DOM (and therefore
     epub.js) cannot be shown there — so the reader renders this text onto
     page textures. Same access rules as the player page.
+
+    EPUB parsing (ebooklib + BeautifulSoup over every spine item) takes
+    tens of seconds for large books, so the extracted payload is cached
+    in-process, keyed on the file's mtime/size — re-opening a book (or
+    the client's retry loop) is instant, and a re-uploaded file
+    (new mtime/size) automatically gets a fresh parse.
     """
     if not can_access_book(request.user, book_id) and not request.user.is_superuser:
         raise Http404
     book = get_object_or_404(Book, bookId=book_id)
     if not book.text_filefield:
         return JsonResponse({'error': 'no text file'}, status=404)
+    path = book.text_filefield.path
+    try:
+        st = os.stat(path)
+    except OSError as exc:
+        return JsonResponse({'error': str(exc)}, status=500)
+    cache_key = (book_id, st.st_mtime_ns, st.st_size)
+    hit = _VR_TEXT_CACHE.get(cache_key)
+    if hit is not None:
+        # Refresh recency (dict preserves insertion order).
+        _VR_TEXT_CACHE.pop(cache_key)
+        _VR_TEXT_CACHE[cache_key] = hit
+        return JsonResponse(hit)
     try:
         from ebooklib import epub as epublib
         from bs4 import BeautifulSoup
-        e = epublib.read_epub(book.text_filefield.path)
+        e = epublib.read_epub(path)
         parts = []
         for idref, _linear in e.spine:
             item = e.get_item_with_id(idref)
@@ -1486,13 +1511,17 @@ def vr_book_text(request, book_id):
                 parts.append(text)
         if not parts:
             return JsonResponse({'error': 'no extractable text'}, status=500)
-        return JsonResponse({
+        payload = {
             'title': book.title,
             'author': book.author,
             'text': '\n\n\n'.join(parts),
-        })
+        }
     except Exception as exc:
         return JsonResponse({'error': str(exc)}, status=500)
+    _VR_TEXT_CACHE[cache_key] = payload
+    while len(_VR_TEXT_CACHE) > _VR_TEXT_CACHE_MAX:
+        _VR_TEXT_CACHE.pop(next(iter(_VR_TEXT_CACHE)))
+    return JsonResponse(payload)
 
 
 @login_required
