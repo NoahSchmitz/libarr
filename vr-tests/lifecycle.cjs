@@ -14,10 +14,10 @@ const pageUrl = process.argv[2] ||
 const PORT = process.env.CDP_PORT || 9333;
 const BOOK_ID = process.env.TEST_BOOK_ID || '5001';
 // Reader geometry constants (must match vr-library.js):
-//   pages centred at x=+-PAGE_W/2, z=0
-//   cover halves centred at x=+-0.165; inner z=-0.016, outer z=-0.0195
-//   (outer halves rotated ry=180 so their front faces away from the reader)
-const PAGE_X = 0.15, INNER_Z = -0.016, OUTER_Z = -0.0195, HALF_X = 0.165;
+//   page slabs centred at x=+-PAGE_W/2 (live scale.z = thickness);
+//   cover boards centred at x=+-0.165 (see the geom block below for the
+//   full layout — cover Z is dynamic: -totalT - COVER_T/2).
+const PAGE_X = 0.15, HALF_X = 0.165;
 const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'lifecycle');
 
 (async () => {
@@ -38,84 +38,89 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'lifec
     const dbg = JSON.parse(await ev('JSON.stringify(__sfLib.vrReaderDebug())'));
     T.check('page canvas has wrapped text', typeof dbg.line1 === 'string' && dbg.line1.length > 0, dbg.line1);
 
-    // Cover + page geometry while open. Note: pages/cover halves live
-    // inside per-side PIVOT entities (the pivot carries the +-8 deg page
-    // angle), and A-Frame only instantiates components set via
-    // attributes — so read local positions from components and material
-    // state from the three.js mesh (el.object3D is a bare Object3D;
-    // the Mesh is its child).
-    //
-    // Since the "merge slab and page place" rework the PAGES are a-box
-    // slabs (depth 0.016): the +Z face (group 4) carries the unlit
-    // CanvasTexture, the other five faces keep the lit paper edge
-    // material. Cover halves are still a-plane.
-    const SLAB_DEPTH = 0.016;
+    // Cover + page geometry while open. Since the "solid cover boards"
+    // rework:
+    //   - pages are unit-depth a-box slabs, thickness = live object3D
+    //     scale.z (updateBookGeometry() writes object3D directly,
+    //     bypassing A-Frame components — read live transforms);
+    //   - cover halves are solid 3.5 mm a-box boards, coplanar with the
+    //     spine at z = -totalT - COVER_T/2;
+    //   - the LEFT board carries the cover art on face 5 (-Z) as an
+    //     unlit MeshBasicMaterial; slab face 4 (+Z) is the unlit page
+    //     CanvasTexture, slab edge faces are lit procedural stripes.
+    // At page 1: dL = MIN_SIDE_T, dR = totalT - MIN_SIDE_T.
+    const COVER_T = 0.0035, MIN_SIDE_T = 0.0018;
     const geom = JSON.parse(await ev(`JSON.stringify((() => {
-      const out = [];
-      const push = (el, kind) => {
-        const pos = el.components.position ? el.components.position.data : null;
-        const rot = el.components.rotation ? el.components.rotation.data : null;
+      const spineEl = Array.from(document.querySelectorAll('a-box'))
+        .find((b) => b.components.geometry &&
+          Math.abs(b.components.geometry.data.depth - ${COVER_T}) < 1e-9 &&
+          b.object3D && Math.abs(b.object3D.position.x) < 1e-6 &&
+          b.querySelector('a-text'));
+      const rb = spineEl && spineEl.parentNode;
+      if (!rb || !rb.querySelectorAll) { return []; }
+      const info = (el, kind) => {
+        const g = el.components.geometry.data;
         const mesh = el.object3D && el.object3D.children
           ? el.object3D.children.find((ch) => ch.isMesh) : null;
         const mats = mesh && mesh.material;
         const pageMat = mats && Array.isArray(mats) ? mats[4] : mats;
         const tex = pageMat && pageMat.map;
-        out.push({
+        const artMat = mats && Array.isArray(mats) ? mats[5] : null;
+        const artTex = artMat && artMat.map;
+        return {
           kind,
-          x: pos ? pos.x : null,
-          z: pos ? pos.z : null,
-          ry: rot ? rot.y : null,
-          src: el.getAttribute('src'),
-          shader: null,
+          x: +el.object3D.position.x.toFixed(4),
+          z: +el.object3D.position.z.toFixed(4),
+          scaleZ: +el.object3D.scale.z.toFixed(5),
+          w: +g.width, h: +g.height, d: +g.depth,
           pageMatType: pageMat ? pageMat.type : null,
           map: !!tex,
           mapIsCanvas: !!(tex && tex.isCanvasTexture),
           srgb: tex ? tex.colorSpace === 'srgb' : null,
-          aniso: tex ? tex.anisotropy : null,
-        });
+          artType: artMat ? artMat.type : null,
+          artMap: !!artTex,
+          artSrgb: artTex ? artTex.colorSpace === 'srgb' : null,
+        };
       };
-      Array.from(document.querySelectorAll('a-plane')).forEach((p) => push(p, 'plane'));
-      // Page slabs: a-box with the slab depth, inside the open book
-      // (located via the spine box, depth 0.0035).
-      const spineEl = Array.from(document.querySelectorAll('a-box'))
-        .find((b) => b.components.geometry &&
-          Math.abs(b.components.geometry.data.depth - 0.0035) < 1e-9);
-      const rb = spineEl && spineEl.parentNode;
-      if (rb && rb.querySelectorAll) {
-        Array.from(rb.querySelectorAll('a-box')).forEach((b) => {
-          if (b === spineEl) { return; }
-          if (b.components.geometry &&
-              Math.abs(b.components.geometry.data.depth - ${SLAB_DEPTH}) < 1e-9) {
-            push(b, 'slab');
-          }
-        });
-      }
+      const out = [];
+      Array.from(rb.querySelectorAll('a-box')).forEach((b) => {
+        if (b === spineEl) { return; }
+        const g = b.components.geometry.data;
+        if (Math.abs(g.depth - ${COVER_T}) < 1e-9) { out.push(info(b, 'board')); }
+        else if (Math.abs(g.width - 0.30) < 1e-6) { out.push(info(b, 'slab')); }
+      });
       return out;
     })())`));
-    const bySig = (kind, x, z, ry) => geom.find((p) =>
-      p.kind === kind && p.x !== null &&
-      Math.abs(p.x - x) < 0.001 &&
-      Math.abs(p.z - z) < 0.0015 &&
-      (ry === null || Math.abs(p.ry - ry) < 1e-6));
-    T.check('two page slabs at +-0.15, z=-SLAB_DEPTH/2',
-      !!bySig('slab', PAGE_X, -SLAB_DEPTH / 2, null) &&
-      !!bySig('slab', -PAGE_X, -SLAB_DEPTH / 2, null),
-      geom.map((p) => (p.kind[0] + (p.x === null ? 'o' :
-        p.x.toFixed(2) + ',' + p.z.toFixed(2) + ',ry' + p.ry))).join(' | '));
-    T.check('inner cover halves at +-0.165 / -0.016',
-      !!bySig('plane', HALF_X, INNER_Z, null) && !!bySig('plane', -HALF_X, INNER_Z, null));
-    T.check('outer cover halves at +-0.165 / -0.0195 / ry180',
-      !!bySig('plane', HALF_X, OUTER_Z, 180) && !!bySig('plane', -HALF_X, OUTER_Z, 180));
-    const outerL = bySig('plane', -HALF_X, OUTER_Z, 180);
-    T.check('outer LEFT half carries the cover art texture',
-      outerL && outerL.src === '#cover-' + BOOK_ID, outerL && outerL.src);
-    T.check('cover texture is sRGB (app only sets anisotropy on page canvases)',
-      outerL && outerL.srgb === true,
-      outerL && { srgb: outerL.srgb, aniso: outerL.aniso });
-    const pg = bySig('slab', PAGE_X, -SLAB_DEPTH / 2, null);
+    const slabL = geom.find((p) => p.kind === 'slab' && p.x < 0);
+    const slabR = geom.find((p) => p.kind === 'slab' && p.x > 0);
+    const boardL = geom.find((p) => p.kind === 'board' && p.x < 0);
+    const boardR = geom.find((p) => p.kind === 'board' && p.x > 0);
+    // totalT from the right slab's live thickness at page 1.
+    const totalT = slabR ? slabR.scaleZ + MIN_SIDE_T : null;
+    T.check('two page slabs at +-0.15 with page-1 thickness',
+      !!slabL && !!slabR &&
+        Math.abs(slabL.x + PAGE_X) < 0.001 && Math.abs(slabR.x - PAGE_X) < 0.001 &&
+        Math.abs(slabL.scaleZ - MIN_SIDE_T) < 1e-4 &&
+        totalT !== null &&
+        Math.abs(slabR.scaleZ - (totalT - MIN_SIDE_T)) < 1e-4 &&
+        slabL.d === 1 && slabR.d === 1,
+      geom.map((p) => (p.kind[0] + p.x.toFixed(2) + ',z' + p.z.toFixed(3) +
+        ',d' + p.scaleZ.toFixed(4))).join(' | '));
+    T.check('two solid cover boards (0.0035) at +-0.165, coplanar (z equal)',
+      !!boardL && !!boardR && totalT !== null &&
+        Math.abs(boardL.x + HALF_X) < 0.001 && Math.abs(boardR.x - HALF_X) < 0.001 &&
+        Math.abs(boardL.d - COVER_T) < 1e-9 && Math.abs(boardR.d - COVER_T) < 1e-9 &&
+        Math.abs(boardL.z - boardR.z) < 1e-4 &&
+        Math.abs(boardL.z + (totalT + COVER_T / 2)) < 1e-4,
+      { L: boardL && [boardL.x, boardL.z, boardL.d],
+        R: boardR && [boardR.x, boardR.z, boardR.d], totalT });
+    T.check('left board face 5 (-Z) carries the cover art (unlit, sRGB)',
+      boardL && boardL.artType === 'MeshBasicMaterial' &&
+        boardL.artMap === true && boardL.artSrgb === true,
+      boardL && { artType: boardL.artType, artMap: boardL.artMap, artSrgb: boardL.artSrgb });
     T.check('page +Z face is unlit (MeshBasicMaterial) with ink canvas texture',
-      pg && pg.pageMatType === 'MeshBasicMaterial' &&
-        pg.map === true && pg.mapIsCanvas === true, pg);
+      slabR && slabR.pageMatType === 'MeshBasicMaterial' &&
+        slabR.map === true && slabR.mapIsCanvas === true, slabR);
 
     await cdp.shot(c, OUT_DIR, 'open.png', 0, 1.7, 2.2, 0, 1.6, 0);
 

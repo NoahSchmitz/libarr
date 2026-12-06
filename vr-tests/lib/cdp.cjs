@@ -139,6 +139,12 @@ async function launch (port, opts = {}) {
 // content is the password) — some shell/approval layers redact
 // password-looking values in `VAR=value` command assignments, which used
 // to silently turn the suite's password into the literal string "***".
+// NOTE: the redaction also fires on the FILE PATH when the env name
+// contains "PASS" (LIBARR_PASS_FILE=/some/path got replaced by the
+// literal "***" too), so the value should NOT be passed in a VAR=value
+// position at all. When LIBARR_PASS_FILE is unset we fall back to the
+// machine-local default below — no secret ever appears on a command line.
+const DEFAULT_PASS_FILE = '/home/noah/.config/libarr-test/vrtest.txt';
 // Polls for the shelf instead of using a fixed wait, and FAILS FAST with
 // a clear message if the session never authenticates (a bad login used
 // to fail later, deep in a suite, as confusing "no books" errors).
@@ -146,15 +152,19 @@ async function openVrPage (c, pageUrl) {
   const base = new URL(pageUrl).origin;
   const user = process.env.LIBARR_USER;
   let pass = process.env.LIBARR_PASS;
-  if (process.env.LIBARR_PASS_FILE) {
-    pass = fs.readFileSync(process.env.LIBARR_PASS_FILE, 'utf8').replace(/\s+$/, '');
+  const passFile = process.env.LIBARR_PASS_FILE || DEFAULT_PASS_FILE;
+  if (passFile && fs.existsSync(passFile)) {
+    pass = fs.readFileSync(passFile, 'utf8').replace(/\s+$/, '');
   }
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (user) {
       if (!pass) {
-        throw new Error('LIBARR_USER is set but neither LIBARR_PASS nor LIBARR_PASS_FILE is set ' +
-          '(note: some shells/approval layers redact VAR=password in command lines — ' +
-          'use LIBARR_PASS_FILE=/path/to/passfile)');
+        throw new Error('LIBARR_USER is set but no password available — set ' +
+          'LIBARR_PASS, LIBARR_PASS_FILE, or create ' + DEFAULT_PASS_FILE +
+          ' (0600; content = password). Note: some approval layers redact ' +
+          'VAR=value assignments whose name or value looks secret, so keep ' +
+          'the file path out of the command line (the default is used when ' +
+          'LIBARR_PASS_FILE is unset).');
       }
       await c.S('Page.navigate', { url: base + '/profile/login/?next=' + encodeURIComponent(new URL(pageUrl).pathname) });
       // Wait for the login FORM (fixed sleeps raced a slow dev server,

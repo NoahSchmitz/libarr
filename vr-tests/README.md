@@ -26,14 +26,20 @@ eyeballing.
   in `VAR=value` command assignments to the literal string `***` before
   executing, which silently makes the suite log in with the wrong
   password while still "passing" any suite whose CDP port happens to be
-  held by a stale logged-in Chrome (see Troubleshooting).
+  held by a stale logged-in Chrome (see Troubleshooting). **The
+  redaction fires on the file PATH too** when the env name contains
+  "PASS" — `LIBARR_PASS_FILE=/some/path` was rewritten to the literal
+  `***` (suites then died with `ENOENT open '***'`). So don't put the
+  path in a `VAR=value` command position either. `cdp.cjs` falls back
+  to the machine-local default `/home/noah/.config/libarr-test/vrtest.txt`
+  (0600; content = password) when `LIBARR_PASS_FILE` is unset — with
+  that file in place you only need `LIBARR_USER=vrtest`.
 
 ## Run
 
 ```sh
 cd /home/noah/dev/libarr/libarr
 export LIBARR_USER=vrtest
-export LIBARR_PASS_FILE=~/.libarr-vr-test-pass   # or export LIBARR_PASS=...
 node vr-tests/run-all.cjs                   # all 5 suites
 node vr-tests/run-all.cjs aim input         # a subset
 ```
