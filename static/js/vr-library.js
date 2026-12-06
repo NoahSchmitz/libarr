@@ -1277,25 +1277,27 @@
         const meshR = getMesh(r.planeR);
         if (meshL && meshR && meshL.material && meshR.material) {
           r.mats = true;
+          const renderer = r.anchorEl.sceneEl && r.anchorEl.sceneEl.renderer;
+          const aniso = (renderer && renderer.capabilities)
+            ? Math.min(8, renderer.capabilities.getMaxAnisotropy())
+            : 4;
           r.texL = new THREE.CanvasTexture(r.cvsL);
           r.texR = new THREE.CanvasTexture(r.cvsR);
-          // The canvas holds sRGB pixels — declare it (A-Frame 1.5's Three
-          // is color-managed) or the paper color washes out; anisotropy
-          // keeps the serif sharp at head-tilt angles.
           [r.texL, r.texR].forEach((t) => {
             if (THREE.SRGBColorSpace) { t.colorSpace = THREE.SRGBColorSpace; }
-            t.anisotropy = 4;
+            t.anisotropy = aniso;
           });
           [[meshL, r.texL], [meshR, r.texR]].forEach(([mesh, tex], i) => {
-            // Clone so the two pages (identical material attributes) can't
-            // share one material instance — they must show different maps.
-            const mat = mesh.material.clone();
-            mat.map = tex;
-            // FrontSide: from behind the open book the pages are culled,
-            // so the solid back cover shows instead of mirrored text.
-            mat.side = THREE.FrontSide;
-            mesh.material = mat;
-            if (i === 0) { r.matL = mat; } else { r.matR = mat; }
+            const edgeMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
+            // Unlit FrontSide material on face 4 (+Z) so room lighting never
+            // adds glare or darkens ink; side faces keep the lit matte paper
+            // edge material. BoxGeometry order: [+x, -x, +y, -y, +z, -z].
+            const pageMat = new THREE.MeshBasicMaterial({
+              map: tex,
+              side: THREE.FrontSide,
+            });
+            mesh.material = [edgeMat, edgeMat, edgeMat, edgeMat, pageMat, edgeMat];
+            if (i === 0) { r.matL = pageMat; } else { r.matR = pageMat; }
           });
           this.drawSpread();
         }
@@ -1396,7 +1398,6 @@
       const r = {
         box, anchorEl, hitbox: box, phase: 'fetch', page: 1, t: 0,
         from: new THREE.Vector3(), world: new THREE.Vector3(),
-        disposed: false,
       };
       this.active = r;
       // Hide the laser lines while the book is open (they'd cross the
@@ -1439,92 +1440,58 @@
       r.linesPerPage = LINES_PER_PAGE;
       r.wrapDone = false;
       r.needPage = false;
-      // --- canvases & textures -------------------------------------------
-      const renderer = anchorEl.sceneEl && anchorEl.sceneEl.renderer;
-      const aniso = renderer
-        ? Math.min(8, renderer.capabilities.getMaxAnisotropy())
-        : 1;
-      const mkPageCanvas = () => {
-        const cvs = document.createElement('canvas');
-        cvs.width = CANVAS_W;
-        cvs.height = CANVAS_H;
-        const tex = new THREE.CanvasTexture(cvs);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = aniso;
-        const mat = new THREE.MeshBasicMaterial({ map: tex });
-        return { cvs, tex, mat };
-      };
-      const leftRes = mkPageCanvas();
-      const rightRes = mkPageCanvas();
-      r.cvsL = leftRes.cvs; r.texL = leftRes.tex; r.pageMatL = leftRes.mat;
-      r.cvsR = rightRes.cvs; r.texR = rightRes.tex; r.pageMatR = rightRes.mat;
-      // A-Frame only disposes its own edge material when rb is removed;
-      // closeBook() should call r.disposePages() to free page textures.
-      r.disposePages = () => {
-        if (r.disposed) { return; }
-        r.disposed = true;
-        r.pageMatL.dispose();
-        r.pageMatR.dispose();
-        r.texL.dispose();
-        r.texR.dispose();
-      };
       // --- draw helpers --------------------------------------------------
       r.draw = (cvs, pageIndex) => {
         const ctx = cvs.getContext('2d');
-        const tex = (cvs === r.cvsL) ? r.texL : (cvs === r.cvsR ? r.texR : null);
-        try {
-          ctx.fillStyle = PAPER;
-          ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
-          if (pageIndex > r.pages.length) {
-            if (r.wrapDone) { return; } // blank trailing endpaper, no number
+        ctx.fillStyle = PAPER;
+        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        if (pageIndex > r.pages.length) {
+          if (r.wrapDone) { return; } // blank trailing endpaper, no number
             // Page not wrapped yet (or the fetch failed): show a status
             // instead of a blank sheet. wrapStep() redraws the spread as
             // soon as the page is ready (see r.needPage).
-            let msg = 'Preparing pages\u2026';
-            if (r.textState === 'loading') { msg = 'Fetching pages\u2026'; }
-            else if (r.textState === 'error') { msg = "Couldn't load this book's text."; }
-            ctx.fillStyle = INK;
-            ctx.font = '30px Georgia, serif';
-            ctx.textAlign = 'center';
-            ctx.fillText(msg, CANVAS_W / 2, CANVAS_H / 2);
-            return;
-          }
+          let msg = 'Preparing pages\u2026';
+          if (r.textState === 'loading') { msg = 'Fetching pages\u2026'; }
+          else if (r.textState === 'error') { msg = "Couldn't load this book's text."; }
           ctx.fillStyle = INK;
-          if (pageIndex === 0) {
-            // Title page. The title is known from the shelf even while the
-            // text is still fetching; the author arrives with the text.
-            ctx.textAlign = 'center';
-            ctx.font = '46px Georgia, serif';
-            const tw = (r.title || box.dataset.bookTitle || '').split(/\s+/);
-            let line = '';
-            let y = 360;
-            for (let i = 0; i < tw.length; i++) {
-              const test = line ? line + ' ' + tw[i] : tw[i];
-              if (ctx.measureText(test).width > maxW && line) {
-                ctx.fillText(line, CANVAS_W / 2, y);
-                y += 62;
-                line = tw[i];
-              } else { line = test; }
-            }
-            if (line) { ctx.fillText(line, CANVAS_W / 2, y); }
-            if (r.author) {
-              ctx.font = '32px Georgia, serif';
-              ctx.fillText(r.author, CANVAS_W / 2, y + 130);
-            }
-            return;
-          }
-          const lines = r.pages[pageIndex - 1] || [];
-          ctx.font = FONT;
-          ctx.textAlign = 'left';
-          for (let i = 0; i < lines.length; i++) {
-            if (lines[i]) { ctx.fillText(lines[i], MARGIN, MARGIN + 30 + i * LINE_H); }
-          }
-          ctx.font = '24px Georgia, serif';
+          ctx.font = '30px Georgia, serif';
           ctx.textAlign = 'center';
-          ctx.fillText(String(pageIndex), CANVAS_W / 2, CANVAS_H - 28);
-        } finally {
-          if (tex) { tex.needsUpdate = true; }
+          ctx.fillText(msg, CANVAS_W / 2, CANVAS_H / 2);
+          return;
         }
+        ctx.fillStyle = INK;
+        if (pageIndex === 0) {
+          // Title page. The title is known from the shelf even while the
+          // text is still fetching; the author arrives with the text.
+          ctx.textAlign = 'center';
+          ctx.font = '46px Georgia, serif';
+          const tw = (r.title || box.dataset.bookTitle || '').split(/\s+/);
+          let line = '';
+          let y = 360;
+          for (let i = 0; i < tw.length; i++) {
+            const test = line ? line + ' ' + tw[i] : tw[i];
+            if (ctx.measureText(test).width > maxW && line) {
+              ctx.fillText(line, CANVAS_W / 2, y);
+              y += 62;
+              line = tw[i];
+            } else { line = test; }
+          }
+          if (line) { ctx.fillText(line, CANVAS_W / 2, y); }
+          if (r.author) {
+            ctx.font = '32px Georgia, serif';
+            ctx.fillText(r.author, CANVAS_W / 2, y + 130);
+          }
+          return;
+        }
+        const lines = r.pages[pageIndex - 1] || [];
+        ctx.font = FONT;
+        ctx.textAlign = 'left';
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i]) { ctx.fillText(lines[i], MARGIN, MARGIN + 30 + i * LINE_H); }
+        }
+        ctx.font = '24px Georgia, serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(pageIndex), CANVAS_W / 2, CANVAS_H - 28);
       };
       // --- build the open-book entity (child of the anchor) --------------
       const rb = document.createElement('a-entity');
@@ -1607,7 +1574,7 @@
         outer.setAttribute('shader', 'flat');
         pivot.appendChild(outer);
       };
-      const mkPage = (side, pageMat) => {
+      const mkPage = (side) => {
         const pivot = document.createElement('a-entity');
         // Hinge around the VERTICAL spine (Y), folding the outer edge
         // gently toward the reader — not Z, which would tilt the pages
@@ -1625,23 +1592,17 @@
           (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' ' + (-SLAB_DEPTH / 2)
         );
         slab.setAttribute('material', 'color: ' + PAPER + '; roughness: 0.95');
-        const attachPageFace = () => {
-          if (r.disposed) { return; }
-          const mesh = slab.getObject3D('mesh');
-          if (!mesh) { return; }
-          const edgeMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-          // BoxGeometry material order: [+x, -x, +y, -y, +z, -z]
-          mesh.material = [edgeMat, edgeMat, edgeMat, edgeMat, pageMat, edgeMat];
-        };
-        if (slab.hasLoaded) { attachPageFace(); }
-        else { slab.addEventListener('loaded', attachPageFace, { once: true }); }
         pivot.appendChild(slab);
         mkCoverHalf(pivot, side);
         rb.appendChild(pivot);
         return slab;
       };
-      r.planeL = mkPage('left', r.pageMatL);
-      r.planeR = mkPage('right', r.pageMatR);
+      r.planeL = mkPage('left');
+      r.planeR = mkPage('right');
+      r.cvsL = document.createElement('canvas');
+      r.cvsL.width = CANVAS_W; r.cvsL.height = CANVAS_H;
+      r.cvsR = document.createElement('canvas');
+      r.cvsR.width = CANVAS_W; r.cvsR.height = CANVAS_H;
       r.draw(r.cvsL, 0);
       r.draw(r.cvsR, 1);
       // --- covers: built per-pivot inside mkPage (see mkCoverHalf) -------
