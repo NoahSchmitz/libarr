@@ -19,13 +19,21 @@ eyeballing.
 - A Chromium/Chrome binary on `PATH` (or set `CHROME_BIN`)
 - A running Django dev server with the VR library reachable
   (default `http://127.0.0.1:8000`)
-- A library user: `LIBARR_USER` / `LIBARR_PASS`
+- A library user: `LIBARR_USER` / `LIBARR_PASS` — or, better, put the
+  password in a file and use `LIBARR_PASS_FILE=/path/to/passfile`
+  (file content = password, trailing newline ignored). **Why the file
+  exists:** some shell/approval layers redact password-looking values
+  in `VAR=value` command assignments to the literal string `***` before
+  executing, which silently makes the suite log in with the wrong
+  password while still "passing" any suite whose CDP port happens to be
+  held by a stale logged-in Chrome (see Troubleshooting).
 
 ## Run
 
 ```sh
 cd /home/noah/dev/libarr/libarr
-export LIBARR_USER=vrtest LIBARR_PASS=...   # a user that can see the books
+export LIBARR_USER=vrtest
+export LIBARR_PASS_FILE=~/.libarr-vr-test-pass   # or export LIBARR_PASS=...
 node vr-tests/run-all.cjs                   # all 5 suites
 node vr-tests/run-all.cjs aim input         # a subset
 ```
@@ -86,8 +94,17 @@ vr-tests/
   serving `/vr-library/` for that user.
 - **`chromium devtools never came up`** — check `CHROME_BIN`; the
   launcher prints Chromium's stderr tail.
-- **Port conflicts** — an orphaned Chrome from a crashed run still
-  holds the CDP port: `pkill -f remote-debugging-port=93` or pick
-  another `CDP_PORT`.
+- **Port conflicts / stale sessions** — an orphaned Chrome from a
+  crashed run still holds a CDP port. The launcher now refuses to start
+  on an in-use port (it would otherwise attach to the stale browser and
+  reuse its profile, so a suite can "log in" and pass using a previous
+  run's session cookie even though the real login is broken). Kill the
+  stale browser — `pkill -f remote-debugging-port=93` — or pick another
+  `CDP_PORT`.
+- **A suite "passes" but you suspect the login never happened** — check
+  the per-suite `login (attempt N):` line; `status=302 redir=true` is a
+  real login. If you see `status=200 redir=false` yet books appeared, a
+  stale browser session answered for you — kill orphaned Chromes and
+  re-run.
 - **bigbook SKIP** — the fixture book isn't in this library's DB; run
   the fixture script (above) if you want to exercise it.

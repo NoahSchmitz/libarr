@@ -37,6 +37,20 @@ async function launch (port, opts = {}) {
   if (!chromeBin) {
     throw new Error('no Chromium/Chrome found — set CHROME_BIN to the binary path');
   }
+  // A dead-but-unreaped Chrome from a previous run holds the debug port;
+  // connecting to it would reuse its profile (stale session cookies!) and
+  // the suite would "log in" without ever authenticating. Fail loudly.
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/json/version`,
+      { signal: AbortSignal.timeout(1500) });
+    const v = await res.json();
+    throw new Error('CDP port ' + port + ' is already in use by ' + (v.Browser || 'a browser') +
+      ' — kill the stale headless Chromium (ps aux | grep remote-debugging-port=' + port +
+      ') or set CDP_PORT to a free port');
+  } catch (e) {
+    if (String(e.message || '').startsWith('CDP port')) { throw e; }
+    // anything else (connection refused, timeout) = port is free
+  }
   const udd = opts.profile || fs.mkdtempSync(path.join(os.tmpdir(), 'libarr-vr-cdp-'));
   fs.rmSync(udd, { recursive: true, force: true });
   const proc = spawn(chromeBin, [
@@ -97,8 +111,19 @@ async function launch (port, opts = {}) {
 
   await S('Runtime.enable');
   await S('Page.enable');
-  const ev = async (expression) =>
-    (await S('Runtime.evaluate', { expression, returnByValue: true })).result.value;
+  const ev = async (expression) => {
+    const r = await S('Runtime.evaluate', { expression, returnByValue: true });
+    if (r.exceptionDetails) {
+      // Do NOT swallow: a setup expression that threw (e.g. a component
+      // not initialized yet) used to come back as `undefined` and the
+      // suite would fail later with confusing "nothing happened".
+      const d = r.exceptionDetails;
+      throw new Error('ev() threw in page: ' +
+        ((d.exception && d.exception.description) || d.text || 'unknown') +
+        (d.lineNumber ? ' (line ' + d.lineNumber + ')' : ''));
+    }
+    return r.result.value;
+  };
 
   return {
     proc, ws, S, ev, exceptions,
@@ -110,16 +135,26 @@ async function launch (port, opts = {}) {
 }
 
 // Log in (when LIBARR_USER/LIBARR_PASS are set) and open the VR page.
+// The password can also come from LIBARR_PASS_FILE (a file whose entire
+// content is the password) — some shell/approval layers redact
+// password-looking values in `VAR=value` command assignments, which used
+// to silently turn the suite's password into the literal string "***".
 // Polls for the shelf instead of using a fixed wait, and FAILS FAST with
 // a clear message if the session never authenticates (a bad login used
 // to fail later, deep in a suite, as confusing "no books" errors).
 async function openVrPage (c, pageUrl) {
   const base = new URL(pageUrl).origin;
   const user = process.env.LIBARR_USER;
+  let pass = process.env.LIBARR_PASS;
+  if (process.env.LIBARR_PASS_FILE) {
+    pass = fs.readFileSync(process.env.LIBARR_PASS_FILE, 'utf8').replace(/\s+$/, '');
+  }
   for (let attempt = 1; attempt <= 2; attempt++) {
     if (user) {
-      if (!process.env.LIBARR_PASS) {
-        throw new Error('LIBARR_USER is set but LIBARR_PASS is missing');
+      if (!pass) {
+        throw new Error('LIBARR_USER is set but neither LIBARR_PASS nor LIBARR_PASS_FILE is set ' +
+          '(note: some shells/approval layers redact VAR=password in command lines — ' +
+          'use LIBARR_PASS_FILE=/path/to/passfile)');
       }
       await c.S('Page.navigate', { url: base + '/profile/login/?next=' + encodeURIComponent(new URL(pageUrl).pathname) });
       // Wait for the login FORM (fixed sleeps raced a slow dev server,
@@ -134,14 +169,14 @@ async function openVrPage (c, pageUrl) {
       // so the 302 lands on the VR page (200) — the view's default
       // redirect target /profile/ does not exist (404), which used to
       // make the logged status look like a login failure.
-      const res = (await c.S('Runtime.evaluate', {
+      const resRaw = await c.S('Runtime.evaluate', {
         expression: `(async () => {
           const token = document.querySelector('input[name="csrfmiddlewaretoken"]');
           if (!token) return 'NO_TOKEN: ' + location.href;
           const body = new URLSearchParams({
             csrfmiddlewaretoken: token.value,
             username: ${JSON.stringify(user)},
-            password: ${JSON.stringify(process.env.LIBARR_PASS)},
+            password: ${JSON.stringify(pass)},
             next: ${JSON.stringify(new URL(pageUrl).pathname)},
           });
           const r = await fetch('/profile/login/', { method: 'POST',
@@ -150,7 +185,13 @@ async function openVrPage (c, pageUrl) {
           return 'status=' + r.status + ' redir=' + r.redirected;
         })()`,
         returnByValue: true, awaitPromise: true,
-      })).result.value;
+      });
+      if (resRaw.exceptionDetails) {
+        const d = resRaw.exceptionDetails;
+        throw new Error('login eval threw in page: ' +
+          ((d.exception && d.exception.description) || d.text));
+      }
+      const res = resRaw.result.value;
       console.log('  login (attempt ' + attempt + '):', res);
     }
     await c.S('Page.navigate', { url: pageUrl });
@@ -161,17 +202,39 @@ async function openVrPage (c, pageUrl) {
     let n = 0;
     for (;;) {
       n = await c.ev(`document.querySelectorAll('.book-hitbox').length`);
-      if (n > 0) { return { base, bookCount: n }; }
+      if (n > 0) { break; }
       if (Date.now() - t0 > 25000) { break; }
       await sleep(1000);
     }
-    if (attempt === 2) {
+    if (n === 0 && attempt === 2) {
       const loc = await c.ev('location.href');
       throw new Error('no books on the shelf after two login attempts ' +
         '(auth failed, or wrong page). page=' + loc +
         ' — check LIBARR_USER/LIBARR_PASS and pageUrl.');
     }
-    console.log('  no books after attempt 1 — retrying login…');
+    if (n === 0) {
+      console.log('  no books after attempt 1 — retrying login…');
+      continue;
+    }
+    // The shelf appearing does NOT mean the scene is ready: A-Frame
+    // initializes the controller entities' components (steamframe-
+    // controller, tracked-controls-webxr) a few hundred ms later. A
+    // gamepad injection that lands before that hits `undefined`
+    // component lookups and dies silently — wait for them.
+    for (let i = 0; i < 60; i++) {
+      const ready = await c.ev(`(() => {
+        const ok = (id) => {
+          const el = document.getElementById(id);
+          return !!(el && el.components &&
+            el.components['steamframe-controller'] &&
+            el.components['tracked-controls-webxr']);
+        };
+        return ok('sf-ctrl-left') && ok('sf-ctrl-right') && !!window.__sfLib;
+      })()`);
+      if (ready) { break; }
+      await sleep(200);
+    }
+    return { base, bookCount: n };
   }
   throw new Error('unreachable');
 }

@@ -39,16 +39,22 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'geome
           Math.abs(b.components.geometry.data.depth - ${SPINE_DEPTH}) < 1e-9);
       const rb = spineEl ? spineEl.parentNode : null;
       if (!rb || !rb.querySelectorAll) { return null; }
+      // Since the slab rework: pages are a-box slabs (depth 0.016),
+      // cover halves are a-plane (4 of them).
+      const slabs = Array.from(rb.querySelectorAll('a-box')).filter((b) =>
+        b !== spineEl && b.components.geometry &&
+        Math.abs(b.components.geometry.data.depth - 0.016) < 1e-9).length;
       return {
         id: rb.getAttribute('id') || '(no id)',
         parent: rb.parentNode && rb.parentNode.getAttribute('id'),
         planeCount: rb.querySelectorAll('a-plane').length,
+        slabCount: slabs,
       };
     })())`));
     T.check('open book found (spine box depth 0.0035)', !!found, found);
     if (!found) { throw new Error('no spine box — book not open'); }
-    T.check('open book has 6 planes (2 pages + 4 cover halves)',
-      found.planeCount === 6, found.planeCount);
+    T.check('open book has 4 cover-half planes + 2 page slabs',
+      found.planeCount === 4 && found.slabCount === 2, found);
 
     // ---- spine in the book's local frame -------------------------------
     const spine = JSON.parse(await ev(`JSON.stringify((() => {

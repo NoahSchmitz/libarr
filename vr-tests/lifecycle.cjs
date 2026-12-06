@@ -44,45 +44,78 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'lifec
     // attributes — so read local positions from components and material
     // state from the three.js mesh (el.object3D is a bare Object3D;
     // the Mesh is its child).
-    const geom = JSON.parse(await ev(`JSON.stringify(Array.from(document.querySelectorAll('a-plane')).map((p) => {
-      const pos = p.components.position ? p.components.position.data : null;
-      const rot = p.components.rotation ? p.components.rotation.data : null;
-      const matAttr = p.components.material ? p.components.material.data : {};
-      const mesh = p.object3D && p.object3D.children
-        ? p.object3D.children.find((ch) => ch.isMesh) : null;
-      const tex = mesh && mesh.material ? mesh.material.map : null;
-      return {
-        x: pos ? pos.x : null,
-        z: pos ? pos.z : null,
-        ry: rot ? rot.y : null,
-        src: p.getAttribute('src'),
-        shader: matAttr.shader || null,
-        map: !!tex,
-        srgb: tex ? tex.colorSpace === 'srgb' : null,
-        aniso: tex ? tex.anisotropy : null,
+    //
+    // Since the "merge slab and page place" rework the PAGES are a-box
+    // slabs (depth 0.016): the +Z face (group 4) carries the unlit
+    // CanvasTexture, the other five faces keep the lit paper edge
+    // material. Cover halves are still a-plane.
+    const SLAB_DEPTH = 0.016;
+    const geom = JSON.parse(await ev(`JSON.stringify((() => {
+      const out = [];
+      const push = (el, kind) => {
+        const pos = el.components.position ? el.components.position.data : null;
+        const rot = el.components.rotation ? el.components.rotation.data : null;
+        const mesh = el.object3D && el.object3D.children
+          ? el.object3D.children.find((ch) => ch.isMesh) : null;
+        const mats = mesh && mesh.material;
+        const pageMat = mats && Array.isArray(mats) ? mats[4] : mats;
+        const tex = pageMat && pageMat.map;
+        out.push({
+          kind,
+          x: pos ? pos.x : null,
+          z: pos ? pos.z : null,
+          ry: rot ? rot.y : null,
+          src: el.getAttribute('src'),
+          shader: null,
+          pageMatType: pageMat ? pageMat.type : null,
+          map: !!tex,
+          mapIsCanvas: !!(tex && tex.isCanvasTexture),
+          srgb: tex ? tex.colorSpace === 'srgb' : null,
+          aniso: tex ? tex.anisotropy : null,
+        });
       };
-    }))`));
-    const bySig = (x, z, ry) => geom.find((p) =>
-      p.x !== null &&
+      Array.from(document.querySelectorAll('a-plane')).forEach((p) => push(p, 'plane'));
+      // Page slabs: a-box with the slab depth, inside the open book
+      // (located via the spine box, depth 0.0035).
+      const spineEl = Array.from(document.querySelectorAll('a-box'))
+        .find((b) => b.components.geometry &&
+          Math.abs(b.components.geometry.data.depth - 0.0035) < 1e-9);
+      const rb = spineEl && spineEl.parentNode;
+      if (rb && rb.querySelectorAll) {
+        Array.from(rb.querySelectorAll('a-box')).forEach((b) => {
+          if (b === spineEl) { return; }
+          if (b.components.geometry &&
+              Math.abs(b.components.geometry.data.depth - ${SLAB_DEPTH}) < 1e-9) {
+            push(b, 'slab');
+          }
+        });
+      }
+      return out;
+    })())`));
+    const bySig = (kind, x, z, ry) => geom.find((p) =>
+      p.kind === kind && p.x !== null &&
       Math.abs(p.x - x) < 0.001 &&
       Math.abs(p.z - z) < 0.0015 &&
       (ry === null || Math.abs(p.ry - ry) < 1e-6));
-    T.check('two page planes at +-0.15, z=0',
-      !!bySig(PAGE_X, 0, null) && !!bySig(-PAGE_X, 0, null),
-      geom.map((p) => (p.x === null ? 'o' : p.x.toFixed(2) + ',' + p.z.toFixed(2) + ',ry' + p.ry)).join(' | '));
+    T.check('two page slabs at +-0.15, z=-SLAB_DEPTH/2',
+      !!bySig('slab', PAGE_X, -SLAB_DEPTH / 2, null) &&
+      !!bySig('slab', -PAGE_X, -SLAB_DEPTH / 2, null),
+      geom.map((p) => (p.kind[0] + (p.x === null ? 'o' :
+        p.x.toFixed(2) + ',' + p.z.toFixed(2) + ',ry' + p.ry))).join(' | '));
     T.check('inner cover halves at +-0.165 / -0.016',
-      !!bySig(HALF_X, INNER_Z, null) && !!bySig(-HALF_X, INNER_Z, null));
+      !!bySig('plane', HALF_X, INNER_Z, null) && !!bySig('plane', -HALF_X, INNER_Z, null));
     T.check('outer cover halves at +-0.165 / -0.0195 / ry180',
-      !!bySig(HALF_X, OUTER_Z, 180) && !!bySig(-HALF_X, OUTER_Z, 180));
-    const outerL = bySig(-HALF_X, OUTER_Z, 180);
+      !!bySig('plane', HALF_X, OUTER_Z, 180) && !!bySig('plane', -HALF_X, OUTER_Z, 180));
+    const outerL = bySig('plane', -HALF_X, OUTER_Z, 180);
     T.check('outer LEFT half carries the cover art texture',
       outerL && outerL.src === '#cover-' + BOOK_ID, outerL && outerL.src);
-    T.check('cover texture is sRGB (app only sets anisotropy 4 on page canvases)',
+    T.check('cover texture is sRGB (app only sets anisotropy on page canvases)',
       outerL && outerL.srgb === true,
       outerL && { srgb: outerL.srgb, aniso: outerL.aniso });
-    const pg = bySig(PAGE_X, 0, null);
-    T.check('page material unlit (flat) with ink canvas texture',
-      pg && pg.shader === 'flat' && pg.map === true, pg);
+    const pg = bySig('slab', PAGE_X, -SLAB_DEPTH / 2, null);
+    T.check('page +Z face is unlit (MeshBasicMaterial) with ink canvas texture',
+      pg && pg.pageMatType === 'MeshBasicMaterial' &&
+        pg.map === true && pg.mapIsCanvas === true, pg);
 
     await cdp.shot(c, OUT_DIR, 'open.png', 0, 1.7, 2.2, 0, 1.6, 0);
 
@@ -106,13 +139,22 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'lifec
           const mesh = v.object3D && v.object3D.children
             ? v.object3D.children.find((ch) => ch.isMesh) : null;
           const txt = v.querySelector('a-text');
-          const tMesh = txt && txt.object3D && txt.object3D.children
-            ? txt.object3D.children.find((ch) => ch.isMesh) : null;
+          let tMesh = null;
+          if (txt && txt.object3D) {
+            const walk = (n) => {
+              if (tMesh) { return; }
+              if (n.isMesh) { tMesh = n; return; }
+              (n.children || []).forEach(walk);
+            };
+            walk(txt.object3D);
+          }
           return {
             parent: v.parentNode && v.parentNode.tagName,
             visible: String(v.getAttribute('visible')),
-            textGeom: !!(tMesh && tMesh.geometry),
-            textTex: !!(tMesh && tMesh.material && tMesh.material.map),
+            textVerts: tMesh && tMesh.geometry && tMesh.geometry.attributes
+              && tMesh.geometry.attributes.position
+                ? tMesh.geometry.attributes.position.count : 0,
+            textMat: !!(tMesh && tMesh.material),
             mesh: !!mesh,
           };
         })(),
@@ -124,8 +166,11 @@ const OUT_DIR = process.env.SCREENSHOT_DIR || path.join(__dirname, 'out', 'lifec
     T.check('closed: checkout cleared', post.checkedOut === null);
     T.check('closed: visual reparented to its shelf box', post.vis.parent === 'A-BOX');
     T.check('closed: visual visible again', post.vis.visible === 'true');
-    T.check('closed: spine text geometry+texture intact',
-      post.vis.textGeom === true && post.vis.textTex === true);
+    T.check('closed: spine text mesh intact (geometry + material)',
+      // A-Frame 1.5's a-text renders glyphs via a map-less RawShaderMaterial
+      // on a BufferGeometry — vertex count is the liveness signal, not
+      // material.map (older A-Frame used a canvas texture).
+      post.vis.textVerts > 0 && post.vis.textMat === true);
     T.check('closed: visual mesh still present', post.vis.mesh === true);
 
     // ---- mid-flight close (the old double-teardown bug) -----------------
