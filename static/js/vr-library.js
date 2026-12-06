@@ -1191,14 +1191,16 @@
   }
 
   // Total page count while a book is still wrapping: scale the lines
-  // wrapped so far by the fraction of the text consumed. Grows with
-  // wrapStep() and converges to the exact count when wrapping finishes.
+  // produced so far by the fraction of the text consumed (lines track
+  // words roughly linearly). Grows with wrapStep() and converges to the
+  // exact count when wrapping finishes.
   function estimatePages (r) {
     if (r.wrapDone) { return r.pages.length; }
-    const done = r.linesReady + (r.pendingLines ? r.pendingLines.length : 0);
-    if (!r.totalChars || !r.charsDone) { return r.pages.length; }
-    const est = Math.ceil(done * (r.totalChars / r.charsDone) / r.linesPerPage);
-    return Math.max(r.pages.length, est);
+    const linesSoFar = r.pages.length * r.linesPerPage +
+      r.pendingLines.length + (r.openLine ? 1 : 0);
+    if (!r.totalWords || !r.wordsDone) { return r.pages.length; }
+    const estLines = linesSoFar * (r.totalWords / r.wordsDone);
+    return Math.max(r.pages.length, Math.ceil(estLines / r.linesPerPage));
   }
 
   const reader = {
@@ -1367,6 +1369,20 @@
         return out;
       };
       r.wrapWords = wrapWords;
+      // Streaming wrap state: chapters (blank-line chunks) can be huge —
+      // a 30k-word chapter with no breaks — so wrapStep() consumes words
+      // in windows and re-checks the time budget between windows; the
+      // open line carries across windows so the output is identical to a
+      // single-pass wrap.
+      r.ctxW = ctxW;
+      r.meas = meas;
+      r.maxW = maxW;
+      r.ci = -1;
+      r.wordPos = 0;
+      r.openLine = '';
+      r.wordsDone = 0;
+      r.chunkWords = [];
+      r.totalWords = 0;
       r.textState = 'loading';
       r.pages = [];
       r.title = '';
@@ -1375,9 +1391,6 @@
       r.pendingLines = [];
       r.wrapNext = 0;
       r.linesPerPage = LINES_PER_PAGE;
-      r.linesReady = 0;
-      r.charsDone = 0;
-      r.totalChars = 0;
       r.wrapDone = false;
       r.needPage = false;
       // --- draw helpers ---------------------------------------------------
@@ -1696,33 +1709,54 @@
         r.pages = [['(empty book)']];
         r.wrapDone = true;
       } else {
-        r.chunkChars = r.chunks.map((ws) => ws.join(' ').length);
-        r.totalChars = r.chunkChars.reduce((a, b) => a + b, 0);
+        r.chunkWords = r.chunks.map((ws) => ws.length);
+        r.totalWords = r.chunkWords.reduce((a, b) => a + b, 0);
       }
       r.textState = 'ready';
       this.wrapStep(); // first burst: small books often finish here
     },
 
-    // Wrap the next chunk(s) of text, bounded to a few ms of main-thread
+    // Wrap the next slice of text, bounded to a few ms of main-thread
     // work per frame so the VR render loop never locks up — even for a
     // 3000-page book the wrap trickles in across frames while the user
-    // reads. The page stream (chapter break blank line between chunks,
-    // linesPerPage per page) is identical to the old one-shot wrap, so
+    // reads. Words are consumed in windows (4000 at a time) so a single
+    // huge chapter can't eat a whole frame on its own; the open line
+    // carries across windows, keeping the output identical to a
+    // one-pass wrap. The page stream (chapter break blank line between
+    // chunks, linesPerPage per page) matches the old one-shot wrap, so
     // pagination and page numbers don't change.
     wrapStep: function () {
       const r = this.active;
       if (!r || r.textState !== 'ready' || r.wrapDone) { return; }
       const t0 = performance.now();
-      while (r.wrapNext < r.chunks.length && this.active === r &&
-        performance.now() - t0 < 6) {
-        const ci = r.wrapNext++;
-        const lines = r.wrapWords(r.chunks[ci]);
-        r.linesReady += lines.length + (ci > 0 ? 1 : 0);
-        r.charsDone += r.chunkChars[ci];
-        if (ci > 0) { r.pendingLines.push(''); } // chapter break
-        for (let i = 0; i < lines.length; i++) { r.pendingLines.push(lines[i]); }
+      const WINDOW = 4000; // words between budget checks
+      while (this.active === r && performance.now() - t0 < 6) {
+        if (r.wrapNext >= r.chunks.length) { break; }
+        if (r.wordPos === 0 && r.ci !== r.wrapNext) {
+          // New chapter: chapter-break blank line, fresh open line.
+          r.ci = r.wrapNext;
+          r.openLine = '';
+          if (r.ci > 0) { r.pendingLines.push(''); }
+        }
+        const ws = r.chunks[r.ci];
+        const end = Math.min(r.wordPos + WINDOW, ws.length);
+        let line = r.openLine;
+        for (let i = r.wordPos; i < end; i++) {
+          const w = ws[i];
+          const test = line ? line + ' ' + w : w;
+          if (r.ctxW(r.meas, test) <= r.maxW || !line) { line = test; }
+          else { r.pendingLines.push(line); line = w; }
+        }
+        r.openLine = line;
+        r.wordsDone += end - r.wordPos;
+        r.wordPos = end;
         while (r.pendingLines.length >= r.linesPerPage) {
           r.pages.push(r.pendingLines.splice(0, r.linesPerPage));
+        }
+        if (r.wordPos >= ws.length) {
+          if (r.openLine) { r.pendingLines.push(r.openLine); r.openLine = ''; }
+          r.wrapNext = r.ci + 1;
+          r.wordPos = 0; // marker: start the next chunk
         }
       }
       if (r.wrapNext >= r.chunks.length) {
