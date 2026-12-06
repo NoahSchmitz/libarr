@@ -1492,9 +1492,11 @@
       if (!r || !r.mats || !r.planeL || !r.planeR) { return; }
       const backZ = r.totalT || MIN_BOOK_T;
       const totalPages = r.wrapDone ? r.pages.length : estimatePages(r);
-      const frac = totalPages <= 1
-        ? 0.5
-        : THREE.MathUtils.clamp((r.page - 1) / (totalPages - 1), 0, 1);
+      const frac = r.page <= 1
+        ? 0
+        : (totalPages <= 1
+          ? 0.5
+          : THREE.MathUtils.clamp((r.page - 1) / (totalPages - 1), 0, 1));
       const movable = Math.max(0, backZ - 2 * MIN_SIDE_T);
       const dL = MIN_SIDE_T + movable * frac;
       const dR = MIN_SIDE_T + movable * (1 - frac);
@@ -1700,9 +1702,9 @@
         // gently toward the reader — not Z, which would tilt the pages
         // into a crooked screen-plane chevron.
         pivot.setAttribute('rotation', '0 ' + (side === 'right' ? -PAGE_ANGLE : PAGE_ANGLE) + ' 0');
-        // Single page-block mesh: +Z face (group 4) carries the unlit
-        // CanvasTexture directly at z = 0; side faces keep the lit matte
-        // paper material so page thickness catches room light.
+        const initD = side === 'left'
+          ? MIN_SIDE_T
+          : Math.max(MIN_SIDE_T, r.totalT - MIN_SIDE_T);
         const slab = document.createElement('a-box');
         slab.setAttribute('width', String(PAGE_W));
         slab.setAttribute('height', String(PAGE_H));
