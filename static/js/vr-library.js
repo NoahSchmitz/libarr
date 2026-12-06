@@ -1379,30 +1379,70 @@
       if (!r.mats && r.planeL && r.planeR) {
         const meshL = getMesh(r.planeL);
         const meshR = getMesh(r.planeR);
-        if (meshL && meshR && meshL.material && meshR.material) {
+        const coverMeshL = getMesh(r.coverL);
+        if (meshL && meshR && coverMeshL &&
+            meshL.material && meshR.material && coverMeshL.material) {
           r.mats = true;
+          r.disposables = [];
           const renderer = r.anchorEl.sceneEl && r.anchorEl.sceneEl.renderer;
           const aniso = (renderer && renderer.capabilities)
             ? Math.min(8, renderer.capabilities.getMaxAnisotropy())
             : 4;
+          const edges = getPageEdgeCanvases();
+          const mkEdgeMat = (canvas) => {
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            if (THREE.SRGBColorSpace) { tex.colorSpace = THREE.SRGBColorSpace; }
+            tex.anisotropy = aniso;
+            const mat = new THREE.MeshStandardMaterial({
+              map: tex,
+              roughness: 0.95,
+              metalness: 0,
+            });
+            r.disposables.push(tex, mat);
+            return { tex, mat };
+          };
           r.texL = new THREE.CanvasTexture(r.cvsL);
           r.texR = new THREE.CanvasTexture(r.cvsR);
           [r.texL, r.texR].forEach((t) => {
             if (THREE.SRGBColorSpace) { t.colorSpace = THREE.SRGBColorSpace; }
             t.anisotropy = aniso;
           });
-          [[meshL, r.texL], [meshR, r.texR]].forEach(([mesh, tex], i) => {
-            const edgeMat = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-            // Unlit FrontSide material on face 4 (+Z) so room lighting never
-            // adds glare or darkens ink; side faces keep the lit matte paper
-            // edge material. BoxGeometry order: [+x, -x, +y, -y, +z, -z].
+          r.disposables.push(r.texL, r.texR);
+          const bindSlab = (mesh, pageTex, side) => {
             const pageMat = new THREE.MeshBasicMaterial({
-              map: tex,
+              map: pageTex,
               side: THREE.FrontSide,
             });
-            mesh.material = [edgeMat, edgeMat, edgeMat, edgeMat, pageMat, edgeMat];
-            if (i === 0) { r.matL = pageMat; } else { r.matR = pageMat; }
-          });
+            r.disposables.push(pageMat);
+            const ex = mkEdgeMat(edges.vert);
+            const ey = mkEdgeMat(edges.horiz);
+            // BoxGeometry material order: [+x, -x, +y, -y, +z, -z]
+            mesh.material = [ex.mat, ex.mat, ey.mat, ey.mat, pageMat, ex.mat];
+            if (side === 'left') {
+              r.matL = pageMat; r.edgeTexLX = ex.tex; r.edgeTexLY = ey.tex;
+            } else {
+              r.matR = pageMat; r.edgeTexRX = ex.tex; r.edgeTexRY = ey.tex;
+            }
+          };
+          bindSlab(meshL, r.texL, 'left');
+          bindSlab(meshR, r.texR, 'right');
+          // Left cover box: front cover art on face 5 (-Z), solid cover color on edges & inside
+          const cov = resolveCoverTexture(r.coverPlane, r.coverSrc);
+          if (cov) {
+            const boardMat = Array.isArray(coverMeshL.material)
+              ? coverMeshL.material[0]
+              : coverMeshL.material;
+            const artMat = new THREE.MeshBasicMaterial({
+              map: cov.tex,
+              side: THREE.FrontSide,
+            });
+            r.disposables.push(artMat);
+            if (cov.owned) { r.disposables.push(cov.tex); }
+            coverMeshL.material = [boardMat, boardMat, boardMat, boardMat, boardMat, artMat];
+          }
+          this.updateBookGeometry(r);
           this.drawSpread();
         }
       }
@@ -1447,6 +1487,32 @@
       }
     },
 
+    // Size both slabs, covers, spine Z, and edge-stripe repeats from r.totalT and reading progress.
+    updateBookGeometry: function (r) {
+      if (!r || !r.mats || !r.planeL || !r.planeR) { return; }
+      const backZ = r.totalT || MIN_BOOK_T;
+      const totalPages = r.wrapDone ? r.pages.length : estimatePages(r);
+      const frac = totalPages <= 1
+        ? 0.5
+        : THREE.MathUtils.clamp((r.page - 1) / (totalPages - 1), 0, 1);
+      const movable = Math.max(0, backZ - 2 * MIN_SIDE_T);
+      const dL = MIN_SIDE_T + movable * frac;
+      const dR = MIN_SIDE_T + movable * (1 - frac);
+      r.planeL.object3D.scale.z = dL;
+      r.planeL.object3D.position.z = -backZ + dL / 2;
+      r.planeR.object3D.scale.z = dR;
+      r.planeR.object3D.position.z = -backZ + dR / 2;
+      const coverZ = -backZ - COVER_T / 2;
+      if (r.coverL && r.coverL.object3D) { r.coverL.object3D.position.z = coverZ; }
+      if (r.coverR && r.coverR.object3D) { r.coverR.object3D.position.z = coverZ; }
+      if (r.spineEl && r.spineEl.object3D) { r.spineEl.object3D.position.z = coverZ; }
+      // Keep physical page-stripe spacing constant regardless of stack thickness
+      if (r.edgeTexLX) { r.edgeTexLX.repeat.set(Math.max(0.15, dL / STRIPE_UNIT), 1); }
+      if (r.edgeTexLY) { r.edgeTexLY.repeat.set(1, Math.max(0.15, dL / STRIPE_UNIT)); }
+      if (r.edgeTexRX) { r.edgeTexRX.repeat.set(Math.max(0.15, dR / STRIPE_UNIT), 1); }
+      if (r.edgeTexRY) { r.edgeTexRY.repeat.set(1, Math.max(0.15, dR / STRIPE_UNIT)); }
+    },
+
     drawSpread: function () {
       const r = this.active;
       if (!r || !r.mats) { return; }
@@ -1460,6 +1526,7 @@
       r.needPage = p > r.pages.length;
       r.texL.needsUpdate = true;
       r.texR.needsUpdate = true;
+      this.updateBookGeometry(r);
     },
 
     openBook: function (box, anchorEl) {
@@ -1576,27 +1643,24 @@
       const coverSrc = coverPlane
         ? window.HTMLElement.prototype.getAttribute.call(coverPlane, 'src')
         : null;
+      r.coverPlane = coverPlane;
+      r.coverSrc = coverSrc;
       const coverBase = box.dataset.baseColor || '#4A3B32';
-      // Spine between the back covers: matches the closed book's shelf
-      // spine — same thickness and color, vertical title on the back
-      // face. Full cover height (PAGE_H+0.03) so the gutter shows no
-      // window above/below the spine; its z span is exactly the gap
-      // between the inner-board plane (-0.016) and the outer-board plane
-      // (-0.0195), so each face meets the tilted cover halves only along
-      // the seam line — no coplanar overlap, no Z-fight.
-      const spine = document.createElement('a-box');
+      // Initial thickness guess before loadText() returns totalWords
       const visGeom = vis.components && vis.components.geometry;
-      const spineW = (visGeom && visGeom.data && visGeom.data.width) || 0.034;
+      const shelfSpineW = (visGeom && visGeom.data && visGeom.data.width) || 0.034;
+      r.totalT = THREE.MathUtils.clamp(shelfSpineW - 2 * COVER_T, MIN_BOOK_T, MAX_BOOK_T);
+      const initCoverZ = -r.totalT - COVER_T / 2;
+      // Ensure spine always bridges the tilted-cover V-gap even at MAX_BOOK_T
+      const minSpineGap = 2 * (MAX_BOOK_T + COVER_T) * Math.sin(THREE.MathUtils.degToRad(PAGE_ANGLE)) + 0.008;
+      const spineW = Math.max(shelfSpineW, minSpineGap);
       const spineH = PAGE_H + 0.03;
+      const spine = document.createElement('a-box');
       spine.setAttribute('width', String(spineW));
       spine.setAttribute('height', String(spineH));
-      spine.setAttribute('depth', '0.0035');
-      spine.setAttribute('position', '0 ' + PAGE_H / 2 + ' -0.01775');
-      spine.setAttribute('color', coverBase);
-      // Vertical title on the back face, same style as the shelf spine.
-      // The shelf text (0 0 -90) reads top-to-bottom from the front;
-      // (0 180 -90) is the same look mirrored onto the -Z face so it is
-      // un-mirrored when the open book is viewed from behind.
+      spine.setAttribute('depth', String(COVER_T));
+      spine.setAttribute('position', '0 ' + PAGE_H / 2 + ' ' + initCoverZ);
+      spine.setAttribute('material', 'color: ' + coverBase + '; roughness: 0.9');
       const spineText = document.createElement('a-text');
       spineText.setAttribute('value', box.dataset.bookTitle || '');
       spineText.setAttribute('rotation', '0 180 -90');
@@ -1615,37 +1679,21 @@
       spineText.setAttribute('z-offset', '0.002');
       spine.appendChild(spineText);
       rb.appendChild(spine);
-      // Cover halves live INSIDE each page pivot so they rotate with the
-      // page. Per-pivot halves (each PAGE_W+0.03 wide, centred at
-      // ±(PAGE_W+0.03)/2) touch at the gutter with no overlap and follow
-      // the page angle.
-      // Layering (reader at +Z): page slab [0 .. -0.016] (page ink on +Z
-      // face, shaded paper on side edges) > inner board (-0.016, faces
-      // +Z) > outer board (-0.0195, faces -Z).
-      // Back view (a real open book): the front cover is the LEFT wing in
-      // reading view, so the cover art sits on the LEFT pivot's outer
-      // board and the solid back cover on the RIGHT pivot's.
-      const SLAB_DEPTH = 0.016;
+      r.spineEl = spine;
+      // Solid 3.5 mm cover box inside each page pivot; left cover gets cover art on face 5 (-Z)
       const mkCoverHalf = (pivot, side) => {
         const wHalf = PAGE_W + 0.03;
         const xC = (side === 'right' ? 1 : -1) * wHalf / 2;
-        const inner = document.createElement('a-plane');
-        inner.setAttribute('width', String(wHalf));
-        inner.setAttribute('height', String(PAGE_H + 0.03));
-        inner.setAttribute('position', xC + ' ' + PAGE_H / 2 + ' -0.016');
-        inner.setAttribute('color', coverBase);
-        inner.setAttribute('shader', 'flat');
-        pivot.appendChild(inner);
-        const outer = document.createElement('a-plane');
-        outer.setAttribute('width', String(wHalf));
-        outer.setAttribute('height', String(PAGE_H + 0.03));
-        outer.setAttribute('position', xC + ' ' + PAGE_H / 2 + ' -0.0195');
-        outer.setAttribute('rotation', '0 180 0');
-        if (side === 'left' && coverSrc) { outer.setAttribute('src', coverSrc); }
-        else { outer.setAttribute('color', coverBase); }
-        outer.setAttribute('shader', 'flat');
-        pivot.appendChild(outer);
+        const cover = document.createElement('a-box');
+        cover.setAttribute('width', String(wHalf));
+        cover.setAttribute('height', String(PAGE_H + 0.03));
+        cover.setAttribute('depth', String(COVER_T));
+        cover.setAttribute('position', xC + ' ' + PAGE_H / 2 + ' ' + initCoverZ);
+        cover.setAttribute('material', 'color: ' + coverBase + '; roughness: 0.9');
+        pivot.appendChild(cover);
+        return cover;
       };
+      // Unit-depth slab scaled along Z by updateBookGeometry() so page turns never rebuild BoxGeometry
       const mkPage = (side) => {
         const pivot = document.createElement('a-entity');
         // Hinge around the VERTICAL spine (Y), folding the outer edge
@@ -1658,26 +1706,28 @@
         const slab = document.createElement('a-box');
         slab.setAttribute('width', String(PAGE_W));
         slab.setAttribute('height', String(PAGE_H));
-        slab.setAttribute('depth', String(SLAB_DEPTH));
+        slab.setAttribute('depth', '1');
+        slab.setAttribute('scale', '1 1 ' + initD);
         slab.setAttribute(
           'position',
-          (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' ' + (-SLAB_DEPTH / 2)
+          (side === 'right' ? PAGE_W / 2 : -PAGE_W / 2) + ' ' + PAGE_H / 2 + ' ' + (-r.totalT + initD / 2)
         );
         slab.setAttribute('material', 'color: ' + PAPER + '; roughness: 0.95');
         pivot.appendChild(slab);
-        mkCoverHalf(pivot, side);
+        const cover = mkCoverHalf(pivot, side);
         rb.appendChild(pivot);
-        return slab;
+        return { slab, cover };
       };
-      r.planeL = mkPage('left');
-      r.planeR = mkPage('right');
+      const leftWing = mkPage('left');
+      const rightWing = mkPage('right');
+      r.planeL = leftWing.slab; r.coverL = leftWing.cover;
+      r.planeR = rightWing.slab; r.coverR = rightWing.cover;
       r.cvsL = document.createElement('canvas');
       r.cvsL.width = CANVAS_W; r.cvsL.height = CANVAS_H;
       r.cvsR = document.createElement('canvas');
       r.cvsR.width = CANVAS_W; r.cvsR.height = CANVAS_H;
       r.draw(r.cvsL, 0);
       r.draw(r.cvsR, 1);
-      // --- covers: built per-pivot inside mkPage (see mkCoverHalf) -------
       rb.setAttribute('position', READER_POS.x + ' ' + READER_POS.y + ' ' + READER_POS.z);
       rb.setAttribute('rotation', READER_TILT_X + ' 0 0');
       r.rbEl = rb;
@@ -1814,9 +1864,11 @@
       } else {
         r.chunkWords = r.chunks.map((ws) => ws.length);
         r.totalWords = r.chunkWords.reduce((a, b) => a + b, 0);
+        r.totalT = computeBookThickness(r.totalWords);
+        this.updateBookGeometry(r);
       }
       r.textState = 'ready';
-      this.wrapStep(); // first burst: small books often finish here
+      this.wrapStep();
     },
 
     // Wrap the next slice of text, bounded to a few ms of main-thread
@@ -1873,6 +1925,7 @@
           r.pendingLines = [];
         }
         r.wrapDone = true;
+        this.updateBookGeometry(r);
       }
       // If the user turned to a page that is still wrapping, redraw the
       // spread the frame it becomes ready (placeholder -> real text).
@@ -1918,6 +1971,9 @@
       r.mats = false;
       r.planeL = null;
       r.planeR = null;
+      r.coverL = null;
+      r.coverR = null;
+      r.spineEl = null;
       r.phase = 'fly-back';
       r.t = 0;
     },
@@ -1925,10 +1981,22 @@
     // GPU cleanup for the page textures + cloned materials (a few MB of
     // VRAM per open book; three never frees these on its own here).
     disposePageGfx: function (r) {
-      if (r.texL) { r.texL.dispose(); r.texL = null; }
-      if (r.texR) { r.texR.dispose(); r.texR = null; }
-      if (r.matL) { r.matL.dispose(); r.matL = null; }
-      if (r.matR) { r.matR.dispose(); r.matR = null; }
+      if (r.disposables) {
+        for (let i = 0; i < r.disposables.length; i++) {
+          if (r.disposables[i] && r.disposables[i].dispose) {
+            r.disposables[i].dispose();
+          }
+        }
+        r.disposables = null;
+      }
+      r.texL = null;
+      r.texR = null;
+      r.matL = null;
+      r.matR = null;
+      r.edgeTexLX = null;
+      r.edgeTexLY = null;
+      r.edgeTexRX = null;
+      r.edgeTexRY = null;
     },
 
     // Emergency recovery from a bad frame in step()/wrapStep(): put the
